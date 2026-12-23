@@ -93,23 +93,6 @@ async function all() {
     const up = await inPage(() => { window.noRender = true; const l = document.querySelector('#load'); return l?.className === 'bad' ? 'the page says: ' + l.innerText : window.ready === true; }, 300000, 'window.ready'); need(up === true, up);
     log('  ', await run(() => ({ agent: navigator.userAgent, version: window.QaquoApp?.version(), size: [innerWidth, innerHeight, devicePixelRatio] }))); await shot('1-home', true);
   });
-  await step('2 race alone', 120000, async () => {
-    await run(() => { window.game.go('race'); return true; }); await inPage(() => !!document.querySelector('.qr-start'), 10000, 'the race menu');
-    await run(() => { document.querySelector('.qr-start').click(); return true; }); await inPage(() => !!window.game.race.sim, 30000, 'the race');
-    await inPage(() => innerWidth > innerHeight, 15000, 'landscape'); await sleep(7000); await shot('2-race', true);
-  });
-  await step('2b back pauses the race', 40000, async () => { await key('KEYCODE_BACK'); await inPage(() => !!document.querySelector('.qr-paused'), 15000, 'the pause menu'); need(await front(), 'the app went away'); await cap('2b-pause'); });
-  await step('3 war alone', 130000, async () => {
-    await run(() => { window.game.go('front'); window.game.go('solo', 'war'); document.querySelector('.solo-war .go').click(); return true; });
-    await inPage(() => window.game.where === 'war' && !!window.game.war?.state, 80000, 'the war'); await run(() => { document.querySelector('.wb-play:not([hidden]) button')?.click(); return true; });
-    await inPage(() => innerWidth > innerHeight, 15000, 'landscape'); await sleep(7000); await shot('3-war');
-  });
-  await step('4 back key', 75000, async () => {
-    await key('KEYCODE_BACK'); await inPage(() => !!document.querySelector('.wb-menu:not([hidden])'), 15000, 'the war menu'); need(await front(), 'the app went away from the war');
-    await toFront(); await sleep(1500); await run(() => { window.mark_ = 1; return true; }); await key('KEYCODE_BACK'); await until(async () => !(await front()), 15000, 'the app in the background');
-    await open(); await until(front, 15000, 'the app in front again'); if (!await run(() => window.mark_ === 1 && window.ready === true).catch(() => false)) { await attach(); need(await run(() => window.mark_ === 1), 'the page was loaded again'); }
-  });
-
   await step('5 finds the computer', 110000, async () => {
     await sh('cmd connectivity airplane-mode disable'); await quiet(sh('svc wifi enable'));
     const out = fs.openSync(path.join(OUT, 'npm-start.txt'), 'w'); server = spawn('npm', ['start', '--', '--no-open'], { cwd: ROOT, detached: true, stdio: ['ignore', out, out] }); server.on('error', e => log('  npm start:', e.message));
@@ -147,7 +130,26 @@ async function all() {
     await open(); await sleep(3000); const room = await run(() => window.net.room?.code || null).catch(e => e.message); return `served for all 20 s: ${each.every(x => x > 0) && !friend.closed ? 'yes' : 'no'}; back in the app the room is ${room}`;
   });
   for (const b of bots) b.ws?.terminate();
-  await step('8 installs over itself', 90000, async () => { page?.ws.terminate(); page = null; await install(); await open(); await attach(30000); need(await run(() => localStorage.getItem('qaquo-name')), 'what was saved is gone'); });
+  await step('8 installs over itself', 220000, async () => { page?.ws.terminate(); page = null; await install(); await open(); await attach(30000); need(await run(() => localStorage.getItem('qaquo-name')), 'what was saved is gone'); await draw(false).catch(() => {}); await inPage(() => { window.noRender = true; return window.ready === true; }, 150000, 'window.ready'); });
+
+  // Drawing comes last: software graphics sometimes take the whole emulator down
+  await step('2 race alone', 120000, async () => {
+    await sh('cmd connectivity airplane-mode enable'); await toFront();
+    await run(() => { window.game.go('race'); return true; }); await inPage(() => !!document.querySelector('.qr-start'), 10000, 'the race menu');
+    await run(() => { document.querySelector('.qr-start').click(); return true; }); await inPage(() => !!window.game.race.sim, 30000, 'the race');
+    await inPage(() => innerWidth > innerHeight, 15000, 'landscape'); await sleep(7000); await shot('2-race', true);
+  });
+  await step('2b back pauses the race', 40000, async () => { await key('KEYCODE_BACK'); await inPage(() => !!document.querySelector('.qr-paused'), 15000, 'the pause menu'); need(await front(), 'the app went away'); await cap('2b-pause'); });
+  await step('3 war alone', 130000, async () => {
+    await run(() => { window.game.go('front'); window.game.go('solo', 'war'); document.querySelector('.solo-war .go').click(); return true; });
+    await inPage(() => window.game.where === 'war' && !!window.game.war?.state, 80000, 'the war'); await run(() => { document.querySelector('.wb-play:not([hidden]) button')?.click(); return true; });
+    await inPage(() => innerWidth > innerHeight, 15000, 'landscape'); await sleep(7000); await shot('3-war');
+  });
+  await step('4 back key', 75000, async () => {
+    await key('KEYCODE_BACK'); await inPage(() => !!document.querySelector('.wb-menu:not([hidden])'), 15000, 'the war menu'); need(await front(), 'the app went away from the war');
+    await toFront(); await sleep(1500); await run(() => { window.mark_ = 1; return true; }); await key('KEYCODE_BACK'); await until(async () => !(await front()), 15000, 'the app in the background');
+    await open(); await until(front, 15000, 'the app in front again'); if (!await run(() => window.mark_ === 1 && window.ready === true).catch(() => false)) { await attach(); need(await run(() => window.mark_ === 1), 'the page was loaded again'); }
+  });
 }
 // Android 11's WebView is too old for the game, and nothing updates it here: the app must say so and not crash.
 async function old() {

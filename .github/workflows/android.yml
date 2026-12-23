@@ -70,7 +70,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [35, 30]
+        include: # software graphics crash some emulators, so different ones
+          - { api: 36, gpu: lavapipe }
+          - { api: 35, gpu: swiftshader_indirect }
+          - { api: 34, gpu: guest }
+          - { api: 30, gpu: swiftshader_indirect }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -99,7 +103,7 @@ jobs:
           cores: 4
           ram-size: 4096M
           emulator-boot-timeout: 300
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           script: node scripts/android/emulator.mjs out/qaquo-debug.apk out/emulator
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
