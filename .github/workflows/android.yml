@@ -1,0 +1,16 @@
+name: android
+on:
+  push:
+    branches: [android]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          echo "$ANDROID_HOME"; ls $ANDROID_HOME/build-tools $ANDROID_HOME/platforms; java -version; ls /dev/kvm
+          mkdir out; B=$(ls -d $ANDROID_HOME/build-tools/3[56]* | sort -V | tail -1); cp $B/lib/apksigner.jar out/
+      - uses: actions/upload-artifact@v4
+        with: { name: probe, path: out }
