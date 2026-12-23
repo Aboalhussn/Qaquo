@@ -1,155 +1,154 @@
-12-23 19:37:33.087 D/NetworkSecurityConfig( 2024): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:33.088 D/NetworkSecurityConfig( 2024): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:33.158 D/NetworkSecurityConfig( 2084): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:33.159 D/NetworkSecurityConfig( 2084): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:33.818 E/GEL_DELAYED_EVENT_DEBUG( 2084): Failed delayed event dispatch, no dispatchers.
-12-23 19:37:33.834 E/GEL_DELAYED_EVENT_DEBUG( 2024): Failed delayed event dispatch, no dispatchers.
-12-23 19:37:34.675 D/AndroidRuntime( 2449): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-12-23 19:37:34.704 I/AndroidRuntime( 2449): Using default boot image
-12-23 19:37:34.705 I/AndroidRuntime( 2449): Leaving lock profiling enabled
-12-23 19:37:34.973 W/LastMileLogger(  523): Failed to open free_buffer pseudo-file: /sys/kernel/debug/tracing/instances/wifi/free_buffer: open failed: ENOENT (No such file or directory)
-12-23 19:37:35.205 D/NetworkSecurityConfig( 2536): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:35.205 D/NetworkSecurityConfig( 2536): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:35.240 D/AndroidRuntime( 2449): Calling main entry com.android.commands.svc.Svc
-12-23 19:37:35.284 D/AndroidRuntime( 2449): Shutting down VM
-12-23 19:37:35.303 I/AndroidRuntime( 2449): NOTE: attach of thread 'Binder:2449_2' failed
-12-23 19:37:35.498 W/BroadcastQueue(  523): Background execution not allowed: receiving Intent { act=android.intent.action.USER_PRESENT flg=0x24200010 } to com.android.chrome/org.chromium.chrome.browser.sharing.click_to_call.ClickToCallMessageHandler$PhoneUnlockedReceiver
-12-23 19:37:36.455 W/LastMileLogger(  523): Failed to stop event tracing: /sys/kernel/debug/tracing/instances/wifi/tracing_on: open failed: ENOENT (No such file or directory)
-12-23 19:37:37.653 D/NetworkSecurityConfig( 2917): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:37.658 D/NetworkSecurityConfig( 2917): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:37.807 I/FA      ( 1683): To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
-12-23 19:37:37.807 I/FA      ( 1683): To enable faster debug mode event logging run:
-12-23 19:37:37.807 I/FA      ( 1683):   adb shell setprop debug.firebase.analytics.app com.google.android.apps.messaging
-12-23 19:37:38.123 I/cr_CronetLibraryLoader( 2034): Cronet version: 84.0.4147.12, arch: i686
-12-23 19:37:38.305 I/BugleRcsEngine( 2947): [46] xly.c: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
-12-23 19:37:38.342 I/FA      ( 2084): To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
-12-23 19:37:38.342 I/FA      ( 2084): To enable faster debug mode event logging run:
-12-23 19:37:38.342 I/FA      ( 2084):   adb shell setprop debug.firebase.analytics.app com.google.android.youtube
-12-23 19:37:38.530 I/cr_VariationsUtils( 2034): Requesting new seed from IVariationsSeedServer
-12-23 19:37:38.543 I/ActivityManager(  523): Start proc 3090:com.google.android.webview:webview_service/u0a144 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
-12-23 19:37:38.560 I/cr_LibraryLoader( 2034): Loaded native library version number "83.0.4103.106"
-12-23 19:37:38.563 I/cr_CachingUmaRecorder( 2034): Flushed 3 samples from 3 histograms.
-12-23 19:37:38.747 I/FA      ( 2024): To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
-12-23 19:37:38.747 I/FA      ( 2024): To enable faster debug mode event logging run:
-12-23 19:37:38.747 I/FA      ( 2024):   adb shell setprop debug.firebase.analytics.app com.google.android.apps.youtube.music
-12-23 19:37:38.947 E/BugleRcsEngine( 2947): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
-12-23 19:37:39.032 I/BugleRcsEngine( 2947): [104] xly.c: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
-12-23 19:37:39.401 W/FileUtils(  523): android.system.ErrnoException: chmod failed: ENOENT (No such file or directory)
-12-23 19:37:39.459 I/BugleRcsEngine( 2947): [83] xly.c: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
-12-23 19:37:39.695 I/BugleRcsEngine( 1683): [2] xly.c: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
-12-23 19:37:39.757 I/BugleRcsEngine( 1683): [74] xly.c: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
-12-23 19:37:39.897 E/BugleRcsEngine( 2947): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
-12-23 19:37:39.955 I/BugleRcsEngine( 2947): [104] xly.c: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
-12-23 19:37:40.223 I/FA      ( 2947): To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
-12-23 19:37:40.223 I/FA      ( 2947): To enable faster debug mode event logging run:
-12-23 19:37:40.223 I/FA      ( 2947):   adb shell setprop debug.firebase.analytics.app com.google.android.apps.messaging
-12-23 19:37:40.335 I/PeopleInitIntentOp( 1399): Not initializing debuggability
-12-23 19:37:40.359 I/anhw    ( 1228): Scheduling Phenotype for a PhenotypeSyncImmediately(6, org.chromium.net.cronet) one off with window [1, 2] in seconds [CONTEXT service_id=51 ]
-12-23 19:37:40.476 I/cr_VariationsUtils( 3090): Scheduling seed download job
-12-23 19:37:40.657 E/BackupHelper(  777): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
-12-23 19:37:40.657 I/cr_VariationsUtils( 3090): Downloading new seed
-12-23 19:37:40.772 I/MediaProvider( 1641): Invalidating LocalCallingIdentity cache for package io.github.aboalhussn.qaquo. Reason: package android.intent.action.PACKAGE_ADDED
-12-23 19:37:40.774 I/GsaVoiceInteractionSrv( 1648): O received Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 (has extras) }
-12-23 19:37:40.787 D/AvrcpMediaPlayerList(  739): Name of package changed: io.github.aboalhussn.qaquo
-12-23 19:37:40.909 I/ActivityTaskManager(  523): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=io.github.aboalhussn.qaquo/.MainActivity} from uid 2000
-12-23 19:37:41.129 I/ActivityManager(  523): Start proc 3463:io.github.aboalhussn.qaquo/u0a167 for pre-top-activity {io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity}
-12-23 19:37:41.442 I/cr_VariationsUtils( 3463): Requesting new seed from IVariationsSeedServer
-12-23 19:37:41.448 I/cr_LibraryLoader( 3463): Loaded native library version number "83.0.4103.106"
-12-23 19:37:41.453 I/cr_CachingUmaRecorder( 3463): Flushed 3 samples from 3 histograms.
-12-23 19:37:41.462 I/TetheringManager( 3463): registerTetheringEventCallback:io.github.aboalhussn.qaquo
-12-23 19:37:41.505 W/GCM     ( 1228): Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
-12-23 19:37:41.506 W/GCM     ( 1228): Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
-12-23 19:37:41.510 I/ActivityManager(  523): Start proc 3526:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {io.github.aboalhussn.qaquo/org.chromium.content.app.SandboxedProcessService0:0}
-12-23 19:37:41.536 E/chromium( 3463): [ERROR:filesystem_posix.cc(62)] mkdir /data/user/0/io.github.aboalhussn.qaquo/cache/WebView/Crashpad: No such file or directory (2)
-12-23 19:37:41.538 I/cr_ChildProcessService( 3526): Creating new ChildProcessService pid=3526
-12-23 19:37:41.714 I/cr_VariationsUtils( 3090): Seed download job already scheduled
-12-23 19:37:41.806 I/ChromeSync( 1399): [Sync,SyncIntentOperation] Handling the intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
-12-23 19:37:41.823 I/FontsPackageChangeOp( 1399): Package io.github.aboalhussn.qaquo has no metadata
-12-23 19:37:41.912 D/NetworkSecurityConfig( 3596): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:41.912 D/NetworkSecurityConfig( 3596): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:42.156 I/ChromeSync( 1399): [Persistence,AffiliationManager] One of affiliation or grouping data for android://MrfNDuYAMT6GhYyr4AKL5z7BGFxu4rdjUscQFf17k5-tHqQcNYDa2NopyBk6ZdoXSarSiSfgW7L9zxBBYxKp0A==@io.github.aboalhussn.qaquo/ was not found. Marking affiliation data as stale...
-12-23 19:37:42.286 W/BroadcastQueue(  523): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 (has extras) } to com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver
-12-23 19:37:42.288 W/BroadcastQueue(  523): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
-12-23 19:37:42.288 W/BroadcastQueue(  523): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
-12-23 19:37:42.288 W/BroadcastQueue(  523): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
-12-23 19:37:42.288 W/BroadcastQueue(  523): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
-12-23 19:37:42.288 W/BroadcastQueue(  523): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 (has extras) } to com.google.android.ims/.receivers.RcsAutoStartReceiver
-12-23 19:37:42.754 D/ArtManagerInternalImpl(  523): /data/misc/iorapd/io.github.aboalhussn.qaquo/1/io.github.aboalhussn.qaquo.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
-12-23 19:37:42.757 I/ActivityTaskManager(  523): Displayed io.github.aboalhussn.qaquo/.MainActivity: +1s374ms
-12-23 19:37:43.033 D/NetworkSecurityConfig( 3731): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:43.033 D/NetworkSecurityConfig( 3731): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:43.119 I/GAv4    ( 3731): Google Analytics 202.3.00 is starting up. To enable debug logging on a device run:
-12-23 19:37:43.119 I/GAv4    ( 3731):   adb shell setprop log.tag.GAv4 DEBUG
-12-23 19:37:43.555 I/cr_CronetLibraryLoader( 2947): Cronet version: 81.0.4044.96, arch: i686
-12-23 19:37:45.055 I/FA      ( 4093): To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
-12-23 19:37:45.055 I/FA      ( 4093): To enable faster debug mode event logging run:
-12-23 19:37:45.055 I/FA      ( 4093):   adb shell setprop debug.firebase.analytics.app com.google.android.apps.maps
-12-23 19:37:45.202 I/cr_VariationsSeedFetch( 3090): Fetched first run seed in 4512 ms
-12-23 19:37:45.325 D/NetworkSecurityConfig( 4206): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:45.326 D/NetworkSecurityConfig( 4206): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:45.439 E/GEL_DELAYED_EVENT_DEBUG( 4206): Failed delayed event dispatch, no dispatchers.
-12-23 19:37:45.794 I/GAv4    ( 4361): Google Analytics 18.5.89 is starting up. To enable debug logging on a device run:
-12-23 19:37:45.794 I/GAv4    ( 4361):   adb shell setprop log.tag.GAv4 DEBUG
-12-23 19:37:45.861 I/AppsFilter(  523): interaction: PackageSetting{43a9ae3 io.github.aboalhussn.qaquo/10167} -> PackageSetting{6b74ce0 com.google.android.gm/10133} BLOCKED
-12-23 19:37:45.893 I/FA      ( 4206): To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
-12-23 19:37:45.893 I/FA      ( 4206): To enable faster debug mode event logging run:
-12-23 19:37:45.893 I/FA      ( 4206):   adb shell setprop debug.firebase.analytics.app com.google.android.apps.youtube.music
-12-23 19:37:45.957 I/ActivityManager(  523): Start proc 4449:com.android.chrome/u0a131 for service {com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService}
-12-23 19:37:45.960 D/NetworkSecurityConfig( 4421): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:45.961 D/NetworkSecurityConfig( 4421): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:46.000 D/NetworkSecurityConfig( 4449): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:46.000 D/NetworkSecurityConfig( 4449): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:46.100 I/BugleRcsEngine( 2947): [83] xly.c: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
-12-23 19:37:46.520 E/BugleRcsEngine( 2947): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
-12-23 19:37:46.532 I/BugleRcsEngine( 2947): [104] xly.c: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
-12-23 19:37:46.616 I/PeopleInitIntentOp( 1399): Not initializing debuggability
-12-23 19:37:46.759 I/GAv4    ( 4597): Google Analytics 201.7.02 is starting up. To enable debug logging on a device run:
-12-23 19:37:46.759 I/GAv4    ( 4597):   adb shell setprop log.tag.GAv4 DEBUG
-12-23 19:37:47.465 D/NetworkSecurityConfig( 1990): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:47.479 D/NetworkSecurityConfig( 1990): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:47.491 D/NetworkSecurityConfig( 1990): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:47.496 D/NetworkSecurityConfig( 1990): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:47.576 D/NetworkSecurityConfig( 4806): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:47.576 D/NetworkSecurityConfig( 4806): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:47.680 D/NetworkSecurityConfig( 1990): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:47.683 D/NetworkSecurityConfig( 1990): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:47.766 E/GEL_DELAYED_EVENT_DEBUG( 4806): Failed delayed event dispatch, no dispatchers.
-12-23 19:37:48.370 I/FA      ( 4806): To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
-12-23 19:37:48.370 I/FA      ( 4806): To enable faster debug mode event logging run:
-12-23 19:37:48.370 I/FA      ( 4806):   adb shell setprop debug.firebase.analytics.app com.google.android.youtube
-12-23 19:37:49.291 D/NetworkSecurityConfig( 1990): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:49.292 I/FA      ( 4982): To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
-12-23 19:37:49.297 I/FA      ( 4982): To enable faster debug mode event logging run:
-12-23 19:37:49.297 I/FA      ( 4982):   adb shell setprop debug.firebase.analytics.app com.google.android.apps.maps
-12-23 19:37:49.316 D/NetworkSecurityConfig( 1990): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:49.357 I/ChmraDebugLogger( 1228): [53] +vision.ocr:-1
-12-23 19:37:49.499 D/NetworkSecurityConfig( 1990): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:49.508 D/NetworkSecurityConfig( 1990): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:49.683 D/NetworkSecurityConfig( 1990): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:49.686 D/NetworkSecurityConfig( 1990): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:49.721 D/NetworkSecurityConfig( 1990): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:49.732 D/NetworkSecurityConfig( 1990): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:49.753 I/AppsFilter(  523): interaction: PackageSetting{43a9ae3 io.github.aboalhussn.qaquo/10167} -> PackageSetting{e3f309f com.google.android.youtube/10147} BLOCKED
-12-23 19:37:49.754 I/AppsFilter(  523): interaction: PackageSetting{43a9ae3 io.github.aboalhussn.qaquo/10167} -> PackageSetting{bb255ec com.google.android.googlequicksearchbox/10123} BLOCKED
-12-23 19:37:49.754 I/AppsFilter(  523): interaction: PackageSetting{43a9ae3 io.github.aboalhussn.qaquo/10167} -> PackageSetting{1a4adb5 com.google.android.apps.messaging/10146} BLOCKED
-12-23 19:37:49.754 I/AppsFilter(  523): interaction: PackageSetting{43a9ae3 io.github.aboalhussn.qaquo/10167} -> PackageSetting{f094c4a com.android.camera2/10136} BLOCKED
-12-23 19:37:49.754 I/AppsFilter(  523): interaction: PackageSetting{43a9ae3 io.github.aboalhussn.qaquo/10167} -> PackageSetting{6b74ce0 com.google.android.gm/10133} BLOCKED
-12-23 19:37:49.754 I/AppsFilter(  523): interaction: PackageSetting{43a9ae3 io.github.aboalhussn.qaquo/10167} -> PackageSetting{77037bb com.google.android.setupwizard/10114} BLOCKED
-12-23 19:37:49.754 I/AppsFilter(  523): interaction: PackageSetting{43a9ae3 io.github.aboalhussn.qaquo/10167} -> PackageSetting{164e4d8 com.google.android.apps.wellbeing/10113} BLOCKED
-12-23 19:37:49.754 I/AppsFilter(  523): interaction: PackageSetting{43a9ae3 io.github.aboalhussn.qaquo/10167} -> PackageSetting{cbf7031 com.google.android.apps.docs/10142} BLOCKED
-12-23 19:37:49.754 I/AppsFilter(  523): interaction: PackageSetting{43a9ae3 io.github.aboalhussn.qaquo/10167} -> PackageSetting{b6452dd com.google.android.apps.maps/10134} BLOCKED
-12-23 19:37:49.754 I/AppsFilter(  523): interaction: PackageSetting{43a9ae3 io.github.aboalhussn.qaquo/10167} -> PackageSetting{897e316 com.google.android.partnersetup/10115} BLOCKED
-12-23 19:37:49.754 I/AppsFilter(  523): interaction: PackageSetting{43a9ae3 io.github.aboalhussn.qaquo/10167} -> PackageSetting{8e09497 com.google.android.videos/10141} BLOCKED
-12-23 19:37:49.754 I/AppsFilter(  523): interaction: PackageSetting{43a9ae3 io.github.aboalhussn.qaquo/10167} -> PackageSetting{8af7684 com.google.android.apps.photos/10138} BLOCKED
-12-23 19:37:49.754 I/AppsFilter(  523): interaction: PackageSetting{43a9ae3 io.github.aboalhussn.qaquo/10167} -> PackageSetting{b8844c0 com.google.android.calendar/10145} BLOCKED
-12-23 19:37:49.754 I/AppsFilter(  523): interaction: PackageSetting{43a9ae3 io.github.aboalhussn.qaquo/10167} -> PackageSetting{1d74211 com.google.android.projection.gearhead/10117} BLOCKED
-12-23 19:37:49.848 I/BugleRcsEngine( 2947): [89] xly.c: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
-12-23 19:37:50.325 E/BugleRcsEngine( 2947): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
-12-23 19:37:50.403 I/BugleRcsEngine( 2947): [104] xly.c: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
-12-23 19:37:52.673 D/NetworkSecurityConfig( 1990): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:52.673 D/NetworkSecurityConfig( 1990): Using Network Security Config from resource network_security_config debugBuild: false
-12-23 19:37:57.541 D/AndroidRuntime( 5221): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-12-23 19:37:57.543 I/AndroidRuntime( 5221): Using default boot image
-12-23 19:37:57.543 I/AndroidRuntime( 5221): Leaving lock profiling enabled
-12-23 19:37:57.625 D/AndroidRuntime( 5221): Calling main entry com.android.commands.uiautomator.Launcher
-12-23 19:37:58.646 D/AndroidRuntime( 5221): Shutting down VM
+12-23 19:48:11.598 I/cr_VariationsUtils( 3004): Scheduling seed download job
+12-23 19:48:12.885 D/NetworkSecurityConfig( 3137): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:12.886 D/NetworkSecurityConfig( 3137): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:12.947 E/BugleRcsEngine( 2873): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-23 19:48:12.972 I/BugleRcsEngine( 2873): [47] xly.c: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-23 19:48:13.180 I/FA      ( 1640): To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
+12-23 19:48:13.180 I/FA      ( 1640): To enable faster debug mode event logging run:
+12-23 19:48:13.180 I/FA      ( 1640):   adb shell setprop debug.firebase.analytics.app com.google.android.apps.messaging
+12-23 19:48:13.184 D/AndroidRuntime( 3160): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-23 19:48:13.186 I/AndroidRuntime( 3160): Using default boot image
+12-23 19:48:13.186 I/AndroidRuntime( 3160): Leaving lock profiling enabled
+12-23 19:48:13.256 I/cr_VariationsUtils( 3004): Downloading new seed
+12-23 19:48:13.547 I/FA      ( 1985): To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
+12-23 19:48:13.547 I/FA      ( 1985): To enable faster debug mode event logging run:
+12-23 19:48:13.547 I/FA      ( 1985):   adb shell setprop debug.firebase.analytics.app com.google.android.apps.youtube.music
+12-23 19:48:13.615 D/AndroidRuntime( 3160): Calling main entry com.android.commands.svc.Svc
+12-23 19:48:13.693 D/AndroidRuntime( 3160): Shutting down VM
+12-23 19:48:13.799 E/BugleRcsEngine( 2873): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-23 19:48:14.049 I/cr_VariationsSeedFetch( 3004): Fetched first run seed in 789 ms
+12-23 19:48:14.461 I/BugleRcsEngine( 2873): [105] xly.c: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-23 19:48:14.475 I/BugleRcsEngine( 2873): [107] xly.c: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-23 19:48:15.339 E/BackupHelper(  771): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-23 19:48:15.447 I/MediaProvider( 1728): Invalidating LocalCallingIdentity cache for package io.github.aboalhussn.qaquo. Reason: package android.intent.action.PACKAGE_ADDED
+12-23 19:48:15.448 I/GsaVoiceInteractionSrv( 1611): O received Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 (has extras) }
+12-23 19:48:15.457 D/AvrcpMediaPlayerList(  733): Name of package changed: io.github.aboalhussn.qaquo
+12-23 19:48:15.634 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=io.github.aboalhussn.qaquo/.MainActivity} from uid 2000
+12-23 19:48:15.894 I/ActivityManager(  519): Start proc 3369:io.github.aboalhussn.qaquo/u0a167 for pre-top-activity {io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity}
+12-23 19:48:16.085 V/WindowManager(  519): Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{16499e6 u0 Splash Screen io.github.aboalhussn.qaquo}, surfaceController Surface(name=Splash Screen io.github.aboalhussn.qaquo)/@0xacd9a7e
+12-23 19:48:16.381 I/cr_VariationsUtils( 3369): Requesting new seed from IVariationsSeedServer
+12-23 19:48:16.386 I/cr_LibraryLoader( 3369): Loaded native library version number "83.0.4103.106"
+12-23 19:48:16.388 I/cr_CachingUmaRecorder( 3369): Flushed 3 samples from 3 histograms.
+12-23 19:48:16.393 I/TetheringManager( 3369): registerTetheringEventCallback:io.github.aboalhussn.qaquo
+12-23 19:48:16.742 I/ActivityManager(  519): Start proc 3436:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {io.github.aboalhussn.qaquo/org.chromium.content.app.SandboxedProcessService0:0}
+12-23 19:48:16.748 E/chromium( 3369): [ERROR:filesystem_posix.cc(62)] mkdir /data/user/0/io.github.aboalhussn.qaquo/cache/WebView/Crashpad: No such file or directory (2)
+12-23 19:48:16.789 I/cr_ChildProcessService( 3436): Creating new ChildProcessService pid=3436
+12-23 19:48:16.819 W/FileUtils(  519): android.system.ErrnoException: chmod failed: ENOENT (No such file or directory)
+12-23 19:48:16.869 W/GCM     ( 1228): Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-23 19:48:16.870 W/GCM     ( 1228): Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-23 19:48:16.896 I/cr_VariationsUtils( 3004): Throttling seed download job
+12-23 19:48:16.896 I/cr_VariationsUtils( 3004): Writing new seed to app's data directory
+12-23 19:48:17.486 I/cr_CronetLibraryLoader( 2873): Cronet version: 81.0.4044.96, arch: i686
+12-23 19:48:17.550 W/BroadcastQueue(  519): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 (has extras) } to com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver
+12-23 19:48:17.550 W/BroadcastQueue(  519): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-23 19:48:17.550 W/BroadcastQueue(  519): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+12-23 19:48:17.551 W/BroadcastQueue(  519): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-23 19:48:17.551 W/BroadcastQueue(  519): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-23 19:48:17.551 W/BroadcastQueue(  519): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 (has extras) } to com.google.android.ims/.receivers.RcsAutoStartReceiver
+12-23 19:48:17.721 I/ChromeSync( 1445): [Sync,SyncIntentOperation] Handling the intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:io.github.aboalhussn.qaquo flg=0x4000010 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-23 19:48:17.747 I/FontsPackageChangeOp( 1445): Package io.github.aboalhussn.qaquo has no metadata
+12-23 19:48:17.765 E/ACS.ResponseHandler( 1892): #onFatalError: com.google.android.apps.gsa.shared.speech.b.o: errorCode: 13, engine: 2
+12-23 19:48:17.765 E/ACS.ResponseHandler( 1892): com.google.android.apps.gsa.shared.util.b.e: ACS.ResponseHandler: #onFatalError: com.google.android.apps.gsa.shared.speech.b.o: errorCode: 13, engine: 2
+12-23 19:48:17.907 I/ChromeSync( 1445): [Persistence,AffiliationManager] One of affiliation or grouping data for android://x9nneYTfGh5VPyoJ2B1akM5Kzd96vaiIgSbMztl4A7UxFJCiKtxg-x1vdMKMLSc3l4P0kcz0GAJl4brAngFOBQ==@io.github.aboalhussn.qaquo/ was not found. Marking affiliation data as stale...
+12-23 19:48:18.006 I/FA      ( 2873): To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
+12-23 19:48:18.006 I/FA      ( 2873): To enable faster debug mode event logging run:
+12-23 19:48:18.006 I/FA      ( 2873):   adb shell setprop debug.firebase.analytics.app com.google.android.apps.messaging
+12-23 19:48:18.336 I/PeopleInitIntentOp( 1445): Not initializing debuggability
+12-23 19:48:18.377 D/NetworkSecurityConfig( 3683): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:18.381 D/NetworkSecurityConfig( 3683): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:18.526 I/GAv4    ( 3683): Google Analytics 202.3.00 is starting up. To enable debug logging on a device run:
+12-23 19:48:18.526 I/GAv4    ( 3683):   adb shell setprop log.tag.GAv4 DEBUG
+12-23 19:48:18.550 I/anhw    ( 1228): Scheduling Phenotype for a PhenotypeSyncImmediately(6, org.chromium.net.cronet) one off with window [1, 2] in seconds [CONTEXT service_id=51 ]
+12-23 19:48:18.581 D/ArtManagerInternalImpl(  519): /data/misc/iorapd/io.github.aboalhussn.qaquo/1/io.github.aboalhussn.qaquo.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-23 19:48:18.582 I/ActivityTaskManager(  519): Displayed io.github.aboalhussn.qaquo/.MainActivity: +1s954ms
+12-23 19:48:19.544 D/NetworkSecurityConfig( 3854): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:19.545 D/NetworkSecurityConfig( 3854): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:20.032 D/NetworkSecurityConfig( 1953): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:20.075 D/NetworkSecurityConfig( 1953): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:20.076 D/NetworkSecurityConfig( 1953): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:20.089 D/NetworkSecurityConfig( 1953): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:20.247 D/NetworkSecurityConfig( 1953): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:20.249 D/NetworkSecurityConfig( 1953): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:20.282 D/NetworkSecurityConfig( 1953): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:20.293 D/NetworkSecurityConfig( 1953): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:20.490 D/NetworkSecurityConfig( 1953): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:20.505 D/NetworkSecurityConfig( 1953): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:20.548 D/NetworkSecurityConfig( 1953): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:20.554 D/NetworkSecurityConfig( 1953): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:21.092 D/NetworkSecurityConfig( 1953): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:21.111 I/AppsFilter(  519): interaction: PackageSetting{19aa476 io.github.aboalhussn.qaquo/10167} -> PackageSetting{6382a77 com.google.android.googlequicksearchbox/10123} BLOCKED
+12-23 19:48:21.111 D/NetworkSecurityConfig( 1953): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:21.111 I/AppsFilter(  519): interaction: PackageSetting{19aa476 io.github.aboalhussn.qaquo/10167} -> PackageSetting{1e486e4 com.google.android.apps.messaging/10145} BLOCKED
+12-23 19:48:21.111 I/AppsFilter(  519): interaction: PackageSetting{19aa476 io.github.aboalhussn.qaquo/10167} -> PackageSetting{7bf174d com.android.camera2/10134} BLOCKED
+12-23 19:48:21.111 I/AppsFilter(  519): interaction: PackageSetting{19aa476 io.github.aboalhussn.qaquo/10167} -> PackageSetting{8049202 com.google.android.gm/10133} BLOCKED
+12-23 19:48:21.111 I/AppsFilter(  519): interaction: PackageSetting{19aa476 io.github.aboalhussn.qaquo/10167} -> PackageSetting{dfaf713 com.google.android.apps.docs/10140} BLOCKED
+12-23 19:48:21.111 I/AppsFilter(  519): interaction: PackageSetting{19aa476 io.github.aboalhussn.qaquo/10167} -> PackageSetting{6d52d50 com.google.android.partnersetup/10116} BLOCKED
+12-23 19:48:21.111 I/AppsFilter(  519): interaction: PackageSetting{19aa476 io.github.aboalhussn.qaquo/10167} -> PackageSetting{f5ced0e com.google.android.calendar/10146} BLOCKED
+12-23 19:48:21.224 I/BugleRcsEngine( 2873): [46] xly.c: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-23 19:48:21.671 E/BugleRcsEngine( 2873): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-23 19:48:21.684 I/BugleRcsEngine( 2873): [107] xly.c: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-23 19:48:22.891 I/FA      ( 4075): To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
+12-23 19:48:22.891 I/FA      ( 4075): To enable faster debug mode event logging run:
+12-23 19:48:22.891 I/FA      ( 4075):   adb shell setprop debug.firebase.analytics.app com.google.android.apps.maps
+12-23 19:48:23.181 D/NetworkSecurityConfig( 4318): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:23.181 D/NetworkSecurityConfig( 4318): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:23.380 E/GEL_DELAYED_EVENT_DEBUG( 4318): Failed delayed event dispatch, no dispatchers.
+12-23 19:48:23.975 I/GAv4    ( 4496): Google Analytics 18.5.89 is starting up. To enable debug logging on a device run:
+12-23 19:48:23.975 I/GAv4    ( 4496):   adb shell setprop log.tag.GAv4 DEBUG
+12-23 19:48:24.044 I/FA      ( 4318): To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
+12-23 19:48:24.044 I/FA      ( 4318): To enable faster debug mode event logging run:
+12-23 19:48:24.044 I/FA      ( 4318):   adb shell setprop debug.firebase.analytics.app com.google.android.apps.youtube.music
+12-23 19:48:24.104 I/AppsFilter(  519): interaction: PackageSetting{19aa476 io.github.aboalhussn.qaquo/10167} -> PackageSetting{8049202 com.google.android.gm/10133} BLOCKED
+12-23 19:48:24.200 D/NetworkSecurityConfig( 4534): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:24.200 D/NetworkSecurityConfig( 4534): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:24.590 I/ActivityManager(  519): Start proc 4627:com.android.chrome/u0a131 for service {com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService}
+12-23 19:48:24.670 D/NetworkSecurityConfig( 4627): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:24.670 D/NetworkSecurityConfig( 4627): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:24.695 I/BugleRcsEngine( 2873): [47] xly.c: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-23 19:48:25.138 E/BugleRcsEngine( 2873): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-23 19:48:25.144 I/BugleRcsEngine( 2873): [107] xly.c: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: true
+12-23 19:48:25.268 I/GAv4    ( 4758): Google Analytics 201.7.02 is starting up. To enable debug logging on a device run:
+12-23 19:48:25.268 I/GAv4    ( 4758):   adb shell setprop log.tag.GAv4 DEBUG
+12-23 19:48:25.911 I/PeopleInitIntentOp( 1445): Not initializing debuggability
+12-23 19:48:26.378 D/NetworkSecurityConfig( 4967): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:26.378 D/NetworkSecurityConfig( 4967): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:26.507 E/GEL_DELAYED_EVENT_DEBUG( 4967): Failed delayed event dispatch, no dispatchers.
+12-23 19:48:27.425 I/FA      ( 4967): To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
+12-23 19:48:27.425 I/FA      ( 4967): To enable faster debug mode event logging run:
+12-23 19:48:27.425 I/FA      ( 4967):   adb shell setprop debug.firebase.analytics.app com.google.android.youtube
+12-23 19:48:27.758 I/FA      ( 5137): To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
+12-23 19:48:27.758 I/FA      ( 5137): To enable faster debug mode event logging run:
+12-23 19:48:27.758 I/FA      ( 5137):   adb shell setprop debug.firebase.analytics.app com.google.android.apps.maps
+12-23 19:48:28.328 D/NetworkSecurityConfig( 1953): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:28.332 D/NetworkSecurityConfig( 1953): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:28.426 D/NetworkSecurityConfig( 5236): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:28.427 D/NetworkSecurityConfig( 5236): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:28.583 E/GEL_DELAYED_EVENT_DEBUG( 5236): Failed delayed event dispatch, no dispatchers.
+12-23 19:48:28.696 I/FA      ( 5236): To enable debug logging run: adb shell setprop log.tag.FA VERBOSE
+12-23 19:48:28.696 I/FA      ( 5236): To enable faster debug mode event logging run:
+12-23 19:48:28.696 I/FA      ( 5236):   adb shell setprop debug.firebase.analytics.app com.google.android.apps.youtube.music
+12-23 19:48:29.753 I/CarrierServices( 2554): [97] ekb.b: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: false
+12-23 19:48:29.760 I/CarrierServices( 2554): [89] ekb.b: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: false
+12-23 19:48:29.803 I/CarrierServices( 2554): [93] ekb.b: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: false
+12-23 19:48:30.085 D/NetworkSecurityConfig( 5461): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:30.086 D/NetworkSecurityConfig( 5461): Using Network Security Config from resource network_security_config debugBuild: false
+12-23 19:48:30.175 I/GAv4    ( 5461): Google Analytics 202.3.00 is starting up. To enable debug logging on a device run:
+12-23 19:48:30.175 I/GAv4    ( 5461):   adb shell setprop log.tag.GAv4 DEBUG
+12-23 19:48:30.820 I/ChmraDebugLogger( 1228): [53] +vision.ocr:-1
+12-23 19:48:31.733 I/PTCommittedOperation( 1228): Receive new configuration for com.google.android.gms.chimera_debug
+12-23 19:48:31.795 I/AppsFilter(  519): interaction: PackageSetting{19aa476 io.github.aboalhussn.qaquo/10167} -> PackageSetting{c1cc792 com.google.android.youtube/10147} BLOCKED
+12-23 19:48:31.795 I/AppsFilter(  519): interaction: PackageSetting{19aa476 io.github.aboalhussn.qaquo/10167} -> PackageSetting{8049202 com.google.android.gm/10133} BLOCKED
+12-23 19:48:31.795 I/AppsFilter(  519): interaction: PackageSetting{19aa476 io.github.aboalhussn.qaquo/10167} -> PackageSetting{9fba563 com.google.android.setupwizard/10114} BLOCKED
+12-23 19:48:31.795 I/AppsFilter(  519): interaction: PackageSetting{19aa476 io.github.aboalhussn.qaquo/10167} -> PackageSetting{a1bc560 com.google.android.apps.wellbeing/10113} BLOCKED
+12-23 19:48:31.796 I/AppsFilter(  519): interaction: PackageSetting{19aa476 io.github.aboalhussn.qaquo/10167} -> PackageSetting{3dfc19f com.google.android.apps.maps/10135} BLOCKED
+12-23 19:48:31.796 I/AppsFilter(  519): interaction: PackageSetting{19aa476 io.github.aboalhussn.qaquo/10167} -> PackageSetting{c367a19 com.google.android.videos/10141} BLOCKED
+12-23 19:48:31.796 I/AppsFilter(  519): interaction: PackageSetting{19aa476 io.github.aboalhussn.qaquo/10167} -> PackageSetting{4bbcade com.google.android.apps.photos/10139} BLOCKED
+12-23 19:48:31.796 I/AppsFilter(  519): interaction: PackageSetting{19aa476 io.github.aboalhussn.qaquo/10167} -> PackageSetting{f5bf7ff com.google.android.projection.gearhead/10118} BLOCKED
+12-23 19:48:32.632 I/CarrierServices( 2554): [98] ekb.b: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: false
+12-23 19:48:32.664 I/CarrierServices( 2554): [89] ekb.b: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: false
+12-23 19:48:32.669 I/CarrierServices( 2554): [97] ekb.b: Checking if using CarrierServices.apk is possible. Enabled: true, isAtLeastM: true, runningInsideBugle: false
+12-23 19:48:32.947 D/AndroidRuntime( 5706): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-23 19:48:32.950 I/AndroidRuntime( 5706): Using default boot image
+12-23 19:48:32.950 I/AndroidRuntime( 5706): Leaving lock profiling enabled
+12-23 19:48:33.054 D/AndroidRuntime( 5706): Calling main entry com.android.commands.uiautomator.Launcher
+12-23 19:48:34.076 D/AndroidRuntime( 5706): Shutting down VM
