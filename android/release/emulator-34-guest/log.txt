@@ -1,56 +1,56 @@
-[   0.1] android 34 Current WebView Update Service state
-[   2.3] ---- 0 installs
-[   3.2] PASS 0 installs (0.9 s) true
-[   3.2] ---- 1 opens without internet
-[  24.4]    {"agent":"Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36","version":"1.0","size":[360,780,2]}
-[  28.3]   picture 1-home
-[  30.3] PASS 1 opens without internet (27.0 s) 
-[  30.3] ---- 5 finds the computer
-[  32.8]    1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
+[   0.2] android 34 Current WebView Update Service state
+[   2.7] ---- 0 installs
+[   3.8] PASS 0 installs (1.1 s) true
+[   3.8] ---- 1 opens without internet
+[  31.1]    {"agent":"Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36","version":"1.0","size":[360,780,2]}
+[  39.7]   picture 1-home
+[  43.8] PASS 1 opens without internet (40.0 s) 
+[  43.8] ---- 5 finds the computer
+[  46.6]    1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
 15: eth0    inet 10.0.2.15/8 brd 10.255.255.255 scope global eth0\       valid_lft forever preferred_lft forever
-[  35.7]    found ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
-[  35.7] PASS 5 finds the computer (5.5 s) ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
-[  35.7] ---- 5b room made on the computer from the app
-[  39.3] PASS 5b room made on the computer from the app (3.6 s) 9194
-[  39.3] ---- 5c four digits lead to the computer
-[  41.3]   picture 5-room
-[  41.3] PASS 5c four digits lead to the computer (2.0 s) 9952
-[  41.3] ---- 6 the phone hosts a room
-[  42.5]    8596 http://10.0.2.16:5173 ["نجهّز السيارات","دز الرابط","http://10.0.2.16:5173/?r=8596","سباق","حرب","2","3","5","ابدي السباق","دز الرمز لأصدقائك، لو ابدي وحدك.","اطلع من الغرفة"]
-[  42.8]   picture 6-host
-[  42.8] PASS 6 the phone hosts a room (1.5 s) 8596 on http://10.0.2.16:5173
-[  42.8] ---- 6b a friend joins and both race
-[  63.9]   picture 6-race
-[  64.6] PASS 6b a friend joins and both race (21.8 s) 250 updates in 3 s
-[  64.6] ---- 7 in the background while hosting (for the log)
-[  84.7]    INFO updates in each 5 s: [97,100,100,100] closed: no
-[  88.4] PASS 7 in the background while hosting (for the log) (23.8 s) served for all 20 s: yes; back in the app the room is 8596
-[  88.4] ---- 8 installs over itself
-[ 102.6] PASS 8 installs over itself (14.3 s) 
-[ 102.6] ---- 2 race alone
-[ 118.6]   picture 2-race
-[ 126.2]    speed with a finger on the gas 31
-[ 126.2] PASS 2 race alone (23.5 s) 
-[ 126.2] ---- 2b back pauses the race
-[ 127.2]   picture 2b-pause
-[ 127.2] PASS 2b back pauses the race (1.0 s) 
-[ 127.2] ---- 3 war alone
-[ 150.7]   picture 3-war
-[ 161.0]   picture 3-war-b
-[ 161.2] PASS 3 war alone (34.0 s) 
-[ 161.2] ---- 4 back key
-[ 163.9] PASS 4 back key (2.7 s) 
-[ 164.6] ==== android 34
-[ 164.6] PASS 0 installs
-[ 164.6] PASS 1 opens without internet
-[ 164.6] PASS 5 finds the computer
-[ 164.6] PASS 5b room made on the computer from the app
-[ 164.6] PASS 5c four digits lead to the computer
-[ 164.6] PASS 6 the phone hosts a room
-[ 164.6] PASS 6b a friend joins and both race
-[ 164.6] PASS 7 in the background while hosting (for the log)
-[ 164.6] PASS 8 installs over itself
-[ 164.6] PASS 2 race alone
-[ 164.6] PASS 2b back pauses the race
-[ 164.6] PASS 3 war alone
-[ 164.6] PASS 4 back key
+[  49.5]    found ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
+[  49.5] PASS 5 finds the computer (5.7 s) ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
+[  49.5] ---- 5b room made on the computer from the app
+[  53.3] PASS 5b room made on the computer from the app (3.7 s) 2364
+[  53.3] ---- 5c four digits lead to the computer
+[  55.3]   picture 5-room
+[  55.3] PASS 5c four digits lead to the computer (2.0 s) 3482
+[  55.3] ---- 6 the phone hosts a room
+[  58.2]    2525 http://10.0.2.16:5173 ["نجهّز السيارات","دز الرابط","http://10.0.2.16:5173/?r=2525","سباق","حرب","2","3","5","ابدي السباق","دز الرمز لأصدقائك، لو ابدي وحدك.","اطلع من الغرفة"]
+[  58.8]   picture 6-host
+[  58.9] PASS 6 the phone hosts a room (3.6 s) 2525 on http://10.0.2.16:5173
+[  58.9] ---- 6b a friend joins and both race
+[  85.8]   picture 6-race
+[  86.7] PASS 6b a friend joins and both race (27.8 s) 343 updates in 3 s
+[  86.7] ---- 7 in the background while hosting (for the log)
+[ 106.9]    INFO updates in each 5 s: [101,100,100,100] closed: no
+[ 110.4] PASS 7 in the background while hosting (for the log) (23.7 s) served for all 20 s: yes; back in the app the room is 2525
+[ 110.4] ---- 8 installs over itself
+[ 130.9] PASS 8 installs over itself (20.5 s) 
+[ 130.9] ---- 2 race alone
+[ 152.7]   picture 2-race
+[ 162.4]    speed with a finger on the gas 31
+[ 162.4] PASS 2 race alone (31.5 s) 
+[ 162.4] ---- 2b back pauses the race
+[ 163.6]   picture 2b-pause
+[ 163.6] PASS 2b back pauses the race (1.2 s) 
+[ 163.6] ---- 3 war alone
+[ 183.2]   picture 3-war
+[ 203.9]   picture 3-war-b
+[ 204.7] PASS 3 war alone (41.1 s) 
+[ 204.7] ---- 4 back key
+[ 208.5] PASS 4 back key (3.8 s) 
+[ 209.0] ==== android 34
+[ 209.0] PASS 0 installs
+[ 209.0] PASS 1 opens without internet
+[ 209.0] PASS 5 finds the computer
+[ 209.0] PASS 5b room made on the computer from the app
+[ 209.0] PASS 5c four digits lead to the computer
+[ 209.0] PASS 6 the phone hosts a room
+[ 209.0] PASS 6b a friend joins and both race
+[ 209.0] PASS 7 in the background while hosting (for the log)
+[ 209.0] PASS 8 installs over itself
+[ 209.0] PASS 2 race alone
+[ 209.0] PASS 2b back pauses the race
+[ 209.0] PASS 3 war alone
+[ 209.0] PASS 4 back key

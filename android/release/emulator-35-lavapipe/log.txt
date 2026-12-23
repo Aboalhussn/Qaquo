@@ -1,62 +1,57 @@
 [   0.1] android 35 Current WebView Update Service state
-[   1.6] ---- 0 installs
-[   2.8] PASS 0 installs (1.1 s) true
-[   2.8] ---- 1 opens without internet
-[   5.3] FAIL 1 opens without internet (2.5 s): Unexpected server response: 500
-[   5.7]   picture fail-2
-[   5.7] ---- 5 finds the computer
-[  12.9]    1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
-16: wlan0    inet 10.0.2.16/24 brd 10.0.2.255 scope global wlan0\       valid_lft forever preferred_lft forever
-[  58.0] FAIL 5 finds the computer (52.3 s): http://10.0.2.2:5173: not in 45 s (last: "no page")
-[  59.8]   picture fail-3
-[  59.8] ---- 5b room made on the computer from the app
-[  59.8] FAIL 5b room made on the computer from the app (0.0 s): no page
-[  61.0]   picture fail-4
-[  61.0] ---- 5c four digits lead to the computer
-[  61.0] FAIL 5c four digits lead to the computer (0.0 s): no page
-[  62.4]   picture fail-5
-[  62.4] ---- 6 the phone hosts a room
-[  62.4] FAIL 6 the phone hosts a room (0.0 s): no page
-[  63.6]   picture fail-6
-[  63.6] ---- 6b a friend joins and both race
-[  63.6] FAIL 6b a friend joins and both race (0.0 s): no page
-[  64.6]   picture fail-7
-[  64.6] ---- 7 in the background while hosting (for the log)
-[  64.6] FAIL 7 in the background while hosting (for the log) (0.0 s): no friend is connected
-[  66.2]   picture fail-8
-[  66.2] ---- 8 installs over itself
-[  68.9] FAIL 8 installs over itself (2.7 s): what was saved is gone
-[  71.2]   on screen: ["نبني الجزيرة"]
-[  71.5]   picture fail-9
-[  71.5] ---- 2 race alone
-[  77.7] FAIL 2 race alone (6.1 s): page: TypeError: Cannot read properties of undefined (reading 'room')
-    at <anonymous>:1:25
-    at <anonymous>:1:91
-[  77.7]   on screen: ["نبني الجزيرة"]
-[  78.0]   picture fail-10
-[  78.0] ---- 2b back pauses the race
-[  93.4] FAIL 2b back pauses the race (15.4 s): the pause menu: not in 15 s (last: false)
-[  93.4]   on screen: ["نجهّز السيارات","قاقو","سوّي غرفة جديدة","هذا التلفون","الحاسبة","ادخل الغرفة","العب وحدك"]
-[  93.9]   picture fail-11
-[  93.9] ---- 3 war alone
-[ 109.5] FAIL 3 war alone (15.7 s): landscape: not in 15 s (last: false)
-[ 109.5]   on screen: ["نجهّز الساحة"]
-[ 110.0]   picture fail-12
-[ 110.0] ---- 4 back key
-[ 125.1] FAIL 4 back key (15.1 s): the war menu: not in 15 s (last: false)
-[ 125.1]   on screen: ["نجهّز الساحة"]
-[ 125.6]   picture fail-13
-[ 125.8] ==== android 35
-[ 125.8] PASS 0 installs
-[ 125.8] FAIL 1 opens without internet
-[ 125.8] FAIL 5 finds the computer
-[ 125.8] FAIL 5b room made on the computer from the app
-[ 125.8] FAIL 5c four digits lead to the computer
-[ 125.8] FAIL 6 the phone hosts a room
-[ 125.8] FAIL 6b a friend joins and both race
-[ 125.8] FAIL 7 in the background while hosting (for the log)
-[ 125.8] FAIL 8 installs over itself
-[ 125.8] FAIL 2 race alone
-[ 125.8] FAIL 2b back pauses the race
-[ 125.8] FAIL 3 war alone
-[ 125.8] FAIL 4 back key
+[   1.8] ---- 0 installs
+[   3.5] PASS 0 installs (1.8 s) true
+[   3.5] ---- 1 opens without internet
+[  24.9]    {"agent":"Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36","version":"1.0","size":[360,780,2]}
+[  29.0]   picture 1-home
+[  30.2] PASS 1 opens without internet (26.6 s) 
+[  30.2] ---- 5 finds the computer
+[  33.4]    1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
+15: eth0    inet 10.0.2.15/24 brd 10.0.2.255 scope global eth0\       valid_lft forever preferred_lft forever
+[  33.5]    found []
+[  36.9]    found ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
+[  36.9] PASS 5 finds the computer (6.8 s) ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
+[  36.9] ---- 5b room made on the computer from the app
+[  40.5] PASS 5b room made on the computer from the app (3.6 s) 9240
+[  40.5] ---- 5c four digits lead to the computer
+[  43.4]   picture 5-room
+[  43.5] PASS 5c four digits lead to the computer (2.9 s) 9393
+[  43.5] ---- 6 the phone hosts a room
+[  44.9]    6320 http://10.0.2.16:5173 ["نجهّز السيارات","دز الرابط","http://10.0.2.16:5173/?r=6320","سباق","حرب","2","3","5","ابدي السباق","دز الرمز لأصدقائك، لو ابدي وحدك.","اطلع من الغرفة"]
+[  45.3]   picture 6-host
+[  45.4] PASS 6 the phone hosts a room (1.9 s) 6320 on http://10.0.2.16:5173
+[  45.4] ---- 6b a friend joins and both race
+[  66.7]   picture 6-race
+[  67.8] PASS 6b a friend joins and both race (22.4 s) 257 updates in 3 s
+[  67.8] ---- 7 in the background while hosting (for the log)
+[  87.8]    INFO updates in each 5 s: [101,98,100,101] closed: no
+[  91.2] PASS 7 in the background while hosting (for the log) (23.5 s) served for all 20 s: yes; back in the app the room is 6320
+[  91.2] ---- 8 installs over itself
+[ 103.3] PASS 8 installs over itself (12.1 s) 
+[ 103.3] ---- 2 race alone
+[ 118.5]   picture 2-race
+[ 126.7]    speed with a finger on the gas 31
+[ 126.7] PASS 2 race alone (23.4 s) 
+[ 126.7] ---- 2b back pauses the race
+[ 127.4]   picture 2b-pause
+[ 127.4] PASS 2b back pauses the race (0.7 s) 
+[ 127.4] ---- 3 war alone
+[ 144.5]   picture 3-war
+[ 151.0]   picture 3-war-b
+[ 151.7] PASS 3 war alone (24.4 s) 
+[ 151.7] ---- 4 back key
+[ 154.2] PASS 4 back key (2.4 s) 
+[ 154.6] ==== android 35
+[ 154.6] PASS 0 installs
+[ 154.6] PASS 1 opens without internet
+[ 154.6] PASS 5 finds the computer
+[ 154.6] PASS 5b room made on the computer from the app
+[ 154.6] PASS 5c four digits lead to the computer
+[ 154.6] PASS 6 the phone hosts a room
+[ 154.6] PASS 6b a friend joins and both race
+[ 154.6] PASS 7 in the background while hosting (for the log)
+[ 154.6] PASS 8 installs over itself
+[ 154.6] PASS 2 race alone
+[ 154.6] PASS 2b back pauses the race
+[ 154.6] PASS 3 war alone
+[ 154.6] PASS 4 back key

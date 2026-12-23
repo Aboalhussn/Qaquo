@@ -1,56 +1,68 @@
-[   0.4] android 36 Current WebView Update Service state
-[   3.1] ---- 0 installs
-[   4.8] PASS 0 installs (1.7 s) true
-[   4.8] ---- 1 opens without internet
-[  28.4]    {"agent":"Mozilla/5.0 (Linux; Android 16; sdk_gphone64_x86_64 Build/BE2A.250530.026.F3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/133.0.6943.137 Mobile Safari/537.36","version":"1.0","size":[360,780,2]}
-[  33.4]   picture 1-home
-[  35.1] PASS 1 opens without internet (30.3 s) 
-[  35.1] ---- 5 finds the computer
-[  37.5]    1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
+[   0.5] android 36 Current WebView Update Service state
+[   6.1] ---- 0 installs
+[   7.4] PASS 0 installs (1.3 s) true
+[   7.4] ---- 1 opens without internet
+[  45.3]    {"agent":"Mozilla/5.0 (Linux; Android 16; sdk_gphone64_x86_64 Build/BE2A.250530.026.F3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/133.0.6943.137 Mobile Safari/537.36","version":"1.0","size":[360,780,2]}
+[  54.4]   picture 1-home
+[  57.4] PASS 1 opens without internet (50.0 s) 
+[  57.4] ---- 5 finds the computer
+[  61.2]    1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
 15: eth0    inet 10.0.2.15/24 brd 10.0.2.255 scope global eth0\       valid_lft forever preferred_lft forever
-[  40.4]    found ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
-[  40.4] PASS 5 finds the computer (5.2 s) ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
-[  40.4] ---- 5b room made on the computer from the app
-[  43.7] PASS 5b room made on the computer from the app (3.4 s) 5700
-[  43.7] ---- 5c four digits lead to the computer
-[  45.5]   picture 5-room
-[  45.5] PASS 5c four digits lead to the computer (1.7 s) 2617
-[  45.5] ---- 6 the phone hosts a room
-[  46.7]    7772 http://10.0.2.16:5173 ["نجهّز السيارات","دز الرابط","http://10.0.2.16:5173/?r=7772","سباق","حرب","2","3","5","ابدي السباق","دز الرمز لأصدقائك، لو ابدي وحدك.","اطلع من الغرفة"]
-[  47.1]   picture 6-host
-[  47.2] PASS 6 the phone hosts a room (1.7 s) 7772 on http://10.0.2.16:5173
-[  47.2] ---- 6b a friend joins and both race
-[  67.0]   picture 6-race
-[  67.6] PASS 6b a friend joins and both race (20.4 s) 232 updates in 3 s
-[  67.6] ---- 7 in the background while hosting (for the log)
-[  87.7]    INFO updates in each 5 s: [99,100,100,100] closed: no
-[  91.0] PASS 7 in the background while hosting (for the log) (23.4 s) served for all 20 s: yes; back in the app the room is 7772
-[  91.0] ---- 8 installs over itself
-[ 103.1] PASS 8 installs over itself (12.0 s) 
-[ 103.1] ---- 2 race alone
-[ 118.6]   picture 2-race
-[ 126.3]    speed with a finger on the gas 31
-[ 126.3] PASS 2 race alone (23.2 s) 
-[ 126.3] ---- 2b back pauses the race
-[ 126.9]   picture 2b-pause
-[ 126.9] PASS 2b back pauses the race (0.6 s) 
-[ 126.9] ---- 3 war alone
-[ 142.4]   picture 3-war
-[ 152.4]   picture 3-war-b
-[ 152.5] PASS 3 war alone (25.6 s) 
-[ 152.5] ---- 4 back key
-[ 155.1] PASS 4 back key (2.7 s) 
-[ 155.6] ==== android 36
-[ 155.6] PASS 0 installs
-[ 155.6] PASS 1 opens without internet
-[ 155.6] PASS 5 finds the computer
-[ 155.6] PASS 5b room made on the computer from the app
-[ 155.6] PASS 5c four digits lead to the computer
-[ 155.6] PASS 6 the phone hosts a room
-[ 155.6] PASS 6b a friend joins and both race
-[ 155.6] PASS 7 in the background while hosting (for the log)
-[ 155.6] PASS 8 installs over itself
-[ 155.6] PASS 2 race alone
-[ 155.6] PASS 2b back pauses the race
-[ 155.6] PASS 3 war alone
-[ 155.6] PASS 4 back key
+16: wlan0    inet 10.0.2.16/24 brd 10.0.2.255 scope global wlan0\       valid_lft forever preferred_lft forever
+[  64.1]    found ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
+[  64.1] PASS 5 finds the computer (6.7 s) ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
+[  64.1] ---- 5b room made on the computer from the app
+[  68.6] PASS 5b room made on the computer from the app (4.5 s) 9669
+[  68.6] ---- 5c four digits lead to the computer
+[  71.1]   picture 5-room
+[  71.1] PASS 5c four digits lead to the computer (2.5 s) 4735
+[  71.1] ---- 6 the phone hosts a room
+[  72.9]    8250 http://10.0.2.16:5173 ["نجهّز السيارات","دز الرابط","http://10.0.2.16:5173/?r=8250","سباق","حرب","2","3","5","ابدي السباق","دز الرمز لأصدقائك، لو ابدي وحدك.","اطلع من الغرفة"]
+[  73.8]   picture 6-host
+[  73.9] PASS 6 the phone hosts a room (2.8 s) 8250 on http://10.0.2.16:5173
+[  73.9] ---- 6b a friend joins and both race
+[ 101.1]   picture 6-race
+[ 101.1] PASS 6b a friend joins and both race (27.2 s) 338 updates in 3 s
+[ 101.1] ---- 7 in the background while hosting (for the log)
+[ 121.2]    INFO updates in each 5 s: [101,100,100,100] closed: no
+[ 124.5] PASS 7 in the background while hosting (for the log) (23.4 s) served for all 20 s: yes; back in the app the room is 8250
+[ 124.5] ---- 8 installs over itself
+[ 141.6] PASS 8 installs over itself (17.2 s) 
+[ 141.6] ---- 2 race alone
+[ 162.1]   picture 2-race
+[ 171.0]    speed with a finger on the gas 31
+[ 171.0] PASS 2 race alone (29.3 s) 
+[ 171.0] ---- 2b back pauses the race
+[ 172.1]   picture 2b-pause
+[ 172.1] PASS 2b back pauses the race (1.1 s) 
+[ 172.1] ---- 3 war alone
+[ 193.3]   picture 3-war
+[ 206.5]   picture 3-war-b
+[ 207.1] PASS 3 war alone (35.0 s) 
+[ 207.1] ---- 3x layers
+[ 214.3]   picture x-base
+[ 221.3]   picture x-willchange
+[ 228.1]   picture x-kids
+[ 235.9]   picture x-isolate
+[ 242.7]   picture x-tint
+[ 249.6]   picture x-noclip
+[ 256.8]   picture x-canvas
+[ 258.3]    0 2
+[ 258.3] PASS 3x layers (51.2 s) 
+[ 258.3] ---- 4 back key
+[ 260.7] PASS 4 back key (2.4 s) 
+[ 261.0] ==== android 36
+[ 261.0] PASS 0 installs
+[ 261.0] PASS 1 opens without internet
+[ 261.0] PASS 5 finds the computer
+[ 261.0] PASS 5b room made on the computer from the app
+[ 261.0] PASS 5c four digits lead to the computer
+[ 261.0] PASS 6 the phone hosts a room
+[ 261.0] PASS 6b a friend joins and both race
+[ 261.0] PASS 7 in the background while hosting (for the log)
+[ 261.0] PASS 8 installs over itself
+[ 261.0] PASS 2 race alone
+[ 261.0] PASS 2b back pauses the race
+[ 261.0] PASS 3 war alone
+[ 261.0] PASS 3x layers
+[ 261.0] PASS 4 back key

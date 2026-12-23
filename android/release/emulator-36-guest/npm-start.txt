@@ -14,7 +14,7 @@
      http://localhost:5173
 
   التلفونات على نفس الواي فاي | Phones on the same wifi:
-     http://10.1.0.229:5173
+     http://10.1.0.251:5173
 
   خلي هالشباك مفتوح طول اللعب. للاطفاء: Ctrl+C
   Keep this window open while you play. To stop: Ctrl+C
