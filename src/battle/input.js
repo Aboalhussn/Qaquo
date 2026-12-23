@@ -13,7 +13,7 @@ export const ICONS = {
 
 export function createInput({ canvas, layer }) {
   const st = { mx: 0, mz: 0, dyaw: 0, dpitch: 0, sprint: false, jump: false, fire: false, aim: false, jumpTap: false, fireTap: false, reloadTap: false, balloonTap: false, slot: -1, swap: 0, scores: false,
-    touch: matchMedia('(pointer:coarse)').matches, playing: false, looking: false, scale: 1 };
+    touch: !!window.QaquoApp || matchMedia('(pointer:coarse)').matches, /* some phones with a pen say they have a mouse */ playing: false, looking: false, scale: 1 };
   const keys = new Set(), offs = [], on = (t, k, f, o) => { t.addEventListener(k, f, o); offs.push(() => t.removeEventListener(k, f, o)); };
   let enabled = false, menu = false, everLocked = false, free = false, mouseFire = false, mouseAim = false, touchAim = false, onState = () => {};
   const stick = document.createElement('div'), nub = document.createElement('i'), pad = document.createElement('div'); stick.className = 'wb-stick'; stick.append(nub); pad.className = 'wb-pad';

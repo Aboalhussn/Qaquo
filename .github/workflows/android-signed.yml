@@ -1,0 +1,38 @@
+# The signed APK people download: is it really signed, does it install, open and update on Android?
+name: android signed
+on:
+  push:
+    branches: [android]
+    paths: ['android/download/**']
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Signature and contents
+        run: |
+          BT=$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | grep -E '^3[5-9]\.[0-9.]+$' | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose --print-certs android/download/qaquo.apk
+          "$BT/zipalign" -c -p 4 android/download/qaquo.apk
+          "$BT/aapt2" dump badging android/download/qaquo.apk
+          diff <(unzip -v android/download/qaquo.apk | awk '{print $7,$8}' | sort | grep assets/) <(unzip -v android/release/qaquo-unsigned.apk | awk '{print $7,$8}' | sort | grep assets/) && echo "same contents as the build"
+          sha256sum android/download/qaquo.apk
+          P=$(git log --format=%H -n 2 -- android/download/qaquo.apk | tail -1); git show "$P:android/download/qaquo.apk" > old.apk || cp android/download/qaquo.apk old.apk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 4
+          ram-size: 4096M
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim
+          script: bash scripts/android/try-signed.sh

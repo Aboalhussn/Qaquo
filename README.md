@@ -21,6 +21,13 @@
 
 ما يفتح عند صديقك؟ تأكد إنه على نفس الواي فاي مو على بيانات التلفون، وإن ويندوز مسموحله بالشبكة. واي فاي الضيوف أحياناً يمنع الأجهزة عن بعضها.
 
+## تطبيق الأندرويد
+
+نزّل [qaquo.apk](https://github.com/Aboalhussn/Qaquo/raw/android/android/download/qaquo.apk) على التلفون وافتحه. يحتاج أندرويد 8 أو أحدث.
+
+- **وحدك:** بدون إنترنت وبدون كمبيوتر.
+- **ويه أصدقائك:** واحد منكم يدوس **سوّي غرفة جديدة** والباقين يكتبون الرمز. كلكم على نفس الواي فاي، أو على نقطة اتصال تلفون واحد منكم.
+
 ## التحكم بالسباق
 
 | | كمبيوتر | تلفون |
@@ -70,5 +77,7 @@ Install [Node.js](https://nodejs.org) LTS (20.19+, 22.12+ or newer), then double
 | `src/net`, `netlify/server` | rooms: the page's side and the server's side |
 | `shared` | rules and maths used by both sides |
 | `scripts` | `start.mjs` (npm start), `lan.mjs` (finds the wifi address) |
+
+The Android app is in `android/` ([how it works](android/CONTRACT.md)). GitHub builds it on the branch `android`; the APK in `android/download` is signed with a key that is not in this repo, and every update needs that same key.
 
 Units are metres, Y up, a car's forward is -Z.

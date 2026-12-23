@@ -10,7 +10,7 @@ import { createNet } from './net/net.js';
 import { createLobby } from './net/lobby.js';
 import { createResults } from './net/results.js';
 
-const Q = new URLSearchParams(location.search), quality = Q.get('q') || (matchMedia('(pointer:coarse)').matches ? 'low' : 'high');
+const Q = new URLSearchParams(location.search), quality = Q.get('q') || (phone || matchMedia('(pointer:coarse)').matches ? 'low' : 'high');
 const net = createNet(), lobby = createLobby(net, { phone, onSolo: name => { myName = name; go('solo'); } }); createResults(net); lobby.visible(false);
 const menu = createSoloMenu({ onRace: () => go('race'), onWar: o => soloWar(o), onBack: () => go('front') });
 let stage = null, myName = '', where = 'front', world = null, race = null, raced = false, war = null, warNet = null, warNo = 0, warResults = null, up = false;
