@@ -12,11 +12,12 @@ function grain() {
 }
 export const wind = { value: 0 };
 let tex;
-export function detail(mat, { scale = 0.16, amount = 0.34, sway = 0 } = {}) {
+// low: the grain is looked up from one side only, picked per vertex, so a pixel costs two texture reads instead of four.
+export function detail(mat, { scale = 0.16, amount = 0.34, sway = 0, low = false } = {}) {
   tex ||= grain();
   mat.onBeforeCompile = s => {
     s.uniforms.uGrain = { value: tex }; s.uniforms.uWind = wind;
-    s.vertexShader = 'varying vec3 vWp;varying vec3 vWn;uniform float uWind;\n' + s.vertexShader
+    s.vertexShader = `varying vec3 vWp;varying vec3 vWn;${low ? 'varying vec2 vGr;' : ''}uniform float uWind;\n` + s.vertexShader
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         ${sway ? `{ vec3 o=vec3(0.); 
         #ifdef USE_INSTANCING
@@ -28,25 +29,41 @@ export function detail(mat, { scale = 0.16, amount = 0.34, sway = 0 } = {}) {
         #ifdef USE_INSTANCING
           wpq=instanceMatrix*wpq; wnq=mat3(instanceMatrix)*wnq;
         #endif
-        vWp=(modelMatrix*wpq).xyz; vWn=normalize(mat3(modelMatrix)*wnq);`);
+        vWp=(modelMatrix*wpq).xyz; vWn=normalize(mat3(modelMatrix)*wnq);${low ? 'vGr=abs(vWn.y)>.55?vWp.xz:vec2(vWp.x+vWp.z,vWp.y);' : ''}`);
+    if (low) { s.fragmentShader = 'varying vec3 vWp;varying vec3 vWn;varying vec2 vGr;uniform sampler2D uGrain;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        diffuseColor.rgb*=1.+((texture2D(uGrain,vGr*${scale.toFixed(3)}).r-.5)*.9+(texture2D(uGrain,vGr*${(scale * 0.17).toFixed(4)}).r-.5)*1.1)*${amount.toFixed(3)};`); return; }
     s.fragmentShader = 'varying vec3 vWp;varying vec3 vWn;uniform sampler2D uGrain;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
         { float up=smoothstep(.35,.75,abs(vWn.y)); vec2 side=vec2(vWp.x+vWp.z,vWp.y);
           float a=mix(texture2D(uGrain,side*${scale.toFixed(3)}).r,texture2D(uGrain,vWp.xz*${scale.toFixed(3)}).r,up);
           float b=mix(texture2D(uGrain,side*${(scale * 0.17).toFixed(4)}).r,texture2D(uGrain,vWp.xz*${(scale * 0.17).toFixed(4)}).r,up);
           diffuseColor.rgb*=1.+((a-.5)*.9+(b-.5)*1.1)*${amount.toFixed(3)}; }`);
   };
-  mat.customProgramCacheKey = () => `q${scale}_${amount}_${sway}`;
+  mat.customProgramCacheKey = () => `q${scale}_${amount}_${sway}_${low}`;
   return mat;
 }
-export function makeMaterials() {
-  const S = o => new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, ...o });
+// Scattered things (grass, flowers, stones, small trees) sink into the ground before they are only a pixel or two high,
+// so whole cells of them can be switched off without anything popping. `far` is in metres at a normal field of view.
+export const sight = { value: 1 }; // makes far things nearer when the view is wide, further when it is zoomed in
+const kin = new WeakMap();
+export function sinking(mat, far) {
+  let m = kin.get(mat); if (!m) kin.set(mat, m = new Map()); if (m.has(far)) return m.get(far);
+  const c = mat.clone(); c.onBeforeCompile = (s, r) => { mat.onBeforeCompile(s, r); s.uniforms.uFar = { value: far }; s.uniforms.uSight = sight;
+    s.vertexShader = 'uniform float uFar,uSight;\n' + s.vertexShader.replace('#include <project_vertex>', `
+      #ifdef USE_INSTANCING
+        transformed*=1.-smoothstep(uFar*.8,uFar,distance((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz,cameraPosition)*uSight);
+      #endif
+      #include <project_vertex>`); };
+  c.customProgramCacheKey = () => mat.customProgramCacheKey() + '|sink'; m.set(far, c); return c;
+}
+export function makeMaterials(quality = 'high') {
+  const low = quality === 'low', S = ({ roughness, ...o }) => (low ? new THREE.MeshLambertMaterial({ vertexColors: true, ...o }) : new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness, ...o }));
   return {
-    solid: detail(S({ roughness: 0.86 }), { scale: 0.22, amount: 0.2 }),                 // walls, wood, props
-    ground: detail(S({ roughness: 0.95 }), { scale: 0.11, amount: 0.42 }),               // terrain, rocks, snow
-    road: detail(S({ roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), { scale: 0.3, amount: 0.24 }),
-    shiny: S({ roughness: 0.22, metalness: 0.15 }),                                      // glass, metal, paint
+    solid: detail(S({ roughness: 0.86 }), { scale: 0.22, amount: 0.2, low }),                 // walls, wood, props
+    ground: detail(S({ roughness: 0.95 }), { scale: 0.11, amount: 0.42, low }),               // terrain, rocks, snow
+    road: detail(S({ roughness: 0.8, ...(low && { color: new THREE.Color(1.14, 1.09, 1.02) }), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), { scale: 0.3, amount: 0.24, low }),
+    shiny: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.15 }),                                      // glass, metal, paint
     glow: new THREE.MeshBasicMaterial({ vertexColors: true }),                           // lamps, neon, screens
-    foliage: detail(S({ roughness: 0.9 }), { scale: 0.5, amount: 0.35, sway: 0.012 }),   // leaves; closed blobs
-    leafcard: detail(S({ roughness: 0.9, side: THREE.DoubleSide }), { scale: 0.5, amount: 0.3, sway: 0.05 }), // grass, flowers, flags
+    foliage: detail(S({ roughness: 0.9 }), { scale: 0.5, amount: 0.35, sway: 0.012, low }),   // leaves; closed blobs
+    leafcard: detail(S({ roughness: 0.9, side: THREE.DoubleSide }), { scale: 0.5, amount: 0.3, sway: 0.05, low }), // grass, flowers, flags
   };
 }

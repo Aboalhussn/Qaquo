@@ -3,7 +3,7 @@ const CSS = `
 .qr{--qu:clamp(.82px,min(.5px + 100vh/720,.5px + 100vw/1480),2px);
   --red:#f0202c;--yellow:#ffc21a;--sky:#28b4ff;--lime:#7fd12b;--orange:#ff7a1a;--purple:#8b4dff;--ink:#1b2140;--white:#fffaf0;
   --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
-  display:contents;color:var(--white);font-family:ui-rounded,system-ui,"SF Arabic","Noto Sans Arabic UI","Noto Sans Arabic","Segoe UI",Tahoma,"Geeza Pro",sans-serif;font-weight:800;line-height:1.25}
+  display:contents;color:var(--white);font-family:Cairo,ui-rounded,system-ui,"SF Arabic","Noto Sans Arabic UI","Noto Sans Arabic","Segoe UI",Tahoma,"Geeza Pro",sans-serif;font-weight:800;line-height:1.25}
 @supports (height:1dvh){.qr{--qu:clamp(.82px,min(.5px + 100dvh/720,.5px + 100vw/1480),2px)}}
 .qr *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 .qr,.qr *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -158,13 +158,23 @@ const CSS = `
 .qr-tb.brake{--w:64u;--x:52u;--y:164u;background:var(--red);--hole:var(--red);font-size:12.500u;line-height:15u}
 .qr-tb.brake svg{width:28u;height:24u}
 .qr-tb.item{--w:80u;--x:139u;--y:142u;place-content:stretch;justify-items:stretch;opacity:1}
-.qr-rotate{position:fixed;inset:0;z-index:60;display:none;place-content:center;justify-items:center;gap:10px;padding:24px;text-align:center;background:var(--yellow);color:var(--ink);touch-action:none}
-.qr-rotate svg{width:min(52vw,220px);height:auto}
-.qr-rotate b{font-size:34px;font-weight:900}.qr-rotate span{font-size:18px}
-.qr-phone{transform-origin:60px 56px;animation:qr-turn 2.4s cubic-bezier(.6,0,.2,1) infinite}
-@keyframes qr-turn{0%,20%{transform:none}55%,85%{transform:rotate(90deg)}100%{transform:rotate(90deg);opacity:0}}
-@media (orientation:portrait){.qr-rotate{display:grid}}
-@media (prefers-reduced-motion:reduce){.qr-phone,.qr-wrong.is-on .qr-slab{animation:none}.qr-phone{transform:rotate(90deg)}}
+.qr-pick,.qr-btn{touch-action:manipulation}
+
+/* ---- phone held upright: everything still fits and plays ---- */
+@media (orientation:portrait){
+.qr{--qu:clamp(.7px,100vw/452,1.9px)}
+.qr-feed{top:calc(104u + var(--st))}.qr-feed>div{max-width:88vw}
+.qr-count{top:22%}.qr-banner,.qr-wrong{top:25%}.qr-slab b{font-size:32u}
+.qr-zone.l{height:calc(210u + var(--sb))}.qr-tb.steer{bottom:calc(40u + var(--sb))}
+.qr-race:not(.is-touch) .qr-itembox{bottom:calc(40u + var(--sb))}
+.qr-menu{grid-template:auto minmax(0,.72fr) minmax(0,1fr) auto/minmax(0,1fr);gap:10u}
+.qr-stage{grid-row:2}.qr-picks{grid-row:3}.qr-menu footer{flex-direction:column;align-items:stretch;gap:12u}
+.qr-laps{justify-content:space-between}.qr-laps button{width:72u}.qr-start{min-height:60u}
+.qr-results{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}.qr-mine{padding-top:26u}.qr-table{align-self:start}
+.qr-table td{height:54u;padding:0 6u}.qr-table th{padding:0 6u}
+.qr-results footer .qr-btn{flex:1;padding:0 10u!important}
+}
+@media (prefers-reduced-motion:reduce){.qr-wrong.is-on .qr-slab{animation:none}}
 `;
 export function addStyle() {
   if (document.getElementById('qr-style')) return;

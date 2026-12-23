@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import * as L from '../../../shared/layout.js';
 import { PAL } from './palette.js';
+import { flatter } from './lod.js';
 const C = h => new THREE.Color(h);
 const base = { city: [PAL.grass, PAL.grassLight], oldtown: [PAL.path, PAL.dirt], meadow: [PAL.grassLight, PAL.grass], mountain: [PAL.moss, PAL.rockWarm], forest: [PAL.grassDeep, PAL.grass] };
-export function buildTerrain(mats, group) {
+export function buildTerrain(mats, group, quality = 'high') {
   const { step, nx, nz, h } = L.GRID, W = nx + 1, col = new Float32Array(h.length * 3), nor = new Float32Array(h.length * 3);
   const B = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, v.map(C)])), sand = C(PAL.sand), rock = C(PAL.rock), rockL = C(PAL.rockLight), bed = C(0x3c8f9c), dirt = C(PAL.dirt), c = new THREE.Color(), t = new THREE.Color(), hx = new THREE.Color();
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
@@ -24,13 +25,14 @@ export function buildTerrain(mats, group) {
     if (rd < L.TRACK.wall + 6) c.lerp(dirt, 0.3 * (1 - L.smooth(L.TRACK.wall, L.TRACK.wall + 6, rd)));
     col.set([c.r, c.g, c.b], o * 3);
   }
-  const n = 16;
+  const n = 32; // pieces of 160 m
   for (let J = 0; J < nz; J += n) for (let I = 0; I < nx; I += n) {
     const ex = Math.min(nx, I + n), ez = Math.min(nz, J + n), w = ex - I + 1, d = ez - J + 1, p = new Float32Array(w * d * 3), nn = new Float32Array(w * d * 3), cc = new Float32Array(w * d * 3), id = []; let top = -99;
     for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) { const o = (J + j) * W + I + i, k = (j * w + i) * 3; p[k] = L.WORLD.minX + (I + i) * step; p[k + 1] = h[o]; p[k + 2] = L.WORLD.minZ + (J + j) * step; top = Math.max(top, h[o]); for (let a = 0; a < 3; a++) { nn[k + a] = nor[o * 3 + a]; cc[k + a] = col[o * 3 + a]; } }
     if (top < L.SEA_LEVEL - 3) continue;
     for (let j = 0; j < d - 1; j++) for (let i = 0; i < w - 1; i++) { const a = j * w + i, b = a + 1, e = a + w, f = e + 1; id.push(a, e, b, b, e, f); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('color', new THREE.BufferAttribute(cc, 3)); g.setIndex(id);
-    const m = new THREE.Mesh(g, mats.ground); m.receiveShadow = true; m.castShadow = top > 14; m.name = 'terrain'; m.matrixAutoUpdate = false; group.add(m);
+    let lod = null; if (quality === 'low') { const h = i => p[i * 3 + 1], far = [[120, 0.5, 0.2], [260, 1.3, 0.5]]; g.setIndex(flatter(w, d, h, cc, 0.1, 0.08)); lod = far.map(([from, tol, tint]) => { const q = g.clone(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(flatter(w, d, h, cc, tol, tint)); return [from, q]; }); }
+    const m = new THREE.Mesh(g, mats.ground); m.receiveShadow = true; m.castShadow = top > 14; m.name = 'terrain'; m.userData.lod = lod; m.matrixAutoUpdate = false; group.add(m);
   }
 }

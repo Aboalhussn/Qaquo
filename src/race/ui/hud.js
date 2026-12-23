@@ -152,9 +152,8 @@ export function createHud({ root = document.body, lang, on = {}, track = null, k
 
   const key = e => { if (e.code === 'Escape' && !e.repeat && screen === 'race') { paused ? closePause(true) : openPause(); e.preventDefault(); } };
   const away = () => { if (document.hidden) openPause(); };
-  const portrait = matchMedia('(orientation: portrait)'), turned = () => { if (touch && portrait.matches) openPause(); };
   pauseB.onclick = openPause;
-  addEventListener('keydown', key); document.addEventListener('visibilitychange', away); portrait.addEventListener('change', turned);
+  addEventListener('keydown', key); document.addEventListener('visibilitychange', away);
   const off = onLang(words);
   words();
 
@@ -165,7 +164,7 @@ export function createHud({ root = document.body, lang, on = {}, track = null, k
     get paused() { return !!paused; },
     dispose() {
       off(); closePause(false); panel?.dispose(); slot.dispose(); wrap.remove();
-      removeEventListener('keydown', key); document.removeEventListener('visibilitychange', away); portrait.removeEventListener('change', turned);
+      removeEventListener('keydown', key); document.removeEventListener('visibilitychange', away);
     },
   };
 }

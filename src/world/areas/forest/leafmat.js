@@ -11,8 +11,8 @@ function pattern() {
   }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 2; return t;
 }
-export function leafMaterial() {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 }), tex = pattern();
+export function leafMaterial(low = false) {
+  const m = low ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 }), tex = pattern();
   m.onBeforeCompile = s => {
     s.uniforms.uLeaf = { value: tex }; s.uniforms.uWind = wind;
     s.vertexShader = 'varying vec3 vLp;varying vec3 vLn;varying float vKind;uniform float uWind;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -25,9 +25,9 @@ export function leafMaterial() {
     s.fragmentShader = 'varying vec3 vLp;varying vec3 vLn;varying float vKind;uniform sampler2D uLeaf;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       if(vKind>.62){ vec3 w=pow(abs(normalize(vLn)),vec3(4.)); w/=w.x+w.y+w.z; vec3 p=vLp*.27;
         float l=texture2D(uLeaf,p.zy).r*w.x+texture2D(uLeaf,p.xz+.37).r*w.y+texture2D(uLeaf,p.xy+.71).r*w.z;
-        if(vKind>.88){ float nv=dot(normalize(vNormal),normalize(vViewPosition)); if(nv<(1.-l)*.62-.05) discard; }
+        ${low ? '' : 'if(vKind>.88){ float nv=dot(normalize(vNormal),normalize(vViewPosition)); if(nv<(1.-l)*.62-.05) discard; }' /* cutting pixels out is slow on phones */}
         float k=(l-.42)*(vKind>.88?1.35:.8); diffuseColor.rgb*=1.+k; diffuseColor.r*=1.+max(0.,k)*.22; }
       else { float b=texture2D(uLeaf,vec2((vLp.x+vLp.z)*.42,vLp.y*.07)).r; diffuseColor.rgb*=.72+.6*b; }`);
   };
-  m.customProgramCacheKey = () => 'forest-leaf'; return m;
+  m.customProgramCacheKey = () => 'forest-leaf' + low; return m;
 }

@@ -1,8 +1,70 @@
-// Shared entry point. Only touched when the parts are joined.
-import * as THREE from 'three';
+// قاقو, the whole game on one page: front screens, rooms, the race and the war, over one loaded world.
+// ?q=low|medium|high picks the quality; phones use low by themselves. ?r=1234 is a friend's invitation.
+import { loading } from './app/loading.js';
+import { createStage } from './app/stage.js';
+import { createSoloMenu } from './app/solo.js';
 import { createWorld } from './world/index.js';
-const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.append(r.domElement);
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(65, 1, 0.3, 2600);
-const size = () => { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
-const world = await createWorld(scene), T = world.track.data; let s = -20, last = performance.now();
-r.setAnimationLoop(now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; s += dt * 25; const a = T.at(s), b = T.at(s + 18); cam.position.set(a.x, a.y + 4, a.z); cam.lookAt(b.x, b.y + 1, b.z); world.update(dt, cam.position); r.render(scene, cam); });
+import { createNet } from './net/net.js';
+import { createLobby } from './net/lobby.js';
+import { createResults } from './net/results.js';
+
+const Q = new URLSearchParams(location.search), quality = Q.get('q') || (matchMedia('(pointer:coarse)').matches ? 'low' : 'high');
+const net = createNet(), lobby = createLobby(net, { onSolo: name => { myName = name; go('solo'); } }); createResults(net); lobby.visible(false);
+const menu = createSoloMenu({ onRace: () => go('race'), onWar: o => soloWar(o), onBack: () => go('front') });
+let stage = null, myName = '', where = 'front', world = null, race = null, raced = false, war = null, warNet = null, warNo = 0, warResults = null, up = false;
+
+// where: front (name, code, room) | solo (race or war?) | race (alone) | war (alone). Online matches start on top of 'front' by themselves.
+function go(to, page) {
+  where = to; if (to !== 'war') endSoloWar(); if (to !== 'race') { race?.stop(); race?.hud.show('none', {}); }
+  if (to === 'solo') menu.show(page); else menu.hide(); if (to === 'race') race.menu(); curtain();
+}
+const online = () => (net.race && net.room?.state === 'racing' ? net.race.kind || 'race' : null);
+const curtain = () => lobby.visible(up && where === 'front' && !(online() && (net.race.kind === 'war' || race?.online)) && net.room?.state !== 'results');
+// Leaving a race alone goes back to its menu, and leaving that menu goes back to the choice between race and war.
+const quitRace = () => (where !== 'race' ? go('front') : go(raced ? 'race' : 'solo'));
+
+// The war client for this net: the room's, or a match alone. True when it is ready and still wanted.
+async function startWar(n) {
+  const no = ++warNo; war?.dispose(); war = null; warNet = n; loading.busy('نجهّز الساحة');
+  try { const { createBattle } = await import('./battle/index.js'); if (no !== warNo) return false; war = createBattle({ scene: stage.scene, camera: stage.camera, renderer: stage.renderer, world, net: n, quality }); await war.ready; }
+  catch (e) { if (no === warNo) { warNet = null; loading.fail('load', e); } return false; }
+  if (no !== warNo) return false; loading.busy(null); return true;
+}
+async function soloWar(o) {
+  go('war'); loading.busy('نجهّز الساحة'); let solo; try { solo = await import('./battle/solo.js'); } catch (e) { return loading.fail('load', e); } if (where !== 'war') return;
+  const n = solo.createSolo({ name: myName, ...o }), hold = n.pause; warResults = createResults(n); n.on('left', () => go('solo', 'war'));
+  n.pause = on => hold(on || !!document.querySelector('.wb-play:not([hidden])')); // the countdown waits behind "press to play"
+  if (!await startWar(n)) return; n.on('start', () => war?.input.play()); /* the press on start or rematch also takes the mouse, when the browser still counts it */ n.start();
+}
+function endSoloWar() { if (!warNet || warNet === net) return; const n = warNet; warNo++; loading.busy(null); war?.dispose(); war = warNet = null; n.close(); warResults?.root.remove(); warResults = null; }
+
+let ready = null;
+const meet = r => { if (r?.kind === 'war' && warNet !== net) ready.then(() => { if (online() === 'war' && warNet !== net) startWar(net); }); curtain(); };
+net.on('start', meet); net.on('joined', ({ race: r }) => { if (where !== 'front') go('front'); meet(r); }); for (const e of ['room', 'left', 'results']) net.on(e, curtain);
+
+async function build() {
+  const { renderer, scene, camera } = stage;
+  await loading.step(0.75, 'نبني الجزيرة', 6000); world = await createWorld(scene, { quality, renderer });
+  await loading.step(0.95, 'نجهّز السيارات', 2500); const { createRaceMode } = await import('./race/index.js');
+  race = await createRaceMode({ renderer, scene, camera, world, quality, net, onQuit: quitRace });
+}
+// After a page reload inside a room: wait a little for the room, so the first screen is the right one.
+const back = () => new Promise(r => { if (!net.resume()) return r(); loading.step(0.98, 'نرجعك للغرفة', 1500); for (const e of ['joined', 'error', 'left']) net.on(e, r); setTimeout(r, 4000); });
+
+function run() {
+  let tour = 0; const eye = { x: 0, y: 0, z: 0 }, T = world.track.data, { camera } = stage;
+  stage.run(dt => {
+    race.frame(dt); war?.update(dt); raced = !!race.sim; let focus;
+    if (war?.state) focus = war.state.w || camera.position; else if (race.sim) focus = race.focus;
+    else { tour += dt * 9; const a = T.at(tour), b = T.at(tour + 30); camera.fov = 62; camera.updateProjectionMatrix(); camera.position.set(a.x, a.y + 11, a.z); camera.lookAt(b.x, b.y + 4, b.z); Object.assign(eye, { x: a.x, y: a.y, z: a.z }); focus = eye; }
+    world.update(dt, focus);
+  });
+  const canvas = stage.renderer.domElement; let lost = 0; // the graphics card gave up: say so, unless it comes back
+  canvas.addEventListener('webglcontextlost', () => { lost = setTimeout(() => loading.fail('lost'), 4000); }); canvas.addEventListener('webglcontextrestored', () => clearTimeout(lost));
+}
+
+(async () => {
+  try { stage = createStage({ quality }); } catch (e) { return loading.fail('webgl', e); }
+  try { ready = build(); await ready; await back(); run(); up = true; curtain(); loading.done(); } catch (e) { return loading.fail('load', e); }
+  Object.assign(window, { game: { get where() { return where; }, go, get race() { return race; }, get war() { return war; }, get warNet() { return warNet; }, world, stage, lobby, menu }, net, ready: true });
+})();

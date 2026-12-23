@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { detail } from '../../core/materials.js';
 import { DIRT } from '../oldtown.terrain.js';
-export function brickMaterial() {
-  const m = detail(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 }), { scale: 0.22, amount: 0.24 }), base = m.onBeforeCompile;
+export function brickMaterial(low = false) {
+  const m = detail(low ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 }), { scale: 0.22, amount: 0.24, low }), base = m.onBeforeCompile;
   m.onBeforeCompile = s => {
     base(s); s.uniforms.uDirt = { value: new THREE.Color(DIRT) };
     s.vertexShader = 'attribute float wear;varying float vWear;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWear=wear;');
@@ -17,5 +17,5 @@ export function brickMaterial() {
         vec3 c=diffuseColor.rgb*mix(1.,mix(.76,1.2,bh(id+7.)),near*mix(.75,.8,up)); c=mix(c,c*mix(.66,.68,up),ln*near);
         diffuseColor.rgb=mix(c,uDirt,max(gone,smoothstep(.9,1.,vWear))); }`);
   };
-  m.customProgramCacheKey = () => 'oldtown-brick'; return m;
+  m.customProgramCacheKey = () => 'oldtown-brick' + low; return m;
 }

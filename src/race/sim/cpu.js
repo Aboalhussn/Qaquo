@@ -11,7 +11,7 @@ const C = {
   blend: 34,                           // m over which the kart moves across to one
   laneRate: 7,                         // m/s sideways change of the wanted lane
   pace: [0.78, 0.94],                // throttle on the straights, weakest to strongest driver
-  band: 0.04, bandGap: 120,             // rubber banding: throttle change, reached at this many metres
+  wait: 0.26, band: 0.04, bandGap: 120,             // rubber banding: throttle change, reached at this many metres
   // What drive.js does with the stick, turned round to find the stick for a wanted turn (rad/s).
   turnFast: 0.71, driftWide: 0.45, driftTight: 2.1,
 };
@@ -139,7 +139,7 @@ export function cpuInput(k, state, env) {
 
   // Speed: only lift or brake where the bend is tighter than this kart can turn.
   const pace = mix(C.pace[0], C.pace[1], ai.skill) + band(k, state);
-  out.throttle = cruise ? 0.6 : clamp(pace, 0.72, 1);
+  out.throttle = cruise ? 0.6 : clamp(pace, 0.6, 1);
   let limit = Infinity;
   for (let a = 4; a <= 4 + v * 0.9; a += 6) {
     const bend = Math.abs(sample(line.curve, line, k.s + a)), can = (k.drift.on ? C.driftTight : most) * 0.98 / Math.max(bend, 1e-4);
@@ -258,7 +258,8 @@ function band(k, state) {
     if (!o.cpu) { sum += o.progress; n++; }
   }
   if (!m) return 0;
-  return clamp(((n ? sum / n : all / m) - k.progress) / C.bandGap, -1, 1) * C.band;
+  const x = clamp(((n ? sum / n : all / m) - k.progress) / C.bandGap, -1, 1);
+  return x * (n && x < 0 ? C.wait : C.band); // far ahead of the players they take it easy, so a beginner stays in the race
 }
 
 // ---------------------------------------------------------------- buttons

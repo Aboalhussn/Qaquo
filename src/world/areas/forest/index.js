@@ -14,7 +14,7 @@ export default async function (k) {
     { id: 'forest', text: 'غابة قاقو', bg: 0x2c7a3f, fg: 0xfffdf6, stripe: 0xffc531 }, { id: 'tree', text: 'الشجرة الكبيرة', bg: 0xf7e6c4, fg: 0x6f452c }, { id: 'camp', text: 'المخيم', bg: 0xf7e6c4, fg: 0x6f452c },
     { id: 'cabin', text: 'كوخ الغابة', bg: 0xf7e6c4, fg: 0x6f452c }, { id: 'tower', text: 'برج المراقبة', bg: 0xf7e6c4, fg: 0x6f452c }, { id: 'river', text: 'النهر', bg: 0x2f7fae, fg: 0xfffdf6 }, { id: 'deer', text: 'انتبه! غزلان', bg: 0xffc531, fg: 0x2a3160 }]);
   const signs = [], add0 = k.add.bind(k); k.add = (g, x, y, z, ry, mat, o) => { if (mat !== 'signs') return add0(g, x, y, z, ry, mat, o); signs.push(g.rotateY(ry || 0).translate(x, y, z)); return k; };
-  LOD.low = low; k.mats.leaf = leafMaterial();
+  LOD.low = low; k.mats.leaf = leafMaterial(low);
   const W = (s, d) => { const p = T.at(s, d); return [p.x, p.z]; };
 
   // ---- landmarks

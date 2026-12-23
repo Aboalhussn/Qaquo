@@ -23,7 +23,7 @@ async function loadParts() { const out = { ...plain }; await Promise.all(Object.
 
 export function createBattle({ scene, camera, renderer, world, net, quality = 'high' }) {
   const canvas = renderer.domElement, group = new THREE.Group(); group.name = 'battle'; scene.add(group);
-  const bystanders = []; world.root?.traverse(o => { if (o.userData.bystander && o.visible) { bystanders.push(o); o.visible = false; } }); // nobody but players in the arena
+  const bystanders = []; const sendAway = () => { if (!bystanders.length) world.root?.traverse(o => { if (o.userData.bystander && o.visible) { bystanders.push(o); o.visible = false; } }); }, bringBack = () => { for (const o of bystanders.splice(0)) o.visible = true; }; // nobody but players in the arena; a race wants them back
   const hud = createHud({ onLeave: () => net.leave(), onPlay: () => { sound?.unlock(); input.play(); }, onMenu: () => input.openMenu(), onMute: m => sound?.mute(m) });
   const input = createInput({ canvas, layer: hud.touch }), st = input.st; let uiState = ''; input.onState = s => { uiState = s; hud.state(s, st.touch); };
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, offs = [], on = (k, f) => { const o = net.on(k, (...a) => S && f(...a)); if (o) offs.push(o); };
@@ -54,10 +54,10 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
     for (const c of arena.crates) { const o = fx.crate(c.kind, c.weapon); o.position.set(c.x, c.y, c.z); o.visible = !race.crates || race.crates.includes(c.id); group.add(o); S.crates.push({ ...c, o, base: c.y }); }
     const mine = race.states?.find(s => s.id === net.me), at = race.me || mine?.spawn || race.spawn;
     if (at && (mine || race.spawn)) { S.me = person(net.me); S.hp = mine?.hp ?? RULES.hp; spawn({ x: at.x, y: at.y, z: at.z, yaw: at.yaw ?? at.h ?? 0 }, race.me); if (S.hp <= 0 || mine?.back) goOut(null, 0, mine?.back || net.raceTime() + RULES.respawnMs); }
-    near = camera.near; fov = camera.fov; camera.near = 0.12; camera.updateProjectionMatrix(); hud.reset(); hud.show(true); input.enable(!!S.me); score();
+    sendAway(); near = camera.near; fov = camera.fov; order = camera.rotation.order; camera.near = 0.12; camera.updateProjectionMatrix(); hud.reset(); hud.show(true); input.enable(!!S.me); score();
   }
-  let near = 0.3, fov = 65;
-  function clean() { if (!S) return; for (const p of [...people.values()]) drop(p); for (const s of shots) fx.end(s, null); shots.length = 0; for (const c of S.crates) c.o.removeFromParent(); fx.clear(); S = null; camera.near = near; camera.fov = fov; camera.updateProjectionMatrix(); input.enable(false); hud.reset(); hud.show(false); }
+  let near = 0.3, fov = 65, order = 'XYZ';
+  function clean() { if (!S) return; for (const p of [...people.values()]) drop(p); for (const s of shots) fx.end(s, null); shots.length = 0; for (const c of S.crates) c.o.removeFromParent(); fx.clear(); S = null; bringBack(); camera.near = near; camera.fov = fov; camera.rotation.order = order; camera.updateProjectionMatrix(); input.enable(false); hud.reset(); hud.show(false); }
   function stop() { match = null; clean(); }
   function spawn(at, keep) {
     const w = S.w = sim.newWalker(at); Object.assign(S.prev, { x: w.x, y: w.y, z: w.z }); S.yaw = w.yaw; S.pitch = 0; S.acc = 0; S.eyeY = w.y; S.stand = S.back = 0; S.me.out = false;
@@ -199,6 +199,6 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
       if (end && t >= end && !S.over) { S.over = true; const [a, b] = S.teamScore, me = S.me?.team ?? 0, d = me ? b - a : a - b, win = S.teams ? d > 0 : S.won; hud.end({ win, title: 'خلص الوقت', text: S.teams ? (d > 0 ? `فاز فريقك، ${TEAMS[me].name}` : d < 0 ? `فاز الفريق ${TEAMS[1 - me].name}` : 'تعادل') : win ? 'إنت الأول' : S.pos === 1 ? 'تعادل' : `مركزك ${S.pos} من ${S.list.length}` }); say(win ? 'win' : 'lose'); if (S.me) S.me.anim.cheer = win; }
       hud.scores(st.scores, S.list, S.teams ? TEAMS.map((q, i) => ({ id: q.id, name: q.name, color: q.color, score: S.teamScore[i] })) : null, net.me); hud.update(dt); input.endFrame();
     },
-    dispose() { gone = true; bystanders.forEach(o => { o.visible = true; }); stop(); offs.forEach(f => f()); removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock); input.dispose(); hud.dispose(); fx?.clear(); fx?.dispose?.(); group.removeFromParent(); },
+    dispose() { gone = true; stop(); offs.forEach(f => f()); removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock); input.dispose(); hud.dispose(); fx?.clear(); fx?.dispose?.(); group.removeFromParent(); },
   };
 }

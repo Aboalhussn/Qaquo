@@ -20,7 +20,7 @@ export function createInput({ root = document.body, touch: isTouch = touchDevice
       i.drift = latch.take('drift'); i.item = latch.take('item'); i.reset = latch.take('reset');
       return i;
     },
-    setTouchVisible(on) { latch.forget(); touch?.setVisible(!!on); },
+    setTouchVisible(on) { latch.forget(); keys.setActive(!!on); touch?.setVisible(!!on); },
     clear,
     dispose() { clear(); keys.dispose(); touch?.dispose(); removeEventListener('blur', clear); removeEventListener('pagehide', clear); document.removeEventListener('visibilitychange', hidden); },
   };

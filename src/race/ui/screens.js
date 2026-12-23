@@ -32,6 +32,7 @@ export function menuScreen(ctx, choice) {
   if (!ids.includes(choice.kart)) choice.kart = ids[0];
   if (!LAPS.includes(choice.laps)) choice.laps = 3;
   const head = el('header', '', `<div class="qr-word" lang="ar">قاقو</div><h2>${t('pickKart')}</h2>`, root);
+  el('button', 'qr-lang qr-back', t('back'), head).onclick = () => ctx.on.quit?.();
   langButton(head, ctx);
   const picks = el('div', 'qr-picks', '', root), stage = el('div', 'qr-stage', star('qr-fill'), root);
   const pic = el('div', 'qr-pic', '', stage), name = el('h3', '', '', stage), driver = el('p', 'qr-driver', '', stage);
@@ -98,6 +99,10 @@ export function pauseScreen(ctx, resume, quit) {
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', t('pause'));
   const b = el('button', 'qr-btn is-main', t('resume'), root); b.onclick = resume;
   el('button', 'qr-btn is-plain', t('quit'), root).onclick = quit;
+  if (ctx.on.mute) { // one switch for both modes
+    const m = el('button', 'qr-lang qr-sound', '', root), draw = () => { const off = ctx.on.muted(); m.textContent = getLang() === 'ar' ? (off ? 'شغّل الصوت' : 'سكّت الصوت') : off ? 'Sound on' : 'Mute'; };
+    m.onclick = () => { ctx.on.mute(!ctx.on.muted()); draw(); }; draw();
+  }
   langButton(root, ctx);
   return { el: root, focus: () => b.focus({ preventScroll: true }), dispose: () => root.remove() };
 }

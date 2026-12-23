@@ -63,15 +63,17 @@ export function createChaseCamera(camera) {
       wide += (push - wide) * ease(push > wide ? 9 : 2.1, dt);
       const kick = wide * (quiet ? 0.4 : 1);
 
+      // A phone held upright sees little to the sides: stand further back and higher, so the road ahead stays in view.
+      const tall = clamp((1.1 - (camera.aspect || 1.78)) / 0.6, 0, 1), UP_ = UP + 0.75 * tall;
       const sx = Math.sin(yaw), sz = Math.cos(yaw);                    // from the kart towards the camera
-      const wantBack = BACK + 0.25 * Math.min(speed, 1) + 0.4 * kick, free = wallLimit(env, pose.x, pose.y + 0.6, pose.z, sx, sz, wantBack);
+      const wantBack = BACK + 2.4 * tall + 0.25 * Math.min(speed, 1) + 0.4 * kick, free = wallLimit(env, pose.x, pose.y + 0.6, pose.z, sx, sz, wantBack);
       back += (free - back) * (ready ? ease(free < back - 0.5 ? 25 : 6, dt) : 1);
       const cx = pose.x + sx * back, cz = pose.z + sz * back, cg = env.ground(cx, cz, camHint < 0 || !ready ? k.hint ?? -1 : camHint); camHint = cg.i;
       const cgy = cg.y - cg.up;
       slope += (clamp((road - cgy) / back, -0.35, 0.35) - slope) * (ready ? ease(6, dt) : 1);
 
       // Look a little above and ahead of the kart, following the hill.
-      const y = Math.max(roadY + lift + UP - 0.12 * kick - slope * back * 0.6, cg.y + 0.9);
+      const y = Math.max(roadY + lift + UP_ - 0.12 * kick - slope * back * 0.6, cg.y + 0.9);
       camera.position.set(cx, y, cz);
       const lookY = roadY + lift + LOOK_UP + slope * LOOK_AHEAD * 0.8;
 

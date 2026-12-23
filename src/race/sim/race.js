@@ -1,7 +1,7 @@
 // Countdown, laps, places, finish. Plain numbers only, so the server runs the same rules.
 // Adds these plain fields: kart.launch (clock when gas was pressed in the countdown, or null),
 // kart.lastS, kart.wrongTime, and state.endAt (clock when the race closes, or null).
-import { COUNTDOWN, BOOST, FINISH_WAIT } from './config.js';
+import { COUNTDOWN, BOOST, FINISH_WAIT, FINISH_WAIT_ALONE } from './config.js';
 import { emptyInput, setBoost } from './state.js';
 import { roadHeading, angleDiff } from './env.js';
 import { cpuInput } from './cpu.js';
@@ -116,7 +116,7 @@ export function afterStep(state, dt, env, events) {
     state.firstFinish ??= done[0].finishTime;
     for (const k of done) events.push({ type: 'finish', kart: k.id, place: k.place, time: k.finishTime });
   }
-  if (racing) maybeEnd(state, events);
+  if (racing) maybeEnd(state, L, events);
 }
 
 function watchDirection(k, along, dt, track) {
@@ -140,19 +140,31 @@ function rank(state) {
   return order;
 }
 
-function maybeEnd(state, events) {
+// The race closes soon after the last player, so computer drivers still on the road get the time they were heading for.
+function estimate(state, L) {
+  let last = 0;
+  for (const k of rank(state)) {
+    if (k.finished) { last = k.finishTime; continue; }
+    if (!k.cpu) return;                  // nobody behind a player without a time gets one
+    const pace = Math.max(12, k.progress / Math.max(1, state.clock)), left = state.laps * L - k.progress;
+    k.finishTime = last = Math.max(last + 0.05, state.clock + left / pace);
+  }
+}
+
+function maybeEnd(state, L, events) {
   if (state.firstFinish === null) return;
   let humans = 0, waiting = 0, running = 0;
   for (const k of state.karts) {
     if (!k.cpu) { humans++; if (!k.finished) waiting++; }
     if (!k.finished) running++;
   }
-  const limit = state.firstFinish + FINISH_WAIT;
+  const limit = state.firstFinish + (humans === 1 ? FINISH_WAIT_ALONE : FINISH_WAIT);
   const closed = humans ? waiting === 0 : running === 0;
   if (!closed) state.endAt = limit;
   else if (state.endAt === null || state.endAt === limit) state.endAt = Math.min(limit, state.clock + END_PAUSE);
   if (state.clock < state.endAt) return;
   state.phase = 'finished';
+  estimate(state, L);
   state.results = rank(state).map(k => ({
     id: k.id, kart: k.kart, name: k.name, cpu: k.cpu, place: k.place, time: k.finishTime, bestLap: k.bestLap,
   }));

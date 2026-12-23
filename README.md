@@ -1,8 +1,74 @@
-# قاقو (Qaquo)
+<div dir="rtl">
 
-A browser game to play with friends on phone and computer.
+# قاقو
 
-- `npm install`, then `npm run dev`
-- `src/world` the world, `src/net` rooms, `src/race` racing, `shared` maths used by both browser and rooms server
-- Units are metres, Y up, a car's forward is -Z
-- Branches: `world`, `racing`. `package.json`, `index.html`, `vite.config.js` and `src/main.js` change only when the parts are joined.
+لعبة سباق وحرب كارتونية تنلعب بالمتصفح، على الكمبيوتر والتلفون. العب وحدك ضد الكمبيوتر، أو من 2 إلى 6 أصدقاء بغرفة رمزها 4 أرقام.
+
+## شلون تشغلها
+
+1. نصّب Node.js مرة وحدة من <https://nodejs.org> (نسخة LTS).
+2. نزّل المشروع وفك الضغط عنه كله.
+3. دوس مرتين على `start.bat` بالويندوز، أو `start.command` بالماك.
+
+أول مرة تحتاج إنترنت دقيقة أو دقيقتين. بعدها اللعبة تشتغل من كمبيوترك مجاناً وبدون إنترنت، وتنفتح بالمتصفح وحدها. خلي الشباك الأسود مفتوح طول اللعب.
+
+إذا ويندوز سألك عن الشبكة، دوس **سماح**. إذا الماك منع الملف، دوس عليه يمين وبعدين فتح.
+
+## شلون يدخلون أصدقائك
+
+1. اربط التلفونات والكمبيوتر على نفس الواي فاي.
+2. سوّي غرفة جديدة، ودوس **دز الرابط**. أو خليهم يفتحون العنوان المكتوب بالشباك الأسود (مثل `http://192.168.1.7:5173`) ويكتبون الرمز.
+
+ما يفتح عند صديقك؟ تأكد إنه على نفس الواي فاي مو على بيانات التلفون، وإن ويندوز مسموحله بالشبكة. واي فاي الضيوف أحياناً يمنع الأجهزة عن بعضها.
+
+## التحكم بالسباق
+
+| | كمبيوتر | تلفون |
+|---|---|---|
+| سوق | الأسهم أو `W A S D` | الأزرار |
+| درفت ونطة | `Shift` أو `Space` | درفت |
+| استعمل الغرض | `E` أو `X` أو `Enter` | استعمل |
+| ارجع للشارع | `R` | |
+| وقفة وصوت | `Esc` | زر الوقفة |
+
+ابقى دايس درفت بالفرّة وبعدين هدّه حتى تنطلق. دوس بنزين قبل الانطلاق بثانية تقريباً، تطلع مثل الصاروخ.
+
+## التحكم بالحرب
+
+| | كمبيوتر | تلفون |
+|---|---|---|
+| امشي | `W A S D` أو الأسهم | الإصبع اليسار |
+| اركض | `Shift` | ادفع العصا للأخير |
+| دير نظرك | الماوس | اسحب بالإصبع اليمين |
+| ارمي وصوّب | كلك يسار وكلك يمين | ارمي، صوّب |
+| اقفز | `Space` | اقفز |
+| عبّي السلاح | `R` | عبّي |
+| بالونة ماي | `Q` أو `G` | بالونة |
+| بدّل السلاح | `1` و `2` أو العجلة | بدّل السلاح |
+| النقاط والقائمة | `Tab` و `Esc` | الأزرار فوك |
+
+</div>
+
+## English
+
+Cartoon kart racing and a war mode on foot, in the browser, alone or with 2 to 6 friends in a room with a 4-digit code.
+
+Install [Node.js](https://nodejs.org) LTS (20.19+, 22.12+ or newer), then double click `start.bat` (Windows) or `start.command` (Mac), or run `npm install` and `npm start`. Friends on the same wifi open the address it prints, or the link from the lobby. If Windows asks about the network, press Allow.
+
+| Command | What it does |
+|---|---|
+| `npm start` | builds when the code changed, serves the game and the rooms. `-- --no-open`, `-- --port 8080` |
+| `npm run dev` | the same while working on the code, also reachable from the wifi |
+| `npm test` | tests of the rooms and the war rules. Race: `node src/race/dev/test-race.mjs` (also `drive`, `items`, `online`, `sound`) |
+
+| Folder | What is in it |
+|---|---|
+| `src/main.js`, `src/app` | the page that joins everything |
+| `src/world` | the world and the track |
+| `src/race` | racing, see its `README.md` and `CONTRACT.md` |
+| `src/battle` | the war mode |
+| `src/net`, `netlify/server` | rooms: the page's side and the server's side |
+| `shared` | rules and maths used by both sides |
+| `scripts` | `start.mjs` (npm start), `lan.mjs` (finds the wifi address) |
+
+Units are metres, Y up, a car's forward is -Z.

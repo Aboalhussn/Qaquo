@@ -16,7 +16,7 @@ export function createNet({ url = `${location.protocol === 'https:' ? 'wss' : 'w
     room: null, me: -1, race: null, status: 'off', ping: 0,
     on(k, f) { (subs[k] ||= []).push(f); return () => { subs[k] = subs[k].filter(g => g !== f); }; },
     create(name, color) { join({ t: 'create', name, color }); }, join(code, name, color) { join({ t: 'join', code, name, color }); },
-    resume() { const r = JSON.parse(store.get('qaquo-room') || 'null'); if (r) join({ t: 'rejoin', ...r }); return !!r; }, // after a page reload
+    resume() { if (want) return true; const r = JSON.parse(store.get('qaquo-room') || 'null'); if (r) join({ t: 'rejoin', ...r }); return !!r; }, // after a page reload
     leave() { say({ t: 'leave' }); drop(); fire('left'); },
     set(o) { say({ t: 'set', ...o }); }, config(o) { say({ t: 'cfg', ...o }); }, start() { say({ t: 'start' }); }, backToLobby() { say({ t: 'lobby' }); }, end() { say({ t: 'end' }); }, // host only
     get isHost() { return !!net.room && net.room.host === net.me; },
@@ -25,7 +25,7 @@ export function createNet({ url = `${location.protocol === 'https:' ? 'wss' : 'w
     now: () => Date.now() + offset,
     raceTime: () => (net.race ? net.now() - net.race.at : 0), // ms; below 0 during the countdown
     // Call every frame with the own car; it sends at the right rate. c: { x, y, z, h, v, steer, item, flags }
-    send(c) { const t = performance.now(); if (!net.race || !net.race.racing || t - lastSent < 1000 / CFG.sendHz - 4 || ws?.readyState !== 1 || ws.bufferedAmount > 2000) return; lastSent = t; const rt = net.raceTime(); if (rt >= 0) ws.send(packUp(net.race.no, rt, c)); },
+    send(c) { const t = performance.now(); if (!net.race || !(net.race.racing || t < net.race.rollTo) || t - lastSent < 1000 / CFG.sendHz - 4 || ws?.readyState !== 1 || ws.bufferedAmount > 2000) return; lastSent = t; const rt = net.raceTime(); if (rt >= 0) ws.send(packUp(net.race.no, rt, c)); },
     // War mode. shoot returns the shot's id, the same as in everyone's 'shot' event and the one hit() needs. reload(w) without w means the weapon in the last packet.
     war: {
       shoot(o) { shotNo = Math.max(shotNo + 1, Math.floor(net.raceTime())); say({ t: 'war', k: 'shoot', ...o, n: shotNo }); return net.me * 1e7 + shotNo; },
@@ -64,8 +64,8 @@ export function createNet({ url = `${location.protocol === 'https:' ? 'wss' : 'w
     if (m.t === 'err') { if (net.room) { drop(); fire('left'); } else drop(); return fire('error', m.e); }
     if (m.t === 'joined') { tries = 0; net.me = m.you; const p = m.players.find(q => q.id === m.you); want = { t: 'rejoin', code: m.code, name: p.name, color: p.color, char: p.char, team: p.team }; store.set('qaquo-room', JSON.stringify({ code: m.code, name: p.name, color: p.color })); buf.clear(); room(m); set('on'); if (m.race) begin(m.race, true); else net.race = null; return fire('joined', { room: net.room, race: net.race }); }
     if (m.t === 'room') { room(m); if (m.state !== 'racing' && net.race) net.race = null; return; }
-    if (m.t === 'start') { room(m.room); begin(m.race, false); return fire('start', net.race); }
-    if (m.t === 'lap') return fire('lap', m); if (m.t === 'fin') { if (m.id === net.me && net.race) net.race.racing = false; return fire('finish', m); }
+    if (m.t === 'start') { room(m.room); begin(m.race, false); fire('start', net.race); return fire('room', net.room); } // again: by now the race or the war is really on
+    if (m.t === 'lap') return fire('lap', m); if (m.t === 'fin') { if (m.id === net.me && net.race) { net.race.racing = false; net.race.rollTo = performance.now() + 4000; } /* the others still see us roll out */ return fire('finish', m); }
     if (m.t === 'war') return onWar(m.e); if (m.t === 'results') { net.lastKind = m.kind || 'race'; net.lastWar = m.kind === 'war' ? { mode: m.mode, teams: m.teams } : null; room(m.room); net.race = null; buf.clear(); return fire('results', m.list); }
     if (m.t === 'ev') return fire('event', { from: m.from, at: m.at, n: m.n, ...m.e, e: m.e }); if (m.t === 'fix') return fire('fix', m);
   }
@@ -78,7 +78,7 @@ export function createNet({ url = `${location.protocol === 'https:' ? 'wss' : 'w
     else if (e.k === 'out') { if (s) s.back = e.back; } else if (e.k === 'crate') R.crates = R.crates.filter(c => c !== e.c); else if (e.k === 'crateBack') R.crates.push(e.c); else if (s && e.hp !== undefined) s.hp = e.hp;
     fire('war', e);
   }
-  function begin(r, late) { buf.clear(); jitter.length = 0; shown = null; if (r.kind === 'war') { const s = r.states.find(q => q.id === net.me); net.race = { ...r, late, racing: !!s, spawn: s?.spawn || null }; return; } const done = (r.fin || []).some(f => f.id === net.me), slot = !late || r.me || done ? r.grid[net.me] : undefined; /* a late friend can get the seat number of someone who left */ net.race = { kind: 'race', no: r.no, at: r.at, laps: r.laps, grid: r.grid, slot, me: r.me || null, fin: r.fin || [], late, racing: slot !== undefined && !done }; }
+  function begin(r, late) { buf.clear(); net.last = null; jitter.length = 0; shown = null; if (r.kind === 'war') { const s = r.states.find(q => q.id === net.me); net.race = { ...r, late, racing: !!s, spawn: s?.spawn || null }; return; } const done = (r.fin || []).some(f => f.id === net.me), slot = !late || r.me || done ? r.grid[net.me] : undefined; /* a late friend can get the seat number of someone who left */ net.race = { kind: 'race', no: r.no, at: r.at, laps: r.laps, grid: r.grid, slot, me: r.me || null, fin: r.fin || [], late, racing: slot !== undefined && !done }; }
   function onSnap(b) {
     const s = readSnap(b); if (!s || !net.race || s.race !== (net.race.no & 255)) return; net.last = s; for (const id of buf.keys()) if (!s.cars.some(c => c.id === id)) buf.delete(id);
     for (const c of s.cars) { let l = buf.get(c.id); if (!l) buf.set(c.id, l = []); const z = l[l.length - 1]; if (!z || c.t > z.t) { l.push(c); if (l.length > 40) l.shift(); if (z && c.id !== net.me && c.t > 0) { jitter.push(net.raceTime() - c.t); if (jitter.length > 60) jitter.shift(); } } else if (c.t === z.t) Object.assign(z, { pos: c.pos, flags: c.flags, prog: c.prog }); }

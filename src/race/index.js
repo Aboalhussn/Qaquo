@@ -22,16 +22,18 @@ import { createInput } from './input/index.js';
 import { createHud } from './ui/hud.js';
 import { createNameTags } from './render/nameTags.js';
 import { createOnline } from './online.js';
+import { createRaceSound } from './sound.js';
 
+const PICS = import.meta.glob('./karts/pics/*.webp', { eager: true, query: '?url', import: 'default' });
 export async function createRaceMode({ renderer, scene, camera, world, root = document.body, quality = 'high', net = null, onQuit = null }) {
   const env = createEnv({ track: world.track.data, groundAt: world.groundAt, confine: world.confine, walls: world.walls, startSlots: world.startSlots, pickupSpots: world.pickupSpots, boosts: world.boosts, ramps: world.ramps, shortcuts: world.shortcuts });
   if (!scene.environment) { const p = new THREE.PMREMGenerator(renderer); scene.environment = p.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5; p.dispose(); }
 
-  const input = createInput({ root }), chase = createChaseCamera(camera), views = new Map();
+  const input = createInput({ root }), chase = createChaseCamera(camera), views = new Map(), sound = createRaceSound();
   const features = env.ownFeatures ? createFeatureViews({ scene, env, quality }) : { update() {}, dispose() {} };
   const kartInfo = Object.fromEntries(KARTS.map(k => [k.meta.id, k.meta]));
   let sim = null, items = null, effects = null, localId = null, setup = null, acc = 0, time = 0, paused = false, pending = [], shownResults = false, tags = null, online = null;
-  const thumbs = renderThumbs(renderer, scene.environment, quality);
+  const thumbs = Object.fromEntries(KARTS.map(k => [k.meta.id, PICS[`./karts/pics/${k.meta.id}.webp`]])); // made once from the karts themselves with pictures()
 
   const hud = createHud({
     root, track: env.track, karts: kartInfo, thumbs,
@@ -41,6 +43,7 @@ export async function createRaceMode({ renderer, scene, camera, world, root = do
       quit: () => { if (online?.active) { online.leave(); onQuit?.(); return; } mode.stop(); hud.show(onQuit ? 'none' : 'menu', {}); onQuit?.(); },
       pause: on => { paused = on; },
       lang: () => {},
+      muted: () => sound.muted, mute: on => sound.mute(on),
     },
   });
 
@@ -50,7 +53,8 @@ export async function createRaceMode({ renderer, scene, camera, world, root = do
   }
 
   const mode = {
-    env, hud, input, views, get online() { return !!online?.active; }, get focus() { return views.get(localId)?.position ?? camera.position; }, get sim() { return sim; }, get localId() { return localId; },
+    env, hud, input, views, sound, get online() { return !!online?.active; }, get focus() { return views.get(localId)?.position ?? camera.position; }, get sim() { return sim; }, get localId() { return localId; },
+    pictures: () => renderThumbs(renderer, scene.environment, 'high'), // for drawing the menu's pictures again after a kart changed
     menu() { hud.show('menu', {}); },
     solo,
     start(s) {
@@ -59,9 +63,10 @@ export async function createRaceMode({ renderer, scene, camera, world, root = do
       for (const k of sim.state.karts) { const v = createKartView(kartById(k.kart), { quality }); v.capture(k); v.update(0, k, 1); scene.add(v.group); views.set(k.id, v); }
       items = createItemViews({ scene, env, quality }); effects = createEffects({ scene, camera, env, root, quality });
       acc = 0; paused = false; shownResults = false; pending = [];
-      chase.snap(sim.state.karts.find(k => k.id === localId)); hud.show('race', {}); input.setTouchVisible(true);
+      chase.snap(sim.state.karts.find(k => k.id === localId)); hud.show('race', {}); input.setTouchVisible(true); sound.start();
     },
     stop() {
+      sound.stop();
       for (const v of views.values()) v.dispose(); views.clear(); items?.dispose(); effects?.dispose(); tags?.dispose(); items = effects = sim = tags = null; pending = []; input.setTouchVisible(false);
     },
     // One physics step, with its events handed to everything that shows them.
@@ -87,18 +92,19 @@ export async function createRaceMode({ renderer, scene, camera, world, root = do
       const v = views.get(localId);
       chase.onEvents(pending, me);
       chase.update(d, me, env, { x: v.position.x, y: v.position.y, z: v.position.z, heading: v.heading });
+      sound.update(d, st, pending, localId, camera, still);
       items.update(d, st, pending, time); effects.update(d, st, views, pending, localId); hud.update(st, localId, d, pending);
       tags?.update(st, views, camera, k => kartInfo[k.kart].color);
       if (st.phase === 'finished' && !shownResults) { shownResults = true; input.setTouchVisible(false); hud.show('results', { results: st.results, localId, laps: st.laps }); }
       pending.length = 0;
     },
-    dispose() { online?.dispose(); mode.stop(); features.dispose(); hud.dispose(); input.dispose(); },
+    dispose() { online?.dispose(); mode.stop(); features.dispose(); hud.dispose(); input.dispose(); sound.dispose(); },
   };
-  if (net) online = createOnline(net, mode);
+  if (net) { online = createOnline(net, mode); net.on('results', () => net.lastKind !== 'war' && sound.results()); }
   return mode;
 }
 
-// Small pictures of the karts for the menu, drawn once on the game's own canvas.
+// Small pictures of the karts for the menu. The game uses the saved ones in karts/pics.
 function renderThumbs(renderer, environment, quality) {
   const W = 440, H = 420, out = {}, scene = new THREE.Scene(); scene.environment = environment; scene.environmentIntensity = 0.55;
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.4); sun.position.set(-3, 6, -4); scene.add(sun, new THREE.HemisphereLight(0xcfeaff, 0xb9a88a, 0.8));

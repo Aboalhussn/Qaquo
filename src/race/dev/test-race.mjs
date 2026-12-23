@@ -81,6 +81,14 @@ function bare(n = 2, laps = 3, humans = n) {
   const r = bare(2, 1, 1); r.move(0, L + 9);
   const t = r.state.clock; while (r.state.phase !== 'finished') { r.state.clock += STEP; afterStep(r.state, STEP, env, r.log); }
   check('closes shortly after the last human', near(r.state.clock - t, 2, 0.1), (r.state.clock - t).toFixed(2));
+  const res = r.state.results;
+  check('a computer driver still on the road gets a time, not "did not finish"', res[1].time > res[0].time && isFinite(res[1].time));
+}
+{
+  const r = bare(2, 1, 1); r.move(1, L + 13); const t = r.state.firstFinish;
+  while (r.state.clock < t + FINISH_WAIT + 20) { r.state.clock += STEP; afterStep(r.state, STEP, env, r.log); }
+  const open = r.state.phase === 'racing'; r.move(0, L + 9, 4);
+  check('alone against the computer, a slow player may still finish', open && r.state.karts[0].finishTime > t + FINISH_WAIT);
 }
 {
   const r = bare(1), k = r.state.karts[0];

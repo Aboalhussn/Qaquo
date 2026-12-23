@@ -12,7 +12,7 @@ import * as R from './props.js';
 
 export default async function (k) {
   const { T, L, PAL } = k, low = k.quality === 'low', r = rng(41), A = Math.PI, C = [PAL.coral, PAL.teal, PAL.yellow, PAL.violet];
-  k.mats.brick = brickMaterial();
+  k.mats.brick = brickMaterial(k.quality === 'low');
   const sg = (id, text, bg, fg, stripe) => ({ id, text, bg, fg, stripe }), sign = await makeSigns(k, [
     sg('tea', 'چايخانة الطرف', PAL.coral, PAL.white, PAL.yellow), sg('spice', 'بهارات أم سجاد', 0xe8941c, PAL.white, 0x8a2f1c), sg('kubba', 'كبة على أصولها', PAL.teal, PAL.white, PAL.yellow), sg('souq', 'سوگ اللمّة', PAL.navy, PAL.yellow, PAL.teal),
     sg('town', 'الحي القديم', PAL.teal, 0xfff6e0, PAL.yellow), sg('tailor', 'خياط المستعجل', PAL.violet, PAL.white, PAL.pink), sg('barber', 'حلاق شعرة وشعيرة', PAL.blue, PAL.white, PAL.coral), sg('fruit', 'فواكه ضحكة جدّو', 0x39a052, PAL.white, PAL.yellow),

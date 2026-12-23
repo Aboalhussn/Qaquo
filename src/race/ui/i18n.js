@@ -14,9 +14,8 @@ export const TEXT = {
     pickKart: 'اختار سيارتك', laps: 'كم لفة؟', start: 'يلا نبدي', other: 'English', otherHint: 'Switch to English',
     sameSpeed: 'كلهن نفس السرعة، اختار اللي يعجبك',
     results: 'النتائج', time: 'الوقت', bestLap: 'أسرع لفة', you: 'انت', racing: 'بعده يسوق', dnf: 'ما كمّل',
-    rematch: 'نعيدها', change: 'غيّر السيارة',
+    rematch: 'نعيدها', back: 'رجوع', change: 'غيّر السيارة',
     gas: 'بنزين', brake: 'بريك', drift: 'درفت', item: 'استعمل', left: 'يسار', right: 'يمين',
-    turn: 'دير تلفونك', turnSub: 'السباق ينلعب بالعرض',
   },
   en: {
     lap: 'Lap', kmh: 'km/h', go: 'GO!',
@@ -31,9 +30,8 @@ export const TEXT = {
     pickKart: 'Pick your kart', laps: 'How many laps?', start: 'Start race', other: 'عربي', otherHint: 'حوّل للعربي',
     sameSpeed: 'All drive the same. Pick your favourite.',
     results: 'Results', time: 'Time', bestLap: 'Best lap', you: 'You', racing: 'Still racing', dnf: 'Did not finish',
-    rematch: 'Race again', change: 'Change kart',
+    rematch: 'Race again', back: 'Back', change: 'Change kart',
     gas: 'Gas', brake: 'Brake', drift: 'Drift', item: 'Use item', left: 'Left', right: 'Right',
-    turn: 'Turn your phone', turnSub: 'The race plays sideways',
   },
 };
 

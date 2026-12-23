@@ -6,7 +6,7 @@ How the parts fit together is in `CONTRACT.md`. Every feel number is in `sim/con
 - `npm run dev`, then open `/race-test.html` (`?online` = rooms with friends, `?cars` = the kart studio)
 - `sim/` is the rules only. It has no rendering and no DOM, so the rooms server can run it.
 
-- Rule tests: `node src/race/dev/test-drive.mjs`, `test-items.mjs`, `test-race.mjs`, `test-online.mjs`
+- Rule tests: `node src/race/dev/test-drive.mjs`, `test-items.mjs`, `test-race.mjs`, `test-online.mjs`, `test-input.mjs`
 - Online, the colour picked in the lobby chooses the vehicle: red ليث, yellow زرّوفة, sky دحّام, lime نور, orange نعسان, purple عنتر
 
 ## Using it in the game (src/main.js)

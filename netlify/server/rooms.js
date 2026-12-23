@@ -199,13 +199,14 @@ class Room {
     this.run();
   }
   onState(p, buf) {
-    if (this.state !== 'racing' || !p.racing || p.fin) return;
+    if (this.state !== 'racing' || !p.racing) return;
     const u = readUp(new DataView(buf.buffer, buf.byteOffset, buf.byteLength));
     if (!u || u.race !== (this.raceNo & 255)) return;
     if (this.battle) { this.battle.now = this.clock(); const f = this.battle.move(p.id, u); if (f) this.to(p, { t: 'fix', ...f }); return; }
     const now = this.now() - this.startAt;
     if (u.t > now + 250) u.t = now;
     if (u.t <= p.t) return;
+    if (p.fin) { if (Math.hypot(u.x - p.x, u.z - p.z) < (u.t - p.t) * 0.085 + 12) Object.assign(p, { x: u.x, y: u.y, z: u.z, h: u.h, v: u.v, steer: u.steer, flags: u.flags | FLAG.FINISHED, t: u.t }); return; } // rolls out after the line, only for show
     if (u.t < 0) { p.t = u.t; return; } // nobody moves before the green light
     const T = TRACK, dist = Math.hypot(u.x - p.x, u.z - p.z), dt = Math.min(2000, u.t - Math.max(0, p.t));
     if (dist > dt * 0.085 + 12) { this.to(p, { t: 'fix', x: p.x, y: p.y, z: p.z, h: p.h }); p.t = u.t; return; }

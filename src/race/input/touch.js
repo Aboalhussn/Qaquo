@@ -18,7 +18,6 @@ export function createTouch(root, latch) {
     brake: el('div', 'qr-tb round brake', `${UI.brake}<span></span>`, R), item: el('div', 'qr-tb round item', '', R),
   };
   const slot = createItemSlot(btn.item);
-  const turn = el('div', 'qr-rotate', `${UI.phone}<b></b><span></span>`, wrap);
   layer.hidden = true;
 
   let shape = null, gasOff = -1e9;
@@ -75,14 +74,13 @@ export function createTouch(root, latch) {
   // iOS still scrolls, zooms and opens the magnifier unless the touch events themselves are stopped.
   const stop = e => { if (e.cancelable) e.preventDefault(); };
   const stopRace = e => { if (!layer.hidden && !e.target.closest?.('.qr-screen')) stop(e); };
-  for (const n of ['touchstart', 'touchmove', 'touchend']) for (const z of [L, R, turn]) z.addEventListener(n, stop, { passive: false });
+  for (const n of ['touchstart', 'touchmove', 'touchend']) for (const z of [L, R]) z.addEventListener(n, stop, { passive: false });
   const doc = [['touchmove', stopRace], ['gesturestart', stop], ['contextmenu', stopRace], ['selectstart', stopRace], ['dblclick', stopRace]];
   for (const [n, f] of doc) document.addEventListener(n, f, { passive: false });
 
   const words = () => {
     wrap.dir = dirOf(); wrap.lang = getLang();
     for (const c of ['gas', 'brake', 'drift']) btn[c].lastChild.textContent = t(c);
-    turn.children[1].textContent = t('turn'); turn.children[2].textContent = t('turnSub');
   };
   words();
   const off = onLang(words);

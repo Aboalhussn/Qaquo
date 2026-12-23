@@ -51,3 +51,4 @@ export const ITEMS = {
 export const SPIN_TIME = 1.25, SPIN_SAFE = 1.4;   // spin-out, then short protection from another one
 export const RESPAWN = { stuck: 2.5, time: 1.1, safe: 1.5 };
 export const FINISH_WAIT = 25;         // seconds the rest have after the first finisher
+export const FINISH_WAIT_ALONE = 60;   // the same for one player against the computer: a beginner may finish too

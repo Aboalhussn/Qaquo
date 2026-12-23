@@ -7,25 +7,33 @@ import { STEP } from './sim/config.js';
 export const KART_BY_COLOR = ['sagr', 'zarafa', 'fil', 'tuktuk', 'jamal', 'antar'];
 
 export function createOnline(net, mode) {
-  const off = [], on = (k, f) => off.push(net.on(k, f)); let inbox = [], active = false;
+  const off = [], on = (k, f) => off.push(net.on(k, f)); let inbox = [], active = false, no = -1; // no = the race we are in
   const mine = () => mode.sim.state.karts.find(k => k.id === net.me);
 
   function begin(race) {
-    if (!race || race.slot === undefined) return;                    // watching: the lobby stays up
+    if (!race || (race.kind ?? 'race') !== 'race' || race.slot === undefined) return end(); // a war, or watching: the lobby stays up
+    if (active && race.no === no && race.late) return back(race);
     const who = id => net.room.players.find(p => p.id === id);
-    const players = Object.entries(race.grid).map(([id, slot]) => ({ id: +id, slot, name: who(+id)?.name ?? '', kart: KART_BY_COLOR[who(+id)?.color ?? 0], remote: +id !== net.me }));
-    inbox = []; active = true;
+    const players = Object.entries(race.grid).map(([id, slot]) => ({ id: +id, slot, name: who(+id)?.name ?? '', kart: KART_BY_COLOR[who(+id)?.color], remote: +id !== net.me }));
+    for (const p of players) p.kart ??= KART_BY_COLOR.find(k => !players.some(q => q.kart === k)); // never two of the same
+    inbox = []; active = true; no = race.no;
     mode.start({ laps: race.laps, seed: (race.no * 7919 + net.me * 104729 + 1) >>> 0, localId: net.me, online: true, players });
     const st = mode.sim.state, k = mine(); st.clock = Math.min(-STEP, net.raceTime() / 1000);
     if (race.me) { place(k, race.me); k.progress = race.me.prog; k.lap = race.me.laps.length; k.bestLap = k.lap ? Math.min(...race.me.laps) / 1000 : null; }
-    if (!race.racing) k.finished = true;
+    marks(race);
     mode.resnap();
+  }
+  // The line came back during the same race: keep driving, and take what we missed. Too far from where the room saw us: it sends 'fix'.
+  function back(race) { const k = mine(); if (race.me) { k.lap = race.me.laps.length; k.bestLap = k.lap ? Math.min(...race.me.laps) / 1000 : null; } marks(race); }
+  function marks(race) {
+    race.fin.forEach((f, i) => { const k = mode.sim.state.karts.find(q => q.id === f.id); if (k) { k.finished = true; k.finishTime = f.ms / 1000; k.place = i + 1; } });
+    if (!race.racing) mine().finished = true;
   }
   function place(k, p) {
     Object.assign(k.position, { x: p.x, y: p.y, z: p.z }); k.heading = k.travel = p.h; k.speed = 0; k.push.x = k.push.z = 0; k.vy = 0; k.grounded = true; k.drift.on = false; k.hint = -1;
-    const g = mode.env.ground(p.x, p.z, -1); k.position.y = g.y; k.hint = g.i; k.s = k.lastS = g.s; k.d = g.d;
+    const g = mode.env.ground(p.x, p.z, -1); k.position.y = g.y; k.hint = g.i; k.progress = net.standings().find(c => c.id === net.me)?.prog ?? k.progress + mode.env.track.wrap(g.s - k.lastS); k.s = k.lastS = g.s; k.d = g.d;
   }
-  on('start', begin); on('joined', ({ race }) => race && begin(race));
+  on('start', begin); on('joined', ({ race }) => begin(race));
   on('event', e => active && inbox.push(e));
   on('fix', f => { if (active) { place(mine(), f); mode.resnap(); } });
   on('lap', m => {
@@ -34,26 +42,29 @@ export function createOnline(net, mode) {
     mode.push({ type: 'lap', kart: k.id, lap: m.lap, time }); if (m.lap === st.laps - 1) mode.push({ type: 'finalLap', kart: k.id });
   });
   on('finish', m => { if (!active) return; const k = mode.sim.state.karts.find(q => q.id === m.id); if (!k) return; k.finished = true; k.finishTime = m.ms / 1000; k.place = m.pos; mode.push({ type: 'finish', kart: k.id, place: m.pos, time: k.finishTime }); });
-  const end = () => { if (active) { active = false; mode.stop(); mode.hud.show('none'); } };
+  function end() { if (active) { active = false; mode.stop(); mode.hud.show('none'); } }
   on('results', end); on('left', end); on('room', r => { if (r.state !== 'racing') end(); });
+  begin(net.race);                                                   // it started while the page was still loading
+
+  const send = list => { for (const m of list) if (net.status === 'on') net.emit(m); else if (m.k === 'use') mine().held ??= m.it; }; // no line now: the item stays in hand
 
   return {
     get active() { return active; },
     // Runs the steps this frame needs, on the shared race clock. Returns how far we are into the next step, 0..1.
     advance(dt) {
       const st = mode.sim.state, T = net.raceTime() / 1000;
-      for (const e of inbox.splice(0)) { const ev = []; applyEvent(st, e, net.me, mode.env, ev); ev.forEach(mode.push); }
+      for (const e of inbox.splice(0)) { const ev = []; applyEvent(st, e, net.me, mode.env, ev); ev.forEach(mode.push); send(takeOutgoing(st, ev, net.me)); } // what it did to us, for the others
       if (T - st.clock > 0.4 || st.clock - T > 0.3) {                 // the tab slept, or the shared clock was corrected
         if (st.phase === 'countdown' && T >= 0) { st.clock = -STEP; mode.step(); }
         st.clock = T - STEP;
       }
-      while (st.clock + STEP <= T) for (const m of takeOutgoing(st, mode.step(), net.me)) net.emit(m);
+      while (st.clock + STEP <= T) send(takeOutgoing(st, mode.step(), net.me));
       const cars = net.cars(), seen = new Set([net.me]), ev = [];
       for (const c of cars) { const k = st.karts.find(q => q.id === c.id); seen.add(c.id); if (!k) continue; if (c.player?.name) k.name = c.player.name; applyRemote(k, c, dt, mode.env, ev); }
       ev.forEach(mode.push);
-      if (net.last && T > 1) for (const k of [...st.karts]) if (!seen.has(k.id) && !net.room?.players.some(p => p.id === k.id)) mode.removeKart(k.id); // they left the room
+      if (net.last && T > 1) for (const k of [...st.karts]) if (!seen.has(k.id) && !net.room?.players.some(p => p.id === k.id && p.racing)) mode.removeKart(k.id); // they left the room
       const me = mine(), pos = net.standings().find(c => c.id === net.me)?.pos; if (pos && !me.finished) me.place = pos;
-      if (net.race?.racing && T >= 0) net.send(packKart(me));
+      if (T >= 0) net.send(packKart(me));
       return Math.max(0, Math.min(1, (T - st.clock) / STEP));
     },
     leave: () => net.leave(),

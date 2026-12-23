@@ -14,7 +14,7 @@ export function buildSky(group) {
       gl_FragColor=vec4(k,1.); #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }`.replace('vec4(k,1.); #include', 'vec4(k,1.);\n#include') });
-  const s = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), m); s.frustumCulled = false; s.renderOrder = -10; s.name = 'sky'; group.add(s);
+  const s = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), m); s.frustumCulled = false; s.renderOrder = -10; s.name = 'sky'; group.add(s); s.onBeforeRender = (r, sc, cam) => { if (cam.isPerspectiveCamera) group.userData.camera = cam; }; // whoever looks at the world
   return dt => { m.uniforms.t.value += dt; };
 }
 // Big soft puffs that sit around the island and drift slowly.
@@ -33,12 +33,21 @@ export function buildClouds(group, quality) {
   return dt => { m.rotation.y += dt * 0.0012; };
 }
 export function buildLights(group, quality) {
-  const sun = new THREE.DirectionalLight(0xffe7c2, 3.1), hemi = new THREE.HemisphereLight(0xb9ddff, 0x9a8f6a, 1.25), R = quality === 'low' ? 55 : 80;
+  const sun = new THREE.DirectionalLight(0xffe7c2, 3.1), hemi = new THREE.HemisphereLight(0xb9ddff, 0x9a8f6a, 1.25), R = quality === 'low' ? 50 : 80;
   sun.castShadow = true; sun.shadow.mapSize.setScalar(quality === 'low' ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 10, far: 420 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.35; sun.shadow.intensity = 0.86;
   group.add(sun, sun.target, hemi);
   const tx = (R * 2) / sun.shadow.mapSize.x * 4, f = new THREE.Vector3();
   const focus = p => { f.copy(p); f.x = Math.round(f.x / tx) * tx; f.z = Math.round(f.z / tx) * tx; f.y = Math.round(f.y / 4) * 4; sun.target.position.copy(f); sun.position.copy(f).addScaledVector(SUN_DIR, 200); };
-  focus(new THREE.Vector3(-240, 0, 60)); return { sun, hemi, focus };
+  focus(new THREE.Vector3(-240, 0, 60));
+  // On low the shadow picture is not drawn every frame. In a race only standing things throw shadows there (karts have a painted one),
+  // so it is enough to draw it again every few metres; on foot it is every second frame.
+  const last = new THREE.Vector3(1e9, 0, 0), was = new THREE.Vector3(); let n = 0, speed = 0;
+  const follow = (p, dt, shadowMap) => {
+    if (quality !== 'low' || !shadowMap) return focus(p);
+    const v = Math.hypot(p.x - was.x, p.z - was.z) / Math.max(dt, 1e-3); was.set(p.x, p.y, p.z); if (dt > 0) speed += (Math.min(v, 60) - speed) * Math.min(1, dt * 4);
+    shadowMap.autoUpdate = false; if (speed > 12 ? last.distanceTo(was) < 4 : last.distanceTo(was) < 8 && ++n % 2) return; last.copy(was); focus(p); shadowMap.needsUpdate = true;
+  };
+  return { sun, hemi, focus, follow };
 }
 // Soft reflections for shiny things, baked once from the sky colours.
 export function skyEnv(renderer) {
