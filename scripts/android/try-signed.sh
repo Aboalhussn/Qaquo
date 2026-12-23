@@ -6,5 +6,11 @@ adb install old.apk; adb shell am start -W -n $P/.MainActivity; sleep 20
 adb install -r android/download/qaquo.apk; adb shell am start -W -n $P/.MainActivity; sleep 40
 adb shell pidof $P; adb shell dumpsys package $P | grep -E 'versionName|versionCode|flags=' | head -4
 adb logcat -d | grep -E 'FATAL|AndroidRuntime.*Exception' && exit 1
-for i in 1 2 3 4 5 6; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 && adb shell cat /sdcard/u.xml | grep -o 'العب وحدك' && { echo "GAME SCREEN IS OPEN"; exit 0; }; sleep 8; done
+# The first screen has the big violet, red and green buttons. (uiautomator can't read a page that never stops moving.)
+share() { convert s.png -resize 25% -fill black -fuzz 4% +opaque "$1" -fill white -opaque "$1" -format '%[fx:int(1000*mean)]' info:; }
+for i in $(seq 8); do
+  adb exec-out screencap -p > s.png; v=$(share '#7a5cff') r=$(share '#e8432e') g=$(share '#10897a'); echo "parts of 1000: violet $v red $r green $g"
+  [ "$v" -gt 25 ] && [ "$r" -gt 25 ] && [ "$g" -gt 25 ] && { echo "GAME SCREEN IS OPEN"; exit 0; }
+  sleep 10
+done
 echo "the first screen was not found"; exit 1

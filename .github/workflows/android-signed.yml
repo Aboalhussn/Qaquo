@@ -3,7 +3,7 @@ name: android signed
 on:
   push:
     branches: [android]
-    paths: ['android/download/**']
+    paths: ['android/download/**', 'scripts/android/try-signed.sh', '.github/workflows/android-signed.yml']
 permissions:
   contents: read
 jobs:
@@ -24,6 +24,7 @@ jobs:
           diff <(unzip -v android/download/qaquo.apk | awk '{print $7,$8}' | sort | grep assets/) <(unzip -v android/release/qaquo-unsigned.apk | awk '{print $7,$8}' | sort | grep assets/) && echo "same contents as the build"
           sha256sum android/download/qaquo.apk
           P=$(git log --format=%H -n 2 -- android/download/qaquo.apk | tail -1); git show "$P:android/download/qaquo.apk" > old.apk || cp android/download/qaquo.apk old.apk
+          command -v convert >/dev/null || { sudo apt-get update -q && sudo apt-get install -yq imagemagick; }
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
