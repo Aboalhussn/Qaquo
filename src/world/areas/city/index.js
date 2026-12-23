@@ -85,7 +85,7 @@ export default async function (k) {
   const tree = (x, z, s = 1, y = WALK) => { put('tree', x, y, z, r(0, 6), s * r(0.9, 1.12), [0xffffff, 0xf2ffd8, 0xe4ffe0][Math.floor(r(0, 3))]); k.solid(x, z, 0.7, 0.7, 0, y, 4, 'tree'); };
   const bench = (x, z, ry) => { put('bench', x, WALK + 0.06, z, ry); k.solid(x, z, 1.9, 0.6, ry, WALK, 0.9, 'prop'); };
   const cafes = (x, z, c) => { put('cafe', x, WALK + 0.06, z, r(0, 6), 1, c); k.solid(x, z, 0.5, 0.5, 0, WALK, 2, 'prop'); };
-  const person = (x, z, y = WALK, ry = r(0, 6), s = r(0.94, 1.08)) => (put('head', x, y, z, ry, s), 0) || put('body', x, y, z, ry, s, [P.coral, P.teal, P.yellow, P.blue, P.violet, P.pink, P.green, P.white][Math.floor(r(0, 8))]);
+  const person = (x, z, y = WALK, ry = r(0, 6), s = r(0.94, 1.08)) => { const near = Math.hypot(x + 175, z - 130) < 62 ? 'Near' : ''; put('head' + near, x, y, z, ry, s); put('body' + near, x, y, z, ry, s, [P.coral, P.teal, P.yellow, P.blue, P.violet, P.pink, P.green, P.white][Math.floor(r(0, 8))]); };
   for (const [x, z] of [[-196, 93], [-184, 93], [-170, 93], [-158, 93]]) for (let i = 0; i < 2; i++) cafes(x + i * 4.6 - 2.3, z + (i ? 1.2 : 0), [P.coral, P.teal, P.yellow, P.coral][Math.floor(r(0, 4))]);
   for (const [x, z] of [[-203, 135], [-199.5, 131.5], [-203.5, 129.5], [-206, 139.5], [-150, 158], [-154, 162], [-146.5, 154], [-160, 168], [-166, 171]]) cafes(x, z, [P.coral, P.yellow, P.teal, P.pink][Math.floor(r(0, 4))]);
   for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283 + 0.39; if (i !== 7 && i !== 6) planter(-172 + Math.sin(a) * 21.5, 121 + Math.cos(a) * 21.5, a); else tree(-172 + Math.sin(a) * 21.5, 121 + Math.cos(a) * 21.5); }
@@ -159,5 +159,5 @@ export default async function (k) {
   for (const kind of baked) if (S[kind]) { const q = g[kind]().toNonIndexed(); for (const [x, y, z, ry, sc] of (low && ['antenna', 'ac', 'dish', 'tank', 'post', 'stone', 'pole'].includes(kind) ? S[kind].filter((_, i) => i % (['stone', 'post', 'pole'].includes(kind) ? 2 : 4) === 0) : S[kind])) { m.set(x, y, z, ry); m.geo(sc === 1 ? q : q.clone().scale(sc, sc, sc), 0, 0, 0); } }
   m.flush(); const mat = { car: 'shiny', flag: 'leafcard', tree: 'foliage', bush: 'foliage', palm: 'leafcard' }, small = new Set(['ac', 'antenna', 'dish', 'post', 'bush', 'body', 'head']);
   for (const kind of Object.keys(S)) if (baked.has(kind)) { delete S[kind]; }
-  for (const [kind, list] of Object.entries(S)) { k.scatter(g[kind](), list, mat[kind] || 'solid', { cast: !small.has(kind), cell: 1000 }); }
+  for (const [kind, list] of Object.entries(S)) { const near = kind.endsWith('Near'), base = near ? kind.slice(0, -4) : kind, from = k.group.children.length; k.scatter(g[base](), list, mat[base] || 'solid', { cast: !small.has(base), cell: 1000 }); if (near) for (const o of k.group.children.slice(from)) o.userData.bystander = true; } // the war mode hides people standing in its arena
 }

@@ -24,8 +24,10 @@
 .qr .qr-host{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .qr .big{font-size:19px;min-height:52px;padding:7px 8px}
 .qr .link{min-height:44px;padding:4px 16px}
+.qr .qr-h1{--h:86px}.qr .qr-h2{--h:64px}.qr .qr-h3{--h:48px}.qr .qr-team{--h:56px}.qr .qr-win{--h:86px}
+.qq.qr.qr-war .qr-list i{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;box-shadow:none}.qr-war .qr-list i svg{width:27px;height:27px}
 @media (min-width:600px) and (min-height:700px){
- .qr .qr-in{width:min(100%,520px)}.qr .card{padding:18px}.qr h2{font-size:30px}.qq.qr .qr-podium{height:154px}.qr .qr-podium span{font-size:18px}.qr .qr-p1{--h:118px}.qr .qr-p2{--h:88px}.qr .qr-p3{--h:64px}.qq.qr .qr-podium li{flex-basis:140px}
+ .qr .qr-in{width:min(100%,520px)}.qr .card{padding:18px}.qr h2{font-size:30px}.qq.qr .qr-podium{height:154px}.qr .qr-podium span{font-size:18px}.qr .qr-p1{--h:118px}.qr .qr-p2{--h:88px}.qr .qr-p3{--h:64px}.qr .qr-h1,.qr .qr-win{--h:118px}.qr .qr-h2,.qr .qr-team:not(.qr-win){--h:88px}.qq.qr .qr-podium li{flex-basis:140px}
  .qq.qr .qr-list li{min-height:44px;padding:4px 14px}.qr .qr-head{padding:0 14px;font-size:14px}.qr .qr-head span,.qr .qr-head span+span,.qr .qr-time,.qr .qr-best{width:86px}.qr .qr-name,.qr .qr-time{font-size:18px}.qr .qr-best{font-size:16px}.qr .big{font-size:22px;min-height:58px}
 }
 @media (orientation:landscape) and (max-height:560px){
