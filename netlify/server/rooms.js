@@ -1,0 +1,230 @@
+import { WebSocketServer } from 'ws';
+import { CFG, COLORS, FLAG } from '../../shared/config.js';
+import { TRACK, groundAt } from '../../shared/layout.js';
+import { readUp, packSnap } from '../../shared/protocol.js';
+
+const cleanName = s => (typeof s === 'string' ? s : '').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u115f\u1160\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\uffa0<>]/g, '').toWellFormed().trim().slice(0, 14).replace(/[\ud800-\udbff]$/, '');
+const cleanToken = s => (typeof s === 'string' && /^[\w-]{12,64}$/.test(s) ? s : null);
+const isCode = s => typeof s === 'string' && /^\d{4}$/.test(s);
+const int = (v, lo, hi, d) => (Number.isInteger(v) && v >= lo && v <= hi ? v : d);
+
+const MAX_ROOMS = 400, ROOMS_PER_IP = 40, MAX_BACKLOG = 1e6;
+// One process holds every game, so a bug in one handler must not end the others.
+const safe = (f, failed) => (...a) => { try { return f(...a); } catch (e) { console.error('rooms:', e); failed?.(); } };
+
+export class Hub {
+  constructor(now = Date.now) { this.rooms = new Map(); this.now = now; this.misses = new Map(); }
+  newCode() {
+    for (let k = 0; k < 200; k++) { const c = String(1000 + Math.floor(Math.random() * 9000)); if (!this.rooms.has(c)) return c; }
+    return null;
+  }
+  // Four digits are easy to guess, so wrong codes are limited per address.
+  tooManyMisses(ip) { const m = this.misses.get(ip); return m && this.now() - m.at < 60000 && m.n >= 15; }
+  miss(ip) {
+    const m = this.misses.get(ip);
+    if (this.misses.size > 5000) this.misses.clear();
+    if (!m || this.now() - m.at > 60000) this.misses.set(ip, { n: 1, at: this.now() }); else m.n++;
+  }
+  open(code, ip) {
+    if (!code || this.rooms.size >= MAX_ROOMS) return null;
+    const mine = [...this.rooms.values()].filter(r => r.ip === ip);
+    if (mine.length >= ROOMS_PER_IP) { const old = mine.find(r => !r.players.size); if (!old) return null; old.stop(); this.rooms.delete(old.code); }
+    const room = new Room(this, code); room.ip = ip; this.rooms.set(code, room); return room;
+  }
+  attach(server, path = '/ws') {
+    const wss = new WebSocketServer({ noServer: true, perMessageDeflate: false, maxPayload: 2048 });
+    server.on('upgrade', (req, socket, head) => {
+      if (req.url.split('?')[0] === path) return wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws, req));
+      socket.on('error', () => {}); if (server.listenerCount('upgrade') === 1) socket.destroy(); // the dev server has its own sockets
+    });
+    wss.on('connection', (ws, req) => this.onSocket(ws, String(req.headers['x-nf-client-connection-ip'] || req.socket.remoteAddress).slice(0, 64)));
+    this.wss = wss;
+    this.timer = setInterval(safe(() => this.sweep()), 2000); this.timer.unref?.();
+    return wss;
+  }
+  onSocket(ws, ip) {
+    const c = { ws, ip, room: null, p: null, seen: this.now(), budget: 120, budgetAt: this.now() };
+    ws.client = c; ws.binaryType = 'nodebuffer';
+    ws.on('message', safe((data, bin) => {
+      if (ws.readyState !== 1) return; // replaced or closing
+      const now = c.seen = this.now();
+      c.budget = Math.min(160, c.budget + (now - c.budgetAt) * 0.08); c.budgetAt = now;
+      if (--c.budget < 0) return; // flooding: drop
+      if (bin) { if (c.room) c.room.onState(c.p, data); return; }
+      let m; try { m = JSON.parse(data); } catch { return; }
+      if (m && typeof m === 'object') this.onMsg(c, m);
+    }));
+    ws.on('close', safe(() => { if (c.p && c.p.client === c) c.room.dropped(c.p); }));
+    ws.on('error', () => {});
+  }
+  onMsg(c, m) {
+    const say = o => c.ws.readyState === 1 && c.ws.send(JSON.stringify(o));
+    if (m.t === 'ping') return say({ t: 'pong', c: m.c, s: this.now() });
+    if (m.t === 'create' || m.t === 'join' || m.t === 'rejoin') {
+      const token = cleanToken(m.token), name = cleanName(m.name);
+      if (!token) return say({ t: 'err', e: 'bad' });
+      if (!name) return say({ t: 'err', e: 'name' });
+      if (c.room && !(m.t !== 'create' && m.code === c.room.code && token === c.p.token)) c.room.leave(c.p);
+      let room;
+      if (m.t === 'create') {
+        room = this.open(this.newCode(), c.ip);
+        if (!room) return say({ t: 'err', e: 'busy' });
+      } else {
+        if (!isCode(m.code)) return say({ t: 'err', e: 'noroom' });
+        room = this.rooms.get(m.code);
+        if (this.tooManyMisses(c.ip) && !room?.seat(token)) return say({ t: 'err', e: 'slow' });
+        // After a server restart the friends' phones bring the same room back.
+        if (!room && m.t === 'rejoin' && (room = this.open(m.code, c.ip))) this.miss(c.ip); // counts as a guess
+        if (!room) { this.miss(c.ip); return say({ t: 'err', e: 'noroom' }); }
+      }
+      const e = room.enter(c, token, name, m);
+      if (e) return say({ t: 'err', e });
+      return;
+    }
+    if (c.room) c.room.onMsg(c.p, m);
+  }
+  sweep() {
+    const now = this.now();
+    for (const ws of this.wss?.clients || []) if (now - ws.client.seen > 15000 || ws.bufferedAmount > MAX_BACKLOG) ws.terminate();
+    for (const [ip, m] of this.misses) if (now - m.at > 60000) this.misses.delete(ip);
+    for (const r of this.rooms.values()) r.sweep(now);
+  }
+  close(code = 1012) { clearInterval(this.timer); for (const r of this.rooms.values()) r.stop(); for (const ws of this.wss?.clients || []) ws.close(code, 'restart'); }
+}
+
+class Room {
+  constructor(hub, code) {
+    this.hub = hub; this.code = code; this.players = new Map(); this.state = 'lobby'; this.host = -1; this.raceNo = 0;
+    this.laps = CFG.laps; this.emptySince = 0; this.startAt = 0;
+  }
+  now() { return this.hub.now(); }
+  seat(token) { return [...this.players.values()].find(q => q.token === token); }
+  enter(c, token, name, m) {
+    let p = this.seat(token);
+    if (!p) {
+      if (this.players.size >= CFG.maxPlayers) return 'full';
+      let id = 0; while (this.players.has(id)) id++;
+      p = { id, token, name, color: id, racing: false };
+      this.players.set(id, p); this.setColor(p, id); // someone may have picked this seat's colour
+    } else if (p.client && p.client !== c) { const old = p.client; p.client = null; old.room = old.p = null; old.ws.close(4001, 'replaced'); }
+    p.name = name; p.client = c; p.offSince = 0; c.room = this; c.p = p; this.emptySince = 0;
+    if (Number.isInteger(m.color)) this.setColor(p, m.color);
+    if (!this.players.has(this.host) || !this.players.get(this.host).client) this.host = p.id;
+    this.to(p, { t: 'joined', you: p.id, ...this.info(), race: this.raceInfo(p) });
+    if (this.state === 'results' && this.lastResults) this.to(p, { t: 'results', list: this.lastResults, room: this.info() });
+    this.sync();
+    return null;
+  }
+  setColor(p, color) {
+    if (int(color, 0, COLORS.length - 1, -1) < 0) return;
+    if (![...this.players.values()].some(q => q !== p && q.color === color)) p.color = color;
+    else if ([...this.players.values()].some(q => q !== p && q.color === p.color)) { let k = 0; while ([...this.players.values()].some(q => q !== p && q.color === k)) k++; p.color = k; }
+  }
+  info() {
+    return { code: this.code, state: this.state, host: this.host, laps: this.laps, max: CFG.maxPlayers,
+      players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, color: p.color, on: !!p.client, racing: p.racing })) };
+  }
+  raceInfo(p) {
+    if (this.state !== 'racing') return null;
+    const me = p && p.racing && !p.fin ? { x: p.x, y: p.y, z: p.z, h: p.h, prog: p.prog, laps: p.lapTimes } : null;
+    return { no: this.raceNo, at: this.startAt, laps: this.laps, me, grid: this.grid, fin: this.finishers() };
+  }
+  to(p, o) { const w = p.client?.ws; if (w && w.readyState === 1) w.send(typeof o === 'string' ? o : JSON.stringify(o)); }
+  all(o) { const s = JSON.stringify(o); for (const p of this.players.values()) this.to(p, s); }
+  sync() { this.all({ t: 'room', ...this.info() }); }
+  onMsg(p, m) {
+    const host = p.id === this.host;
+    if (m.t === 'leave') return this.leave(p);
+    // Race events (item used, box taken, hit...). The racing code gives them meaning; the server only passes them on in one order.
+    if (m.t === 'ev') { if (this.state !== 'racing' || !p.racing || !m.e || typeof m.e !== 'object' || JSON.stringify(m.e).length > 400) return; return this.all({ t: 'ev', from: p.id, at: this.now() - this.startAt, n: ++this.evNo, e: m.e }); }
+    if (m.t === 'set') { if (this.state !== 'racing' && Number.isInteger(m.color)) this.setColor(p, m.color); const n = m.name && cleanName(m.name); if (n) p.name = n; return this.sync(); }
+    if (m.t === 'cfg' && host && this.state !== 'racing') { if (CFG.lapChoices.includes(m.laps)) this.laps = m.laps; return this.sync(); }
+    if (m.t === 'start' && host && this.state !== 'racing') return this.start();
+    if (m.t === 'end' && host && this.state === 'racing' && this.now() > this.startAt) { this.endAt = this.now(); return; } // the host may stop a race
+    if (m.t === 'lobby' && host && this.state === 'results') { this.state = 'lobby'; return this.sync(); }
+  }
+  start() {
+    const here = [...this.players.values()].filter(p => p.client);
+    if (!here.length) return;
+    this.state = 'racing'; this.raceNo++; this.startAt = this.now() + CFG.countdownMs; this.firstFin = 0; this.endAt = 0; this.evNo = 0;
+    for (const p of this.players.values()) p.racing = false;
+    // Last race's winner starts at the back, which keeps rematches close.
+    here.sort((a, b) => (b.lastPos ?? 1.5) - (a.lastPos ?? 1.5) || a.id - b.id);
+    this.grid = {};
+    here.forEach((p, k) => {
+      const g = TRACK.grid(k), h = Math.atan2(-Math.sin(g.h), -Math.cos(g.h)); this.grid[p.id] = k;
+      Object.assign(p, { racing: true, x: g.x, y: g.y, z: g.z, h, v: 0, steer: 0, item: 0, flags: 0, i: g.i, prog: g.prog, maxProg: 0, t: -CFG.countdownMs, fin: 0, lapTimes: [], lapAt: 0, pos: k + 1 });
+    });
+    this.all({ t: 'start', race: this.raceInfo(), room: this.info() });
+    this.stop(); this.loop = setInterval(safe(() => this.tick(), () => this.toLobby()), 1000 / CFG.tickHz);
+  }
+  onState(p, buf) {
+    if (this.state !== 'racing' || !p.racing || p.fin) return;
+    const u = readUp(new DataView(buf.buffer, buf.byteOffset, buf.byteLength));
+    if (!u || u.race !== (this.raceNo & 255)) return;
+    const now = this.now() - this.startAt;
+    if (u.t > now + 250) u.t = now;
+    if (u.t <= p.t) return;
+    if (u.t < 0) { p.t = u.t; return; } // nobody moves before the green light
+    const T = TRACK, dist = Math.hypot(u.x - p.x, u.z - p.z), dt = Math.min(2000, u.t - Math.max(0, p.t));
+    if (dist > dt * 0.085 + 12) { this.to(p, { t: 'fix', x: p.x, y: p.y, z: p.z, h: p.h }); p.t = u.t; return; }
+    const q = groundAt(u.x, u.z, p.i), was = p.prog, before = p.t;
+    p.prog += T.wrap(q.s - ((p.prog % T.length) + T.length) % T.length);
+    Object.assign(p, { x: u.x, y: u.y, z: u.z, h: u.h, v: u.v, steer: u.steer, item: u.item, flags: u.flags, i: q.i, t: u.t });
+    if (p.prog > p.maxProg) {
+      const L = T.length, lap = Math.floor(p.maxProg / L), nl = Math.floor(p.prog / L);
+      p.maxProg = p.prog;
+      if (nl > lap && nl >= 1 && p.lapTimes.length < nl) {
+        const f = p.prog > was ? (nl * L - was) / (p.prog - was) : 1, at = Math.round(before + (u.t - before) * Math.max(0, Math.min(1, f)));
+        const ms = at - p.lapAt; p.lapAt = at; p.lapTimes.push(ms);
+        if (nl >= this.laps) this.finish(p, at);
+        else this.all({ t: 'lap', id: p.id, lap: nl, ms });
+      }
+    }
+  }
+  finishers() { return [...this.players.values()].filter(p => p.racing && p.fin).sort((a, b) => a.fin - b.fin).map(p => ({ id: p.id, ms: p.fin })); }
+  finish(p, at) {
+    p.fin = at; p.flags |= FLAG.FINISHED;
+    if (!this.firstFin) this.firstFin = this.now();
+    this.all({ t: 'fin', id: p.id, ms: at, pos: this.finishers().findIndex(f => f.id === p.id) + 1, grace: CFG.finishGraceMs });
+  }
+  rank() {
+    const r = [...this.players.values()].filter(p => p.racing).sort((a, b) => (a.fin && b.fin ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.prog - a.prog));
+    r.forEach((p, k) => { p.pos = k + 1; });
+    return r;
+  }
+  tick() {
+    const now = this.now(), r = this.rank();
+    if (!r.length) return this.toLobby();
+    const buf = packSnap(this.raceNo, now - this.startAt, r.map(p => ({ ...p, flags: p.flags | (p.client ? 0 : FLAG.OFFLINE) })));
+    for (const p of this.players.values()) { const w = p.client?.ws; if (w && w.readyState === 1 && w.bufferedAmount < 16000) w.send(buf); }
+    const left = r.filter(p => !p.fin && p.client);
+    if (!this.endAt && this.firstFin && !left.length) this.endAt = now + CFG.resultsDelayMs;
+    if (!this.endAt && this.firstFin && now - this.firstFin > CFG.finishGraceMs) this.endAt = now;
+    if (!this.endAt && now - this.startAt > 15 * 60000) this.endAt = now;
+    if (this.endAt && now >= this.endAt) this.results(r);
+  }
+  results(r) {
+    this.stop(); this.state = 'results';
+    r.forEach(p => { p.lastPos = p.pos; });
+    const list = this.lastResults = r.map(p => ({ id: p.id, name: p.name, color: p.color, pos: p.pos, ms: p.fin || 0, best: p.lapTimes.length ? Math.min(...p.lapTimes) : 0 }));
+    for (const p of this.players.values()) p.racing = false;
+    this.all({ t: 'results', list, room: this.info() });
+  }
+  toLobby() { this.stop(); this.state = 'lobby'; this.sync(); }
+  stop() { clearInterval(this.loop); this.loop = null; }
+  dropped(p) { p.client = null; p.offSince = this.now(); this.pickHost(); this.sync(); }
+  leave(p) {
+    if (p.client) { p.client.room = p.client.p = null; p.client = null; }
+    this.players.delete(p.id); if (this.grid) delete this.grid[p.id]; this.pickHost(); this.sync();
+    if (!this.players.size) this.emptySince = this.now();
+  }
+  pickHost() {
+    if (this.players.get(this.host)?.client) return;
+    const n = [...this.players.values()].find(p => p.client); if (n) this.host = n.id;
+  }
+  sweep(now) {
+    for (const p of [...this.players.values()]) if (!p.client && now - p.offSince > CFG.reconnectKeepMs) this.leave(p);
+    if (!this.players.size) { this.emptySince ||= now; if (now - this.emptySince > CFG.emptyRoomMs) { this.stop(); this.hub.rooms.delete(this.code); } }
+  }
+}

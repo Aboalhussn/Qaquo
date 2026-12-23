@@ -1,0 +1,48 @@
+// The Arabic front screens: name, create or join with four digits, room. They sit over the live world.
+import './lobby.css';
+import { CFG, COLORS } from '../../shared/config.js';
+const hex = n => '#' + n.toString(16).padStart(6, '0');
+const ERR = { noroom: 'ماكو غرفة بهذا الرمز. تأكد من الأرقام وجرّب مرة ثانية.', full: `الغرفة ممتلئة، بيها ${CFG.maxPlayers} لاعبين.`, name: 'اكتب اسمك أول.', slow: 'جربت رموز هواية. انتظر دقيقة وجرّب مرة ثانية.', busy: 'كل الغرف مشغولة هسه. جرّب بعد شوية.', offline: 'ما كدرنا نتصل. تأكد من الانترنت وجرّب مرة ثانية.', elsewhere: 'اللعبة انفتحت بصفحة ثانية.', bad: 'صار خطأ. حدّث الصفحة وجرّب مرة ثانية.' };
+const latin = s => s.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6f0);
+const NAMES = ['أحمر', 'أصفر', 'أزرق', 'أخضر', 'برتقالي', 'بنفسجي'];
+const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) k === 'on' ? Object.entries(v).forEach(([a, f]) => e.addEventListener(a, f)) : k in e && k !== 'style' ? (e[k] = v) : e.setAttribute(k, v); e.append(...kids.filter(Boolean)); return e; };
+
+// onSolo: called when the player wants to race the computer alone
+export function createLobby(net, { onSolo = null, parent = document.body } = {}) {
+  let name = ''; try { name = localStorage.getItem('qaquo-name') || ''; } catch { /* private mode */ }
+  const invited = (latin(new URLSearchParams(location.search).get('r') || '').match(/^\d{4}$/) || [''])[0];
+  const err = el('p', { className: 'err', role: 'alert', hidden: true }), note = el('div', { className: 'qq-net', role: 'status', hidden: true });
+  const nameIn = el('input', { value: name, maxLength: 14, autocomplete: 'nickname', enterKeyHint: 'done', placeholder: 'اسمك باللعبة', on: { keydown: e => { if (e.key === 'Enter' && !e.isComposing) { if (code().length === 4) join(); else nameIn.blur(); } } } });
+  const boxes = Array.from({ length: 4 }, (_, i) => el('input', { inputMode: 'numeric', autocomplete: 'off', maxLength: 4, value: invited[i] || '', 'aria-label': `الرقم ${i + 1} من 4`, on: {
+    input: e => { const d = latin(e.target.value).replace(/\D/g, ''); e.target.value = ''; for (let k = 0; k < d.length && i + k < 4; k++) boxes[i + k].value = d[k]; if (d) boxes[Math.min(3, i + d.length)].focus(); if (code().length === 4 && d) join(); },
+    keydown: e => { if (e.key === 'Backspace' && !boxes[i].value && i) { boxes[i - 1].value = ''; boxes[i - 1].focus(); } if (e.key === 'ArrowLeft' && i) boxes[i - 1].focus(); if (e.key === 'ArrowRight' && i < 3) boxes[i + 1].focus(); if (e.key === 'Enter') join(); }, focus: e => e.target.select() } }));
+  const code = () => boxes.map(b => b.value).join('');
+  const ok = () => { name = nameIn.value.trim(); if (!name) { show(ERR.name); nameIn.focus(); return false; } try { localStorage.setItem('qaquo-name', name); } catch { /* private mode */ } err.hidden = true; return true; };
+  const join = () => { if (net.status === 'connecting') return; if (code().length < 4) { show('اكتب الأرقام الأربعة مال الغرفة.'); boxes.find(b => !b.value).focus(); return; } if (ok()) net.join(code(), name); };
+  const show = t => { err.textContent = t; err.hidden = false; err.scrollIntoView({ block: 'nearest' }); };
+  const createB = el('button', { className: 'big', textContent: 'سوّي غرفة جديدة', on: { click: () => ok() && net.create(name) } }), joinB = el('button', { className: 'big go', textContent: 'ادخل الغرفة', on: { click: join } });
+  const digits = el('div', { className: 'digits', role: 'group', 'aria-label': 'رمز الغرفة' }, ...boxes), or = el('div', { className: 'or', textContent: 'عندك رمز؟' });
+  const home = el('div', { className: 'home', tabIndex: -1 }, el('h1', { textContent: 'قاقو' }), el('div', { className: 'card' }, el('label', {}, 'الاسم', nameIn), err, ...(invited ? [digits, joinB, createB] : [createB, or, digits, joinB]), onSolo && el('button', { className: 'big solo', textContent: 'العب وحدك', on: { click: () => ok() && onSolo(name) } })));
+  // room
+  const codeB = el('b'), share = el('button', { className: 'small', textContent: 'دز الرابط', 'aria-live': 'polite', on: { click: async () => { const link = `${location.origin}${location.pathname}?r=${net.room.code}`, text = `تعال نتسابق بقاقو! رمز الغرفة ${net.room.code}`; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: 'قاقو', text, url: link }); else { await navigator.clipboard.writeText(`${text}\n${link}`); linkP.hidden = true; share.textContent = 'تم النسخ'; setTimeout(() => { share.textContent = 'دز الرابط'; }, 2000); } } catch (e) { if (e.name !== 'AbortError') show2(link); } } } });
+  const linkP = el('p', { className: 'url', dir: 'ltr', hidden: true }), show2 = link => { linkP.textContent = link; linkP.hidden = false; }; // no share or copy here: show the link to copy by hand
+  const list = el('ul'), laps = el('div', { className: 'pick' }), cols = el('div', { className: 'pick cols' }), startB = el('button', { className: 'big go', textContent: 'ابدي السباق', on: { click: () => net.start() } }), wait = el('p', { className: 'wait' });
+  const room = el('div', { className: 'room', hidden: true, tabIndex: -1 }, el('div', { className: 'card' }, el('div', { className: 'code' }, el('div', {}, 'رمز الغرفة', el('br'), codeB), share), linkP, list), el('div', { className: 'card foot' }, el('div', { className: 'row' }, 'لونك', cols), el('div', { className: 'row' }, 'اللفات', laps), startB, wait), el('button', { className: 'link', textContent: 'اطلع من الغرفة', on: { click: () => net.leave() } }));
+  const root = el('div', { className: 'qq' }, home, room); parent.append(root, note);
+  // The buttons stay the same elements, so a room update does not steal the focus or a tap
+  const colB = COLORS.map((c, i) => { const b = el('button', { 'aria-label': NAMES[i] || `لون ${i + 1}`, on: { click: () => net.set({ color: i }) } }); b.style.setProperty('--p', hex(c)); return b; }), lapB = CFG.lapChoices.map(n => el('button', { textContent: n, 'aria-label': `${n} لفات`, on: { click: () => net.config({ laps: n }) } })); cols.append(...colB); laps.append(...lapB);
+  // Phones draw the keyboard over the page: keep the screens in the part that stays visible
+  const vv = window.visualViewport, fit = () => { const kb = vv.scale < 1.01 && innerHeight - vv.height > 80; root.style.inset = kb ? `${vv.offsetTop}px 0 auto` : ''; root.style.height = kb ? `${vv.height}px` : ''; };
+  const reveal = () => { const a = document.activeElement; if (a?.tagName === 'INPUT' && root.contains(a)) a.scrollIntoView({ block: 'center' }); }; vv?.addEventListener('resize', () => { fit(); reveal(); }); vv?.addEventListener('scroll', fit);
+  const ui = { root, visible: v => { root.hidden = !v; }, error: show };
+  function draw() {
+    const r = net.room; const swap = home.hidden === !r; home.hidden = !!r; room.hidden = !r; if (swap) { linkP.hidden = true; (r ? room : home).focus({ preventScroll: true }); root.scrollTop = 0; } if (!r) return; codeB.textContent = r.code; const mine = r.players.find(p => p.id === net.me), host = net.isHost;
+    list.replaceChildren(...r.players.map(p => { const li = el('li', { className: p.on ? '' : 'off' }, el('i'), el('div', {}, el('span', { textContent: p.name, title: p.name, dir: 'auto' }), el('small', { textContent: !p.on ? 'انقطع' : p.id === net.me ? 'إنت' : p.id === r.host ? 'المضيف' : '' }))); li.style.setProperty('--p', hex(COLORS[p.color])); return li; }), ...Array.from({ length: r.max - r.players.length }, () => el('li', { className: 'empty', textContent: 'مكان فارغ' })));
+    colB.forEach((b, i) => { b.setAttribute('aria-pressed', String(mine?.color === i)); b.disabled = r.players.some(p => p.id !== net.me && p.color === i); });
+    lapB.forEach((b, i) => { b.setAttribute('aria-pressed', String(r.laps === CFG.lapChoices[i])); b.disabled = !host; });
+    const racing = r.state === 'racing'; startB.hidden = !host || racing; wait.hidden = host && !racing && r.players.length > 1; wait.textContent = racing ? 'أصدقاؤك دا يتسابقون. تدخل وياهم بالسباق الجاي.' : host ? 'دز الرمز لأصدقائك، لو ابدي وحدك.' : 'ننتظر صاحب الغرفة يبدي.';
+  }
+  const busy = s => { for (const b of [createB, joinB]) b.disabled = s === 'connecting' || (s === 'reconnecting' && !net.room); note.hidden = s !== 'reconnecting'; note.textContent = 'انقطع الاتصال، دا نرجعك...'; };
+  net.on('room', draw); net.on('left', draw); net.on('status', s => { busy(s); if (s === 'off') draw(); }); net.on('error', e => { draw(); show(ERR[e] || ERR.bad); if (e === 'noroom') { boxes.forEach(b => { b.value = ''; }); boxes[0].focus(); } });
+  draw(); return ui;
+}

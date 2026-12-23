@@ -1,0 +1,91 @@
+// Connection to a room. No three.js and no page elements, so any part of the game can use it.
+// const net = createNet(); net.on('room' | 'joined' | 'start' | 'lap' | 'finish' | 'results' | 'event' | 'fix' | 'error' | 'status' | 'left', fn)
+import { CFG, FLAG } from '../../shared/config.js';
+import { packUp, readSnap, norm } from '../../shared/protocol.js';
+
+const store = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { /* private mode */ } } };
+const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+
+export function createNet({ url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws` } = {}) {
+  const subs = {}, fire = (k, v) => (subs[k] || []).slice().forEach(f => f(v));
+  let token = store.get('qaquo-token'); if (!token) store.set('qaquo-token', token = newToken());
+  let ws = null, want = null, tries = 0, timer = 0, pinger = 0, openedAt = 0, status = 'off', offset = 0, bestRtt = Infinity, rtt = 0, samples = 0, lastPong = 0, lastSent = 0, delay = 110, next = null, shown = null, shownAt = 0;
+  const buf = new Map(), jitter = [];
+  const net = {
+    room: null, me: -1, race: null, status: 'off', ping: 0,
+    on(k, f) { (subs[k] ||= []).push(f); return () => { subs[k] = subs[k].filter(g => g !== f); }; },
+    create(name, color) { join({ t: 'create', name, color }); }, join(code, name, color) { join({ t: 'join', code, name, color }); },
+    resume() { const r = JSON.parse(store.get('qaquo-room') || 'null'); if (r) join({ t: 'rejoin', ...r }); return !!r; }, // after a page reload
+    leave() { say({ t: 'leave' }); drop(); fire('left'); },
+    set(o) { say({ t: 'set', ...o }); }, config(o) { say({ t: 'cfg', ...o }); }, start() { say({ t: 'start' }); }, backToLobby() { say({ t: 'lobby' }); }, end() { say({ t: 'end' }); }, // host only
+    get isHost() { return !!net.room && net.room.host === net.me; },
+    now: () => Date.now() + offset,
+    raceTime: () => (net.race ? net.now() - net.race.at : 0), // ms; below 0 during the countdown
+    // Call every frame with the own car; it sends at the right rate. c: { x, y, z, h, v, steer, item, flags }
+    send(c) { const t = performance.now(); if (!net.race || !net.race.racing || t - lastSent < 1000 / CFG.sendHz - 4 || ws?.readyState !== 1 || ws.bufferedAmount > 2000) return; lastSent = t; const rt = net.raceTime(); if (rt >= 0) ws.send(packUp(net.race.no, rt, c)); },
+    emit(e) { say({ t: 'ev', e }); }, // tell everyone, me included, through 'event'
+    cars, // smooth states of the other cars for this frame
+    standings: () => net.last?.cars || [],
+    last: null,
+    close: drop,
+  };
+  const set = s => { if (status !== s) { status = net.status = s; fire('status', s); } };
+  const say = o => { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); };
+  function drop() { want = null; clearTimeout(timer); clearInterval(pinger); store.set('qaquo-room', null); const w = ws; ws = null; w?.close(); net.room = net.race = net.last = null; net.me = -1; buf.clear(); shown = null; set('off'); }
+  function join(m) { if (ws) { const w = ws; ws = null; w.close(); } want = m; tries = 0; connect(); }
+  // swap: the old connection stays in use until the new one is open; the server then closes the old one
+  function connect(swap = false) {
+    const old = ws; if (!swap) { clearTimeout(timer); clearInterval(pinger); set(tries || net.room ? 'reconnecting' : 'connecting'); }
+    const w = new WebSocket(url); if (swap) next = w; else ws = w; w.binaryType = 'arraybuffer'; const limit = setTimeout(() => w.readyState === 0 && w.close(), 8000);
+    w.onopen = () => { clearTimeout(limit); if (next === w) { next = null; if (ws !== old || !want) return w.close(); ws = w; } openedAt = lastPong = Date.now(); ping(); setTimeout(ping, 150); setTimeout(ping, 350); clearInterval(pinger); pinger = setInterval(() => { ping(); if (Date.now() - lastPong > 9000) lost(w); else rest(); }, 2000); say({ ...want, token }); };
+    w.onmessage = e => { if (ws === w) typeof e.data === 'string' ? onText(JSON.parse(e.data)) : onSnap(e.data); };
+    w.onclose = e => { clearTimeout(limit); if (next === w) next = null; if (ws !== w) return; clearInterval(pinger); ws = null;
+      if (e.code === 4001) { const was = net.room; drop(); if (was) fire('left'); return fire('error', 'elsewhere'); } if (!want) return set('off');
+      if (!net.room && ++tries > 4) { drop(); return fire('error', 'offline'); }
+      if (document.hidden && net.room && !tries) { tries++; return connect(); } // timers hardly run in a hidden tab
+      set('reconnecting'); timer = setTimeout(connect, e.code === 1012 ? 300 : Math.min(5000, 400 * 1.7 ** Math.min(tries++, 8)) * (0.8 + Math.random() * 0.4)); };
+  }
+  // On a dead line close() can take a minute to report, so do not wait for it.
+  const lost = w => { if (ws === w) { w.close(); w.onclose({ code: 0 }); } };
+  const wake = () => { if (!want) return; if (!ws) return connect(); if (ws.readyState !== 1) return; const w = ws, at = lastPong; ping(); setTimeout(() => lastPong === at && lost(w), 3000); };
+  const ping = () => say({ t: 'ping', c: performance.now() });
+  // The host closes any connection after 30 minutes, so swap it for a fresh one while nobody is racing.
+  const rest = () => { if (!next && Date.now() - openedAt > 20 * 60000 && net.room && net.room.state !== 'racing') connect(true); };
+  function onText(m) {
+    if (m.t === 'pong') { const now = Date.now(), r = performance.now() - m.c, o = m.s + r / 2 - now; lastPong = now; rtt = rtt ? rtt * 0.7 + r * 0.3 : r; net.ping = Math.round(rtt); if (samples && Math.abs(o - offset) > (r + bestRtt) / 2 + 20) { samples = 0; bestRtt = Infinity; } /* more than lag can explain: a clock was changed */ if (r < bestRtt + 8) { offset = samples && r > bestRtt ? offset * 0.7 + o * 0.3 : o; bestRtt = Math.min(bestRtt, r); } bestRtt += 0.4; samples++; return; }
+    if (m.t === 'err') { if (net.room) { drop(); fire('left'); } else drop(); return fire('error', m.e); }
+    if (m.t === 'joined') { tries = 0; net.me = m.you; const p = m.players.find(q => q.id === m.you); want = { t: 'rejoin', code: m.code, name: p.name, color: p.color }; store.set('qaquo-room', JSON.stringify({ code: m.code, name: p.name, color: p.color })); buf.clear(); room(m); set('on'); if (m.race) begin(m.race, true); else net.race = null; return fire('joined', { room: net.room, race: net.race }); }
+    if (m.t === 'room') { room(m); if (m.state !== 'racing' && net.race) net.race = null; return; }
+    if (m.t === 'start') { room(m.room); begin(m.race, false); return fire('start', net.race); }
+    if (m.t === 'lap') return fire('lap', m); if (m.t === 'fin') { if (m.id === net.me && net.race) net.race.racing = false; return fire('finish', m); }
+    if (m.t === 'results') { room(m.room); net.race = null; buf.clear(); return fire('results', m.list); }
+    if (m.t === 'ev') return fire('event', { from: m.from, at: m.at, n: m.n, ...m.e, e: m.e }); if (m.t === 'fix') return fire('fix', m);
+  }
+  function room(m) { net.room = { code: m.code, state: m.state, host: m.host, laps: m.laps, max: m.max, players: m.players }; const p = m.players.find(q => q.id === net.me); if (p && want) { want.name = p.name; want.color = p.color; } fire('room', net.room); }
+  function begin(r, late) { buf.clear(); jitter.length = 0; shown = null; const done = (r.fin || []).some(f => f.id === net.me), slot = !late || r.me || done ? r.grid[net.me] : undefined; /* a late friend can get the seat number of someone who left */ net.race = { no: r.no, at: r.at, laps: r.laps, grid: r.grid, slot, me: r.me || null, fin: r.fin || [], late, racing: slot !== undefined && !done }; }
+  function onSnap(b) {
+    const s = readSnap(b); if (!s || !net.race || s.race !== (net.race.no & 255)) return; net.last = s; for (const id of buf.keys()) if (!s.cars.some(c => c.id === id)) buf.delete(id);
+    for (const c of s.cars) { let l = buf.get(c.id); if (!l) buf.set(c.id, l = []); const z = l[l.length - 1]; if (!z || c.t > z.t) { l.push(c); if (l.length > 40) l.shift(); if (z && c.id !== net.me && c.t > 0) { jitter.push(net.raceTime() - c.t); if (jitter.length > 60) jitter.shift(); } } else if (c.t === z.t) Object.assign(z, { pos: c.pos, flags: c.flags, prog: c.prog }); }
+    if (jitter.length > 10) { const j = [...jitter].sort((a, c) => a - c), goal = Math.max(80, Math.min(400, j[Math.floor(j.length * 0.92)] + 25)); delay += (goal - delay) * (goal > delay ? 0.12 : 0.015); }
+  }
+  // The moment to show. It only runs a little slower or faster when the lag changes, so cars never roll back.
+  function playTime() { const p = performance.now(), goal = net.raceTime() - delay, dt = p - shownAt; shown = shown === null || Math.abs(goal - shown) > 1000 ? goal : Math.max(shown + dt * 0.5, Math.min(shown + dt * 1.5, goal)); shownAt = p; return shown; }
+  function cars() {
+    const out = [], t = playTime();
+    for (const [id, l] of buf) {
+      if (id === net.me || !l.length) continue; let i = l.length - 1; while (i > 0 && l[i].t > t) i--; const a = l[i], b = l[i + 1], z = l[l.length - 1]; let x, y, zz, h, v = a.v, st = a.steer;
+      if (b && t >= a.t) { const T = b.t - a.t, u = Math.min(1, (t - a.t) / T), u2 = u * u, u3 = u2 * u, D = Math.min(T, 400) / 1000; // curve through both places using the speeds
+        const A = 2 * u3 - 3 * u2 + 1, B = u3 - 2 * u2 + u, C = -2 * u3 + 3 * u2, E = u3 - u2; x = A * a.x + B * -Math.sin(a.h) * a.v * D + C * b.x + E * -Math.sin(b.h) * b.v * D; zz = A * a.z + B * -Math.cos(a.h) * a.v * D + C * b.z + E * -Math.cos(b.h) * b.v * D;
+        y = a.y + (b.y - a.y) * u; h = a.h + norm(b.h - a.h) * u; v = a.v + (b.v - a.v) * u; st = a.steer + (b.steer - a.steer) * u;
+      } else { const e = Math.max(0, Math.min(250, t - a.t)) / 1000; x = a.x - Math.sin(a.h) * a.v * e; zz = a.z - Math.cos(a.h) * a.v * e; y = a.y; h = a.h; }
+      // When real places replace a guess, glide over the difference (not for a respawn).
+      const g = !b && t > a.t, m = l.shown, dt = m ? shownAt - m.now : 0; let ex = 0, ez = 0;
+      if (m) { const k = Math.exp(-dt / 150); ex = m.ex * k; ez = m.ez * k; if (m.g && (!g || m.from !== a.t)) { ex = m.x - Math.sin(h) * v * dt / 1000 - x; ez = m.z - Math.cos(h) * v * dt / 1000 - zz; if (ex * ex + ez * ez > 64) ex = ez = 0; } }
+      x += ex; zz += ez; l.shown = { x, z: zz, ex, ez, g, from: a.t, now: shownAt };
+      out.push({ id, x, y, z: zz, h, v, steer: st, item: a.item, flags: a.flags & 255, finished: !!(z.flags & FLAG.FINISHED), offline: !!(z.flags & FLAG.OFFLINE), pos: z.pos, prog: z.prog, player: net.room?.players.find(p => p.id === id) });
+    }
+    return out;
+  }
+  addEventListener('online', wake); document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  return net;
+}
