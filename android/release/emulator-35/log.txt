@@ -1,0 +1,65 @@
+[   0.2] android 35 Current WebView Update Service state
+[   1.9] ---- 0 installs
+[   2.9] PASS 0 installs (1.0 s) true
+[   2.9] ---- 1 opens without internet
+[  49.4]    {"agent":"Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36","version":"1.0","size":[360,780,2]}
+[  52.4]   picture 1-home
+[  53.3] PASS 1 opens without internet (50.4 s) 
+[  53.3] ---- 2 race alone
+[ 115.6] FAIL 2 race alone (62.3 s): devtools closed
+[ 115.6]   on screen: devtools closed
+[ 115.6]   (ignored) adb exec-out screencap -p: error: device offline 
+[ 115.6] ---- 2b back pauses the race
+[ 115.6] FAIL 2b back pauses the race (0.0 s): adb shell input keyevent KEYCODE_BACK: adb: device offline 
+[ 115.6]   on screen: devtools closed
+[ 115.6]   (ignored) adb exec-out screencap -p: error: device offline 
+[ 115.6] ---- 3 war alone
+[ 115.6] FAIL 3 war alone (0.0 s): devtools closed
+[ 115.6]   on screen: devtools closed
+[ 115.6]   (ignored) adb exec-out screencap -p: error: device offline 
+[ 115.6] ---- 4 back key
+[ 115.6] FAIL 4 back key (0.0 s): adb shell input keyevent KEYCODE_BACK: adb: device offline 
+[ 115.6]   on screen: devtools closed
+[ 115.6]   (ignored) adb exec-out screencap -p: error: device offline 
+[ 115.6] ---- 5 finds the computer
+[ 115.6] FAIL 5 finds the computer (0.0 s): adb shell cmd connectivity airplane-mode disable: adb: device offline 
+[ 115.6]   on screen: devtools closed
+[ 115.6]   (ignored) adb exec-out screencap -p: error: device offline 
+[ 115.6] ---- 5b room made on the computer from the app
+[ 115.6] FAIL 5b room made on the computer from the app (0.0 s): devtools closed
+[ 115.6]   on screen: devtools closed
+[ 115.6]   (ignored) adb exec-out screencap -p: error: device offline 
+[ 115.6] ---- 5c four digits lead to the computer
+[ 115.6] FAIL 5c four digits lead to the computer (0.0 s): connect ECONNREFUSED 127.0.0.1:5173
+[ 115.6]   on screen: devtools closed
+[ 115.6]   (ignored) adb exec-out screencap -p: error: device offline 
+[ 115.6] ---- 6 the phone hosts a room
+[ 115.6] FAIL 6 the phone hosts a room (0.0 s): devtools closed
+[ 115.6]   on screen: devtools closed
+[ 115.6]   (ignored) adb exec-out screencap -p: error: device offline 
+[ 115.6] ---- 6b a friend joins and both race
+[ 115.6] FAIL 6b a friend joins and both race (0.0 s): devtools closed
+[ 115.6]   on screen: devtools closed
+[ 115.6]   (ignored) adb exec-out screencap -p: error: device offline 
+[ 115.6] ---- 7 in the background while hosting (for the log)
+[ 115.6] FAIL 7 in the background while hosting (for the log) (0.0 s): no friend is connected
+[ 115.6]   on screen: devtools closed
+[ 115.6]   (ignored) adb exec-out screencap -p: error: device offline 
+[ 115.6] ---- 8 installs over itself
+[ 115.6] FAIL 8 installs over itself (0.0 s): adb install -r -t out/qaquo-debug.apk: adb: device offline 
+[ 115.6]   (ignored) adb exec-out screencap -p: error: device offline 
+[ 145.6] logcat: adb logcat -d -v time: - waiting for device - 
+[ 145.6] ==== android 35
+[ 145.6] PASS 0 installs
+[ 145.6] PASS 1 opens without internet
+[ 145.6] FAIL 2 race alone
+[ 145.6] FAIL 2b back pauses the race
+[ 145.6] FAIL 3 war alone
+[ 145.6] FAIL 4 back key
+[ 145.6] FAIL 5 finds the computer
+[ 145.6] FAIL 5b room made on the computer from the app
+[ 145.6] FAIL 5c four digits lead to the computer
+[ 145.6] FAIL 6 the phone hosts a room
+[ 145.6] FAIL 6b a friend joins and both race
+[ 145.6] FAIL 7 in the background while hosting (for the log)
+[ 145.6] FAIL 8 installs over itself
