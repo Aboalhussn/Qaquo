@@ -72,7 +72,8 @@ jobs:
       matrix:
         include: # software graphics crash some emulators, so different ones
           - { api: 36, gpu: lavapipe }
-          - { api: 35, gpu: swiftshader_indirect }
+          - { api: 36, gpu: guest }
+          - { api: 35, gpu: lavapipe }
           - { api: 34, gpu: guest }
           - { api: 30, gpu: swiftshader_indirect }
     steps:
@@ -108,7 +109,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: emulator-${{ matrix.api }}
+          name: emulator-${{ matrix.api }}-${{ matrix.gpu }}
           path: out/emulator
           if-no-files-found: warn
 
