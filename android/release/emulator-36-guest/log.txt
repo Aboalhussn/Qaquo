@@ -1,0 +1,56 @@
+[   0.2] android 36 Current WebView Update Service state
+[   3.5] ---- 0 installs
+[   5.9] PASS 0 installs (2.4 s) true
+[   5.9] ---- 1 opens without internet
+[  30.7]    {"agent":"Mozilla/5.0 (Linux; Android 16; sdk_gphone64_x86_64 Build/BE2A.250530.026.F3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/133.0.6943.137 Mobile Safari/537.36","version":"1.0","size":[360,780,2]}
+[  36.1]   picture 1-home
+[  37.7] PASS 1 opens without internet (31.8 s) 
+[  37.7] ---- 5 finds the computer
+[  40.1]    1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
+15: eth0    inet 10.0.2.15/24 brd 10.0.2.255 scope global eth0\       valid_lft forever preferred_lft forever
+[  43.0]    found ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
+[  43.0] PASS 5 finds the computer (5.2 s) ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
+[  43.0] ---- 5b room made on the computer from the app
+[  46.2] PASS 5b room made on the computer from the app (3.3 s) 3131
+[  46.2] ---- 5c four digits lead to the computer
+[  47.8]   picture 5-room
+[  47.8] PASS 5c four digits lead to the computer (1.5 s) 8443
+[  47.8] ---- 6 the phone hosts a room
+[  49.0]    8295 http://10.0.2.16:5173 ["نجهّز السيارات","دز الرابط","http://10.0.2.16:5173/?r=8295","سباق","حرب","2","3","5","ابدي السباق","دز الرمز لأصدقائك، لو ابدي وحدك.","اطلع من الغرفة"]
+[  49.4]   picture 6-host
+[  49.5] PASS 6 the phone hosts a room (1.7 s) 8295 on http://10.0.2.16:5173
+[  49.5] ---- 6b a friend joins and both race
+[  69.8]   picture 6-race
+[  70.1] PASS 6b a friend joins and both race (20.7 s) 239 updates in 3 s
+[  70.1] ---- 7 in the background while hosting (for the log)
+[  90.2]    INFO updates in each 5 s: [100,100,100,100] closed: no
+[  93.7] PASS 7 in the background while hosting (for the log) (23.6 s) served for all 20 s: yes; back in the app the room is 8295
+[  93.7] ---- 8 installs over itself
+[ 106.2] PASS 8 installs over itself (12.5 s) 
+[ 106.2] ---- 2 race alone
+[ 120.5]   picture 2-race
+[ 128.8]    speed with a finger on the gas 31
+[ 128.8] PASS 2 race alone (22.6 s) 
+[ 128.8] ---- 2b back pauses the race
+[ 129.6]   picture 2b-pause
+[ 129.6] PASS 2b back pauses the race (0.8 s) 
+[ 129.6] ---- 3 war alone
+[ 144.7]   picture 3-war
+[ 152.2]   picture 3-war-b
+[ 152.7] PASS 3 war alone (23.2 s) 
+[ 152.7] ---- 4 back key
+[ 155.0] PASS 4 back key (2.2 s) 
+[ 155.2] ==== android 36
+[ 155.2] PASS 0 installs
+[ 155.2] PASS 1 opens without internet
+[ 155.2] PASS 5 finds the computer
+[ 155.2] PASS 5b room made on the computer from the app
+[ 155.2] PASS 5c four digits lead to the computer
+[ 155.2] PASS 6 the phone hosts a room
+[ 155.2] PASS 6b a friend joins and both race
+[ 155.2] PASS 7 in the background while hosting (for the log)
+[ 155.2] PASS 8 installs over itself
+[ 155.2] PASS 2 race alone
+[ 155.2] PASS 2b back pauses the race
+[ 155.2] PASS 3 war alone
+[ 155.2] PASS 4 back key

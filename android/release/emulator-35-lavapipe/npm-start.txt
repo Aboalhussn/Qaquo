@@ -1,0 +1,21 @@
+
+> qaquo@0.1.0 start
+> node scripts/start.mjs --no-open
+
+
+  نجهّز اللعبة، ثواني...
+  Preparing the game, a few seconds...
+
+  ==========================================
+   قاقو شغالة   |   Qaquo is running
+  ==========================================
+
+  هذا الكمبيوتر | This computer:
+     http://localhost:5173
+
+  التلفونات على نفس الواي فاي | Phones on the same wifi:
+     http://10.1.0.22:5173
+
+  خلي هالشباك مفتوح طول اللعب. للاطفاء: Ctrl+C
+  Keep this window open while you play. To stop: Ctrl+C
+
