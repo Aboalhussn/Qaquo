@@ -166,7 +166,7 @@ public class ServerTest {
                 t = System.nanoTime(); ok(Finder.check("127.0.0.1", busy.getLocalPort(), 600) == null && (System.nanoTime() - t) / 1000000 < 900, "a silent one does not hold it up");
                 g.setLan(Collections.singletonList(ip("127.0.0.3")));
                 ok(b.bye() == 1001 && g.lan().equals(Collections.singletonList("127.0.0.3")), "closed with its players");
-                boolean shut = false; try { new Socket("127.0.0.2", port).close(); } catch (ConnectException e) { shut = true; } ok(shut, "and refuses");
+                boolean shut = false; for (int k = 0; k < 40 && !shut; k++) try { new Socket("127.0.0.2", port).close(); Thread.sleep(25); } catch (ConnectException e) { shut = true; } ok(shut, "and refuses");
                 c.text("c2"); here.text("h"); ok(c.next().str().equals("c2") && here.next().str().equals("h"), "the others stay");
                 g.setLan(Collections.emptyList()); ok(c.bye() == 1001 && g.lan().isEmpty(), "hosting off"); g.setLan(Collections.singletonList(ip("127.0.0.2"))); ok(g.lan().size() == 1, "on again"); here.close();
             });

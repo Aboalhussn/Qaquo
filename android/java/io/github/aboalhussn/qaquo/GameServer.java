@@ -93,7 +93,13 @@ public final class GameServer {
         int open; // under lock. Counted apart, so a crowd on the wifi cannot lock the phone's own page out
 
         Listener(InetAddress a, int p) throws IOException {
-            try { server.setReuseAddress(true); server.bind(new InetSocketAddress(a, p), 50); } catch (IOException e) { shut(server); throw e; }
+            // A door that was closed a moment ago stays taken until its thread has left accept(), so ask a few times.
+            for (int k = 0; ; k++) {
+                try { server.setReuseAddress(true); server.bind(new InetSocketAddress(a, p), 50); return; } catch (IOException e) {
+                    if (k < 10 && String.valueOf(e.getMessage()).contains("in use") && !server.isClosed()) { pause(30); continue; }
+                    shut(server); throw e;
+                }
+            }
         }
 
         void open() { daemon("qaquo-door", this::accept); }
