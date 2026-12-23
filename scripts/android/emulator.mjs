@@ -89,7 +89,7 @@ const stopServer = () => { if (server) try { process.kill(-server.pid, 'SIGTERM'
 
 async function all() {
   await step('1 opens without internet', 330000, async () => {
-    await sh('cmd connectivity airplane-mode enable'); await open(); await attach(); await draw(false);
+    await sh('cmd connectivity airplane-mode enable'); await open(); await until(() => attach(20000), 90000, 'devtools', 3000); await draw(false);
     const up = await inPage(() => { window.noRender = true; const l = document.querySelector('#load'); return l?.className === 'bad' ? 'the page says: ' + l.innerText : window.ready === true; }, 300000, 'window.ready'); need(up === true, up);
     log('  ', await run(() => ({ agent: navigator.userAgent, version: window.QaquoApp?.version(), size: [innerWidth, innerHeight, devicePixelRatio] }))); await shot('1-home', true);
   });
@@ -146,6 +146,12 @@ async function all() {
     await run(() => { window.game.go('front'); window.game.go('solo', 'war'); document.querySelector('.solo-war .go').click(); return true; });
     await inPage(() => window.game.where === 'war' && !!window.game.war?.state, 80000, 'the war'); await run(() => { document.querySelector('.wb-play:not([hidden]) button')?.click(); return true; });
     await inPage(() => innerWidth > innerHeight, 15000, 'landscape'); await sleep(7000); await shot('3-war'); need(await run(() => window.game.war.input.state?.touch ?? !!document.querySelector('.wb.touch')), 'no touch buttons'); await sleep(1500); await shot('3-war-b');
+  });
+  if (api >= 36) await step('3x layers', 200000, async () => {
+    const all = { base: '', willchange: '.wb{will-change:transform}', kids: '.wb>*{will-change:transform}', isolate: '.wb{contain:strict;isolation:isolate}', tint: '.wb{background:rgba(0,0,0,.004)}', noclip: '.wb{overflow:visible}', canvas: 'canvas{will-change:transform}' };
+    for (const [k, css] of Object.entries(all)) { await run(c => { let e = document.querySelector('#x_'); if (!e) { e = document.createElement('style'); e.id = 'x_'; document.head.append(e); } e.textContent = c; return true; }, css); await draw(true); await sleep(3500); await cap('x-' + k); await draw(false); }
+    await page.send('Page.captureScreenshot', { format: 'jpeg', quality: 70 }).then(r => fs.writeFileSync(path.join(OUT, 'x-page.jpg'), Buffer.from(r.data, 'base64')));
+    log('  ', await run(() => getComputedStyle(document.querySelector('.wb')).cssText.length + ' ' + devicePixelRatio)); await run(() => { document.querySelector('#x_').textContent = ''; return true; });
   });
   await step('4 back key', 75000, async () => {
     await key('KEYCODE_BACK'); await inPage(() => !!document.querySelector('.wb-menu:not([hidden])'), 15000, 'the war menu'); need(await front(), 'the app went away from the war');
