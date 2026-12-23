@@ -2,6 +2,8 @@
 // ?q=low|medium|high picks the quality; phones use low by themselves. ?r=1234 is a friend's invitation.
 import { loading } from './app/loading.js';
 import { createStage } from './app/stage.js';
+import { createBack } from './app/back.js';
+import { phone } from './app/phone.js';
 import { createSoloMenu } from './app/solo.js';
 import { createWorld } from './world/index.js';
 import { createNet } from './net/net.js';
@@ -9,7 +11,7 @@ import { createLobby } from './net/lobby.js';
 import { createResults } from './net/results.js';
 
 const Q = new URLSearchParams(location.search), quality = Q.get('q') || (matchMedia('(pointer:coarse)').matches ? 'low' : 'high');
-const net = createNet(), lobby = createLobby(net, { onSolo: name => { myName = name; go('solo'); } }); createResults(net); lobby.visible(false);
+const net = createNet(), lobby = createLobby(net, { phone, onSolo: name => { myName = name; go('solo'); } }); createResults(net); lobby.visible(false);
 const menu = createSoloMenu({ onRace: () => go('race'), onWar: o => soloWar(o), onBack: () => go('front') });
 let stage = null, myName = '', where = 'front', world = null, race = null, raced = false, war = null, warNet = null, warNo = 0, warResults = null, up = false;
 
@@ -21,7 +23,7 @@ function go(to, page) {
 const online = () => (net.race && net.room?.state === 'racing' ? net.race.kind || 'race' : null);
 const curtain = () => lobby.visible(up && where === 'front' && !(online() && (net.race.kind === 'war' || race?.online)) && net.room?.state !== 'results');
 // Leaving a race alone goes back to its menu, and leaving that menu goes back to the choice between race and war.
-const quitRace = () => (where !== 'race' ? go('front') : go(raced ? 'race' : 'solo'));
+const quitRace = () => (lobby.asking ? 0 /* 'stay' must find the race still on */ : where !== 'race' ? go('front') : go(raced ? 'race' : 'solo'));
 
 // The war client for this net: the room's, or a match alone. True when it is ready and still wanted.
 async function startWar(n) {
@@ -49,12 +51,15 @@ async function build() {
   race = await createRaceMode({ renderer, scene, camera, world, quality, net, onQuit: quitRace });
 }
 // After a page reload inside a room: wait a little for the room, so the first screen is the right one.
-const back = () => new Promise(r => { if (!net.resume()) return r(); loading.step(0.98, 'نرجعك للغرفة', 1500); for (const e of ['joined', 'error', 'left']) net.on(e, r); setTimeout(r, 4000); });
+const back = () => new Promise(r => { if (!net.resume(phone?.local)) return r(); loading.step(0.98, 'نرجعك للغرفة', 1500); for (const e of ['joined', 'error', 'left']) net.on(e, r); setTimeout(r, 4000); });
+
+if (phone) createBack({ net, lobby, quitRace: () => { if (raced) race.stop(); race.hud.show('none', {}); quitRace(); }, quitWar: () => go('solo', 'war'), state: () => ({ up, where, race, war, warOn: where === 'war' || online() === 'war' }) });
+let playing = null; const tellPhone = () => { const on = !!(war?.state || (race.sim && race.sim.state.phase !== 'finished')); if (on !== playing) phone.play(playing = on); }; // sideways and awake during a match
 
 function run() {
   let tour = 0; const eye = { x: 0, y: 0, z: 0 }, T = world.track.data, { camera } = stage;
   stage.run(dt => {
-    race.frame(dt); war?.update(dt); raced = !!race.sim; let focus;
+    race.frame(dt); war?.update(dt); raced = !!race.sim; if (phone) tellPhone(); let focus;
     if (war?.state) focus = war.state.w || camera.position; else if (race.sim) focus = race.focus;
     else { tour += dt * 9; const a = T.at(tour), b = T.at(tour + 30); camera.fov = 62; camera.updateProjectionMatrix(); camera.position.set(a.x, a.y + 11, a.z); camera.lookAt(b.x, b.y + 4, b.z); Object.assign(eye, { x: a.x, y: a.y, z: a.z }); focus = eye; }
     world.update(dt, focus);

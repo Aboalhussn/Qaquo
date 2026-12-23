@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">قاقو</string>
+    <string name="share_title">دز الرابط لأصدقائك</string>
+    <string name="old_title">تلفونك يحتاج تحديث صغير</string>
+    <string name="old_text">حتى تشتغل قاقو لازم تحدّث «%1$s» من المتجر. حدّثه وارجع افتح اللعبة.</string>
+    <string name="old_button">افتح المتجر</string>
+    <string name="fail_title">اللعبة ما اشتغلت</string>
+    <string name="fail_text">صار خلل بالتشغيل. سد باقي التطبيقات وجرّب مرة ثانية.</string>
+    <string name="fail_button">جرّب مرة ثانية</string>
+</resources>

@@ -10,13 +10,16 @@ export function createNet({ url = `${location.protocol === 'https:' ? 'wss' : 'w
   const subs = {}, fire = (k, v) => (subs[k] || []).slice().forEach(f => f(v));
   let token = store.get('qaquo-token'); if (!token) store.set('qaquo-token', token = newToken());
   let ws = null, want = null, tries = 0, timer = 0, pinger = 0, openedAt = 0, status = 'off', offset = 0, bestRtt = Infinity, rtt = 0, samples = 0, lastPong = 0, lastSent = 0, delay = 110, next = null, shown = null, shownAt = 0;
+  let at = url, nextAt = url; // the server in use, and the one for the next connection
   const buf = new Map(), jitter = []; let shotNo = 0;
   const net = {
     lastKind: 'race', lastWar: null, // of the last results; lastWar = { mode, teams: [a, b] | null }
     room: null, me: -1, race: null, status: 'off', ping: 0,
     on(k, f) { (subs[k] ||= []).push(f); return () => { subs[k] = subs[k].filter(g => g !== f); }; },
     create(name, color) { join({ t: 'create', name, color }); }, join(code, name, color) { join({ t: 'join', code, name, color }); },
-    resume() { if (want) return true; const r = JSON.parse(store.get('qaquo-room') || 'null'); if (r) join({ t: 'rejoin', ...r }); return !!r; }, // after a page reload
+    use(u) { nextAt = u || url; }, get url() { return at; }, // another server, from the next create or join on
+    // After a page reload. gone: a server that ended with the old page, so a room there is over.
+    resume(gone) { if (want) return true; const { url: u, ...r } = JSON.parse(store.get('qaquo-room') || 'null') || {}; if (!r.code) return false; if (u && u === gone) { store.set('qaquo-room', null); return false; } nextAt = u || url; join({ t: 'rejoin', ...r }); return true; },
     leave() { say({ t: 'leave' }); drop(); fire('left'); },
     set(o) { say({ t: 'set', ...o }); }, config(o) { say({ t: 'cfg', ...o }); }, start() { say({ t: 'start' }); }, backToLobby() { say({ t: 'lobby' }); }, end() { say({ t: 'end' }); }, // host only
     get isHost() { return !!net.room && net.room.host === net.me; },
@@ -40,11 +43,11 @@ export function createNet({ url = `${location.protocol === 'https:' ? 'wss' : 'w
   const set = s => { if (status !== s) { status = net.status = s; fire('status', s); } };
   const say = o => { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); };
   function drop() { want = null; clearTimeout(timer); clearInterval(pinger); store.set('qaquo-room', null); const w = ws; ws = null; w?.close(); net.room = net.race = net.last = null; net.me = -1; buf.clear(); shown = null; set('off'); }
-  function join(m) { if (ws) { const w = ws; ws = null; w.close(); } want = m; tries = 0; connect(); }
+  function join(m) { if (ws) { const w = ws; ws = null; w.close(); } want = m; at = nextAt; tries = 0; connect(); }
   // swap: the old connection stays in use until the new one is open; the server then closes the old one
   function connect(swap = false) {
     const old = ws; if (!swap) { clearTimeout(timer); clearInterval(pinger); set(tries || net.room ? 'reconnecting' : 'connecting'); }
-    const w = new WebSocket(url); if (swap) next = w; else ws = w; w.binaryType = 'arraybuffer'; const limit = setTimeout(() => w.readyState === 0 && w.close(), 8000);
+    const w = new WebSocket(at); if (swap) next = w; else ws = w; w.binaryType = 'arraybuffer'; const limit = setTimeout(() => w.readyState === 0 && w.close(), 8000);
     w.onopen = () => { clearTimeout(limit); if (next === w) { next = null; if (ws !== old || !want) return w.close(); ws = w; } openedAt = lastPong = Date.now(); ping(); setTimeout(ping, 150); setTimeout(ping, 350); clearInterval(pinger); pinger = setInterval(() => { ping(); if (Date.now() - lastPong > 9000) lost(w); else rest(); }, 2000); say({ ...want, token }); };
     w.onmessage = e => { if (ws === w) typeof e.data === 'string' ? onText(JSON.parse(e.data)) : onSnap(e.data); };
     w.onclose = e => { clearTimeout(limit); if (next === w) next = null; if (ws !== w) return; clearInterval(pinger); ws = null;
@@ -62,7 +65,7 @@ export function createNet({ url = `${location.protocol === 'https:' ? 'wss' : 'w
   function onText(m) {
     if (m.t === 'pong') { const now = Date.now(), r = performance.now() - m.c, o = m.s + r / 2 - now; lastPong = now; rtt = rtt ? rtt * 0.7 + r * 0.3 : r; net.ping = Math.round(rtt); if (samples && Math.abs(o - offset) > (r + bestRtt) / 2 + 20) { samples = 0; bestRtt = Infinity; } /* more than lag can explain: a clock was changed */ if (r < bestRtt + 8) { offset = samples && r > bestRtt ? offset * 0.7 + o * 0.3 : o; bestRtt = Math.min(bestRtt, r); } bestRtt += 0.4; samples++; return; }
     if (m.t === 'err') { if (net.room) { drop(); fire('left'); } else drop(); return fire('error', m.e); }
-    if (m.t === 'joined') { tries = 0; net.me = m.you; const p = m.players.find(q => q.id === m.you); want = { t: 'rejoin', code: m.code, name: p.name, color: p.color, char: p.char, team: p.team }; store.set('qaquo-room', JSON.stringify({ code: m.code, name: p.name, color: p.color })); buf.clear(); room(m); set('on'); if (m.race) begin(m.race, true); else net.race = null; return fire('joined', { room: net.room, race: net.race }); }
+    if (m.t === 'joined') { tries = 0; net.me = m.you; const p = m.players.find(q => q.id === m.you); want = { t: 'rejoin', code: m.code, name: p.name, color: p.color, char: p.char, team: p.team }; store.set('qaquo-room', JSON.stringify({ code: m.code, name: p.name, color: p.color, ...(at === url ? {} : { url: at }) })); buf.clear(); room(m); set('on'); if (m.race) begin(m.race, true); else net.race = null; return fire('joined', { room: net.room, race: net.race }); }
     if (m.t === 'room') { room(m); if (m.state !== 'racing' && net.race) net.race = null; return; }
     if (m.t === 'start') { room(m.room); begin(m.race, false); fire('start', net.race); return fire('room', net.room); } // again: by now the race or the war is really on
     if (m.t === 'lap') return fire('lap', m); if (m.t === 'fin') { if (m.id === net.me && net.race) { net.race.racing = false; net.race.rollTo = performance.now() + 4000; } /* the others still see us roll out */ return fire('finish', m); }

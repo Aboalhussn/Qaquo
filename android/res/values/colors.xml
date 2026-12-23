@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="navy">#2a3160</color>
+    <color name="violet">#7a5cff</color>
+    <color name="coral">#ff6b57</color>
+    <color name="yellow">#ffc531</color>
+    <color name="teal">#18b7a6</color>
+    <color name="sky">#7cc8ff</color>
+    <color name="cream">#fffdf6</color>
+</resources>
