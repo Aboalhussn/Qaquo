@@ -21,6 +21,14 @@
 
 ما يفتح عند صديقك؟ تأكد إنه على نفس الواي فاي مو على بيانات التلفون، وإن ويندوز مسموحله بالشبكة. واي فاي الضيوف أحياناً يمنع الأجهزة عن بعضها.
 
+## التلفونات جوستك
+
+1. شغّل اللعبة على الحاسبة. الكود (QR) يطلع بأول شاشة.
+2. كل واحد يصوّره بكاميرة تلفونه، يكتب اسمه ويختار سيارته. ما يحتاج تنصيب، والآيفون هم يشتغل.
+3. دوسوا **ابدي السباق** من أي تلفون أو من الحاسبة. الشاشة تنقسم حتى كل واحد يشوف سيارته، من 1 إلى 6 لاعبين.
+
+التلفونات والحاسبة لازم على نفس الواي فاي. اللي ينقطع تلفونه تسوق الحاسبة مكانه لحد ما يرجع. الأسرع إذا كنتو اثنين إلى أربعة.
+
 ## التحكم بالسباق
 
 | | كمبيوتر | تلفون |
@@ -67,6 +75,7 @@ Install [Node.js](https://nodejs.org) LTS (20.19+, 22.12+ or newer), then double
 | `src/world` | the world and the track |
 | `src/race` | racing, see its `README.md` and `CONTRACT.md` |
 | `src/battle` | the war mode |
+| `src/couch`, `src/pad`, `pad.html` | phones as joysticks: the computer's side and the phone's page, see `src/couch/README.md` |
 | `src/net`, `netlify/server` | rooms: the page's side and the server's side |
 | `shared` | rules and maths used by both sides |
 | `scripts` | `start.mjs` (npm start), `lan.mjs` (finds the wifi address) |
