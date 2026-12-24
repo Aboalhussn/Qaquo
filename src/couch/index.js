@@ -9,9 +9,9 @@ import { qrSvg } from './qr.js';
 const askLan = () => fetch('/lan.json', { signal: AbortSignal.timeout(4000) }).then(r => (r.ok ? r.json() : null)).then(j => (j?.pads ? j : null)).catch(() => null);
 const BUZZ = { spin: [180, 60, 120], rocket: [220], itemReady: [35], shieldBreak: [90], slow: [60, 40, 60], respawn: [50], stall: [60, 50, 60, 50, 60], finish: [80, 60, 80, 60, 200] };
 
-// null when nobody can serve phones here: a plain website, or the page inside the Android app.
+// null when nobody can serve phones here: on a phone, a plain website, or the page inside the Android app.
 export async function createCouch({ race, onOpen, onClose }) {
-  const lan = await askLan(); if (!lan) return null;
+  if (matchMedia('(pointer:coarse)').matches) return null; const lan = await askLan(); if (!lan) return null; // a phone is no screen for everybody
   const link = createScreenLink(), session = createSession({ link, karts: KARTS.map(k => k.meta.id) }), ui = createCouchUi({ session, link, qrSvg, lan, onOpen, onClose });
   let last = JSON.stringify(lan), shown = false;
   setInterval(async () => { if (document.hidden || session.phase === 'race') return; const l = await askLan(), s = JSON.stringify(l); if (l && s !== last) { last = s; ui.setLan(l); } }, 5000); // the wifi came, went or changed
