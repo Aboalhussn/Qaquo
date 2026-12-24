@@ -12,7 +12,7 @@ export const ICONS = {
 };
 
 export function createInput({ canvas, layer }) {
-  const st = { mx: 0, mz: 0, dyaw: 0, dpitch: 0, sprint: false, jump: false, fire: false, aim: false, jumpTap: false, fireTap: false, reloadTap: false, balloonTap: false, slot: -1, swap: 0, scores: false,
+  const st = { mx: 0, mz: 0, dyaw: 0, dpitch: 0, sprint: false, jump: false, fire: false, aim: false, jumpTap: false, fireTap: false, reloadTap: false, balloonTap: false, viewTap: false, slot: -1, swap: 0, scores: false,
     touch: !!window.QaquoApp || matchMedia('(pointer:coarse)').matches, /* some phones with a pen say they have a mouse */ playing: false, looking: false, scale: 1 };
   const keys = new Set(), offs = [], on = (t, k, f, o) => { t.addEventListener(k, f, o); offs.push(() => t.removeEventListener(k, f, o)); };
   let enabled = false, menu = false, everLocked = false, free = false, mouseFire = false, mouseAim = false, touchAim = false, onState = () => {};
@@ -41,7 +41,7 @@ export function createInput({ canvas, layer }) {
     if (st.touch && MOVE[e.code]) { st.touch = false; sync(); return; } // a keyboard on a tablet
     if (MOVE[e.code]) { e.preventDefault(); if (e.repeat) return; keys.add(e.code); if (e.code === 'Space') st.jumpTap = true; move(); return; }
     if (e.repeat) return;
-    if (e.code === 'KeyR') st.reloadTap = true; else if (e.code === 'KeyQ' || e.code === 'KeyG') st.balloonTap = true; else if (e.code === 'Digit1' || e.code === 'Numpad1') st.slot = 0; else if (e.code === 'Digit2' || e.code === 'Numpad2') st.slot = 1;
+    if (e.code === 'KeyR') st.reloadTap = true; else if (e.code === 'KeyQ' || e.code === 'KeyG') st.balloonTap = true; else if (e.code === 'KeyV') st.viewTap = true; else if (e.code === 'Digit1' || e.code === 'Numpad1') st.slot = 0; else if (e.code === 'Digit2' || e.code === 'Numpad2') st.slot = 1;
   });
   on(window, 'keyup', e => { if (e.code === 'Tab') st.scores = false; if (keys.delete(e.code)) move(); });
   on(window, 'blur', () => { if (enabled) { clear(); st.scores = false; } });
@@ -80,6 +80,6 @@ export function createInput({ canvas, layer }) {
     get menu() { return menu; }, set onState(f) { onState = f; sync(); },
     enable(v) { enabled = v; menu = false; if (!v) { clear(); if (locked()) document.exitPointerLock(); } sync(); },
     aimOff() { touchAim = false; btn.aim.classList.remove('on'); hold(); },
-    endFrame() { st.dyaw = st.dpitch = 0; st.jumpTap = st.fireTap = st.reloadTap = st.balloonTap = false; st.slot = -1; st.swap = 0; },
+    endFrame() { st.dyaw = st.dpitch = 0; st.jumpTap = st.fireTap = st.reloadTap = st.balloonTap = st.viewTap = false; st.slot = -1; st.swap = 0; },
     dispose() { enabled = false; if (locked()) document.exitPointerLock(); offs.forEach(f => f()); pad.remove(); } };
 }

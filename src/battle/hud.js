@@ -1,4 +1,5 @@
 // What the player reads during a war match. Plain page elements over the canvas, touched only when a value changes.
+import { VIEW_ICON, VIEW_LABEL } from '../app/view.js';
 import '../net/lobby.css';
 import './hud.css';
 import { ICONS, settings, saveSettings } from './input.js';
@@ -10,12 +11,15 @@ const RING = 2 * Math.PI * 27, nth = ['', 'الأول', 'الثاني', 'الث�
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21S3 15 3 8.800A4.800 4.800 0 0 1 12 6.500 4.800 4.800 0 0 1 21 8.800C21 15 12 21 12 21z"/></svg>';
 const ICE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M9.500 3.800L12 6.300l2.500-2.500M9.500 20.200l2.500-2.500 2.500 2.500M3.200 10.600l3.400-.9-.9-3.400M20.800 13.400l-3.400.9.9 3.400M20.800 10.600l-3.400-.9.9-3.400M3.200 13.400l3.400.9-.9 3.400"/></svg>';
 
-export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onMute, onMusic }) {
+// Looking through the sniper: our own mark, four short rails and a gold chevron that points at the middle.
+const SCOPE = '<i></i><svg viewBox="-100 -100 200 200" fill="none" stroke-linecap="butt"><circle r="97" stroke="#0b0e18" stroke-width="7"/><circle r="92.500" stroke="#ffc531" stroke-width=".7" opacity=".7"/><path d="M-92 0H-14M92 0H14M0 92V14M0-92V-40" stroke="#10131f" stroke-width="1"/><path d="M-92 0H-52M92 0H52M0 92V52" stroke="#10131f" stroke-width="3.200"/><path d="M-6 7L0 1l6 6" stroke="#ffc531" stroke-width="1.500"/><path d="M-3 20h6M-2 28h4M-3 36h6" stroke="#10131f" stroke-width="1"/></svg>';
+export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onMute, onMusic, onView }) {
   const root = el('div', { className: 'wb', hidden: true, dir: 'rtl' }), touch = el('div', { className: 'wb-touch' });
   // top
   const time = el('b', { className: 'wb-time', dir: 'ltr' }), left = el('span', { className: 'wb-side' }), right = el('span', { className: 'wb-side' }), top = el('div', { className: 'wb-top' }, right, time, left);
   const menuB = el('button', { className: 'wb-tap', type: 'button', 'aria-label': 'القائمة', innerHTML: ICONS.menu }), listB = el('button', { className: 'wb-tap wb-listb', type: 'button', 'aria-label': 'النتائج', innerHTML: ICONS.list }), feed = el('ol', { className: 'wb-feed', 'aria-live': 'off' });
-  const corner = el('div', { className: 'wb-corner' }, menuB, listB); let pinned = false; menuB.addEventListener('click', () => onMenu()); listB.addEventListener('click', () => { pinned = !pinned; });
+  const viewB = el('button', { type: 'button', className: 'wb-tap wb-view', innerHTML: VIEW_ICON }), scope = el('div', { className: 'wb-scope', hidden: true, 'aria-hidden': 'true', innerHTML: SCOPE });
+  const corner = el('div', { className: 'wb-corner' }, menuB, listB, viewB); viewB.addEventListener('click', () => onView?.()); let pinned = false; menuB.addEventListener('click', () => onMenu()); listB.addEventListener('click', () => { pinned = !pinned; });
   // health and weapon
   const hpFill = el('i'), hpLate = el('u'), hpNum = el('b', { dir: 'ltr' }), hp = el('div', { className: 'wb-hp', role: 'img' }, el('span', { innerHTML: HEART }), el('div', {}, hpLate, hpFill), hpNum);
   const gunIcon = el('span', { className: 'wb-gi' }), gunName = el('small'), clip = el('b'), spare = el('em'), other = el('span', { className: 'wb-other' }), ball = el('span', { className: 'wb-ball', innerHTML: ICONS.balloon + '<b></b>' }), ballN = ball.lastChild;
@@ -32,11 +36,11 @@ export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onM
   const sens = el('input', { type: 'range', min: '0.2', max: '3', step: '0.05', value: settings.sens }), sensV = el('output', { textContent: settings.sens.toFixed(2), dir: 'ltr' }), inv = el('input', { type: 'checkbox', checked: settings.invert }), mute = el('input', { type: 'checkbox', checked: settings.mute }), quiet = el('input', { type: 'checkbox', checked: !settings.music });
   sens.addEventListener('input', () => { settings.sens = Number(sens.value); sensV.textContent = settings.sens.toFixed(2); saveSettings(); }); inv.addEventListener('change', () => { settings.invert = inv.checked; saveSettings(); }); mute.addEventListener('change', () => { settings.mute = mute.checked; saveSettings(); onMute?.(mute.checked); }); quiet.addEventListener('change', () => { settings.music = !quiet.checked; saveSettings(); onMusic?.(settings.music); });
   const cont = el('button', { type: 'button', className: 'big', textContent: 'كمّل اللعب' }), leave = el('button', { type: 'button', className: 'small', textContent: 'اطلع من الجولة' });
-  const help = el('dl', { className: 'wb-help' }, ...[['W A S D', 'حركة'], ['Shift', 'ركض'], ['Space', 'قفز'], ['يسار الماوس', 'رمي'], ['يمين الماوس', 'تصويب'], ['R', 'تعبئة'], ['1  2', 'تبديل السلاح'], ['Q', 'رمانة'], ['Tab', 'النتائج']].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))));
+  const help = el('dl', { className: 'wb-help' }, ...[['W A S D', 'حركة'], ['Shift', 'ركض'], ['Space', 'قفز'], ['يسار الماوس', 'رمي'], ['يمين الماوس', 'تصويب'], ['R', 'تعبئة'], ['1  2', 'تبديل السلاح'], ['Q', 'رمانة'], ['V', 'المنظور'], ['Tab', 'النتائج']].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))));
   const menu = el('div', { className: 'qq wb-menu', hidden: true, role: 'dialog', 'aria-label': 'القائمة' }, el('div', { className: 'card' }, cont, el('label', {}, el('span', { className: 'row' }, 'سرعة النظر', sensV), sens), el('div', { className: 'wb-boxes' }, el('label', { className: 'wb-sw' }, inv, 'اعكس فوق وجوّه'), el('label', { className: 'wb-sw' }, mute, 'سكّت الصوت'), el('label', { className: 'wb-sw' }, quiet, 'سكّت الموسيقى')), help, leave));
   cont.addEventListener('click', () => onPlay()); playL.addEventListener('click', () => onPlay()); leave.addEventListener('click', () => onLeave());
   const rows = el('div', { className: 'wb-rows' }), table = el('div', { className: 'wb-table', hidden: true }, rows); table.addEventListener('click', () => { pinned = false; });
-  root.append(hurt, low, edge, tags, touch, cross, block, ...arcs.map(a => a.e), top, corner, feed, hp, frozen, gun, pop, count, out, end, table, playL); parent.append(root, menu);
+  root.append(scope, hurt, low, edge, tags, touch, cross, block, ...arcs.map(a => a.e), top, corner, feed, hp, frozen, gun, pop, count, out, end, table, playL); parent.append(root, menu);
 
   let hitT = 0, popT = 0, hpWas = 100, lateT = 0; const tagEls = new Map(), feedT = [];
   const nameOf = (p, c = '') => { const s = el('span', { className: c, dir: 'auto', textContent: p?.name || 'لاعب' }); s.style.setProperty('--p', p?.css || '#a7a9bd'); return s; };
@@ -51,6 +55,7 @@ export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onM
     health(v, safe) { v = Math.max(0, Math.round(v)); if (hp._v !== v) { hp._v = v; hp.setAttribute('aria-label', `الصحة ${v}`); text(hpNum, v); css(hpFill, 'scale', `${v / 100} 1`); if (v >= hpWas) css(hpLate, 'scale', `${v / 100} 1`); else lateT = 0.35; hpWas = v; } cls(hp, 'low', v <= 30); cls(low, 'on', v <= 30 && v > 0); cls(hp, 'safe', safe); },
     weapon({ icon, name, clip: c, spare: s, otherIcon, balloons, btn }) { html(gunIcon, icon); text(gunName, name); text(clip, c); text(spare, s === Infinity ? ' / ∞' : ` / ${s}`); cls(clip, 'no', c === 0); html(other, otherIcon || ''); hide(other, !otherIcon); text(ballN, balloons); cls(ball, 'no', !balloons);
       if (btn) { text(btn.reload.lastChild, c); html(btn.swap.firstChild.nodeType === 1 && btn.swap.firstChild.tagName !== 'B' ? btn.swap.firstChild : btn.swap.insertBefore(el('span'), btn.swap.firstChild), otherIcon || ''); cls(btn.swap, 'no', !otherIcon); text(btn.balloon.lastChild, balloons); cls(btn.balloon, 'no', !balloons); cls(btn.reload, 'want', c === 0); } },
+    scope(on) { if (scope.hidden === on) { scope.hidden = !on; cls(root, 'scoped', on); } }, view(v) { if (viewB.dataset.v !== v) { viewB.dataset.v = v; viewB.setAttribute('aria-label', VIEW_LABEL[v]); cls(viewB, 'on', v === 'first'); } },
     cross(gap, onEnemy, aim, shown, far) { cls(cross, 'far', far); css(cross, '--g', `${gap.toFixed(1)}px`); cls(cross, 'enemy', onEnemy); cls(cross, 'ads', aim); hide(cross, !shown); },
     blocked(x, y) { hide(block, x === null); if (x !== null) block.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`; },
     reload(p) { hide(ring, p === null); if (p !== null) ringF.style.strokeDashoffset = RING * (1 - p); },
