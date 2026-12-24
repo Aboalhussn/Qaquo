@@ -59,7 +59,7 @@ export async function createRaceMode({ renderer, scene, camera, world, root = do
   }
 
   const mode = {
-    env, hud, input, views, sound, get online() { return !!online?.active; }, get focus() { return views.get(localId)?.position ?? camera.position; }, get sim() { return sim; }, get views() { return split?.views ?? null; }, pause(on) { paused = !!on; }, get localId() { return localId; },
+    env, hud, input, views, sound, get paused() { return paused; }, get online() { return !!online?.active; }, get focus() { return views.get(localId)?.position ?? camera.position; }, get sim() { return sim; }, get views() { return split?.views ?? null; }, pause(on) { paused = !!on; }, get localId() { return localId; },
     pictures: () => renderThumbs(renderer, scene.environment, 'high'), // for drawing the menu's pictures again after a kart changed
     menu() { hud.show('menu', {}); },
     solo,

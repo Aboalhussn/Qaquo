@@ -1,30 +1,34 @@
-// The music of the whole game: one track at a time from tracks.js, looped without a gap, quiet under the effects.
+// The music of the whole game: every place (menu, race, war) has its own list in tracks.js; when a track is over the next one
+// fades in, and each visit starts with another one. Quiet under the effects.
 //   const music = createMusic({ tracks, front, solo });   front, solo = the roots of those screens, they get the buttons
 //   music.follow({ race, war, warNet })   every frame, finds out by itself what should play
 //   music.play('menu' | 'race' | 'war' | null), duck(bool) quieter, rate(1.06) faster, mute(bool), dispose()
 // The switch is settings.music, saved with the war's own settings; settings.mute silences everything, music too.
-// A track is loaded only when it is needed, and dropped after the change: a minute of music is 15 MB or more in memory.
+// A track is loaded shortly before it is needed, and dropped after the change: a minute of music is 15 MB or more in memory.
 import { saveSettings, settings } from '../battle/input.js';
 import { TRACKS } from './tracks.js';
 import './music.css';
 
-const LEVEL = 0.35, DUCK = 0.35, FADE = 0.25, GONE = 1300; // FADE is a time constant: about a second until it cannot be heard
+const LEVEL = 0.35, DUCK = 0.35, FADE = 0.25, GONE = 1300, // FADE is a time constant: about a second until it cannot be heard
+  AHEAD = 9, CROSS = 2.2, SLOW = 0.7; // seconds before the end: the next track is loaded, the next track starts; the slower fade between two tracks of a list
 const PRESSES = ['pointerdown', 'pointerup', 'touchend', 'keydown'], LABEL = { true: 'سكّت الموسيقى', false: 'شغّل الموسيقى' };
 const watchers = new Set();
-export const hasMusic = (tracks = TRACKS) => Object.values(tracks).some(t => t.url);
+export const hasMusic = (tracks = TRACKS) => Object.values(tracks).flat().some(t => t.url);
 export const musicOn = () => settings.music !== false && !settings.mute;
 // Turning music on while all sound is off turns the sound on too, otherwise the button would seem broken.
 export function setMusic(on) { settings.music = !!on; if (on) settings.mute = false; saveSettings(); for (const f of watchers) f(); }
 
 // One text for each piece, a piece used twice is named once.
-export const credits = (tracks = TRACKS) => [...new Set(Object.values(tracks).filter(t => t.url && t.title).map(t => [`${t.title}${t.author ? ` - ${t.author}` : ''}`, t.license, t.note, t.link].filter(Boolean).join('\n')))];
+export const credits = (tracks = TRACKS) => [...new Set(Object.values(tracks).flat().filter(t => t.url && t.title).map(t => [`${t.title}${t.author ? ` - ${t.author}` : ''}`, t.license, t.note, t.link].filter(Boolean).join('\n')))];
 
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) k in e ? (e[k] = v) : e.setAttribute(k, v); e.append(...kids); return e; };
 const NOTE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.500V5.500l10-2v12"/><ellipse cx="6.300" cy="17.500" rx="2.700" ry="2.300" fill="currentColor"/><ellipse cx="16.300" cy="15.500" rx="2.700" ry="2.300" fill="currentColor"/><path class="mu-no" d="M3.500 3.500l17 17"/></svg>';
 
 export function createMusic({ tracks = TRACKS, front = null, solo = null } = {}) {
-  let ctx = null, bus = null, pressed = false, want = null, cur = null, job = null, low = false, speed = 1, shown = null, sleep = 0;
-  const old = new Set(), broken = new Set(), on = () => pressed && musicOn() && !document.hidden;
+  let ctx = null, bus = null, pressed = false, want = null, cur = null, job = null, low = false, speed = 1, shown = null, sleep = 0, ready = null;
+  const old = new Set(), broken = new Set(), at = {}, // at = which track of each list is on now
+    pick = (name, from) => { const l = tracks[name] || []; for (let k = 0; k < l.length; k++) { const i = (from + k) % l.length; if (l[i].url && !broken.has(l[i].url)) return i; } return -1; },
+    on = () => pressed && musicOn() && !document.hidden;
 
   function wake() {
     if (!ctx) {
@@ -40,31 +44,38 @@ export function createMusic({ tracks = TRACKS, front = null, solo = null } = {})
   function rest(ms) { if (!ctx || sleep) return; sleep = setTimeout(() => { sleep = 0; if (ctx && (!on() || (!cur && !job))) ctx.suspend().catch(() => {}); }, ms); }
 
   function drop(v) { clearTimeout(v.end); old.delete(v); v.src.onended = null; try { v.src.stop(); } catch { /* never started */ } v.src.disconnect(); v.src.buffer = null; v.out.disconnect(); }
-  function fade(v) { if (!on()) return drop(v); slide(v.out.gain, 0, FADE); old.add(v); v.end = setTimeout(drop, GONE, v); }
-  function start(name, buffer) {
-    const t = tracks[name], src = ctx.createBufferSource(), out = ctx.createGain(), end = t.end > 0 ? Math.min(t.end, buffer.duration) : buffer.duration;
-    src.buffer = buffer; src.loop = true; src.loopEnd = end; src.loopStart = t.start > 0 && t.start < end ? t.start : 0; src.playbackRate.value = speed;
-    out.gain.value = 0; src.connect(out).connect(bus); src.start(); return { name, src, out, end: 0 };
+  function fade(v, t = FADE) { if (!on()) return drop(v); slide(v.out.gain, 0, t); old.add(v); v.end = setTimeout(drop, GONE * t / FADE, v); }
+  function start(name, i, buffer) {
+    const src = ctx.createBufferSource(), out = ctx.createGain(); src.buffer = buffer; src.playbackRate.value = speed; out.gain.value = 0; src.connect(out).connect(bus); src.start();
+    return { name, i, src, out, end: 0, len: buffer.duration, played: 0, since: ctx.currentTime }; // played = seconds of the tune up to since
   }
-  const enter = v => { cur = v; slide(v.out.gain, tracks[v.name].gain ?? 1, FADE); };
+  const enter = (v, t = FADE) => { cur = v; at[v.name] = v.i; slide(v.out.gain, tracks[v.name][v.i].gain ?? 1, t); }, played = v => v.played + (ctx.currentTime - v.since) * speed;
 
-  async function load(name) {
-    const me = job = { name, stop: new AbortController() };
+  // next = made ready while another one of the same list still plays
+  async function load(name, i, next = false) {
+    const me = job = { name, i, next, stop: new AbortController() }, url = tracks[name][i].url;
     try {
-      const r = await fetch(tracks[name].url, { signal: me.stop.signal }); if (!r.ok) throw r.status;
+      const r = await fetch(url, { signal: me.stop.signal }); if (!r.ok) throw r.status;
       const data = await r.arrayBuffer(); if (job !== me) return;
       const buffer = await new Promise((ok, no) => ctx.decodeAudioData(data, ok, no)?.catch(no)); if (job !== me) return; // old Safari only knows the callbacks
-      job = null; if (cur) { fade(cur); cur = null; } if (on()) enter(start(name, buffer));
-    } catch { if (job !== me) return; job = null; broken.add(name); sync(); } // no file, no internet: silence, and another try at the next change
+      job = null; if (next) { ready = { name, i, buffer }; return; }
+      if (cur) { fade(cur); cur = null; } if (on()) enter(start(name, i, buffer));
+    } catch { if (job !== me) return; job = null; broken.add(url); if (!next) sync(); } // no file, no internet: the next one, or silence and another try at the next change
+  }
+  // every frame: hand over to the next track of the list
+  function turn() {
+    if (!cur || !on() || ctx.state !== 'running') return; const left = (cur.len - played(cur)) / speed;
+    if (left > AHEAD) return; if (!ready && !job) { const i = pick(cur.name, cur.i + 1); if (i >= 0) load(cur.name, i, true); else if (left <= 0) { drop(cur); cur = null; } return; }
+    if (left <= CROSS && ready) { const { name, i, buffer } = ready; ready = null; fade(cur, SLOW); enter(start(name, i, buffer), SLOW); }
   }
   function sync() {
-    paint(); const name = want && tracks[want]?.url && !broken.has(want) ? want : null;
-    if (job && job.name !== name) { job.stop.abort(); job = null; }
+    paint(); const list = want && tracks[want] ? want : null, name = list && pick(list, 0) >= 0 ? list : null;
+    if (job && job.name !== name) { job.stop.abort(); job = null; } if (ready && ready.name !== name) ready = null;
     if (!on()) { level(); if (cur && cur.name !== name) { drop(cur); cur = null; } for (const v of [...old]) drop(v); return document.hidden ? ctx?.suspend().catch(() => {}) : rest(400); }
     if (!name) { if (cur) { fade(cur); cur = null; } return rest(GONE + 200); }
     if (!wake()) return; level(); if (cur?.name === name || job) return;
-    for (const v of old) if (v.name === name) { clearTimeout(v.end); old.delete(v); if (cur) fade(cur); return enter(v); } // back again before it was gone
-    load(name);
+    for (const v of old) if (v.name === name && v.len - played(v) > AHEAD) { clearTimeout(v.end); old.delete(v); if (cur) fade(cur); return enter(v); } // back again before it was gone
+    load(name, pick(name, at[name] === undefined ? Math.floor(Math.random() * tracks[name].length) : at[name] + 1));
   }
   const press = () => { if (!pressed || (ctx && on() && ctx.state !== 'running' && (cur || job))) { pressed = true; sync(); } }; // browsers keep sound off until a press, and iPhones stop it after a call
 
@@ -85,17 +96,18 @@ export function createMusic({ tracks = TRACKS, front = null, solo = null } = {})
   const api = {
     play(name) { if (name === want) return; want = name; broken.clear(); sync(); },
     duck(b) { if (low !== !!b) { low = !!b; level(); } },
-    rate(x) { if (speed === x) return; speed = x; if (cur) slide(cur.src.playbackRate, x, 0.4); },
+    rate(x) { if (speed === x) return; if (ctx && cur) { cur.played = played(cur); cur.since = ctx.currentTime; } speed = x; if (cur) slide(cur.src.playbackRate, x, 0.4); },
     mute(b) { setMusic(!b); },
     follow({ race, war, warNet }) {
       const fight = war?.state && warNet?.room?.state !== 'results', sim = !fight && race?.sim, st = sim ? sim.state : null, racing = st && st.phase !== 'finished', me = racing && st.karts.find(k => k.id === race.localId);
-      api.rate(me && st.phase === 'racing' && !me.finished && st.laps > 1 && me.lap >= st.laps - 1 ? 1.06 : 1); api.duck(fight ? war.input?.menu : racing && race.hud.paused);
+      api.rate(me && st.phase === 'racing' && !me.finished && st.laps > 1 && me.lap >= st.laps - 1 ? 1.06 : 1); api.duck(fight ? war.input?.menu : racing && (race.hud.paused || race.paused));
       api.play(fight ? 'war' : racing ? 'race' : 'menu'); const v = musicOn(); if (v !== was) { was = v; sync(); } // the war's menu and the race's sound button change the settings directly
+      turn();
     },
-    get now() { return { want, playing: cur?.name ?? null, loading: job?.name ?? null, fading: old.size, state: ctx?.state ?? 'none', low, speed }; }, get ctx() { return ctx; }, get bus() { return bus; },
+    get now() { return { want, playing: cur?.name ?? null, track: cur?.i ?? null, left: cur ? (cur.len - played(cur)) / speed : null, ready: ready?.i ?? null, loading: job?.name ?? null, fading: old.size, state: ctx?.state ?? 'none', low, speed }; }, get ctx() { return ctx; }, get bus() { return bus; },
     dispose() {
       for (const n of PRESSES) removeEventListener(n, press, { capture: true }); removeEventListener('keydown', key, { capture: true }); document.removeEventListener('visibilitychange', sync); watchers.delete(sync); clearTimeout(sleep);
-      job?.stop.abort(); job = null; if (cur) drop(cur); cur = null; for (const v of [...old]) drop(v); close(); corner.remove(); dialog.remove(); for (const b of buttons) b.remove(); ctx?.close().catch(() => {}); ctx = null;
+      job?.stop.abort(); job = ready = null; if (cur) drop(cur); cur = null; for (const v of [...old]) drop(v); close(); corner.remove(); dialog.remove(); for (const b of buttons) b.remove(); ctx?.close().catch(() => {}); ctx = null;
     },
   };
   return api;

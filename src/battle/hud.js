@@ -60,7 +60,7 @@ export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onM
     feed(a, b, icon, mine) { const li = el('li', { className: mine ? 'mine' : '' }); if (a) li.append(nameOf(a)); li.append(el('i', { innerHTML: icon || '' }), nameOf(b)); feed.append(li); feedT.push([li, 5]); while (feed.children.length > 4) { feedT.shift(); feed.firstChild.remove(); } },
     pop(t, kind = '') { pop.textContent = t; pop.className = 'wb-pop ' + kind; replay(pop, 'go'); popT = 1.8; },
     count(n) { hide(count, n === null); if (n !== null && count._t !== String(n)) { text(count, n); replay(count, 'go'); } },
-    out(by, icon, s) { hide(out, s === null); if (s !== null) { if (out._by !== by || outBy._i !== icon) { out._by = by; outBy._i = icon; outBy.replaceChildren(by ? 'طشّك ' : 'طلعت من الجولة', ...(by ? [nameOf(by), el('i', { innerHTML: icon || '' })] : [])); } text(outN, s); } },
+    out(by, icon, s) { hide(out, s === null); if (s !== null) { if (out._by !== by || outBy._i !== icon) { out._by = by; outBy._i = icon; outBy.replaceChildren(by ? 'طلّعك ' : 'طلعت من الجولة', ...(by ? [nameOf(by), el('i', { innerHTML: icon || '' })] : [])); } text(outN, s); } },
     edge(v) { hide(edge, !v); },
     slowed(v) { hide(frozen, !v); },
     end(o) { hide(end, !o); if (o) { text(endH, o.title); text(endP, o.text); cls(end, 'win', o.win); } },
