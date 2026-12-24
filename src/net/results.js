@@ -3,6 +3,7 @@ import './lobby.css';
 import './results.css';
 import { COLORS } from '../../shared/config.js';
 import { TEAMS, CHARACTERS } from '../../shared/battle/config.js';
+import { TEAMS as SIDES } from '../../shared/paint/config.js';
 import { face } from './faces.js';
 const hex = n => '#' + (n ?? 0xa7a9bd).toString(16).padStart(6, '0');
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) k in e ? (e[k] = v) : e.setAttribute(k, v); e.append(...kids); return e; };
@@ -22,7 +23,7 @@ export function createResults(net, { parent = document.body } = {}) {
   const paint = (e, p, i) => { e.style.setProperty('--p', hex(COLORS[p.color])); e.style.setProperty('--i', i); return e; };
   const stamp = (ms, label, cls) => el('span', { className: cls }, ...(ms ? [el('bdi', { dir: 'ltr', textContent: time(ms), title: label })] : ['-']));
   function fill(rows) {
-    const war = net.lastKind === 'war'; root.classList.toggle('fin-war', war); root.setAttribute('aria-label', war ? 'نتائج الحرب' : 'نتائج السباق'); again.textContent = war ? 'حرب ثانية' : 'سباق ثاني'; headA.textContent = war ? 'نقاط' : 'الوقت'; headB.textContent = war ? 'طلع' : 'أسرع لفة';
+    if (net.lastKind === 'paint') return fillPaint(rows); const war = net.lastKind === 'war'; root.classList.toggle('fin-war', war); root.setAttribute('aria-label', war ? 'نتائج الحرب' : 'نتائج السباق'); again.textContent = war ? 'حرب ثانية' : 'سباق ثاني'; headA.textContent = war ? 'نقاط' : 'الوقت'; headB.textContent = war ? 'طلع' : 'أسرع لفة';
     if (war) return fillWar(rows); title.textContent = 'نتائج السباق';
     rows = [...rows].sort((a, b) => a.pos - b.pos);
     podium.replaceChildren(...rows.filter(p => p.ms).slice(0, 3).map((p, i) => paint(el('li', { className: `fin-p${i + 1}` }, el('span', { textContent: p.name }), el('b', { textContent: i + 1 })), p, i)));
@@ -36,6 +37,12 @@ export function createResults(net, { parent = document.body } = {}) {
     const block = (cls, name, big, color, i) => { const e = paint(el('li', { className: cls }, el('span', { textContent: name }), el('b', { textContent: big })), {}, i); e.style.setProperty('--p', hex(color)); return e; };
     podium.replaceChildren(...(teams ? TEAMS.map(t => block('fin-team' + (team === t.id ? ' fin-win' : ''), t.name, teams[t.id], t.color, t.id)) : rows.filter(p => p.score > 0).slice(0, 3).map((p, i) => block(`fin-p${i + 1} fin-h${p.pos}`, p.name, p.pos, COLORS[p.color], i)))); podium.hidden = !podium.children.length;
     list.replaceChildren(...rows.map((p, i) => { const icon = el('i'), e = paint(el('li', { className: p.id === net.me ? 'fin-me' : '' }, el('b', { textContent: p.pos }), icon, el('span', { className: 'fin-name', textContent: p.name }), ...(p.id === net.me ? [el('small', { textContent: 'إنت' })] : []), el('span', { className: 'fin-time', textContent: p.score }), el('span', { className: 'fin-best', textContent: p.outs })), p, i); icon.innerHTML = face(CHARACTERS[p.char]?.key); if (teams) e.style.setProperty('--p', hex(TEAMS[p.team]?.color)); return e; }));
+  }
+  function fillPaint(rows) { // both shares, then what everybody painted; the server sorted them, the winners first
+    const { share = [0, 0], win = -1 } = net.lastWar || {}, mine = rows.find(p => p.id === net.me)?.team, sides = mine === 1 ? [SIDES[1], SIDES[0]] : SIDES; root.classList.add('fin-war'); root.setAttribute('aria-label', 'نتائج الصبغ'); again.textContent = 'جولة ثانية'; headA.textContent = 'متر صبغ'; headB.textContent = 'طشّ';
+    title.textContent = win < 0 ? 'تعادل' : mine === undefined ? `فاز ${SIDES[win].name}` : win === mine ? `فزتوا! ${SIDES[win].name} صبغ أكثر` : `خسرتوا، فاز ${SIDES[win].name}`;
+    podium.replaceChildren(...sides.map((t, i) => { const b = el('b', { dir: 'ltr', textContent: `${(share[t.id] * 100).toFixed(1)}%` }), e = el('li', { className: 'fin-team fin-share' + (win === t.id ? ' fin-win' : '') }, el('span', { textContent: t.name }), b); e.style.setProperty('--p', hex(t.color)); e.style.setProperty('--i', i); return e; })); podium.hidden = false;
+    list.replaceChildren(...rows.map((p, i) => { const icon = el('i'), e = el('li', { className: p.id === net.me ? 'fin-me' : '' }, el('b', { textContent: p.pos }), icon, el('span', { className: 'fin-name', textContent: p.name }), ...(p.id === net.me ? [el('small', { textContent: 'إنت' })] : []), el('span', { className: 'fin-time', textContent: p.points }), el('span', { className: 'fin-best', textContent: p.splats })); icon.innerHTML = face(CHARACTERS[p.char]?.key); e.style.setProperty('--p', hex(SIDES[p.team]?.color)); e.style.setProperty('--i', i); return e; }));
   }
   function sync() { // the host may change, the connection may drop, or the room may move on
     if (!net.room || net.room.state !== 'results') return visible(false);

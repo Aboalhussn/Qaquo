@@ -3,7 +3,9 @@ import { CFG, COLORS, FLAG } from '../../shared/config.js';
 import { TRACK, groundAt } from '../../shared/layout.js';
 import { readUp, packSnap } from '../../shared/protocol.js';
 import { RULES, TEAMS, ARENAS, CHARACTERS } from '../../shared/battle/config.js';
+import { RULES as PAINT } from '../../shared/paint/config.js';
 import { Battle, smallTeam, okChar } from './battle.js';
+import { PaintMatch, okWeapon } from './paint.js';
 
 const cleanName = s => (typeof s === 'string' ? s : '').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u115f\u1160\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\uffa0<>]/g, '').toWellFormed().trim().slice(0, 14).replace(/[\ud800-\udbff]$/, '');
 const cleanToken = s => (typeof s === 'string' && /^[\w-]{12,64}$/.test(s) ? s : null);
@@ -98,7 +100,8 @@ class Room {
   constructor(hub, code) {
     this.hub = hub; this.code = code; this.players = new Map(); this.state = 'lobby'; this.host = -1; this.raceNo = 0;
     this.laps = CFG.laps; this.emptySince = 0; this.startAt = 0;
-    this.kind = 'race'; this.mode = RULES.modes[0]; this.arena = Object.keys(ARENAS)[0]; this.minutes = RULES.defaultMinutes; this.battle = null; // war
+    this.kind = 'race'; this.mode = RULES.modes[0]; this.arena = Object.keys(ARENAS)[0]; this.minutes = RULES.defaultMinutes; this.battle = null; // war, or the paint match
+    this.pminutes = PAINT.defaultMinutes; this.size = PAINT.defaultSize; this.skill = 0.5; // paint
   }
   now() { return this.hub.now(); }
   seat(token) { return [...this.players.values()].find(q => q.token === token); }
@@ -107,15 +110,16 @@ class Room {
     if (!p) {
       if (this.players.size >= CFG.maxPlayers) return 'full';
       let id = 0; while (this.players.has(id)) id++;
-      p = { id, token, name, color: id, racing: false, team: smallTeam([...this.players.values()].map(q => q.team)), ownTeam: false, char: this.freeChar() };
+      p = { id, token, name, color: id, racing: false, team: smallTeam([...this.players.values()].map(q => q.team)), ownTeam: false, char: this.freeChar(), weapon: 0 };
       this.players.set(id, p); this.setColor(p, id); // someone may have picked this seat's colour
     } else if (p.client && p.client !== c) { const old = p.client; p.client = null; old.room = old.p = null; old.ws.close(4001, 'replaced'); }
     p.name = name; p.client = c; p.offSince = 0; c.room = this; c.p = p; this.emptySince = 0;
     if (Number.isInteger(m.color)) this.setColor(p, m.color);
     this.war?.online(p.id, true);
-    if (fresh) { this.setWar(p, m); if (this.war && !this.war.over) { this.war.join(p); p.racing = true; } } // war: a late friend plays at once
+    if (fresh) { this.setWar(p, m); if (this.paint) p.team = smallTeam([...this.players.values()].filter(q => q !== p).map(q => q.team)); if (this.war && !this.war.over) { this.war.join(p); p.racing = true; } } // war: a late friend plays at once
+    if (!fresh && this.paint && !this.paint.over && !this.paint.players.has(p.id)) { this.paint.join(p); p.racing = true; } // was away when it started
     if (!this.players.has(this.host) || !this.players.get(this.host).client) this.host = p.id;
-    this.to(p, { t: 'joined', you: p.id, ...this.info(), race: this.raceInfo(p) });
+    this.to(p, { t: 'joined', you: p.id, ...this.info(), race: this.raceInfo(p) }); if (this.paint) this.bin(p, this.packet(4, this.paint.sheet()));
     if (this.state === 'results' && this.lastResults) this.to(p, { t: 'results', ...this.lastWar, list: this.lastResults, room: this.info() });
     this.sync();
     return null;
@@ -125,10 +129,11 @@ class Room {
     if (![...this.players.values()].some(q => q !== p && q.color === color)) p.color = color;
     else if ([...this.players.values()].some(q => q !== p && q.color === p.color)) { let k = 0; while ([...this.players.values()].some(q => q !== p && q.color === k)) k++; p.color = k; }
   }
-  // ---- war
+  // ---- war and paint: the same calls, other rules
   get war() { return this.state === 'racing' ? this.battle : null; }
+  get paint() { return this.war?.kind === 'paint' ? this.battle : null; }
   freeChar() { const used = [...this.players.values()].map(p => p.char), c = CHARACTERS.find(k => !used.includes(k.id)); return c ? c.id : 0; }
-  setWar(p, m) { if (okChar(m.char)) p.char = m.char; if (TEAMS.some(T => T.id === m.team)) { p.team = m.team; p.ownTeam = true; } }
+  setWar(p, m) { if (okChar(m.char)) p.char = m.char; if (okWeapon(m.weapon)) p.weapon = m.weapon; if (TEAMS.some(T => T.id === m.team)) { p.team = m.team; p.ownTeam = true; } }
   // People who did not choose a team move over when the teams are uneven
   balance() {
     const all = [...this.players.values()], n = k => all.filter(p => p.team === k).length;
@@ -136,31 +141,41 @@ class Room {
   }
   startWar(here) {
     if (this.mode === 'teams' && TEAMS.some(T => !here.some(p => p.team === T.id))) return;
-    let battle = null;
-    battle = new Battle({ mode: this.mode, arena: this.arena, minutes: this.minutes, send: (e, only) => { if (this.battle !== battle) return; const o = JSON.stringify({ t: 'war', e }); if (only === undefined) this.all(o); else { const p = this.players.get(only); if (p) this.to(p, o); } } });
+    let battle = null; battle = new Battle({ mode: this.mode, arena: this.arena, minutes: this.minutes, send: (e, only) => { if (this.battle === battle) this.told('war', e, only); } }); this.begin(battle, here, RULES.countdownMs);
+  }
+  startPaint(here) {
+    if (!this.size && [0, 1].some(k => !here.some(p => p.team === k))) return;
+    let match = null; match = new PaintMatch({ minutes: this.pminutes, size: this.size, skill: this.skill, send: (e, only) => { if (this.battle === match) this.told('paint', e, only); }, ink: d => { if (this.battle === match) { const b = this.packet(3, d); for (const p of this.players.values()) this.bin(p, b); } } }); this.begin(match, here, PAINT.countdownMs);
+  }
+  told(t, e, only) { const o = JSON.stringify({ t, e }); if (only === undefined) this.all(o); else { const p = this.players.get(only); if (p) this.to(p, o); } }
+  // Paint: 3 = new drops [3, race, count16, drops], 4 = the whole sheet [4, race, packed]
+  packet(kind, d) { const h = kind === 3 ? 4 : 2, b = new Uint8Array(h + d.length); b[0] = kind; b[1] = this.raceNo & 255; if (kind === 3) { const n = d.length / 8; b[2] = n >> 8; b[3] = n & 255; } b.set(d, h); return b; }
+  bin(p, b) { const w = p.client?.ws; if (w && w.readyState === 1) w.send(b); } // never skipped: the sheets must stay equal
+  begin(battle, here, countdownMs) {
     battle.addAll(here); this.battle = battle;
-    this.state = 'racing'; this.raceNo++; this.startAt = this.now() + RULES.countdownMs; this.endAt = 0; this.evNo = 0; this.grid = null;
+    this.state = 'racing'; this.raceNo++; this.startAt = this.now() + countdownMs; this.endAt = 0; this.evNo = 0; this.grid = null;
     for (const p of this.players.values()) p.racing = here.includes(p);
     this.all({ t: 'start', race: this.raceInfo(), room: this.info() }); this.run();
   }
   run() { this.stop(); this.loop = setInterval(safe(() => this.tick(), () => this.toLobby()), 1000 / CFG.tickHz); }
   clock() { return this.now() - this.startAt; }
   tickWar() {
-    const b = this.battle, now = this.now(), t = now - this.startAt; if (!b.players.size) return this.toLobby();
-    b.tick(t); const buf = packSnap(this.raceNo, t, b.cars().map(c => ({ ...c, flags: c.flags | (this.players.get(c.id)?.client ? 0 : FLAG.OFFLINE) })));
+    const b = this.battle, now = this.now(), t = now - this.startAt, paint = b.kind === 'paint'; if (!(paint ? b.people : b.players.size)) return this.toLobby();
+    b.tick(t); const buf = packSnap(this.raceNo, t, b.cars().map(c => ({ ...c, flags: c.flags | (c.bot || this.players.get(c.id)?.client ? 0 : FLAG.OFFLINE) })));
     for (const p of this.players.values()) { const w = p.client?.ws; if (w && w.readyState === 1 && w.bufferedAmount < 16000) w.send(buf); }
-    if (b.over && !this.endAt) this.endAt = now + RULES.resultsDelayMs;
+    if (b.over && !this.endAt) this.endAt = now + (paint ? PAINT.endShowMs : RULES.resultsDelayMs);
     if (!this.endAt || now < this.endAt) return;
-    this.stop(); this.state = 'results'; const list = this.lastResults = b.results(); this.lastWar = { kind: 'war', mode: b.mode, teams: b.teams ? [...b.total] : null }; this.battle = null;
+    this.stop(); this.state = 'results'; const list = this.lastResults = b.results(); this.lastWar = paint ? { kind: 'paint', share: b.share(), win: b.win } : { kind: 'war', mode: b.mode, teams: b.teams ? [...b.total] : null }; this.battle = null;
     for (const p of this.players.values()) p.racing = false;
     this.all({ t: 'results', ...this.lastWar, list, room: this.info() });
   }
   info() {
-    return { code: this.code, state: this.state, host: this.host, laps: this.laps, max: CFG.maxPlayers, kind: this.kind, mode: this.mode, arena: this.arena, minutes: this.minutes,
-      players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, color: p.color, on: !!p.client, racing: p.racing, team: p.team, char: p.char })) };
+    return { code: this.code, state: this.state, host: this.host, laps: this.laps, max: CFG.maxPlayers, kind: this.kind, mode: this.mode, arena: this.arena, minutes: this.minutes, pminutes: this.pminutes, size: this.size, skill: this.skill,
+      players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, color: p.color, on: !!p.client, racing: p.racing, team: p.team, char: p.char, weapon: p.weapon })) };
   }
   raceInfo(p) {
     if (this.state !== 'racing') return null;
+    if (this.paint) return { kind: 'paint', no: this.raceNo, at: this.startAt, ...this.battle.info(), me: p ? this.battle.mine(p.id) : null };
     if (this.battle) { const q = p && this.battle.players.get(p.id); return { kind: 'war', no: this.raceNo, at: this.startAt, ...this.battle.info(), me: q ? { x: q.x, y: q.y, z: q.z, h: q.yaw, hp: q.hp, ...this.battle.arms(q) } : null }; }
     const me = p && p.racing && !p.fin ? { x: p.x, y: p.y, z: p.z, h: p.h, prog: p.prog, laps: p.lapTimes } : null;
     return { no: this.raceNo, at: this.startAt, laps: this.laps, me, grid: this.grid, fin: this.finishers() };
@@ -173,18 +188,20 @@ class Room {
     if (m.t === 'leave') return this.leave(p);
     // Race events (item used, box taken, hit...). The racing code gives them meaning; the server only passes them on in one order.
     if (m.t === 'ev') { if (this.state !== 'racing' || !p.racing || !m.e || typeof m.e !== 'object' || JSON.stringify(m.e).length > 400) return; return this.all({ t: 'ev', from: p.id, at: this.now() - this.startAt, n: ++this.evNo, e: m.e }); }
-    if (m.t === 'war') { if (this.war && p.racing) { this.war.now = this.clock(); this.war.ask(p.id, m); } return; }
+    if (m.t === 'war' || m.t === 'paint') { if (this.war && p.racing && m.t === (this.battle.kind || 'war')) { if (m.t === 'paint' && m.k === 'weapon' && okWeapon(m.w)) p.weapon = m.w; // also for the next match
+      this.war.now = this.clock(); this.war.ask(p.id, m); } return; }
     if (m.t === 'set') { if (this.state !== 'racing' && Number.isInteger(m.color)) this.setColor(p, m.color); if (this.state !== 'racing') { this.setWar(p, m); this.balance(); } const n = m.name && cleanName(m.name); if (n) p.name = n; return this.sync(); }
     if (m.t === 'cfg' && host && this.state !== 'racing') { if (CFG.lapChoices.includes(m.laps)) this.laps = m.laps;
-      if (m.kind === 'race' || m.kind === 'war') this.kind = m.kind; if (RULES.modes.includes(m.mode)) this.mode = m.mode; if (typeof m.arena === 'string' && Object.hasOwn(ARENAS, m.arena)) this.arena = m.arena; if (RULES.minutes.includes(m.minutes)) this.minutes = m.minutes; return this.sync(); }
+      if (m.kind === 'race' || m.kind === 'war' || m.kind === 'paint') this.kind = m.kind; if (RULES.modes.includes(m.mode)) this.mode = m.mode; if (typeof m.arena === 'string' && Object.hasOwn(ARENAS, m.arena)) this.arena = m.arena; if (RULES.minutes.includes(m.minutes)) this.minutes = m.minutes;
+      if (PAINT.minutes.includes(m.pminutes)) this.pminutes = m.pminutes; if (m.size === 0 || PAINT.sizes.includes(m.size)) this.size = m.size; if (typeof m.skill === 'number' && m.skill >= 0 && m.skill <= 1) this.skill = m.skill; return this.sync(); }
     if (m.t === 'start' && host && this.state !== 'racing') return this.start();
-    if (m.t === 'end' && host && this.state === 'racing' && this.now() > this.startAt) { this.endAt = this.now(); return; } // the host may stop a race
+    if (m.t === 'end' && host && this.state === 'racing' && this.now() > this.startAt) { if (this.paint) { this.paint.now = this.clock(); this.paint.whistle(); } else this.endAt = this.now(); return; } // the host may stop a race
     if (m.t === 'lobby' && host && this.state === 'results') { this.state = 'lobby'; return this.sync(); }
   }
   start() {
     const here = [...this.players.values()].filter(p => p.client);
     if (!here.length) return;
-    if (this.kind === 'war') return this.startWar(here);
+    if (this.kind === 'war') return this.startWar(here); if (this.kind === 'paint') return this.startPaint(here);
     this.battle = null; this.lastWar = null;
     this.state = 'racing'; this.raceNo++; this.startAt = this.now() + CFG.countdownMs; this.firstFin = 0; this.endAt = 0; this.evNo = 0;
     for (const p of this.players.values()) p.racing = false;

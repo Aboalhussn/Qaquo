@@ -67,3 +67,8 @@
 @media (orientation:landscape) and (max-height:560px){.qq .room .foot{grid-area:1/2/3/3;align-self:start}.qq .room .seg{padding:0}.qq .room .wait{font-size:15px}.qq .war .card{padding:9px 13px;gap:7px}.qq .war .seg{padding:0}.qq .war .big{min-height:46px;padding:4px 16px}.qq .war ul{gap:5px}.qq .war li,.qq .war li.empty{min-height:36px;padding:1px 8px}.qq .war .code b{font-size:40px}.qq .room.war{gap:7px 14px}}
 @media (orientation:landscape) and (max-height:560px) and (max-width:720px){.qq .foot select{font-size:13px;padding:0 6px 0 20px;background-position:5px 50%}.qq .war .row{gap:6px}}
 @media (prefers-reduced-motion:reduce){.qq *{transition:none!important}}
+/* paint */
+.qq .kind{grid-template-columns:repeat(3,1fr)}
+.qq .sizes{gap:5px}.qq .sizes button{flex:1 1 0;min-width:0;padding:0 2px;font-size:15px;white-space:nowrap}.qq .sizes button:first-child{flex-grow:1.6}.qq .sizes button[aria-pressed=true]{background:#5b3fe0}
+.qq .arms{flex:1;gap:5px}.qq .arms button{flex:1;min-width:0;height:48px;padding:4px}.qq .arms i{display:block;height:100%}.qq .arms svg{display:block;width:100%;height:100%}.qq .arms button[aria-pressed=true]{background:var(--yellow);box-shadow:inset 0 0 0 3px var(--navy)}
+@media (max-height:830px){.qq .paint .arms button{height:42px}.qq .paint .sizes button{height:42px}}

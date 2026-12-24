@@ -42,3 +42,4 @@
 }
 @keyframes fin-rise{from{transform:scaleY(0)}}
 @keyframes fin-in{from{opacity:0;transform:translateY(10px)}}
+.qq.fin .fin-podium .fin-share{flex-basis:170px}.fin .fin-share b{font-size:27px}

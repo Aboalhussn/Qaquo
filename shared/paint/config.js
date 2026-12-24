@@ -14,10 +14,10 @@ export const BODY = { radius: 0.42, height: 1.75, eye: 1.5, step: 0.45, run: 6.2
 // kind: auto = held fire; roll = held fire paints under the drum while walking, a press throws a fan; charge = hold and let go; burst = pops in the air.
 // range is where a level shot starts to fall; r = radius of the paint where it lands; drip = radius of the drops under its way, every dripGap metres.
 export const WEAPONS = [
-  { id: 0, key: 'sprayer', name: 'رشاش الصبغ', kind: 'auto', rate: 9.5, ink: 0.95, speed: 34, range: 11, drop: 26, spread: 0.075, airSpread: 0.14, dmg: 34, r: 1.05, drip: 0.72, dripGap: 2.6, walk: 4.6, life: 1.6, special: 'storm' },
-  { id: 1, key: 'roller', name: 'الرولة', kind: 'roll', rate: 1.6, ink: 7, rollInk: 0.75, rollWidth: 2.5, rollSpeed: 6.6, rollDmg: 125, pellets: 9, speed: 17, range: 3.4, drop: 26, spread: 0.42, airSpread: 0.42, dmg: 38, r: 1.0, drip: 0, dripGap: 0, walk: 5, life: 1.4, windupMs: 260, special: 'slam' },
-  { id: 2, key: 'charger', name: 'قنّاص الصبغ', kind: 'charge', rate: 2.4, ink: 16, inkMin: 3, chargeMs: 950, speed: 110, range: 27, rangeMin: 10, drop: 40, spread: 0, airSpread: 0, dmg: 160, dmgMin: 42, r: 1.35, drip: 0.95, dripGap: 1.5, walk: 2.6, life: 0.7, zoom: 46, special: 'slam' },
-  { id: 3, key: 'blaster', name: 'القاذف', kind: 'burst', rate: 1.35, ink: 7.5, speed: 26, range: 9.5, drop: 6, spread: 0.01, airSpread: 0.09, dmg: 125, splash: 2.6, splashDmg: 58, r: 1.9, drip: 0.8, dripGap: 2.2, walk: 3.8, life: 0.42, special: 'storm' },
+  { id: 0, key: 'sprayer', name: 'رشاش الصبغ', kind: 'auto', rate: 9.5, ink: 0.95, speed: 34, range: 11, drop: 26, spread: 0.075, airSpread: 0.14, dmg: 34, r: 0.66, drip: 0.42, dripGap: 8, walk: 4.6, life: 1.6, special: 'storm' },
+  { id: 1, key: 'roller', name: 'الرولة', kind: 'roll', rate: 1.6, ink: 7, rollInk: 1.1, rollWidth: 2.1, rollSpeed: 6.6, rollDmg: 125, pellets: 9, speed: 17, range: 3.4, drop: 26, spread: 0.42, airSpread: 0.42, dmg: 38, r: 1.0, drip: 0, dripGap: 0, walk: 5, life: 1.4, windupMs: 260, special: 'slam' },
+  { id: 2, key: 'charger', name: 'قنّاص الصبغ', kind: 'charge', rate: 2.4, ink: 16, inkMin: 3, chargeMs: 950, speed: 110, range: 27, rangeMin: 10, drop: 40, spread: 0, airSpread: 0, dmg: 160, dmgMin: 42, r: 1.1, drip: 0.5, dripGap: 2.3, walk: 2.6, life: 0.7, zoom: 46, special: 'slam' },
+  { id: 3, key: 'blaster', name: 'القاذف', kind: 'burst', rate: 1.35, ink: 7.5, speed: 26, range: 9.5, drop: 6, spread: 0.01, airSpread: 0.09, dmg: 125, splash: 2.6, splashDmg: 58, r: 1.3, drip: 0.5, dripGap: 4, walk: 3.8, life: 0.42, special: 'storm' },
 ];
 export const BOMB = { id: 8, key: 'bomb', name: 'قنبلة صبغ', ink: 65, speed: 13.5, drop: 22, fuseMs: 900, splash: 3.4, dmg: 180, splashDmg: 35, r: 3.1, cooldownMs: 500, life: 4 };
 export const SPECIALS = {

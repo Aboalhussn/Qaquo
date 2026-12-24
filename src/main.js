@@ -8,39 +8,41 @@ import { createNet } from './net/net.js';
 import { createLobby } from './net/lobby.js';
 import { createResults } from './net/results.js';
 import { createCouch } from './couch/index.js';
+import { keepInk } from './paint/backlog.js';
 
 const Q = new URLSearchParams(location.search), quality = Q.get('q') || (matchMedia('(pointer:coarse)').matches ? 'low' : 'high');
-const net = createNet(), lobby = createLobby(net, { onSolo: name => { myName = name; go('solo'); } }); createResults(net); lobby.visible(false);
-const menu = createSoloMenu({ onRace: () => go('race'), onWar: o => soloWar(o), onBack: () => go('front') });
-let stage = null, myName = '', where = 'front', world = null, race = null, raced = false, war = null, warNet = null, warNo = 0, warResults = null, up = false, couch = null;
+const net = createNet(), lobby = createLobby(net, { onSolo: name => { myName = name; go('solo'); } }); createResults(net); keepInk(net); lobby.visible(false);
+const menu = createSoloMenu({ onRace: () => go('race'), onWar: o => soloWar(o), onPaint: o => soloWar(o, 'paint'), onBack: () => go('front') });
+let stage = null, myName = '', where = 'front', world = null, race = null, raced = false, war = null, warNet = null, warKind = '', warNo = 0, warResults = null, up = false, couch = null;
 
-// where: front (name, code, room) | solo (race or war?) | race (alone) | war (alone) | couch (phones are the joysticks). Online matches start on top of 'front' by themselves.
+// where: front (name, code, room) | solo (race, war or paint?) | race (alone) | war (a war or a paint match alone) | couch (phones are the joysticks). Online matches start on top of 'front' by themselves.
 function go(to, page) {
   const was = where; where = to; if (was === 'couch' && to !== 'couch') couch.show(false); if (to !== 'war') endSoloWar(); if (to !== 'race') { race?.stop(); race?.hud.show('none', {}); }
   if (to === 'solo') menu.show(page); else menu.hide(); if (to === 'race') race.menu(); if (to === 'couch') couch.show(true); curtain();
 }
+const onFoot = k => k === 'war' || k === 'paint'; // these two share one place: `war` is the client of either
 const online = () => (net.race && net.room?.state === 'racing' ? net.race.kind || 'race' : null);
-const curtain = () => { couch?.front(up && where === 'front' && !net.room); lobby.visible(up && where === 'front' && !(online() && (net.race.kind === 'war' || race?.online)) && net.room?.state !== 'results'); };
+const curtain = () => { couch?.front(up && where === 'front' && !net.room); lobby.visible(up && where === 'front' && !(online() && (onFoot(net.race.kind) || race?.online)) && net.room?.state !== 'results'); };
 // Leaving a race alone goes back to its menu, and leaving that menu goes back to the choice between race and war.
 const quitRace = () => (where !== 'race' ? go('front') : go(raced ? 'race' : 'solo'));
 
-// The war client for this net: the room's, or a match alone. True when it is ready and still wanted.
-async function startWar(n) {
-  const no = ++warNo; war?.dispose(); war = null; warNet = n; loading.busy('نجهّز الساحة');
-  try { const { createBattle } = await import('./battle/index.js'); if (no !== warNo) return false; war = createBattle({ scene: stage.scene, camera: stage.camera, renderer: stage.renderer, world, net: n, quality }); await war.ready; }
-  catch (e) { if (no === warNo) { warNet = null; loading.fail('load', e); } return false; }
+// The war or paint client for this net: the room's, or a match alone. True when it is ready and still wanted.
+async function startWar(n, kind = 'war') {
+  const no = ++warNo; war?.dispose(); war = null; warNet = n; warKind = kind; loading.busy('نجهّز الساحة');
+  try { const create = kind === 'paint' ? (await import('./paint/index.js')).createPaint : (await import('./battle/index.js')).createBattle; if (no !== warNo) return false; war = create({ scene: stage.scene, camera: stage.camera, renderer: stage.renderer, world, net: n, quality }); await war.ready; }
+  catch (e) { if (no === warNo) { war?.dispose(); war = warNet = null; loading.fail('load', e); } return false; }
   if (no !== warNo) return false; loading.busy(null); return true;
 }
-async function soloWar(o) {
-  go('war'); loading.busy('نجهّز الساحة'); let solo; try { solo = await import('./battle/solo.js'); } catch (e) { return loading.fail('load', e); } if (where !== 'war') return;
-  const n = solo.createSolo({ name: myName, ...o }), hold = n.pause; warResults = createResults(n); n.on('left', () => go('solo', 'war'));
+async function soloWar(o, kind = 'war') {
+  go('war'); loading.busy('نجهّز الساحة'); let solo; try { solo = kind === 'paint' ? (await import('./paint/solo.js')).createPaintSolo : (await import('./battle/solo.js')).createSolo; } catch (e) { return loading.fail('load', e); } if (where !== 'war') return;
+  const n = solo({ name: myName, ...o }), hold = n.pause; warResults = createResults(n); n.on('left', () => go('solo', kind));
   n.pause = on => hold(on || !!document.querySelector('.wb-play:not([hidden])')); // the countdown waits behind "press to play"
-  if (!await startWar(n)) return; n.on('start', () => war?.input.play()); /* the press on start or rematch also takes the mouse, when the browser still counts it */ n.start();
+  if (!await startWar(n, kind)) return; n.on('start', () => war?.input.play()); /* the press on start or rematch also takes the mouse, when the browser still counts it */ n.start();
 }
 function endSoloWar() { if (!warNet || warNet === net) return; const n = warNet; warNo++; loading.busy(null); war?.dispose(); war = warNet = null; n.close(); warResults?.root.remove(); warResults = null; }
 
 let ready = null;
-const meet = r => { if (r?.kind === 'war' && warNet !== net) ready.then(() => { if (online() === 'war' && warNet !== net) startWar(net); }); curtain(); };
+const meet = r => { const other = () => warNet !== net || warKind !== r.kind; if (onFoot(r?.kind) && other()) ready.then(() => { if (online() === r.kind && other()) startWar(net, r.kind); }); curtain(); };
 net.on('start', meet); net.on('joined', ({ race: r }) => { if (where !== 'front') go('front'); meet(r); }); for (const e of ['room', 'left', 'results']) net.on(e, curtain);
 
 async function build() {
@@ -59,7 +61,7 @@ function run() {
     race.frame(dt); war?.update(dt); raced = !!race.sim; let focus;
     if (war?.state) focus = war.state.w || camera.position; else if (race.sim) focus = race.focus;
     else { tour += dt * 9; const a = T.at(tour), b = T.at(tour + 30); camera.fov = 62; camera.updateProjectionMatrix(); camera.position.set(a.x, a.y + 11, a.z); camera.lookAt(b.x, b.y + 4, b.z); Object.assign(eye, { x: a.x, y: a.y, z: a.z }); focus = eye; }
-    world.update(dt, focus); return race.views;
+    if (!(war?.hidesWorld && war.state)) world.update(dt, focus); return race.views; // the paint arena is a place of its own
   });
   const canvas = stage.renderer.domElement; let lost = 0; // the graphics card gave up: say so, unless it comes back
   canvas.addEventListener('webglcontextlost', () => { lost = setTimeout(() => loading.fail('lost'), 4000); }); canvas.addEventListener('webglcontextrestored', () => clearTimeout(lost));
