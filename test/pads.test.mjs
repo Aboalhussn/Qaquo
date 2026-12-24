@@ -114,3 +114,8 @@ test('links: a line that dies without a word is noticed', async t => {
   const c = s.party(S.key).pads.get(0).client; c.ws._socket.pause(); c.ws.send = () => {}; // nothing gets through any more in either direction
   await until(() => a.status === 'reconnecting', 'noticed', 7000); await until(() => a.status === 'on' && S.pads[0].on, 'back', 3000); assert.equal(a.seat, 0);
 });
+test('links: a press while the line is away is not lost', async t => {
+  const s = await setup(t), L = links(s), S = L.screen(); await until(() => S.key); const a = L.pad(S.key), ups = () => S.log.filter(l => l[0] === 'up').map(l => l[1].m.k); await until(() => a.got('screen') === true);
+  s.party(S.key).pads.get(0).client.ws.terminate(); await until(() => a.status === 'reconnecting'); assert.equal(a.up({ k: 'start' }), false); await until(() => ups().includes('start'), 'the phone came back');
+  S.down({ k: 'state' }); await until(() => a.got('down')); s.party(S.key).screen.ws.terminate(); await until(() => a.got('screen') === false); a.up({ k: 'pause' }); await until(() => ups().includes('pause'), 'the screen came back'); assert.deepEqual(ups(), ['start', 'pause'], 'an answered one is not asked again');
+});

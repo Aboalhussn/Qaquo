@@ -56,11 +56,13 @@ export function createPadLink({ url, key, name = '' }) {
     url, hello: () => ({ t: 'pad', k: key, token: me, name }), status: s => { if (s !== 'on') seat = null; fire('status', s); },
     text(m) {
       if (m.t === 'seat') { seat = m.seat; nokeySince = 0; line.ready(); flush(); fire('seat', m.seat); }
-      else if (m.t === 'down') fire('down', m.m); else if (m.t === 'screen') fire('screen', !!m.on);
+      else if (m.t === 'down') { if (m.m?.k === 'state') asked = []; fire('down', m.m); } else if (m.t === 'screen') { if (m.on) again(); fire('screen', !!m.on); }
       else if (m.t === 'err') { const now = performance.now(); // after a restart of the server the computer brings the same key back in a moment
         if (m.e === 'nokey' && sat && now - (nokeySince ||= now) < 10000) { seat = null; return line.again(700); } end(); fire('err', m.e); }
     },
   });
+  let asked = []; // what was asked and not yet answered by a new state: asked again when the line is back, or a press in a weak moment would vanish
+  const again = () => { const now = performance.now(); asked = asked.filter(a => now - a.at < 4000); for (const a of asked) line.say({ t: 'up', m: a.m }); };
   let sat = false; on('seat', () => { sat = true; });
   // Buttons go out at once. Steering alone waits a few ms, or until the last packets have left, and then only the newest goes.
   function input(s, b) {
@@ -73,7 +75,7 @@ export function createPadLink({ url, key, name = '' }) {
   function end() { if (ended) return; ended = true; clearInterval(beat); clearTimeout(soon); doc?.removeEventListener?.('visibilitychange', hide); line.stop(); }
   return {
     on, input, get seat() { return seat; }, get status() { return line.status; }, get ping() { return Math.round(line.rtt); },
-    up(m) { if (m?.k === 'name') name = m.name; return seat !== null && line.say({ t: 'up', m }); }, // false: not connected, nothing was sent
+    up(m) { if (m?.k === 'name') name = m.name; asked = [...asked.filter(a => a.m.k !== m.k), { m, at: performance.now() }]; return seat !== null && line.say({ t: 'up', m }); }, // false: not connected now; it goes out if the line is back within 4 seconds
     leave() { line.say({ t: 'leave' }); end(); }, close: end,
   };
 }
