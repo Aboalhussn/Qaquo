@@ -6,7 +6,7 @@ How the parts fit together is in `CONTRACT.md`. Every feel number is in `sim/con
 - `npm run dev`, then open `/race-test.html` (`?online` = rooms with friends, `?cars` = the kart studio)
 - `sim/` is the rules only. It has no rendering and no DOM, so the rooms server can run it.
 
-- Rule tests: `node src/race/dev/test-drive.mjs`, `test-items.mjs`, `test-race.mjs`, `test-online.mjs`, `test-input.mjs`
+- Rule tests: `node src/race/dev/test-drive.mjs`, `test-items.mjs`, `test-race.mjs`, `test-online.mjs`, `test-input.mjs`, `test-split.mjs`
 - Online, the colour picked in the lobby chooses the vehicle: red ليث, yellow زرّوفة, sky دحّام, lime نور, orange نعسان, purple عنتر
 
 ## Using it in the game (src/main.js)
@@ -16,6 +16,22 @@ const race = await createRaceMode({ renderer, scene, camera, world, quality, net
 race.menu();                            // solo menu; online races start by themselves
 // every frame: race.frame(dt); world.update(dt, race.focus); renderer.render(scene, camera);
 ```
+
+## Several people on one screen
+
+```js
+race.start({ laps, seed, players, couch: { locals: ['s0', 's1'], read: id => input, onFrame(state, events, dt) {}, onFinish(results) {} } });
+race.pause(true);                                          // race and sound stand still; no pause screen of its own
+stage.run(dt => { race.frame(dt); world.update(dt, race.focus); return race.views; });
+race.stop();                                               // after onFinish too: until then the karts keep rolling behind the results
+```
+
+- 1 to 6 locals. `onFrame` runs once per drawn frame (dt 0 while paused), `read` once per person per physics step. Keyboard and touch are not used.
+- `race.views` is null, or `[{ camera, rect: { x, y, w, h }, focus, before(h) }]`: rect in 0..1 from the top left, h = height in pixels.
+  `stage.draw(views)` sets viewport and scissor and calls `before` just ahead of each picture: what the world shows that camera, wind lines, name tags.
+- `render/split.js` has the cells, cameras and HUDs, `ui/board.js` the spare cell (3 or 5 people), `src/world/core/split.js` everything that makes a view cheap:
+  lighter copies and shorter distances as on phones, nearer haze, and ONE shadow picture of the whole track, drawn once at the start (things that move throw only painted shadows).
+  From 3 people on the karts and effects are the low ones. The pixel ratio may drop to 0.6 (`app/perf.js` `limit`).
 
 | Feature | How |
 |---|---|

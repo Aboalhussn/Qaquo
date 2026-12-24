@@ -14,6 +14,8 @@ export function createAutoResolution(renderer, { min = 0.75, max = 2, set = r =>
   }
   return {
     get ratio() { return ratio; }, get tired() { return ratio <= min + 0.02 && slow > 4; },
+    // Other limits for a while (a divided screen); go = the ratio to start from.
+    limit(lo, hi, from = hi) { min = lo; max = roof = hi; roofFor = slow = fine = rest = 0; tried = null; nap = 40; ratio = Math.max(lo, Math.min(hi, from)); set(ratio); this.skip(); },
     skip() { sum = n = 0; wait = Math.max(wait, 1); }, // after a pause or a loading hitch
     tick(ms) { if (ms > 250) return; sum += ms; n++; if (sum < 1000) return; const avg = sum / n; sum = n = 0; if (wait) wait--; else second(avg); },
   };

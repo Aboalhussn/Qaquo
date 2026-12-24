@@ -28,6 +28,7 @@ Forward = (-sin heading, 0, -cos heading). Right = (cos heading, 0, -sin heading
 | sim/online.js | our kart as `net.send` data, other karts from `net.cars()`, room events |
 | online.js | connects the race to `src/net/net.js` |
 | render/nameTags.js | friends' names above their karts |
+| render/split.js | `createSplit({ locals, ... })` -> `{ views, eyes, frame(dt, state, events), dispose() }`: several people on one screen (README) |
 
 Online: `net.emit` events are `{ k: 'box', i }`, `{ k: 'use', it, a }` (a = aim, for the bomb) and `{ k: 'hit', w, by }`.
 Every device judges only its own kart (state.js `hit()`), and item effects start when the event comes back from the room.

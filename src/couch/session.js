@@ -48,7 +48,8 @@ export function createSession({ link, karts, now = () => performance.now() }) {
     setKart(seat, id) { const p = seats.get(seat), other = list().find(q => q.kart === id && q.seat !== seat); if (p && karts.includes(id) && (phase === 'lobby' || phase === 'results' || p.late) && !other?.on) { if (other) other.kart = p.kart; p.kart = id; } changed(); },
     kick(seat) { seats.delete(seat); link.kick(seat); changed(); },
     start() {
-      if (phase === 'race' || phase === 'paused' || !s.canStart) return; results = null; for (const p of seats.values()) p.late = !p.on;
+      if (!opened || phase === 'race' || phase === 'paused' || !s.canStart) return; // not while the computer shows something else
+      results = null; for (const p of seats.values()) p.late = !p.on;
       go('race'); const mine = list().filter(p => !p.late), players = mine.map(p => ({ id: 's' + p.seat, kart: p.kart, name: p.name }));
       if (cpu) for (const k of karts) if (!mine.some(p => p.kart === k) && players.length < PADS.max) players.push({ id: 'cpu-' + k, kart: k, cpu: true });
       fire('start', { laps, seed: (Math.random() * 1e9) | 0, players, locals: mine.map(p => 's' + p.seat) });

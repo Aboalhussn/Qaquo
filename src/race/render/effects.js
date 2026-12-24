@@ -20,14 +20,15 @@ const DIRT = {
 const RIG = { exhaust: [0.32, 0.42, 1.05], rearWheel: [0.62, 0.3, 0.62], halfWidth: 0.75, length: 2.1, height: 1.5 };
 const rnd = (a, b) => a + (b - a) * Math.random(), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-export function createEffects({ scene, camera, env, quality = 'high' }) {
+export function createEffects({ scene, camera, env, quality = 'high', eyes = null }) { // eyes: [{ id, camera }] on a divided screen; then call view(i) before each is drawn
   const low = quality === 'low', amount = low ? 0.5 : 1;
   const parts = createParticles(scene, { max: low ? 700 : 1400, fixed: low ? 60 : 96 });
   const skids = createSkids(scene, { max: low ? 420 : 900, life: low ? 5 : 7 });
   const decals = createDecals(scene, 24), flames = createFlames(scene, 16), lines = createSpeedLines(scene);
   const still = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-  const mem = new Map(), q0 = new THREE.Quaternion(), v = new THREE.Vector3(), lastCam = new THREE.Vector3(NaN, 0, 0), camVel = parts.uniforms.uCamVel.value;
-  let time = 0, rush = 0;
+  const mem = new Map(), q0 = new THREE.Quaternion(), v = new THREE.Vector3(), looks = (eyes ?? [{ camera }]).map(e => ({ camera: e.camera, id: e.id, last: new THREE.Vector3(NaN, 0, 0), vel: new THREE.Vector3(), rush: 0, tint: undefined }));
+  let time = 0;
+  const view = i => { const l = looks[i]; parts.uniforms.uCamVel.value.copy(l.vel); lines.set(time, still.matches ? 0 : l.rush, l.tint); };
 
   const memory = k => {
     let m = mem.get(k.id);
@@ -191,17 +192,17 @@ export function createEffects({ scene, camera, env, quality = 'high' }) {
   return {
     update(dt, state, views, events, localId) {
       dt = clamp(dt, 0, 0.1); time += dt;
-      const cp = camera.position;
-      if (dt > 0) { if (lastCam.distanceToSquared(cp) < 400) camVel.copy(cp).sub(lastCam).divideScalar(Math.max(dt, STEP / 2)).clampLength(0, 60); else camVel.set(0, 0, 0); lastCam.copy(cp); }
+      if (!eyes) looks[0].id = localId;
+      if (dt > 0) for (const { camera: { position: cp }, last, vel } of looks) { if (last.distanceToSquared(cp) < 400) vel.copy(cp).sub(last).divideScalar(Math.max(dt, STEP / 2)).clampLength(0, 60); else vel.set(0, 0, 0); last.copy(cp); }
       parts.begin(time); skids.begin(time); decals.begin(); flames.begin(time);
 
-      let want = 0, tint;
+      for (const l of looks) l.want = 0;
       for (const k of state.karts) {
         const m = memory(k), view = views?.get?.(k.id), p = view?.position ?? k.position; m.k = k; fit(m, view?.model?.rig); m.p.set(p.x, p.y, p.z);
         const q = view?.group?.quaternion ?? k.quaternion; m.q.copy(q ? q0.set(q.x, q.y, q.z, q.w) : q0.setFromAxisAngle(v.set(0, 1, 0), k.heading));
         m.right.set(1, 0, 0).applyQuaternion(m.q); m.back.set(0, 0, 1).applyQuaternion(m.q);
         m.vx = -Math.sin(k.travel) * k.speed + (k.push?.x || 0); m.vz = -Math.cos(k.travel) * k.speed + (k.push?.z || 0);
-        m.near = m.p.distanceToSquared(cp) < FAR * FAR; m.ring = Math.min(1, m.ring + dt / 0.42);
+        m.near = looks.some(l => m.p.distanceToSquared(l.camera.position) < FAR * FAR); m.ring = Math.min(1, m.ring + dt / 0.42);
         ground(m, k);
         const down = k.grounded && k.respawn <= 0;
         if (m.near) { if (k.drift.on && down) driftSparks(m, k, dt); offRoad(m, k, dt); dizzy(m, k); }
@@ -209,13 +210,14 @@ export function createEffects({ scene, camera, env, quality = 'high' }) {
         // Rubber: drifting, spinning or braking hard, on anything paved
         const paved = k.surface === 'road' || k.surface === 'shoulder' || !k.surface, slide = down && paved && (k.drift.on || k.spin > 0) && Math.abs(k.speed) > 3;
         for (let i = 0; i < 2; i++) { at(m, (i ? 1 : -1) * m.wx, 0.022, m.wz); skids.draw(m.wheels[i], slide, v.x, v.y, v.z, 0.15, k.drift.on ? 0.62 : 0.5, k.drift.on ? HOT[k.drift.level] : 0); }
-        if (k.id === localId && k.boost.time > 0 && k.spin <= 0 && !still.matches) { want = clamp((k.boost.mult - 1) / 0.36, 0.55, 1); tint = m.tint; }
+        if (k.boost.time > 0 && k.spin <= 0 && !still.matches) for (const l of looks) if (l.id === k.id) { l.want = clamp((k.boost.mult - 1) / 0.36, 0.55, 1); l.tint = m.tint; }
       }
       for (const ev of events) happened(ev);
       for (const k of state.karts) { const m = mem.get(k.id); m.air = k.grounded ? 0 : Math.max(m.air + dt, k.airTime || 0); }
-      rush += (want - rush) * (1 - Math.exp(-(want > rush ? 12 : 4) * dt)); lines.set(time, still.matches ? 0 : rush, tint);
+      for (const l of looks) l.rush += (l.want - l.rush) * (1 - Math.exp(-(l.want > l.rush ? 12 : 4) * dt)); if (!eyes) view(0);
       parts.end(); skids.end(); decals.end(); flames.end();
     },
+    view,
     dispose() { for (const o of [parts, skids, decals, flames, lines]) o.dispose(); mem.clear(); },
   };
 }
