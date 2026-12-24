@@ -1,7 +1,7 @@
-// Road line plus one dot per kart. track needs x, z, N, tx, tz (track.data).
+// locals: these get the big dot (the shared map of a divided screen). Road line plus one dot per kart. track needs x, z, N, tx, tz (track.data).
 import { el, setStyle } from './dom.js';
 
-export function createMinimap(parent, track, maxW = 120, maxH = 90) {
+export function createMinimap(parent, track, maxW = 120, maxH = 90, locals = []) {
   const root = el('div', 'qr-map', '', parent), dots = new Map();
   const { x, z, N, tx, tz } = track;
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -23,7 +23,7 @@ export function createMinimap(parent, track, maxW = 120, maxH = 90) {
         let e = dots.get(q.id);
         if (!e) { e = el('i', 'qr-dot', '', root); dots.set(q.id, e); }
         setStyle(e, 'background-color', colorOf(q.kart));
-        if (e._me !== (q.id === localId)) { e._me = q.id === localId; e.classList.toggle('is-me', e._me); }
+        const me = q.id === localId || locals.includes(q.id); if (e._me !== me) { e._me = me; e.classList.toggle('is-me', e._me); }
         // steps of 0.25 units: no work while a kart hardly moves
         const px = Math.round(X(q.position.x) * 4) / 4, py = Math.round(Y(q.position.z) * 4) / 4;
         setStyle(e, 'transform', `translate(calc(var(--qu)*${px}),calc(var(--qu)*${py}))`);

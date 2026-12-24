@@ -32,7 +32,8 @@ export function buildTerrain(mats, group, quality = 'high') {
     if (top < L.SEA_LEVEL - 3) continue;
     for (let j = 0; j < d - 1; j++) for (let i = 0; i < w - 1; i++) { const a = j * w + i, b = a + 1, e = a + w, f = e + 1; id.push(a, e, b, b, e, f); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('color', new THREE.BufferAttribute(cc, 3)); g.setIndex(id);
-    let lod = null; if (quality === 'low') { const h = i => p[i * 3 + 1], far = [[120, 0.5, 0.2], [260, 1.3, 0.5]]; g.setIndex(flatter(w, d, h, cc, 0.1, 0.08)); lod = far.map(([from, tol, tint]) => { const q = g.clone(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(flatter(w, d, h, cc, tol, tint)); return [from, q]; }); }
-    const m = new THREE.Mesh(g, mats.ground); m.receiveShadow = true; m.castShadow = top > 14; m.name = 'terrain'; m.userData.lod = lod; m.matrixAutoUpdate = false; group.add(m);
+    const y = i => p[i * 3 + 1], lighter = far => far.map(([from, tol, tint]) => { const q = g.clone(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(flatter(w, d, y, cc, tol, tint)); return [from, q]; }), FAR = [[120, 0.5, 0.2], [260, 1.3, 0.5]];
+    let lod = null; if (quality === 'low') { g.setIndex(flatter(w, d, y, cc, 0.1, 0.08)); lod = lighter(FAR); }
+    const m = new THREE.Mesh(g, mats.ground); m.receiveShadow = true; m.castShadow = top > 14; m.name = 'terrain'; m.userData.lod = lod; if (!lod) m.userData.lighter = () => lighter([[30, 0.1, 0.08], ...FAR]); m.matrixAutoUpdate = false; group.add(m);
   }
 }

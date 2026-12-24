@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PAL } from './palette.js';
 import { rng } from './kit.js';
+import { TRACK } from '../../../shared/layout.js';
 export const SUN_DIR = new THREE.Vector3(-0.52, 0.66, 0.54).normalize();
 export function buildSky(group) {
   const c = h => new THREE.Color(h);
@@ -19,17 +20,17 @@ export function buildSky(group) {
 }
 // Big soft puffs that sit around the island and drift slowly.
 export function buildClouds(group, quality) {
-  const r = rng(77), g = new THREE.IcosahedronGeometry(1, quality === 'low' ? 1 : 2), p = g.attributes.position, col = new Float32Array(p.count * 3), top = new THREE.Color(0xffffff), low = new THREE.Color(0xa9c6ee), c = new THREE.Color();
-  for (let i = 0; i < p.count; i++) { const l = Math.hypot(p.getX(i), p.getY(i), p.getZ(i)), n = new THREE.Vector3(p.getX(i) / l, p.getY(i) / l, p.getZ(i) / l); c.copy(low).lerp(top, THREE.MathUtils.smoothstep(n.y * 0.8 + n.dot(SUN_DIR) * 0.45, -0.75, 0.5)); col.set([c.r, c.g, c.b], i * 3); }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const r = rng(77), top = new THREE.Color(0xffffff), low = new THREE.Color(0xa9c6ee), c = new THREE.Color();
+  const puff = detail => { const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position, col = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const l = Math.hypot(p.getX(i), p.getY(i), p.getZ(i)), n = new THREE.Vector3(p.getX(i) / l, p.getY(i) / l, p.getZ(i) / l); c.copy(low).lerp(top, THREE.MathUtils.smoothstep(n.y * 0.8 + n.dot(SUN_DIR) * 0.45, -0.75, 0.5)); col.set([c.r, c.g, c.b], i * 3); }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; };
   const items = [], N = 22;
   for (let k = 0; k < N; k++) {
     const a = (k / N) * 6.283 + r(-0.1, 0.1), R = r(560, 1150), S = r(20, 34) * (R / 700), y = r(105, 215) * (R / 750), X = 40 + Math.cos(a) * R, Z = Math.sin(a) * R, n = 5 + Math.floor(r(0, 4)), tx = -Math.sin(a), tz = Math.cos(a);
     for (let j = 0; j < n; j++) { const u = (j / (n - 1)) * 2 - 1, s = S * (1.1 - Math.abs(u) * 0.62) * r(0.85, 1.12); items.push([X + tx * u * S * 1.9, y + s * 0.42 + r(-2, 2), Z + tz * u * S * 1.9, s]); }
     items.push([X, y + S * 1.0, Z, S * 0.8]);
   }
-  const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), items.length), M = new THREE.Matrix4();
-  items.forEach((t, i) => m.setMatrixAt(i, M.makeScale(t[3] * 1.12, t[3] * 0.78, t[3] * 1.12).setPosition(t[0], t[1], t[2]))); m.frustumCulled = false; m.name = 'clouds'; group.add(m);
+  const m = new THREE.InstancedMesh(puff(quality === 'low' ? 1 : 2), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), items.length), M = new THREE.Matrix4();
+  items.forEach((t, i) => m.setMatrixAt(i, M.makeScale(t[3] * 1.12, t[3] * 0.78, t[3] * 1.12).setPosition(t[0], t[1], t[2]))); m.frustumCulled = false; m.name = 'clouds'; m.userData.lighter = () => puff(1); group.add(m);
   return dt => { m.rotation.y += dt * 0.0012; };
 }
 export function buildLights(group, quality) {
@@ -47,7 +48,18 @@ export function buildLights(group, quality) {
     const v = Math.hypot(p.x - was.x, p.z - was.z) / Math.max(dt, 1e-3); was.set(p.x, p.y, p.z); if (dt > 0) speed += (Math.min(v, 60) - speed) * Math.min(1, dt * 4);
     shadowMap.autoUpdate = false; if (speed > 12 ? last.distanceTo(was) < 4 : last.distanceTo(was) < 8 && ++n % 2) return; last.copy(was); focus(p); shadowMap.needsUpdate = true;
   };
-  return { sun, hemi, focus, follow };
+  // One shadow picture for the whole track, for a divided screen: drawn once, sharp enough for small views. The next follow() goes back.
+  const cam = sun.shadow.camera, usual = { left: cam.left, right: cam.right, top: cam.top, bottom: cam.bottom, near: cam.near, far: cam.far, bias: sun.shadow.bias, size: sun.shadow.mapSize.x };
+  const whole = (on, shadowMap, most = 4096) => {
+    last.set(1e9, 0, 0); if (shadowMap) shadowMap.autoUpdate = !on;
+    if (!on) { const { size, bias, ...c } = usual; Object.assign(cam, c); sun.shadow.bias = bias; sun.shadow.mapSize.setScalar(size); cam.updateProjectionMatrix(); return; }
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < TRACK.N; i += 4) { x0 = Math.min(x0, TRACK.x[i]); x1 = Math.max(x1, TRACK.x[i]); z0 = Math.min(z0, TRACK.z[i]); z1 = Math.max(z1, TRACK.z[i]); }
+    f.set((x0 + x1) / 2, 10, (z0 + z1) / 2); sun.target.position.copy(f); sun.position.copy(f).addScaledVector(SUN_DIR, 600);
+    const m = new THREE.Matrix4().lookAt(sun.position, f, sun.up).setPosition(sun.position).invert(), v = new THREE.Vector3(), b = new THREE.Box3(), pad = 55; for (const x of [x0 - pad, x1 + pad]) for (const z of [z0 - pad, z1 + pad]) for (const y of [-4, 40]) b.expandByPoint(v.set(x, y, z).applyMatrix4(m));
+    Object.assign(cam, { left: b.min.x, right: b.max.x, bottom: b.min.y, top: b.max.y, near: Math.max(1, -b.max.z - 60), far: -b.min.z + 10 }); cam.updateProjectionMatrix();
+    const w = Math.min(4096, most); sun.shadow.mapSize.set(w, w / 2); sun.shadow.bias = usual.bias * (usual.far - usual.near) / (cam.far - cam.near);
+  };
+  return { sun, hemi, focus, follow, whole };
 }
 // Soft reflections for shiny things, baked once from the sky colours.
 export function skyEnv(renderer) {

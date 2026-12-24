@@ -5,6 +5,11 @@
 //   race.frame(dt);                // every drawn frame; it moves the camera and draws nothing itself
 //   world.update(dt, race.focus);  // the place the sharp shadows should follow
 //
+// Several people on one screen (phones as joysticks, src/couch):
+//   race.start({ laps, seed, players, couch: { locals: [ids], read(id) -> input, onFrame(state, events, dt), onFinish(results) } })
+//   race.views                   // null, or [{ camera, rect, focus, before(h) }]: what the stage draws instead of the one camera
+//   race.pause(true | false);    // race and sound stand still
+//
 // With a net (src/net/net.js) online races start and stop by themselves through its events.
 // race.online says whether one is running. Lobby and results screens belong to src/net.
 import * as THREE from 'three';
@@ -20,6 +25,7 @@ import { createItemViews } from './render/itemViews.js';
 import { createFeatureViews } from './render/featureViews.js';
 import { createInput } from './input/index.js';
 import { createHud } from './ui/hud.js';
+import { createSplit } from './render/split.js';
 import { createNameTags } from './render/nameTags.js';
 import { createOnline } from './online.js';
 import { createRaceSound } from './sound.js';
@@ -32,7 +38,7 @@ export async function createRaceMode({ renderer, scene, camera, world, root = do
   const input = createInput({ root }), chase = createChaseCamera(camera), views = new Map(), sound = createRaceSound();
   const features = env.ownFeatures ? createFeatureViews({ scene, env, quality }) : { update() {}, dispose() {} };
   const kartInfo = Object.fromEntries(KARTS.map(k => [k.meta.id, k.meta]));
-  let sim = null, items = null, effects = null, localId = null, setup = null, acc = 0, time = 0, paused = false, pending = [], shownResults = false, tags = null, online = null;
+  let sim = null, items = null, effects = null, localId = null, setup = null, acc = 0, time = 0, paused = false, pending = [], shownResults = false, tags = null, online = null, split = null, couch = null;
   const thumbs = Object.fromEntries(KARTS.map(k => [k.meta.id, PICS[`./karts/pics/${k.meta.id}.webp`]])); // made once from the karts themselves with pictures()
 
   const hud = createHud({
@@ -53,25 +59,27 @@ export async function createRaceMode({ renderer, scene, camera, world, root = do
   }
 
   const mode = {
-    env, hud, input, views, sound, get online() { return !!online?.active; }, get focus() { return views.get(localId)?.position ?? camera.position; }, get sim() { return sim; }, get localId() { return localId; },
+    env, hud, input, views, sound, get online() { return !!online?.active; }, get focus() { return views.get(localId)?.position ?? camera.position; }, get sim() { return sim; }, get views() { return split?.views ?? null; }, pause(on) { paused = !!on; }, get localId() { return localId; },
     pictures: () => renderThumbs(renderer, scene.environment, 'high'), // for drawing the menu's pictures again after a kart changed
     menu() { hud.show('menu', {}); },
     solo,
     start(s) {
-      mode.stop(); setup = s; localId = s.localId;
-      sim = createSim({ env, laps: s.laps, seed: s.seed, players: s.players, online: !!s.online }); if (s.online) tags = createNameTags({ scene });
-      for (const k of sim.state.karts) { const v = createKartView(kartById(k.kart), { quality }); v.capture(k); v.update(0, k, 1); scene.add(v.group); views.set(k.id, v); }
-      items = createItemViews({ scene, env, quality }); effects = createEffects({ scene, camera, env, root, quality });
+      mode.stop(); setup = s; couch = s.couch ?? null; localId = couch ? couch.locals[0] : s.localId; const n = couch?.locals.length ?? 0, look = n > 2 ? 'low' : quality; // small views: the lighter karts are enough
+      sim = createSim({ env, laps: s.laps, seed: s.seed, players: s.players, online: !!s.online }); if (s.online) tags = createNameTags({ scene }); else if (n > 1) tags = createNameTags({ scene, who: k => couch.locals.includes(k.id) });
+      for (const k of sim.state.karts) { const v = createKartView(kartById(k.kart), { quality: look, shadow: quality !== 'low' && n < 2 }); v.capture(k); v.update(0, k, 1); scene.add(v.group); views.set(k.id, v); }
+      items = createItemViews({ scene, env, quality: look }); if (couch) split = createSplit({ locals: couch.locals, renderer, scene, world, env, root, karts: kartInfo, sim, views, tags, effects: () => effects });
+      effects = createEffects({ scene, camera, env, root, quality: look, eyes: n > 1 ? split.eyes : null });
       acc = 0; paused = false; shownResults = false; pending = [];
-      chase.snap(sim.state.karts.find(k => k.id === localId)); hud.show('race', {}); input.setTouchVisible(true); sound.start();
+      sound.start(); if (couch) return hud.show('none', {});
+      chase.snap(sim.state.karts.find(k => k.id === localId)); hud.show('race', {}); input.setTouchVisible(true);
     },
     stop() {
       sound.stop();
-      for (const v of views.values()) v.dispose(); views.clear(); items?.dispose(); effects?.dispose(); tags?.dispose(); items = effects = sim = tags = null; pending = []; input.setTouchVisible(false);
+      for (const v of views.values()) v.dispose(); views.clear(); items?.dispose(); effects?.dispose(); tags?.dispose(); split?.dispose(); items = effects = sim = tags = split = couch = null; pending = []; input.setTouchVisible(false);
     },
     // One physics step, with its events handed to everything that shows them.
     step() {
-      const ev = sim.step({ [localId]: input.read() });
+      const ev = sim.step(couch ? Object.fromEntries(couch.locals.map(id => [id, couch.read(id)])) : { [localId]: input.read() });
       for (const k of sim.state.karts) if (!k.remote) views.get(k.id).capture(k);
       ev.forEach(mode.push);
       return ev;
@@ -89,6 +97,11 @@ export async function createRaceMode({ renderer, scene, camera, world, root = do
       if (!sim) return;
       const st = sim.state, me = st.karts.find(k => k.id === localId), d = still ? 0 : dt;
       for (const k of st.karts) { const w = views.get(k.id); if (k.remote) w.place(k); w.update(d, k, a); }
+      if (couch) {
+        split.frame(d, st, pending); sound.update(d, st, pending, localId, null, still, split.eyes); items.update(d, st, pending, time); effects.update(d, st, views, pending, localId);
+        const c = couch, events = pending, over = st.phase === 'finished' && !shownResults; pending = []; if (over) shownResults = true;
+        c.onFrame?.(st, events, d); if (over) c.onFinish?.(st.results); return; // either may stop the race, so nothing after them
+      }
       const v = views.get(localId);
       chase.onEvents(pending, me);
       chase.update(d, me, env, { x: v.position.x, y: v.position.y, z: v.position.z, heading: v.heading });

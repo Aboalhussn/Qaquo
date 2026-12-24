@@ -3,6 +3,7 @@
 //   on     { start({ kart, laps }), rematch(), quit(), lang(l), pause(bool) }
 //   track  track.data (x, z, N, tx, tz) for the minimap
 //   karts  { id: { name: { ar, en }, driver: { ar, en }, color } }   thumbs { id: url or canvas }
+// cell: one person's part of a divided screen: place(rect, W, H) says where; no pause, no keys, and a card when they are done
 // show('menu', { kart, laps }) | show('race') | show('results', { state, localId }) | show('none')
 import { css, el, flash, inkOn, play, setClass, setStyle, setText, touchDevice } from './dom.js';
 import { changeLang, dirOf, getLang, onLang, pick, savedLang, t, time } from './i18n.js';
@@ -14,12 +15,12 @@ import { addStyle } from './style.js';
 
 const COUNT = { 3: ['#f0202c', '#fffaf0'], 2: ['#ff7a1a', '#1b2140'], 1: ['#ffc21a', '#1b2140'], 0: ['#7fd12b', '#1b2140'] };
 
-export function createHud({ root = document.body, lang, on = {}, track = null, karts = {}, thumbs = {}, touch = touchDevice() } = {}) {
+export function createHud({ root = document.body, lang, on = {}, track = null, karts = {}, thumbs = {}, cell = false, touch = !cell && touchDevice() } = {}) {
   addStyle();
   if (!savedLang() && lang) changeLang(lang, false);
   const ctx = { on, karts, thumbs, nameOf: k => pick(k.name) || pick(karts[k.kart]?.name) };
   const colorOf = id => css(karts[id]?.color);
-  const wrap = el('div', 'qr', '', root), race = el('div', `qr-race${touch ? ' is-touch' : ''}`, '', wrap);
+  const wrap = el('div', cell ? 'qr qr-cell' : 'qr', '', root), race = el('div', `qr-race${touch ? ' is-touch' : ''}`, '', wrap);
   race.hidden = true;
 
   const top = el('div', 'qr-top', '', race);
@@ -29,9 +30,10 @@ export function createHud({ root = document.body, lang, on = {}, track = null, k
   const side = el('div', 'qr-side', '', top), mapBox = el('div', 'qr-mapbox', '', side);
   const map = track ? createMinimap(mapBox, track) : null;
   const speed = el('div', 'qr-speed', '<span class="num"></span><span></span>', mapBox), [speedN, speedU] = speed.children;
-  const pauseB = el('button', 'qr-pause', pauseIcon, side);
-  const itemBox = el('div', 'qr-itembox', '', race), slot = createItemSlot(itemBox);
-  el('kbd', '', 'E', itemBox);
+  const pauseB = cell ? null : el('button', 'qr-pause', pauseIcon, side);
+  const itemBox = el('div', 'qr-itembox', '', race), slot = createItemSlot(itemBox, { own: cell }), feedSlot = cell ? slot.set : feedItemSlots;
+  if (!cell) el('kbd', '', 'E', itemBox);
+  const plate = cell ? el('div', 'qr-plate', '<i></i><b></b>', race) : null, done = cell ? el('div', 'qr-done', `<div>${star('qr-star')}<b class="num"></b></div><h2></h2><p></p>`, race) : null; let over = false;
 
   const count = el('div', 'qr-mid qr-count', `<div>${star('qr-star')}<b></b></div>`, race).firstChild, countN = count.lastChild;
   const feed = el('div', 'qr-mid qr-feed', '<div role="status"><i></i><span></span><em></em></div>', race).firstChild, [feedI, feedT, feedE] = feed.children;
@@ -72,7 +74,7 @@ export function createHud({ root = document.body, lang, on = {}, track = null, k
         case 'stall': shout(t('stall'), t('stallSub'), '#8b4dff', 1700); break;
         case 'lap': if (!me.finished) say('', `${t('lap')} ${e.lap}`, time(e.time) + (e.lap > 1 && me.bestLap != null && e.time <= me.bestLap + 1e-6 ? `  ${t('bestLapNow')}` : ''), 2600); break;
         case 'finalLap': shout(t('finalLap'), '', '#ffc21a', 2000); break;
-        case 'finish': shout(t('finished'), t('place', { n: e.place ?? me.place }), css(karts[me.kart]?.color), 2600); break;
+        case 'finish': if (!cell) shout(t('finished'), t('place', { n: e.place ?? me.place }), css(karts[me.kart]?.color), 2600); break;
       } else if (byMe) {
         if (e.type === 'spin') say('bomb', t('youHit', { name: who(e.kart) }));
         else if (e.type === 'shieldBreak') say('shield', t('shieldOther', { name: who(e.kart) }));
@@ -107,7 +109,11 @@ export function createHud({ root = document.body, lang, on = {}, track = null, k
     setText(clock, time(me.finishTime ?? Math.max(0, c), me.finishTime != null ? 2 : 1)); // tenths while running: 10 writes a second
     setText(speedN, String(Math.round(Math.abs(me.speed) * 3.6 / 2) * 2));
     map?.update(state.karts, localId, colorOf);
-    feedItemSlots(me.held, me.roulette);
+    feedSlot(me.held, me.roulette);
+    if (cell) {
+      setText(plate.lastChild, ctx.nameOf(me)); if (me.finished) { setText(done.firstChild.lastChild, String(me.place)); setText(done.lastChild, state.phase === 'finished' || state.karts.every(k => k.cpu || k.finished) ? '' : t('waiting')); }
+      if (over !== me.finished) { over = me.finished; setClass(race, 'is-over', over); if (over) play(done.firstChild, [{ transform: 'scale(0) rotate(-140deg)' }, { transform: 'scale(1.15) rotate(8deg)', offset: 0.7 }, { transform: 'none' }], { duration: 520, easing: 'ease-out' }); }
+    }
     wrongFor = me.wrongWay && !me.finished && !me.respawn ? wrongFor + dt : 0;
     setClass(wrong, 'is-on', wrongFor > 0);
     if (events?.length) hear(events, state, me);
@@ -136,7 +142,7 @@ export function createHud({ root = document.body, lang, on = {}, track = null, k
     if (next === 'race') {
       place = 0; countShown = prevClock = null; wrongFor = 0; setClass(wrong, 'is-on', false);
       for (const e of [feed, banner, count]) e._a?.cancel();
-      feedItemSlots(null, 0); document.activeElement?.blur?.();
+      feedSlot(null, 0); if (!cell) document.activeElement?.blur?.();
     } else if (next === 'menu') { Object.assign(choice, data); panel = menuScreen(ctx, choice); wrap.append(panel.el); }
     else if (next === 'results') openResults(true);
   }
@@ -144,7 +150,7 @@ export function createHud({ root = document.body, lang, on = {}, track = null, k
   function words() {
     wrap.dir = dirOf(); wrap.lang = getLang();
     lapWord.textContent = t('lap'); speedU.textContent = t('kmh'); wrongT.textContent = t('wrongWay'); wrongS.textContent = t('wrongWaySub');
-    pauseB.setAttribute('aria-label', t('pauseHint'));
+    pauseB?.setAttribute('aria-label', t('pauseHint')); if (done) done.children[1].textContent = t('finished');
     if (screen === 'menu') { panel?.dispose(); panel = menuScreen(ctx, choice); wrap.append(panel.el); }
     if (screen === 'results') openResults(false);
     if (paused) { paused.dispose(); paused = null; paused = pauseScreen(ctx, () => closePause(true), () => { closePause(false); on.quit?.(); }); wrap.append(paused.el); }
@@ -152,13 +158,13 @@ export function createHud({ root = document.body, lang, on = {}, track = null, k
 
   const key = e => { if (e.code === 'Escape' && !e.repeat && screen === 'race') { paused ? closePause(true) : openPause(); e.preventDefault(); } };
   const away = () => { if (document.hidden) openPause(); };
-  pauseB.onclick = openPause;
-  addEventListener('keydown', key); document.addEventListener('visibilitychange', away);
+  if (!cell) { pauseB.onclick = openPause; addEventListener('keydown', key); document.addEventListener('visibilitychange', away); }
   const off = onLang(words);
   words();
 
   return {
     update, show,
+    place(q, W, H) { const w = q.w * W, h = q.h * H; wrap.style.cssText = `left:${q.x * 100}%;top:${q.y * 100}%;width:${q.w * 100}%;height:${q.h * 100}%;--qu:${(0.94 * Math.max(0.6, Math.min(0.5 + h / 720, 0.5 + w / 1480, w / 400, 2))).toFixed(3)}px`; },
     setLang(l) { changeLang(l); },
     setThumbs(th) { ctx.thumbs = th; if (screen === 'menu' || screen === 'results') words(); },
     get paused() { return !!paused; },
