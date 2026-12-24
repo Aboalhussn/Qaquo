@@ -1,5 +1,6 @@
 package io.github.aboalhussn.qaquo;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -7,6 +8,7 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
@@ -17,6 +19,7 @@ import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.view.DisplayCutout;
 import android.view.Gravity;
 import android.view.View;
@@ -25,6 +28,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -60,7 +64,7 @@ import java.util.regex.Pattern;
 
 @SuppressWarnings("deprecation") // the old full screen calls are for Android 8 to 10
 public class MainActivity extends Activity {
-    private static final int PORT = 5173, NAVY = 0xFF2A3160, YELLOW = 0xFFFFC531, MIN_WEBVIEW = 111;
+    private static final int PORT = 5173, NAVY = 0xFF2A3160, YELLOW = 0xFFFFC531, MIN_WEBVIEW = 111, ASK_CAMERA = 1;
     private static final Pattern NOT_WIFI = Pattern.compile("rmnet|ccmni|pdp|tun|ppp|dummy|wwan|clat");
     // One thread for the whole process: the old server is gone before a new one asks for its port. The port is part of
     // the page's origin, so another one would lose the saved settings.
@@ -68,6 +72,7 @@ public class MainActivity extends Activity {
 
     private FrameLayout root;
     private WebView web;
+    private PermissionRequest camera; // the page's question, while Android asks the player
     private View cover;
     private boolean loaded, resumed, playing, oldShown, dead;
     private int top, right, bottom, left, ime, crashes;
@@ -151,7 +156,7 @@ public class MainActivity extends Activity {
         web.setOnLongClickListener(v -> true);
         web.setHapticFeedbackEnabled(false);
         web.addJavascriptInterface(new Bridge(), "QaquoApp");
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new Chrome());
         web.setWebViewClient(new Client());
         root.addView(web, 0, fill());
         web.requestFocus();
@@ -162,6 +167,7 @@ public class MainActivity extends Activity {
     private void dropPage() {
         WebView w = web;
         web = null;
+        camera = null;
         loaded = false;
         if (w == null) return;
         root.removeView(w);
@@ -176,7 +182,7 @@ public class MainActivity extends Activity {
             if (v != web) return;
             loaded = false;
             // A reload ends the page's worker, and with it the room and the match.
-            setPlaying(false);
+            setPlaying(url != null && url.startsWith(origin + "/pad.html")); // the joystick is always sideways, also before its page asks
             if (hosting) WORK.execute(() -> setHosting(false));
         }
         @Override public void onPageFinished(WebView v, String url) {
@@ -199,6 +205,30 @@ public class MainActivity extends Activity {
             if (crashes > 2) showFail(); else openPage();
             return true;
         }
+    }
+
+    // The camera, for reading the computer's QR (src/app/scan.js): only our own page, only the picture, and only after Android's own question.
+    private class Chrome extends WebChromeClient {
+        @Override public void onPermissionRequest(PermissionRequest r) {
+            String[] want = r.getResources();
+            String from = String.valueOf(r.getOrigin());
+            if (dead || want.length != 1 || !PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(want[0]) || !from.equals(origin) && !from.equals(origin + "/")) { r.deny(); return; }
+            if (cameraAllowed()) { r.grant(want); return; }
+            if (camera != null) camera.deny();
+            camera = r;
+            requestPermissions(new String[] { Manifest.permission.CAMERA }, ASK_CAMERA);
+        }
+        @Override public void onPermissionRequestCanceled(PermissionRequest r) { if (r == camera) camera = null; }
+    }
+
+    private boolean cameraAllowed() { return checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED; }
+
+    @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        super.onRequestPermissionsResult(code, names, results);
+        PermissionRequest r = camera;
+        if (code != ASK_CAMERA || r == null) return;
+        camera = null;
+        if (cameraAllowed()) r.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE }); else r.deny();
     }
 
     private void js(String code) { runOnUiThread(() -> { if (web != null) web.evaluateJavascript(code, null); }); }
@@ -238,6 +268,12 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void play(boolean on) { runOnUiThread(() -> setPlaying(on)); }
+        // Android asks for the camera only once or twice; after that it can only be allowed there.
+        @JavascriptInterface public void settings() {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); } catch (ActivityNotFoundException e) { /* no such screen */ }
+            });
+        }
         @JavascriptInterface public void exit() { runOnUiThread(MainActivity.this::finishAndRemoveTask); }
     }
 

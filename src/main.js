@@ -11,9 +11,12 @@ import { createLobby } from './net/lobby.js';
 import { createResults } from './net/results.js';
 
 const Q = new URLSearchParams(location.search), quality = Q.get('q') || (phone || matchMedia('(pointer:coarse)').matches ? 'low' : 'high');
-const net = createNet(), lobby = createLobby(net, { phone, onSolo: name => { myName = name; go('solo'); } }); createResults(net); lobby.visible(false);
+const net = createNet(), lobby = createLobby(net, { phone, onSolo: name => { myName = name; go('solo'); }, onPad: () => openScan() }); createResults(net); lobby.visible(false);
 const menu = createSoloMenu({ onRace: () => go('race'), onWar: o => soloWar(o), onBack: () => go('front') });
 let stage = null, myName = '', where = 'front', world = null, race = null, raced = false, war = null, warNet = null, warNo = 0, warResults = null, up = false;
+
+// Only in the app: this phone as a joystick for the race on the computer. Its code comes when the button is pressed.
+let scan = null; const openScan = async () => { try { scan ||= (await import('./app/scan.js')).createScan({ phone, onChange: on => { if (stage) stage.covered = on; } }); if (where === 'front' && !net.room) scan.open(); } catch (e) { console.warn(e); lobby.error('صار خطأ. سد اللعبة وافتحها وجرّب مرة ثانية.'); } };
 
 // where: front (name, code, room) | solo (race or war?) | race (alone) | war (alone). Online matches start on top of 'front' by themselves.
 function go(to, page) {
@@ -53,7 +56,7 @@ async function build() {
 // After a page reload inside a room: wait a little for the room, so the first screen is the right one.
 const back = () => new Promise(r => { if (!net.resume(phone?.local)) return r(); loading.step(0.98, 'نرجعك للغرفة', 1500); for (const e of ['joined', 'error', 'left']) net.on(e, r); setTimeout(r, 4000); });
 
-if (phone) createBack({ net, lobby, quitRace: () => { if (raced) race.stop(); race.hud.show('none', {}); quitRace(); }, quitWar: () => go('solo', 'war'), state: () => ({ up, where, race, war, warOn: where === 'war' || online() === 'war' }) });
+if (phone) createBack({ net, lobby, scan: () => scan, quitRace: () => { if (raced) race.stop(); race.hud.show('none', {}); quitRace(); }, quitWar: () => go('solo', 'war'), state: () => ({ up, where, race, war, warOn: where === 'war' || online() === 'war' }) });
 let playing = null; const tellPhone = () => { const on = !!(war?.state || (race.sim && race.sim.state.phase !== 'finished')); if (on !== playing) phone.play(playing = on); }; // sideways and awake during a match
 
 function run() {

@@ -85,6 +85,10 @@ const toFront = () => run(() => { if (window.net.room) window.net.leave(); windo
 
 let server = null; const bots = [];
 const bot = async (url, first) => { const b = new Bot(url, 'صديق'); bots.push(b); const m = await limit(b.open(first), 10000, 'the friend'); need(m.t === 'joined', 'the friend was refused: ' + m.e); return b; };
+const startServer = async () => {
+  const out = fs.openSync(path.join(OUT, 'npm-start.txt'), 'a'); server = spawn('npm', ['start', '--', '--no-open'], { cwd: ROOT, detached: true, stdio: ['ignore', out, out] }); server.on('error', e => log('  npm start:', e.message));
+  await until(async () => (await fetch('http://127.0.0.1:5173/lan.json', { signal: AbortSignal.timeout(2000) })).ok, 60000, 'npm start');
+};
 const stopServer = () => { if (server) try { process.kill(-server.pid, 'SIGTERM'); } catch { /* gone */ } server = null; };
 
 async function all() {
@@ -95,8 +99,7 @@ async function all() {
   });
   await step('5 finds the computer', 110000, async () => {
     await sh('cmd connectivity airplane-mode disable'); await quiet(sh('svc wifi enable'));
-    const out = fs.openSync(path.join(OUT, 'npm-start.txt'), 'w'); server = spawn('npm', ['start', '--', '--no-open'], { cwd: ROOT, detached: true, stdio: ['ignore', out, out] }); server.on('error', e => log('  npm start:', e.message));
-    await until(async () => (await fetch('http://127.0.0.1:5173/lan.json', { signal: AbortSignal.timeout(2000) })).ok, 60000, 'npm start'); await until(() => sh('ip -4 -o addr show').then(s => /\bwlan0\b.*inet|\beth0\b.*inet/.test(s)), 30000, 'the wifi'); log('  ', await sh('ip -4 -o addr show'));
+    await startServer(); await until(() => sh('ip -4 -o addr show').then(s => /\bwlan0\b.*inet|\beth0\b.*inet/.test(s)), 30000, 'the wifi'); log('  ', await sh('ip -4 -o addr show'));
     const got = await until(async () => { const l = await run(() => new Promise(ok => { const old = window.qaquoFound, end = v => { window.qaquoFound = old || (() => {}); ok(v); }; window.qaquoFound = v => { try { old?.(v); } catch { /* the page's own */ } end(v); }; setTimeout(end, 15000, null); window.QaquoApp.find(); })); log('   found', l); return l?.includes(PC) && l; }, 45000, PC); return got;
   });
   await step('5b room made on the computer from the app', 60000, async () => {
@@ -130,6 +133,19 @@ async function all() {
     await open(); await sleep(3000); const room = await run(() => window.net.room?.code || null).catch(e => e.message); return `served for all 20 s: ${each.every(x => x > 0) && !friend.closed ? 'yes' : 'no'}; back in the app the room is ${room}`;
   });
   for (const b of bots) b.ws?.terminate();
+  // The phone as a joystick. These emulators have no camera, so the digits are typed. The front page is left here; step 8 opens it again.
+  let screen = null; const padB = () => run(() => { document.querySelector('.padb').click(); return true; }), scanning = () => run(() => !!document.querySelector('.qq.scan:not([hidden])'));
+  await step('9 the scanner opens, and back closes it', 40000, async () => { await toFront(); await padB(); await until(scanning, 10000, 'the scanner'); await sleep(2500); await cap('9-scan'); await key('KEYCODE_BACK'); await until(async () => !(await scanning()), 8000, 'the scanner closed'); need(await front(), 'the app went away'); });
+  await step('9b four digits open the joystick page', 110000, async () => {
+    await startServer(); const s = screen = { ws: new WebSocket('ws://127.0.0.1:5173/pad'), key: '', pads: [] }; bots.push(s); s.ws.on('error', e => log('  screen:', e.message)); s.ws.on('open', () => s.ws.send(JSON.stringify({ t: 'screen', token: 'emulator-screen-1' }))); s.ws.on('message', d => { try { const m = JSON.parse(d); if (m.key) s.key = m.key; if (m.pads) s.pads = m.pads; } catch { /* binary */ } });
+    await until(() => s.key, 10000, "the party's digits"); await padB(); await until(scanning, 10000, 'the scanner');
+    await run(k => { const i = document.querySelector('.scan .hand input'); i.value = k; i.dispatchEvent(new Event('input', { bubbles: true })); return true; }, s.key);
+    await inPage(() => location.pathname === '/pad.html' && document.readyState === 'complete', 45000, 'pad.html'); const at = await run(() => location.search); need(at === `?k=${s.key}&at=${PC.slice(7)}`, 'opened with ' + at);
+    await inPage(() => !!window.QaquoApp?.version() && typeof window.qaquoBack === 'function' && document.body.innerText.trim().length > 0, 15000, "the page's own code"); await inPage(() => innerWidth > innerHeight, 15000, 'landscape'); await sleep(2000); await cap('9-pad'); return at;
+  });
+  await step('9c the phone has a seat on the computer', 30000, async () => { await until(() => screen.pads.some(p => p.on), 20000, 'a phone on the screen'); return screen.pads; });
+  await step('9d from the joystick back to the front page', 30000, async () => { await run(() => { location.href = 'index.html'; return true; }); await inPage(() => location.pathname === '/index.html' && !!window.QaquoApp?.version(), 20000, 'index.html'); });
+  screen?.ws.terminate(); stopServer();
   await step('8 installs over itself', 220000, async () => { page?.ws.terminate(); page = null; await install(); await open(); await attach(30000); need(await run(() => localStorage.getItem('qaquo-name')), 'what was saved is gone'); await draw(false).catch(() => {}); await inPage(() => { window.noRender = true; return window.ready === true; }, 150000, 'window.ready'); });
 
   // Drawing comes last: software graphics sometimes take the whole emulator down
