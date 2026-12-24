@@ -107,15 +107,17 @@ function without(g, where) {
   for (let i = 0; i < n; i += 3) { const [a, b, c] = [0, 1, 2].map(j => ix ? ix.getX(i + j) : i + j); if (!(out(a) && out(b) && out(c))) keep.push(a, b, c); }
   const r = new THREE.BufferGeometry(); for (const k in g.attributes) r.setAttribute(k, g.attributes[k]); r.setIndex(keep); return r;
 }
-// spec: { head(h) -> { geometry, texture } painted head, body(t), neck: [x, y, z], seat: [x, y, z], scale, tall(x, y, z) -> part of the body that goes with the head }
+// spec: { head(h) -> { geometry, texture } painted head, body(t), neck: [x, y, z], seat: [x, y, z], scale, tall(x, y, z) -> part of the body that goes with the head, when it is more than the collar }
 export function buildDriver(spec, quality) {
   const group = new THREE.Group(), lean = new THREE.Group(), neck = new THREE.Group();
   const t = new KartBuilder({ color: 0xffffff, quality }), h = new KartBuilder({ color: 0xffffff, quality });
   spec.body(t); const face = spec.head(h);
   const skin = new THREE.Mesh(face.geometry, new THREE.MeshStandardMaterial({ map: face.texture, roughness: 0.62 })); skin.castShadow = skin.receiveShadow = true;
   neck.position.set(...(spec.neck ?? [0, 0.62, -0.02])); neck.add(skin); if (Object.keys(h.bins).length) neck.add(h.mesh());
-  const paint = skin.material, body = t.mesh(), whole = body.geometry; let cut = null; lean.add(body, neck); group.add(lean); group.position.set(...(spec.seat ?? [0, 0.46, 0.22])); group.scale.setScalar(spec.scale ?? 1);
+  const paint = skin.material, body = t.mesh(), whole = body.geometry; let cut = null; lean.add(body, neck);
+  const { y: ny, z: nz } = neck.position, tall = spec.tall ?? ((x, y, z) => y > ny - 0.17 && z > nz - 0.16 && Math.abs(x) < 0.22); // collar and scarf, right under the chin
+  group.add(lean); group.position.set(...(spec.seat ?? [0, 0.46, 0.22])); group.scale.setScalar(spec.scale ?? 1);
   return { group, lean, head: neck,
-    inside(on) { neck.traverse(o => { if (o.isMesh) { o.userData.look ??= o.material; o.material = on ? GHOST : o.userData.look; } }); if (spec.tall) body.geometry = on ? cut ??= without(whole, spec.tall) : whole; }, // on while we look out of this driver's own eyes
+    inside(on) { neck.traverse(o => { if (o.isMesh) { o.userData.look ??= o.material; o.material = on ? GHOST : o.userData.look; } }); body.geometry = on ? cut ??= without(whole, tall) : whole; }, // on while we look out of this driver's own eyes
     dispose() { whole.dispose(); cut?.dispose(); paint.map.dispose(); paint.dispose(); } };
 }
