@@ -20,7 +20,7 @@ export function createSoloMenu({ onRace, onWar, onBack }) {
   const tile = (cls, name, text, pic, go) => el('button', { type: 'button', className: 'tile ' + cls, onclick: go }, el('img', { src: pic, alt: '', draggable: false }), el('span', {}, el('b', { textContent: name }), el('small', { textContent: text })));
   const head = (title, back) => el('header', {}, el('h2', { textContent: title }), el('button', { type: 'button', className: 'small', textContent: 'رجوع', onclick: back }));
   const pick = el('section', { className: 'solo-pick', tabIndex: -1, 'aria-label': 'العب وحدك' }, head('شتريد تلعب؟', () => onBack()),
-    tile('t-race', 'سباق', 'ست سيارات تتسابق بالجزيرة', racePic, () => onRace()), tile('t-war', 'حرب', 'مشي ورمي بأسلحة كارتونية', warPic, () => show('war')));
+    tile('t-race', 'سباق', 'ست سيارات تتسابق بالجزيرة', racePic, () => onRace()), tile('t-war', 'حرب', 'مشي ورمي بعشرة أسلحة', warPic, () => show('war')));
 
   // the war's choices
   const group = (k, cls, label, name) => { const b = LISTS[k].map(v => el('button', { type: 'button', onclick: () => set(k, v) })); LISTS[k].forEach((v, i) => name(b[i], v)); draws.push(() => b.forEach((e, i) => e.setAttribute('aria-pressed', String(LISTS[k][i] === now[k])))); return el('div', { className: cls, role: 'group', 'aria-label': label }, ...b); };

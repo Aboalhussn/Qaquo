@@ -9,7 +9,7 @@ import { createGlow } from './arms/glow.js';
 import { bitsTexture, marksTexture, numsTexture, BIT, MARK } from './arms/atlas.js';
 import { PAL } from '../world/core/palette.js';
 import { SUN_DIR } from '../world/core/sky.js';
-export const KIND = { pistol: 0, sniper: 1, tomato: 2, confetti: 3, pillow: 4, balloon: 5, rifle: 6, syrup: 7, ball: 8, slipper: 9, bubble: 10 }; // weapon id 5 to 9 = pool id + 1
+export const KIND = { pistol: 0, sniper: 1, launcher: 2, shotgun: 3, shock: 4, balloon: 5, rifle: 6, frost: 7, ricochet: 8, blade: 9, smg: 10 }; // weapon id 5 to 9 = pool id + 1
 const KEYS = Object.keys(KIND), PAPER = [0xff5fa8, 0xffc531, 0x8a6cff, 0x18c7b4, 0xff9130, 0x2d7ff9].map(c => new THREE.Color(c)), C = h => new THREE.Color(h);
 const WATER = [C(0x3cc4ff), C(0x8fe4ff), C(0x1f97ee)], PULP = [C(0xff6034), C(0xff8a4a), C(0xf04a2a)], WHITE = C(0xffffff), CREAM = C(0xfff6e6), DUST = C(0xe9d9b8), GOLD = C(0xffc531), BLUE = C(0x2f9bff), FEATH = [C(0xffffff), C(0xffffff), C(0xcfc4ff)], FLASH = [C(0xc9f1ff), C(0xfff0c4), C(0xffd0b0), C(0xffe0f0), C(0xffffff), C(0xc9f1ff), C(0xfff0d0), C(0xf0c890), C(0xffffff), C(0xfff3d6), C(0xe6f8ff)];
 const SYRUP = [C(0x6a2807), C(0x8a390c), C(0x4e1c05), C(0xa84f12)], SOAP = [C(0xffb3dc), C(0xa8ecff), C(0xfff3b0), C(0xc9baff), C(0xffffff)], SOLE = C(0x1fa8f0), CORAL = C(0xff6b57);
