@@ -140,13 +140,13 @@ export class Battle {
     const stop = Math.hypot(end.x - m.x, end.y - m.y, end.z - m.z) < 1.3; if (!q && !stop && !(m.target >= 0)) return; // a splash on the ground is where the shot ends
     s.hits--; const l = Math.hypot(B.x - A.x, B.y - A.y, B.z - A.z) || 1, dx = (B.x - A.x) / l, dy = (B.y - A.y) / l, dz = (B.z - A.z) / l;
     const hit = !q && stop ? { x: end.x, y: end.y, z: end.z, nx: end.nx ?? 0, ny: end.ny ?? 1, nz: end.nz ?? 0, target: -1, head: false, dx, dy, dz } : { x: m.x, y: m.y, z: m.z, nx: -dx, ny: -dy, nz: -dz, target: q ? q.id : -1, head: !!q && m.head === true && m.y > was[2] + 1.2, dx, dy, dz };
-    if (q) this.hurt(q, p, s, spec, hit, { id: q.id, x: was[1], y: spec.lift ? q.y : was[2], z: was[3], team: q.team, flags: 0 });
+    if (q) this.hurt(q, p, s, spec, hit, { id: q.id, x: was[1], y: was[2], z: was[3], team: q.team, flags: 0 });
     if (spec.splash) for (const o of [...this.players.values()]) if (o !== q && !o.out && !this.isSafe(o) && (o === p || this.enemy(p, o)) && Math.hypot(o.x - hit.x, o.z - hit.z) < spec.splash + 1.5) this.hurt(o, p, s, spec, hit, { id: o.id, x: o.x, y: o.y, z: o.z, team: o.team, flags: 0 });
   }
   hurt(q, by, s, spec, hit, body) {
     const h = damageAt(spec, hit, body, this.arena); if (!h || !(h.dmg > 0) || q.out) return;
     const dmg = Math.max(1, Math.round(h.dmg * (q === by ? 0.5 : 1))), t = this.now; q.hp = Math.max(0, q.hp - dmg); q.hurtAt = t;
-    q.knock = Math.min(16, (t - q.knockAt < 2500 ? q.knock : 0) + Math.hypot(h.px, h.py, h.pz) * 1.1); q.knockAt = t; if (spec.slow) q.slowTill = t + spec.slow; if (spec.lift && q.airAt) q.airAt = t; // held up by bubbles, not flying
+    q.knock = Math.min(36, (t - q.knockAt < 2500 ? q.knock : 0) + Math.hypot(h.px, h.py, h.pz) * 1.1); q.knockAt = t; if (spec.slow) q.slowTill = t + spec.slow;
     this.send({ k: 'hurt', id: q.id, from: by.id, w: s.w, hp: q.hp, dmg, px: r2(h.px), py: r2(h.py), pz: r2(h.pz), x: r2(hit.x), y: r2(hit.y), z: r2(hit.z), head: hit.head && q.id === hit.target, ...(spec.slow ? { slow: spec.slow } : {}) });
     if (q.hp > 0) return;
     q.out = true; q.outs++; q.back = t + RULES.respawnMs; if (q !== by && this.players.get(by.id) === by) by.score++; if (q !== by && this.teams) this.total[by.team]++;

@@ -238,11 +238,8 @@ export function stepShot(shot, dt, arena, targets = []) {
   if (shot.age < s.life - 1e-6) return null;
   const l = Math.hypot(shot.vx, shot.vy, shot.vz) || 1; return { x: shot.x, y: shot.y, z: shot.z, nx: 0, ny: 1, nz: 0, target: -1, head: false, faded: true, dx: shot.vx / l, dy: shot.vy / l, dz: shot.vz / l };
 }
-// Upward speed of a lifting hit: less the higher somebody already floats, so a stream of bubbles holds them near FLOAT metres and never higher.
-const FLOAT = 2.2;
-function liftOf(spec, t, arena) { let f = null; if (arena) { f = standAt(arena, t.x, t.z, t.y); if (f === null) f = groundAt(t.x, t.z).y; } return spec.lift * (f === null ? 1 : clamp(1 - (t.y - f) / FLOAT, 0, 1)); }
-// Gives a walker the knock of a hurt event (or of damageAt). A lifting weapon sets the upward speed instead of adding to it, so hits never pile up.
-export function knock(w, h, spec) { if (!spec?.lift) return push(w, h.px, h.py, h.pz); push(w, h.px, 0, h.pz); w.vy = Math.max(w.vy, Math.min(num(h.py), spec.lift)); if (w.vy > 0.5) w.ground = false; }
+// Gives a walker the knock of a hurt event (or of damageAt).
+export const knock = (w, h) => push(w, h.px, h.py, h.pz);
 // Damage and knock for one person. arena (4th) lets solids shield from a splash; hit.dx/dz, when known, is the way the shot flew.
 export function damageAt(spec, hit, target, arena = null) {
   const out = { dmg: 0, px: 0, py: 0, pz: 0 }; if (!spec || (target.flags & WF.OUT)) return out;
@@ -253,6 +250,6 @@ export function damageAt(spec, hit, target, arena = null) {
     if (arena) { const e = 0.08, x = hit.x + num(hit.nx) * e, yy = hit.y + (hit.ny === undefined ? e : hit.ny * e), z = hit.z + num(hit.nz) * e; if (!sees(arena, x, yy, z, target.x, target.y + 1, target.z) && !sees(arena, x, yy, z, target.x, target.y + 1.6, target.z) && !sees(arena, x, yy, z, target.x, target.y + 0.3, target.z)) return out; }
     f = 1 - 0.75 * d / spec.splash; out.dmg = Math.max(1, Math.round(spec.dmg * f * 0.85));
   } else return out;
-  const l = Math.hypot(ax, az), p = spec.push * f; if (l > 0.01) { out.px = ax / l * p; out.pz = az / l * p; } out.py = spec.lift ? liftOf(spec, target, arena) * f : p * (spec.splash ? 0.45 : 0.2); return out;
+  const l = Math.hypot(ax, az), p = spec.push * f; if (l > 0.01) { out.px = ax / l * p; out.pz = az / l * p; } out.py = p * (spec.splash ? 0.45 : 0.2); return out;
 }
 export { BALLOON };

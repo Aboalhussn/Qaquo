@@ -50,13 +50,13 @@ export function createSolo({ name = 'إنت', char = 0, mode = 'ffa', arena = 'c
   function flush() { const l = waiting; waiting = []; for (const e of l) fire('war', e); }
   function learn(e) {
     const R = net.race, s = R?.states.find(q => q.id === e.id), m = minds.get(e.id);
-    if (m && e.k === 'hurt') knock(m.w, e, shotSpec(e.w)); if (m && e.k === 'spawn') Object.assign(m, mind(m.player, e)); if (!R) return;
+    if (m && e.k === 'hurt') knock(m.w, e); if (m && e.k === 'spawn') Object.assign(m, mind(m.player, e)); if (!R) return;
     if (e.k === 'spawn') { if (s) { s.hp = RULES.hp; s.back = 0; s.spawn = { x: e.x, y: e.y, z: e.z, yaw: e.yaw }; } } else if (e.k === 'score') { R.teams = e.teams || null; for (const [id, score, outs] of e.players) Object.assign(R.states.find(q => q.id === id) || {}, { score, outs }); }
     else if (e.k === 'out') { if (s) s.back = e.back; } else if (e.k === 'crate') R.crates = R.crates.filter(c => c !== e.c); else if (e.k === 'crateBack') { R.crates.push(e.c); if (e.weapon) R.crateArms[e.c] = e.weapon; } else if (s && e.hp !== undefined) s.hp = e.hp;
   }
   function mind(player, s) { const w = newWalker(s); return { id: player.id, player, w, was: { ...w }, at: 0, dt: 0, gun: 0, next: 0, brain: minds.get(player.id)?.brain || createBot(player.id, battle.arena, skill, (Math.random() * 1e9) | 0) }; }
   function shoot(m, w, t) {
-    const at = muzzle(m.w), seed = (Math.random() * 2 ** 31) | 0, n = ++shotNo, id = m.id * 1e7 + n, spec = shotSpec(w); ask(m.id, { k: 'shoot', w, ...at, yaw: m.w.yaw, pitch: m.w.pitch, seed, n }); if (!battle?.shots.has(id)) return; m.next = t + 1000 / (spec.rate || 1);
+    const at = muzzle(m.w), seed = (Math.random() * 2 ** 31) | 0, n = ++shotNo, id = m.id * 1e7 + n, spec = shotSpec(w); ask(m.id, { k: 'shoot', w, ...at, yaw: m.w.yaw, pitch: m.w.pitch, seed, n }); if (!battle?.shots.has(id)) return; const gap = 1000 / (spec.rate || 1); m.next = (t >= m.next && t - m.next < 60 ? m.next : t) + gap; // a fast gun keeps its pace between two ticks
     for (const d of aimDirs(w, m.w.yaw, m.w.pitch, seed)) flying.push({ id, w, ...at, vx: d.x * spec.speed, vy: d.y * spec.speed, vz: d.z * spec.speed, age: 0, from: m.id, team: battle.players.get(m.id).team });
   }
   let lastTick = 0;

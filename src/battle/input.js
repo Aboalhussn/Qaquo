@@ -8,7 +8,7 @@ const MOUSE = 0.0021, TOUCH = 0.0062, STICK = 52, PUSH = 1.25; // radians per pi
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 export const ICONS = {
   fire: svg('<circle cx="12" cy="12" r="6.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>'), jump: svg('<path d="M5 13l7-7 7 7M5 20l7-7 7 7"/>'), aim: svg('<path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/>'),
-  reload: svg('<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/>'), balloon: svg('<path d="M12 3c4 0 6.5 3 6.5 6.8 0 4-3.4 7.4-6.5 7.4s-6.500-3.400-6.500-7.400C5.500 6 8 3 12 3zM10.500 20.500l1.500-3.300 1.500 3.300z" fill="currentColor"/>'), menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'), list: svg('<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'),
+  reload: svg('<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/>'), balloon: svg('<path d="M9.500 7h5l3.500 3.500H6zM6 16.500h12L14.500 21h-5z" fill="currentColor"/><path d="M4.800 13.500h14.400M10.500 6.500V3h3.500l5 4"/>'), menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'), list: svg('<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'),
 };
 
 export function createInput({ canvas, layer }) {
@@ -17,7 +17,7 @@ export function createInput({ canvas, layer }) {
   const keys = new Set(), offs = [], on = (t, k, f, o) => { t.addEventListener(k, f, o); offs.push(() => t.removeEventListener(k, f, o)); };
   let enabled = false, menu = false, everLocked = false, free = false, mouseFire = false, mouseAim = false, touchAim = false, onState = () => {};
   const stick = document.createElement('div'), nub = document.createElement('i'), pad = document.createElement('div'); stick.className = 'wb-stick'; stick.append(nub); pad.className = 'wb-pad';
-  const btn = {}; for (const [k, label] of [['fire', 'ارمي'], ['jump', 'اقفز'], ['aim', 'صوّب'], ['balloon', 'بالونة'], ['reload', 'عبّي'], ['swap', 'بدّل السلاح']]) { const b = btn[k] = document.createElement('div'); b.className = `wb-b wb-b-${k}`; b.setAttribute('role', 'button'); b.setAttribute('aria-label', label); b.innerHTML = (ICONS[k] || '') + '<b></b>'; }
+  const btn = {}; for (const [k, label] of [['fire', 'ارمي'], ['jump', 'اقفز'], ['aim', 'صوّب'], ['balloon', 'رمانة'], ['reload', 'عبّي'], ['swap', 'بدّل السلاح']]) { const b = btn[k] = document.createElement('div'); b.className = `wb-b wb-b-${k}`; b.setAttribute('role', 'button'); b.setAttribute('aria-label', label); b.innerHTML = (ICONS[k] || '') + '<b></b>'; }
   pad.append(stick, ...Object.values(btn)); layer.append(pad);
 
   const locked = () => document.pointerLockElement === canvas;

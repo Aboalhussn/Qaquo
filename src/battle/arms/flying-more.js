@@ -1,40 +1,21 @@
-// The shots of launchers 6 to 9: syrup, football, flip-flop, soap bubble. Forward is -Z, one mesh each.
+// What leaves a weapon as a solid thing: the launcher's shell, the frost shard, the crescent blade, the grenade. Forward is -Z, one mesh each.
+// Everything else (bolts, pellets, the ball of pressed air) is pure light, see glow.js.
 import * as THREE from 'three';
-import { PAL } from '../../world/core/palette.js';
-import { P, merge, turn, hose, ball, bands } from './parts.js';
-// A fat glossy drop, head forward.
-export function syrupGeo(r = 0.18) {
-  const g = turn([[0, -1], [0.5, -0.87], [0.87, -0.5], [1, 0], [0.9, 0.44], [0.62, 0.86], [0.3, 1.18], [0.1, 1.42], [0, 1.46]].map(q => [q[0] * r, q[1] * r]), 10).rotateX(Math.PI / 2);
-  // two painted shines on each side, so it reads as wet from anywhere, and an amber edge where light comes through
-  const shine = (a, b, s, z) => P(ball(r * 0.2, 6, 4), 0xffe6bd, { x: a * r * 0.72, y: b * r * 0.62, z: z * r, rz: -a * 0.8, s: [s * 0.55, s * 0.3, s * 1.9], rough: 0.2 });
-  return merge([P(g, 0x7a2f0a, { rough: 0.04, by: bands([0xa84f12, 0x8a390c, 0x742a08, 0x6a2506, 0x7a2f0a, 0x93420e, 0xb8641a, 0xd98a30]) }), shine(1, 1, 1, -0.22), shine(-1, 1, 1, -0.22), P(ball(r * 0.26, 7, 5), 0x8a390c, { z: r * 1.85, y: -r * 0.1, rough: 0.04 })]);
-}
-// Football: every face of an icosahedron cut in nine, so its corners make the twelve patches.
-export function footballGeo(r = 0.25) {
-  const c = new THREE.IcosahedronGeometry(1, 0).attributes.position, v = [], inks = [PAL.coral, 0x2d6df6, 0x8a4dff, 0x12a86b, 0xff9130, 0x2d6df6];
-  for (let i = 0; i < c.count; i++) { const q = new THREE.Vector3().fromBufferAttribute(c, i); if (!v.some(w => w.distanceTo(q) < 0.01)) v.push(q); }
-  const q = new THREE.Vector3(); return P(new THREE.IcosahedronGeometry(r, 2), 0xffffff, { rough: 0.35, by: (x, y, z) => { q.set(x, y, z).normalize(); const i = v.findIndex(w => w.dot(q) > 0.945); return i < 0 ? 0xfffdf6 : inks[v[i].y < -1e-3 || (Math.abs(v[i].y) < 1e-3 && v[i].x < 0) ? (i * 5 + 1) % 6 : i % 6]; } });
-}
-// Flip-flop lying flat, toe forward, in the colours of the one on the slingshot.
-export function slipperGeo(s = 1) {
-  const half = [[0, 0.3], [0.07, 0.285], [0.118, 0.22], [0.122, 0.12], [0.092, -0.02], [0.092, -0.16], [0.07, -0.25], [0, -0.28]], out = half.concat(half.slice(1, -1).reverse().map(([x, y]) => [-x, y]));
-  const slab = (k, h, y, c, o) => P(new THREE.ExtrudeGeometry(new THREE.Shape(out.map(q => new THREE.Vector2(q[0] * k, q[1] * (1 - (1 - k) * 0.5)))), { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2), c, { y, ...o });
-  const g = merge([slab(1, 0.036, -0.036, 0x2d7ff9, { rough: 0.6 }), slab(0.93, 0.02, 0, 0xff6b57, { rough: 0.7 }),
-    ...[-1, 1].map(d => P(hose([[0, 0.02, -0.19], [d * 0.035, 0.085, -0.13], [d * 0.085, 0.085, -0.03], [d * 0.1, 0.0, 0.07]], 0.024, 7, 5), 0xffc531, { rough: 0.4 })), P(ball(0.03, 6, 4), PAL.white, { y: 0.045, z: -0.185, rough: 0.4 })]);
-  return g.scale(s, s, s);
-}
-// A bubble is one card that always faces the camera and draws a thin shiny ball. Column 0 of the instance holds [size, phase].
-export const bubbleGeo = () => new THREE.PlaneGeometry(2, 2);
-export const bubbleMaterial = time => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: time },
-  vertexShader: `uniform float t; varying vec2 u; varying float h;
-    void main(){ h=instanceMatrix[0].y; float s=instanceMatrix[0].x; vec4 q=viewMatrix*vec4(instanceMatrix[3].xyz,1.); float w=sin(t*7.+h*3.)*.055,v=sin(t*5.3+h*5.)*.05; u=position.xy*1.04;
-    q.xy+=vec2(position.x*(1.+w)+position.y*v,position.y*(1.-w)+position.x*v)*s*1.04; gl_Position=projectionMatrix*q; }`,
-  fragmentShader: `uniform float t; varying vec2 u; varying float h;
-    void main(){ float r=length(u); if(r>1.) discard; float e=smoothstep(1.,.965,r),z=sqrt(max(0.,1.-r*r)),f=pow(1.-z,1.45);
-    float a=atan(u.y,u.x),k=z*2.2+.35*sin(a*2.+t*1.3+h)+.25*sin(u.y*5.-t*1.7+h*2.); vec3 c=.62+.38*cos(6.2832*(k+vec3(0.,.36,.68))); c=mix(c,vec3(1.),.12);
-    float al=.15+.85*f; float w1=smoothstep(.055,.0,abs(r-.80))*smoothstep(.62,.35,abs(a-2.25)),w2=smoothstep(.17,.09,length(u-vec2(.40,-.52))*1.4),w3=smoothstep(.12,.06,length(u-vec2(-.34,.40)));
-    float w=max(max(w1,w3),w2*.65); c=mix(c,vec3(1.),w); al=max(al,w*.95); gl_FragColor=vec4(c,al*e);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-    }` });
-let list; export const flyingMore = () => { if (!list) { list = [null, syrupGeo(), footballGeo(), slipperGeo(1.3), bubbleGeo()]; list.forEach(g => g?.computeBoundingSphere()); } return list; };
+import { P, merge, pipe, chunk } from './parts.js';
+import { INK, GRAPH, STEEL, matte, satin, metal, glow } from './guns/kit.js';
+import { grenadeModel } from './models.js';
+import { crescent } from './guns/blade.js';
+// Fat six sided shell: dark nose and tail, a burning belt between them, four small fins.
+const shell = () => merge([
+  P(pipe([[0, -0.12], [0.052, -0.12], [0.07, -0.09], [0.07, 0.0]], 8), GRAPH, { ...satin }),
+  P(pipe([[0.064, 0.0], [0.064, 0.035]], 8), 0xff7a14, { ...glow }),
+  P(pipe([[0.0, 0.035], [0.074, 0.035], [0.074, 0.075], [0.05, 0.13], [0.022, 0.155], [0, 0.155]], 8), INK, { ...satin }),
+  P(pipe([[0, -0.124], [0.034, -0.124]], 8).rotateY(Math.PI).translate(0, 0, 0.248), 0xffa040, { ...glow }),
+  ...[0, 1, 2, 3].map(i => P(chunk(0.012, 0.05, 0.07, 0.004).translate(0, 0.078, 0.09).rotateZ(i * Math.PI / 2 + Math.PI / 4), STEEL, { ...metal })),
+]);
+// Frost shard: three cut crystals grown together, one long, two short, their faces in different blues.
+const spike = (r, tip, tail, seg = 5) => pipe([[0, -tail], [r, -tail * 0.35], [r * 0.8, tip * 0.45], [0, tip]], seg);
+const shard = () => { const lit = [0xc9efff, 0x4db8f5, 0x8bdcff, 0x2f95e0, 0xeefaff], o = { rough: 0.3, by: (x, y, z, i) => lit[(i >> 1) % 5] };
+  return merge([P(spike(0.048, 0.4, 0.2), 0xffffff, o), P(spike(0.03, 0.2, 0.17, 4).rotateY(-0.16).rotateX(0.12).translate(0.04, 0.02, 0.07), 0xffffff, o), P(spike(0.026, 0.13, 0.16, 4).rotateY(0.2).rotateX(-0.2).translate(-0.036, -0.022, 0.11), 0xffffff, o)]); };
+let list; // by pool id
+export const flying = () => (list ||= { 2: shell(), 5: grenadeModel().body, 7: shard(), 9: crescent() });

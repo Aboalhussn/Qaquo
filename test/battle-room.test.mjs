@@ -35,7 +35,7 @@ class Walker {
     this.loop = setInterval(() => { const n = this.now() - r.at; while (t < n) { t += 50; if (t > 0) this.step(t); } }, 12);
   }
   heard(e) {
-    this.war.push(e); if (!this.w) return; if (e.id === this.me) { if (e.k === 'hurt') knock(this.w, e, shotSpec(e.w)); if (e.k === 'out') this.out = true; if (e.k === 'spawn') { this.w = newWalker(e); this.out = false; this.clip = WEAPONS[0].clip; } }
+    this.war.push(e); if (!this.w) return; if (e.id === this.me) { if (e.k === 'hurt') knock(this.w, e); if (e.k === 'out') this.out = true; if (e.k === 'spawn') { this.w = newWalker(e); this.out = false; this.clip = WEAPONS[0].clip; } }
     if (e.k === 'crate') this.crates.delete(e.c); if (e.k === 'crateBack') this.crates.add(e.c);
   }
   step(t) {
@@ -149,12 +149,23 @@ test('weapon crates: five different ones, another one each time, told to everybo
   }
   assert.equal(seen.size, 9, 'all nine turn up'); const h = B.arena.crates.find(c => c.kind === 'health'), a = g.P(0); a.hp = 20; a.hist = [[t, h.x, h.y, h.z]]; B.ask(0, { k: 'crate', c: h.id }); g.at(t += 20000); assert.ok(!('weapon' in g.ev.findLast(e => e.k === 'crateBack' && e.c === h.id)));
 });
-test('slow and lift in the hurt event', () => {
+test('slow in the hurt event', () => {
   const g = field(), [a, b, c] = [0, 1, 2].map(g.P), give = w => { a.arms[w] = { clip: 9, spare: 9, next: -1e9, reload: 0 }; }, last = id => g.ev.findLast(e => e.k === 'hurt' && e.id === id); give(6); give(9); give(1); assert.equal(b.slowTill, 0);
-  let s = g.shoot(0, 6, b), h = g.land(s)[0], t = 5000 + h.age * 1000; g.at(t); g.report(0, s, h); assert.equal(last(1).slow, WEAPONS[6].slow); assert.equal(b.slowTill, t + WEAPONS[6].slow); assert.equal(last(2).slow, WEAPONS[6].slow, 'the splash is sticky too'); assert.ok(c.hp < 100 && c.hp > b.hp);
-  g.at(6500); s = g.shoot(0, 9, b); h = g.land(s)[0]; assert.equal(h.target, 1); g.at(6500 + h.age * 1000); g.report(0, s, h); assert.equal(last(1).py, WEAPONS[9].lift); assert.ok(!('slow' in last(1))); assert.ok(b.knock >= WEAPONS[9].lift);
-  const y = b.y; b.y += 4; b.hist = [[g.b.now, b.x, b.y, b.z]]; s = g.shoot(0, 9, b); h = g.land(s)[0]; g.at(g.b.now + h.age * 1000); g.report(0, s, h); assert.equal(last(1).w, 9); assert.equal(last(1).py, 0, 'high enough already'); b.y = y; b.hist = [[g.b.now, b.x, b.y, b.z]];
+  let s = g.shoot(0, 6, b), h = g.land(s)[0], t = 5000 + h.age * 1000; g.at(t); g.report(0, s, h); assert.equal(last(1).slow, WEAPONS[6].slow); assert.equal(b.slowTill, t + WEAPONS[6].slow); assert.equal(last(2).slow, WEAPONS[6].slow, 'the splash is cold too'); assert.ok(c.hp < 100 && c.hp > b.hp);
+  g.at(6500); s = g.shoot(0, 9, b); h = g.land(s)[0]; assert.equal(h.target, 1); g.at(6500 + h.age * 1000); g.report(0, s, h); assert.equal(last(1).w, 9); assert.ok(!('slow' in last(1))); assert.equal(b.slowTill, t + WEAPONS[6].slow, 'another weapon changes nothing');
   b.hp = 1; g.at(9000); s = g.shoot(0, 1, b); h = g.land(s)[0]; g.at(9100); g.report(0, s, h); assert.ok(b.out); g.at(13000); assert.ok(!b.out && b.slowTill === 0, 'clean again');
+});
+test('the blast: every pellet that lands counts once, and never more than it has', () => {
+  const g = field(), a = g.P(0), b = g.P(1), W = WEAPONS[3]; a.arms[3] = { clip: 6, spare: 0, next: -1e9, reload: 0 }; b.x = a.x + 4; b.hist = [[5000, b.x, b.y, b.z]]; const s = g.shoot(0, 3, b), l = g.land(s).filter(h => h.target === 1); assert.ok(l.length >= 6, l.length + ' pellets'); g.at(5000 + l[0].age * 1000); for (const h of l) g.report(0, s, h);
+  assert.equal(b.hp, Math.max(0, 100 - l.reduce((n, h) => n + Math.round(W.dmg * (h.head ? W.head : 1)), 0))); assert.ok(b.hp > 0, 'not in one blast'); b.hp = 100; for (let k = 0; k < 9; k++) g.report(0, s, l[0]); assert.ok(100 - b.hp <= (W.pellets - l.length) * W.dmg * W.head, 'eight at the most');
+});
+for (const w of [9, 5]) test(`${WEAPONS[w].key} on an uneven line: nothing fired in time is refused, no true hit is lost`, () => {
+  const W = WEAPONS[w], g = field(), a = g.P(0), b = g.P(1); let seed = 11, shots = 0, hits = 0, at = 6000, line = 0; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), mail = [], send = (t, f) => { line = Math.max(line, t + 40 + rnd() ** 3 * 250); mail.push([line, f]); }; // in order, sometimes held up and then all at once
+  a.arms[w] = { clip: W.clip, spare: W.clip * 3, next: -1e9, reload: 0 }; const flown = []; g.b.endAt = 1e12; b.hp = 1e6; const hp = b.hp;
+  for (let c = 0; c < 4; c++) { for (let k = 0; k < W.clip; k++) { const id = ++shots, t = at + k * 1000 / W.rate, aim = aimAt(a, b, 1), m = muzzle({ ...a, yaw: aim.yaw }), sd = Math.floor(rnd() * 1e9); flown.push({ t, id, m, aim, sd }); } at += (W.clip - 1) * 1000 / W.rate + W.reload + 20; }
+  const todo = []; for (const f of flown) { const d = aimDirs(w, f.aim.yaw, f.aim.pitch, f.sd)[0], q = { w, ...f.m, vx: d.x * W.speed, vy: d.y * W.speed, vz: d.z * W.speed, age: 0, from: 0, team: -1 }; let h = null; while (!h) h = stepShot(q, 1 / 60, g.b.arena, [{ id: 1, x: b.x, y: b.y, z: b.z, team: -1, flags: 0 }]); todo.push([f.t, () => g.b.ask(0, { k: 'shoot', w, ...f.m, ...f.aim, seed: f.sd, n: f.id })]); if (h.target === 1) { hits++; todo.push([f.t + q.age * 1000, () => g.report(0, f.id, h)]); } }
+  todo.sort((x, y) => x[0] - y[0]); for (const [t, f] of todo) send(t, f); for (const [t, f] of mail) { for (let u = g.b.now + 50; u < t; u += 50) g.at(u); g.at(t); b.hurtAt = t; f(); }
+  assert.equal(g.ev.filter(e => e.k === 'shot').length, shots, 'refused'); assert.ok(hits > shots * 0.7, hits + ' of ' + shots); assert.equal(g.ev.filter(e => e.k === 'hurt').length, hits, 'lost'); assert.ok(b.hp <= hp - hits * W.dmg);
 });
 // People at random places, shots at random: what the shooter's screen calls a hit must count here, at any frame rate, with an uneven line.
 for (const id in ARENAS) test('every honest hit of the new weapons counts, false ones do not: ' + id, () => {
@@ -167,7 +178,7 @@ for (const id in ARENAS) test('every honest hit of the new weapons counts, false
       for (let q = 1; q < 6; q++) { let f = null, x, z; for (let u = 0; u < 40 && f === null; u++) { const an = rnd() * 6.28, d = 2 + rnd() * 14; x = s0.x + Math.cos(an) * d; z = s0.z + Math.sin(an) * d; f = standAt(A, x, z, s0.y + 0.3); } if (f === null) { x = s0.x + 1.5; z = s0.z; f = s0.y; } put(B.players.get(q), x, f, z); }
       const ts = [...B.players.values()].map(p => ({ id: p.id, x: p.x, y: p.y, z: p.z, team: -1, flags: 0 })), o = ts[1 + Math.floor(rnd() * 5)], late = w === 8 && k % 2, g = late ? { yaw: rnd() * 6.28, pitch: 0.02 } : aimAt(me, o, 1), yaw = g.yaw + (rnd() - 0.5) * 0.3, pitch = g.pitch + (rnd() - 0.3) * 0.2, m = muzzle({ ...me, yaw }), sd = Math.floor(rnd() * 1e9), sid = ++n;
       const from = now + rnd() * 120; B.tick(from); ev.length = 0; B.ask(0, { k: 'shoot', w, ...m, yaw, pitch, seed: sd, n: sid }); assert.ok(ev.some(e => e.k === 'shot'), 'refused ' + S.key);
-      const d = aimDirs(w, yaw, pitch, sd)[0], q = { w, ...m, vx: d.x * S.speed, vy: d.y * S.speed, vz: d.z * S.speed, age: 0, from: 0, team: -1 }, dt = [1 / 144, 1 / 60, 1 / 30, 0.1][k % 4]; let h = null; // for a slipper on its way home the people only step in once it has turned
+      const d = aimDirs(w, yaw, pitch, sd)[0], q = { w, ...m, vx: d.x * S.speed, vy: d.y * S.speed, vz: d.z * S.speed, age: 0, from: 0, team: -1 }, dt = [1 / 144, 1 / 60, 1 / 30, 0.1][k % 4]; let h = null; // for a blade on its way home the people only step in once it has turned
       const turned = S.turn ? S.speed / S.turn : 0; if (late) { while (!h && q.age < turned) h = stepShot(q, dt, A, []); if (h) continue; const u = 0.2 + rnd() * 0.7, z = ts[1], bx = m.x + (q.x - m.x) * u, bz = m.z + (q.z - m.z) * u, by = m.y + (q.y - m.y) * u - 1.1; Object.assign(z, { x: bx, y: by, z: bz }); put(B.players.get(1), bx, by, bz); }
       while (!h) h = stepShot(q, dt, A, ts); const at = from + q.age * 1000 + (rnd() * 240 - 120), say = (x, tar = x.target) => B.ask(0, { k: 'hit', shot: sid, target: tar, x: x.x, y: x.y, z: x.z, head: h.head }), hurt = () => ev.filter(e => e.k === 'hurt');
       B.tick(Math.max(from, at)); ev.length = 0;
@@ -182,7 +193,7 @@ for (const id in ARENAS) test('every honest hit of the new weapons counts, false
   }
   console.log(id, JSON.stringify(tally));
 });
-test('a ball cannot hit before it can have got there', () => {
+test('a shot cannot hit before it can have got there', () => {
   const g = field(), a = g.P(0), b = g.P(1); a.arms[8] = { clip: 9, spare: 9, next: -1e9, reload: 0 }; const far = { x: a.x + 18, y: b.y, z: a.z }; b.hist = [[5000, far.x, far.y, far.z]]; const s = g.shoot(0, 8, b, 1.2), sh = g.b.shots.get(s), d = aimDirs(8, sh.yaw, sh.pitch, 5)[0]; const say = () => g.b.ask(0, { k: 'hit', shot: s, target: 1, x: sh.x + d.x * 17.6, y: sh.y + d.y * 17.6, z: sh.z + d.z * 17.6, head: false });
   Object.assign(b, { x: far.x, z: far.z }); b.hist = [[5000, far.x, sh.y + d.y * 17.6 - 1, far.z]]; say(); assert.equal(b.hp, 100, 'at once'); g.at(5800); b.hist = [[5800, far.x, sh.y + d.y * 17.6 - 1, far.z]]; say(); assert.ok(b.hp < 100, 'in time');
 });

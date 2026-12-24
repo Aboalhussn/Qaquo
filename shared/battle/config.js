@@ -11,15 +11,15 @@ export const BODY = { radius: 0.42, height: 1.75, eye: 1.55, step: 0.45, speed: 
 export const WEAPONS = [
   { id: 0, key: 'pistol', name: 'برق', auto: true, rate: 4.5, clip: 14, reload: 1200, speed: 95, drop: 0, spread: 0.01, pellets: 1, dmg: 18, head: 1.6, splash: 0, push: 0.6, life: 0.7, start: true },
   { id: 1, key: 'sniper', name: 'صقر', auto: false, rate: 0.9, clip: 5, reload: 2300, speed: 150, drop: 0, spread: 0.0015, pellets: 1, dmg: 72, head: 1.7, splash: 0, push: 3, life: 0.8, zoom: 22 },
-  { id: 2, key: 'launcher', name: 'بركان', auto: false, rate: 1.2, clip: 4, reload: 2200, speed: 36, drop: 0.55, spread: 0.006, pellets: 1, dmg: 52, head: 1, splash: 3.4, push: 7, life: 3 },
-  { id: 3, key: 'shotgun', name: 'سبع', auto: false, rate: 1.3, clip: 6, reload: 1900, speed: 80, drop: 0, spread: 0.07, pellets: 8, dmg: 10, head: 1.3, splash: 0, push: 1.6, life: 0.3 },
-  { id: 4, key: 'shock', name: 'عاصفة', auto: false, rate: 1.5, clip: 5, reload: 1900, speed: 34, drop: 0.1, spread: 0.008, pellets: 1, dmg: 28, head: 1, splash: 2, push: 14, life: 1.6 },
+  { id: 2, key: 'launcher', name: 'بركان', auto: false, rate: 1.2, clip: 4, reload: 2200, speed: 42, drop: 0.6, spread: 0.006, pellets: 1, dmg: 60, head: 1, splash: 3.8, push: 7, life: 3 },
+  { id: 3, key: 'shotgun', name: 'سبع', auto: false, rate: 1.2, clip: 6, reload: 1900, speed: 80, drop: 0, spread: 0.07, pellets: 8, dmg: 10, head: 1.3, splash: 0, push: 1.6, life: 0.3 },
+  { id: 4, key: 'shock', name: 'عاصفة', auto: false, rate: 1.7, clip: 5, reload: 1900, speed: 46, drop: 0.1, spread: 0.008, pellets: 1, dmg: 40, head: 1, splash: 2.7, push: 14, life: 1.6 },
   // slow = ms a hit slows somebody down · bounce = how often a shot jumps off solids, keep = the speed it keeps each time
   // turn = m/s2 pulling a shot back the way it came, so it flies out and returns · fat = extra reach of a hit in metres
   { id: 5, key: 'rifle', name: 'ذيب', auto: true, rate: 8.5, clip: 26, reload: 2000, speed: 110, drop: 0, spread: 0.016, pellets: 1, dmg: 13, head: 1.5, splash: 0, push: 0.8, life: 0.7 },
-  { id: 6, key: 'frost', name: 'صقيع', auto: false, rate: 2.2, clip: 8, reload: 1900, speed: 46, drop: 0.1, spread: 0.01, pellets: 1, dmg: 24, head: 1.2, splash: 1.4, push: 1, life: 1.6, slow: 2400 },
+  { id: 6, key: 'frost', name: 'صقيع', auto: false, rate: 2.5, clip: 8, reload: 1900, speed: 62, drop: 0.1, spread: 0.01, pellets: 1, dmg: 30, head: 1.2, splash: 1.8, push: 1, life: 1.6, slow: 2400 },
   { id: 7, key: 'ricochet', name: 'صدى', auto: false, rate: 2.4, clip: 8, reload: 1900, speed: 58, drop: 0, spread: 0.005, pellets: 1, dmg: 34, head: 1.4, splash: 0, push: 2, life: 2.2, bounce: 4, keep: 0.92, fat: 0.08 },
-  { id: 8, key: 'blade', name: 'هلال', auto: false, rate: 1, clip: 4, reload: 1800, speed: 36, drop: 0, spread: 0.003, pellets: 1, dmg: 52, head: 1.4, splash: 0, push: 4, life: 2.5, turn: 29, fat: 0.14 },
+  { id: 8, key: 'blade', name: 'هلال', auto: false, rate: 1, clip: 4, reload: 1800, speed: 48, drop: 0, spread: 0.003, pellets: 1, dmg: 52, head: 1.4, splash: 0, push: 4, life: 1.95, turn: 50, fat: 0.2 },
   { id: 9, key: 'smg', name: 'زنبور', auto: true, rate: 12, clip: 32, reload: 1600, speed: 95, drop: 0, spread: 0.034, pellets: 1, dmg: 9, head: 1.4, splash: 0, push: 0.5, life: 0.45 },
 ];
 export const SLOWED = 0.5; // share of the normal walking speed while slowed down

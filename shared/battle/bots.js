@@ -66,7 +66,7 @@ export function findPath(arena, ax, ay, az, bx, bz, limit = 4000) { // -> [{ x, 
 
 // ---------- one bot ----------
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot;
-const LIKES = [[0, 34, 13], [15, 80, 32], [7, 32, 16], [0, 9, 5], [4, 22, 11], [0, 45, 18], [4, 28, 14], [4, 32, 13], [3, 19, 11], [0, 12, 6]]; // from, to, favourite distance per weapon
+const LIKES = [[0, 34, 13], [15, 80, 32], [7, 32, 16], [0, 11, 5], [4, 24, 11], [0, 48, 20], [3, 32, 15], [3, 36, 14], [3, 19, 11], [0, 15, 7]]; // from, to, favourite distance per weapon
 export function createBot(id, arena, skill = 0.5, seed = 1) {
   const rnd = rng((seed * 7919 + id * 104729) | 0), s = Math.max(0, Math.min(1, skill)), input = { mx: 0, mz: 0, yaw: 0, pitch: 0, jump: false, sprint: false, aim: false }, out = { input, fire: false, balloon: false, reload: false, wantWeapon: 0 };
   const REACT = 0.62 - 0.42 * s, TURN = 3.5 + 6 * s, ERR = 0.085 - 0.068 * s, SIGHT = 34 + 16 * s;

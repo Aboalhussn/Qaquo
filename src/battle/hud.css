@@ -33,14 +33,14 @@
 .wb-gi{width:62px;height:46px}.wb-gun small{display:block;font-size:14px;color:#595d80;line-height:1.3}
 .wb-ammo{display:block;line-height:1;text-align:right}.wb-ammo b{font-size:32px}.wb-ammo b.no{color:#d63a26}.wb-ammo em{font-size:16px;color:#595d80;white-space:pre}
 .wb-extra{display:flex;gap:10px;align-items:center;border-inline-start:3px solid var(--line);padding-inline-start:12px}
-.wb-ball{display:flex;align-items:center;gap:3px;font-size:20px}.wb-ball svg{width:26px;height:26px;color:#2b8fe0}.wb-ball.no{opacity:.38}
+.wb-ball{display:flex;align-items:center;gap:3px;font-size:20px}.wb-ball svg{width:26px;height:26px;color:var(--navy)}.wb-ball.no{opacity:.38}
 .wb-other{width:40px;height:32px;opacity:.6}
 .wb.touch .wb-gun{display:none}
 .wb.touch .wb-hp{bottom:auto;top:var(--st);padding:6px 10px 6px 8px;gap:7px}.wb.touch .wb-hp>div{width:clamp(56px,14vw,120px);height:14px}.wb.touch .wb-hp>span{width:20px;height:20px}.wb.touch .wb-hp b{font-size:18px}
-/* stuck in date syrup */
-.wb-stuck{position:absolute;left:var(--sl);bottom:calc(var(--sb) + 56px);display:flex;align-items:center;gap:7px;background:#5b2a16;color:#fff;border-radius:13px;padding:4px 13px 4px 9px;font-size:15px;white-space:nowrap;box-shadow:0 4px 0 rgba(20,26,66,.38);animation:wb-stuck .3s ease-out}
-.wb-stuck i{width:22px;height:22px;color:#ffc531}
-.wb.touch .wb-stuck{bottom:auto;top:calc(var(--st) + 46px);font-size:13px;padding:3px 10px 3px 7px}
+/* frozen: slowed by an ice shard */
+.wb-frozen{position:absolute;left:var(--sl);bottom:calc(var(--sb) + 56px);display:flex;align-items:center;gap:7px;background:#dff4ff;color:#1d4f86;border-radius:13px;padding:4px 13px 4px 9px;font-size:15px;white-space:nowrap;box-shadow:0 4px 0 rgba(20,26,66,.38);animation:wb-frozen .3s ease-out}
+.wb-frozen i{width:22px;height:22px;color:#1f8fe0}
+.wb.touch .wb-frozen{bottom:auto;top:calc(var(--st) + 46px);font-size:13px;padding:3px 10px 3px 7px}
 /* crosshair */
 .wb-cross{position:absolute;left:50%;top:50%;width:0;height:0;direction:ltr}
 .wb-cross>i{position:absolute;width:4px;height:12px;left:-2px;top:-6px;border-radius:2px;background:#fff;box-shadow:0 0 0 1.5px rgba(28,34,78,.8)}
@@ -105,10 +105,10 @@
 .wb-b-jump{--s:62px;--x:114px;--y:6px}.wb-b-aim{--s:58px;--x:112px;--y:80px}.wb-b-balloon{--s:54px;--x:64px;--y:146px}.wb-b-swap{--s:54px;--x:-2px;--y:146px;padding:9px}.wb-b-swap span{display:block;height:100%}.wb-b-swap.no{visibility:hidden}.wb-b-reload{--s:52px;--x:186px;--y:32px}
 @media (orientation:portrait){.wb-b-fire{--y:74px}.wb-b-jump{--y:40px}.wb-b-aim{--y:114px}.wb-b-balloon,.wb-b-swap{--y:180px}.wb-b-reload{--x:126px;--y:180px}
  .wb-stick{translate:calc(var(--sl) + 78px) calc(100dvh - 130px - var(--sb))}
- .wb.touch .wb-stuck{top:calc(var(--st) + 114px)}
+ .wb.touch .wb-frozen{top:calc(var(--st) + 114px)}
  .wb.touch .wb-top{top:calc(var(--st) + 58px)}.wb.touch .wb-feed{top:calc(var(--st) + 112px)}.wb-edge p{top:calc(var(--st) + 116px)}.wb-table{top:calc(var(--st) + 116px);max-height:calc(100% - 140px)}.wb.touch .wb-hp>div{width:130px}}
 @media (orientation:landscape) and (max-height:480px){.wb.touch .wb-time{font-size:20px;padding:8px 11px;min-width:70px}.wb.touch .wb-side{min-width:74px;font-size:14px;padding:0 9px}.wb.touch .wb-hp>div{width:86px}.wb-pop{top:70%;font-size:16px}.wb-out{top:20%;padding:7px 18px}.wb-menu .card{width:min(100%,560px)}.wb-boxes{display:flex;flex-wrap:wrap;gap:0 20px}.wb-menu .wb-sw{gap:8px;font-size:15px}}
-@keyframes wb-in{from{translate:12px 0;opacity:0}}@keyframes wb-stuck{from{translate:0 -8px;opacity:0}}@keyframes wb-hit{0%{opacity:1;scale:1.35}60%{opacity:1;scale:1}100%{opacity:0}}@keyframes wb-pop{0%{opacity:0;translate:0 10px}10%,75%{opacity:1;translate:0 0}100%{opacity:0}}@keyframes wb-count{from{scale:1.6;opacity:.2}}@keyframes wb-end{from{scale:1 .2;opacity:0}}@keyframes wb-low{50%{opacity:.15}}
+@keyframes wb-in{from{translate:12px 0;opacity:0}}@keyframes wb-frozen{from{translate:0 -8px;opacity:0}}@keyframes wb-hit{0%{opacity:1;scale:1.35}60%{opacity:1;scale:1}100%{opacity:0}}@keyframes wb-pop{0%{opacity:0;translate:0 10px}10%,75%{opacity:1;translate:0 0}100%{opacity:0}}@keyframes wb-count{from{scale:1.6;opacity:.2}}@keyframes wb-end{from{scale:1 .2;opacity:0}}@keyframes wb-low{50%{opacity:.15}}
 @media (prefers-reduced-motion:reduce){.wb *{animation-duration:.01s!important;transition:none!important}.wb-pop.go{animation:wb-pop 1.8s!important}.wb-hit.go{animation:wb-hit .34s!important}.wb-low.on{animation:none!important}}
 /* Android 16's WebView 133 draws old pieces of one big see-through layer twice, so on phones every part is a small layer of its own */
 .wb.touch>*{will-change:transform}

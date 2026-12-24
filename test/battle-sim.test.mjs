@@ -52,7 +52,7 @@ for (const id of ARENA_IDS) {
       assert.ok(Math.hypot(ends[0].x - ends[2].x, ends[0].y - ends[2].y, ends[0].z - ends[2].z) < 0.25 && Math.hypot(ends[0].x - ends[1].x, ends[0].z - ends[1].z) < 0.25, 'the time step changes where a shot ends');
     }
   });
-  test(`${id}: the new weapons fly the same way at every frame rate`, () => {
+  test(`${id}: weapons 5 to 9 fly the same way at every frame rate`, () => {
     const r = rng(id.length + 31); let jumps = 0;
     for (const weapon of [5, 6, 7, 8, 9]) for (let n = 0; n < 210; n++) {
       const w = newWalker(a.spawns[n % a.spawns.length]); w.yaw = r() * 6.28; w.pitch = r() * 0.9 - 0.4; const m = muzzle(w), sp = shotSpec(weapon), d = aimDirs(weapon, w.yaw, w.pitch, n)[0], list = Array.from({ length: 5 }, (_, k) => ({ id: k + 2, team: -1, flags: 0, ...a.spawns[Math.floor(r() * a.spawns.length)] })); let one = null;
@@ -89,7 +89,7 @@ function match(a, n, seconds, skill, teams) {
     }
     for (let k = shots.length - 1; k >= 0; k--) {
       const h = stepShot(shots[k], dt, a, ps); if (!h) continue; const s = shots.splice(k, 1)[0], S = shotSpec(s.w);
-      for (const p of ps) { if (p.flags & WF.OUT || p.id !== s.from && teams && p.team === s.team) continue; const d = damageAt(S, h, p, a); if (!d.dmg) continue; if (p.id !== s.from) hits++; p.hp -= d.dmg; knock(p, d, S); if (p.hp <= 0) { p.flags |= WF.OUT; p.back = t + 3; outs++; } }
+      for (const p of ps) { if (p.flags & WF.OUT || p.id !== s.from && teams && p.team === s.team) continue; const d = damageAt(S, h, p, a); if (!d.dmg) continue; if (p.id !== s.from) hits++; p.hp -= d.dmg; knock(p, d); if (p.hp <= 0) { p.flags |= WF.OUT; p.back = t + 3; outs++; } }
     }
   }
   return { outs, worst, mates, taken: got, text: `outs ${outs}, shots ${fired}, hits ${hits}, crates ${got}, longest stand ${worst.toFixed(1)} s, think avg ${(wall / (seconds / dt * n)).toFixed(3)} ms, worst ${slow.toFixed(1)} ms` };
@@ -113,7 +113,7 @@ test('shots meet people: never skipped, heads, teams, splash behind a wall', () 
   const thin = flatArena([{ x: -175, z: 112, hx: 4, hz: 0.05, rot: 0, y0: FY - 1, y1: FY + 3 }]); assert.equal(fly(1, 1, {}, [p], thin).target, -1);
   const T = WEAPONS[2], hit = { x: -175, y: FY + 1, z: 112.05, nx: 0, ny: 0, nz: 1, target: -1 }, back = { ...p, z: 111 }, front = { ...p, z: 113.5 };
   assert.equal(damageAt(T, hit, back, thin).dmg, 0); assert.ok(damageAt(T, hit, front, thin).dmg > 10); assert.ok(damageAt(T, hit, front, thin).pz > 0); assert.ok(damageAt(T, hit, back).dmg > 10);
-  assert.equal(damageAt(WEAPONS[1], { target: 2, head: true, x: -175, y: FY + 1.6, z: 110.4 }, p).dmg, Math.round(WEAPONS[1].dmg * WEAPONS[1].head)); assert.deepEqual(aimDirs(3, 1, 0.2, 42), aimDirs(3, 1, 0.2, 42)); assert.equal(aimDirs(3, 1, 0.2, 42).length, 7);
+  assert.equal(damageAt(WEAPONS[1], { target: 2, head: true, x: -175, y: FY + 1.6, z: 110.4 }, p).dmg, Math.round(WEAPONS[1].dmg * WEAPONS[1].head)); assert.deepEqual(aimDirs(3, 1, 0.2, 42), aimDirs(3, 1, 0.2, 42)); assert.equal(aimDirs(3, 1, 0.2, 42).length, WEAPONS[3].pellets);
   const d = aimDirs(1, 0.7, 0.3, 1)[0]; assert.ok(Math.abs(d.x + Math.sin(0.7) * Math.cos(0.3)) < 0.01 && Math.abs(d.y - Math.sin(0.3)) < 0.01);
 });
 test('bounce: like light off a wall, slower each time, its place is told, then it ends', () => {
@@ -122,19 +122,19 @@ test('bounce: like light off a wall, slower each time, its place is told, then i
   const box = flatArena([wall(120), wall(123)]), p = { w: 7, x: -175, y: FY + 30, z: 121.5, vx: 0, vy: 0, vz: -B.speed, age: 0, from: 1 }; let e; while (!(e = stepShot(p, 0.1, box, []))); assert.equal(p.bounced, B.bounce); assert.equal(e.target, -1); assert.ok(!e.faded && !inBox(box, e.x, e.y, e.z)); assert.ok(Math.abs(Math.hypot(p.vx, p.vz) - B.speed * B.keep ** B.bounce) < 0.5);
   const man = { id: 2, x: -175, y: FY, z: 128, team: -1, flags: 0 }, back = { w: 7, x: -175, y: FY + 1.4, z: 126, vx: 0, vy: 0, vz: -B.speed, age: 0, from: 1 }; while (!(e = stepShot(back, 1 / 30, a, [man]))); assert.equal(e.target, 2, 'off the wall and into somebody'); assert.equal(back.bounced, 1); assert.ok(damageAt(B, e, man, a).pz > 0, 'knocked the way it flew');
 });
-test('turn: the slipper flies out, comes back and hits on both ways', () => {
+test('turn: the blade flies out, comes back and hits on both ways', () => {
   const W = WEAPONS[8], a = flatArena([]), Y = FY + 25, mk = () => ({ w: 8, x: -175, y: Y, z: 140, vx: 0, vy: 0, vz: -W.speed, age: 0, from: 1 }), q = mk(); let far = 0, e; while (!(e = stepShot(q, 1 / 60, a, []))) far = Math.max(far, 140 - q.z);
   assert.ok(Math.abs(far - W.speed ** 2 / 2 / W.turn) < 0.1, 'as far as ' + far); assert.ok(Math.abs(q.z - 140) < 2, 'home again ' + (140 - q.z)); assert.ok(e.dz > 0.99); assert.ok(Math.abs(q.x + 175) < 1e-6 && Math.abs(q.y - Y) < 1e-6);
   const man = { id: 2, x: -175, y: Y - 1, z: 130, team: -1, flags: 0 }, r = mk(); while (!(e = stepShot(r, 1 / 60, a, [man]))); assert.equal(e.target, 2); assert.ok(e.dz < 0); const s = mk(); for (let k = 0; k < 60; k++) assert.equal(stepShot(s, 1 / 60, a, [{ ...man, z: 100 }]), null); while (!(e = stepShot(s, 1 / 60, a, [man]))); assert.equal(e.target, 2); assert.ok(e.dz > 0, 'on the way back'); assert.ok(damageAt(W, e, man, a).pz > 0);
 });
 test('fat shots reach a little further, but not through a wall', () => {
   const p = { id: 2, x: -175, y: FY, z: 128, team: -1, flags: 0 }, go = (w, x, walls = []) => { const S = WEAPONS[w], q = { w, x: -175 + x, y: FY + 1.2, z: 132, vx: 0, vy: 0, vz: -S.speed, age: 0, from: 1 }; let e; while (!(e = stepShot(q, 1 / 60, flatArena(walls), [p]))); return e.target; };
-  assert.equal(go(9, 0.7), 2); assert.equal(go(9, 0.8), -1); assert.equal(go(5, 0.7), -1); const thin = [{ x: -175, z: 128.5, hx: 3, hz: 0.04, rot: 0, y0: FY - 1, y1: FY + 3 }]; assert.equal(go(9, 0, thin), -1); assert.equal(go(7, 0, thin), -1);
+  const edge = BODY.radius + 0.06, F = WEAPONS[8].fat; assert.equal(go(8, edge + F - 0.02), 2); assert.equal(go(8, edge + F + 0.02), -1); assert.equal(go(5, edge + F - 0.02), -1); assert.equal(go(7, edge + WEAPONS[7].fat - 0.02), 2); const thin = [{ x: -175, z: 128.5, hx: 3, hz: 0.04, rot: 0, y0: FY - 1, y1: FY + 3 }]; assert.equal(go(8, 0, thin), -1); assert.equal(go(7, 0, thin), -1);
 });
-test('lift: bubbles raise somebody, hold them, and never send them up to the sky', () => {
-  const a = flatArena([]), S = WEAPONS[9], w = newWalker({ x: -175, y: FY, z: 130 }); let top = 0, fast = 0;
-  for (let k = 0; k < 600; k++) { if (k % 5 === 0) knock(w, damageAt(S, { x: w.x, y: w.y + 1, z: w.z, target: 2, dx: 0, dy: 0, dz: -1 }, { id: 2, ...w }, a), S); fast = Math.max(fast, w.vy); stepWalker(w, { yaw: 0 }, 1 / 60, a); top = Math.max(top, w.y - FY); }
-  assert.ok(fast <= S.lift && top > 0.5 && top < 2.5, `top ${top.toFixed(2)} m, ${fast.toFixed(1)} m/s`); const v = newWalker({ x: -175, y: FY, z: 130 }); for (let k = 0; k < 9; k++) knock(v, { px: 0, py: 99, pz: 0 }, S); assert.equal(v.vy, S.lift); knock(v, { px: 0, py: 3, pz: 1 }, WEAPONS[2]); assert.equal(v.vy, S.lift + 3);
+test('no weapon puts somebody out much faster than another', () => {
+  const time = W => (Math.ceil(100 / (W.dmg * W.pellets)) - 1) / W.rate, t = WEAPONS.map(time); // body hits only, each at the distance it likes
+  assert.ok(Math.max(...t) / Math.min(...t) <= 1.5, WEAPONS.map((W, k) => `${W.key} ${t[k].toFixed(2)}`).join(', ')); assert.ok(Math.min(...t) > 0.6);
+  assert.deepEqual(WEAPONS.map(W => W.id), WEAPONS.map((_, k) => k)); assert.equal(new Set([...WEAPONS, BALLOON].map(W => W.key)).size, 11);
 });
 test('slow: half the way in the same time; bots know every weapon', () => {
   const a = { ...flatArena([]), crates: [], covers: [], spawns: [] }, go = k => { const w = newWalker({ x: -175, y: FY, z: 130 }); for (let i = 0; i < 60; i++) stepWalker(w, { yaw: 0, mz: k }, 1 / 60, a); return 130 - w.z; }; assert.ok(Math.abs(go(SLOWED) / go(1) - SLOWED) < 0.03);
