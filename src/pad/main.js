@@ -8,7 +8,7 @@ import { css, el, inkOn, setClass, setText } from '../race/ui/dom.js';
 import { UI } from '../race/ui/icons.js';
 import { createControls } from './controls.js';
 import { createPadLink } from './link.js';
-import { getView, onView, toggleView } from '../view.js';
+import { getView, onView, toggleView, VIEW_ICON, VIEW_LABEL } from '../view.js';
 
 const pics = import.meta.glob('../race/karts/pics/*.webp', { eager: true, query: '?url', import: 'default' });
 const CARS = NAMES.map((c, i) => ({ ...c, color: css(COLORS[i]), pic: pics[`../race/karts/pics/${c.id}.webp`] })), carOf = id => CARS.find(c => c.id === id) ?? CARS[0];
@@ -88,10 +88,10 @@ let buzzing = 0;
 const buzz = ms => { try { navigator.vibrate?.(ms); } catch { /* not here */ } };
 const controls = createControls(race, { at, size: () => box, send: (s, b) => link?.input(s, b), tick: () => { if (performance.now() > buzzing) buzz(12); } });
 const top = el('div', 'top', '', race), placeE = el('div', 'place', '<b></b><small></small>', top), lapE = el('div', 'lap', '<small>لفة</small><b></b>', top), meE = el('div', 'me', '', top);
-const resetB = el('button', 'tool reset', `${UI.uturn}<i></i>`, top), viewB = btn('tool', '', top, toggleView), pauseB = btn('tool', UI.pause, top, () => up({ k: 'pause' }));
+const resetB = el('button', 'tool reset', `${UI.uturn}<i></i>`, top), viewB = btn('tool', VIEW_ICON, top, toggleView), pauseB = btn('tool', UI.pause, top, () => up({ k: 'pause' }));
 resetB.setAttribute('aria-label', 'رجعني للشارع، دوس مطوّل'); pauseB.setAttribute('aria-label', 'وقفة');
 // The choice lives on the phone; the computer is told on joining and at every change.
-const eyeMark = () => { viewB.innerHTML = UI[getView() === 'first' ? 'third' : 'first']; viewB.setAttribute('aria-label', getView() === 'first' ? 'منظور من ورا' : 'منظور السايق'); }; eyeMark(); onView(v => { eyeMark(); up({ k: 'view', view: v }); });
+const eyeMark = () => { viewB.setAttribute('aria-label', VIEW_LABEL[getView()]); }; eyeMark(); onView(v => { eyeMark(); up({ k: 'view', view: v }); });
 const count = el('div', 'count', '', race), note = el('div', 'note', '', race);
 let noteT = 0; const tell = s => { setText(note, s); setClass(note, 'on', true); clearTimeout(noteT); noteT = setTimeout(() => { setClass(note, 'on', false); drawHud(); }, 1600); };
 // Back to the road only after a hold, so a stray thumb cannot do it.

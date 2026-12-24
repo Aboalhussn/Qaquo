@@ -12,7 +12,7 @@ import { createItemSlot, feedItemSlots } from './itemSlot.js';
 import { createMinimap } from './minimap.js';
 import { menuScreen, pauseIcon, pauseScreen, resultKey, resultsScreen } from './screens.js';
 import { addStyle } from './style.js';
-import { getView, onView, toggleView } from '../../view.js';
+import { onView, toggleView, VIEW_ICON } from '../../view.js';
 
 const COUNT = { 3: ['#f0202c', '#fffaf0'], 2: ['#ff7a1a', '#1b2140'], 1: ['#ffc21a', '#1b2140'], 0: ['#7fd12b', '#1b2140'] };
 
@@ -32,7 +32,7 @@ export function createHud({ root = document.body, lang, on = {}, track = null, k
   const map = track ? createMinimap(mapBox, track) : null;
   const speed = el('div', 'qr-speed', '<span class="num"></span><span></span>', mapBox), [speedN, speedU] = speed.children;
   const tools = cell ? null : el('div', 'qr-tools', '', side), pauseB = cell ? null : el('button', 'qr-pause', pauseIcon, tools);
-  const viewB = cell ? null : el('button', 'qr-pause qr-view', '', tools), eyeMark = () => { viewB.innerHTML = `${UI[getView() === 'first' ? 'third' : 'first']}<kbd>V</kbd>`; };
+  const viewB = cell ? null : el('button', 'qr-pause qr-view', `${VIEW_ICON}<kbd>V</kbd>`, tools);
   const itemBox = el('div', 'qr-itembox', '', race), slot = createItemSlot(itemBox, { own: cell }), feedSlot = cell ? slot.set : feedItemSlots;
   if (!cell) el('kbd', '', 'E', itemBox);
   const plate = cell ? el('div', 'qr-plate', '<i></i><b></b>', race) : null, done = cell ? el('div', 'qr-done', `<div>${star('qr-star')}<b class="num"></b></div><h2></h2><p></p>`, race) : null; let over = false;
@@ -163,8 +163,8 @@ export function createHud({ root = document.body, lang, on = {}, track = null, k
     if (e.code === 'Escape' && !e.repeat && screen === 'race') { paused ? closePause(true) : openPause(); e.preventDefault(); }
   };
   const away = () => { if (document.hidden) openPause(); };
-  if (!cell) { pauseB.onclick = openPause; viewB.onclick = () => { toggleView(); viewB.blur(); }; eyeMark(); addEventListener('keydown', key); document.addEventListener('visibilitychange', away); }
-  const off = onLang(words), offView = cell ? null : onView(v => { eyeMark(); if (screen === 'race') say('', t(v)); });
+  if (!cell) { pauseB.onclick = openPause; viewB.onclick = () => { toggleView(); viewB.blur(); }; addEventListener('keydown', key); document.addEventListener('visibilitychange', away); }
+  const off = onLang(words), offView = cell ? null : onView(v => { if (screen === 'race') say('', t(v)); });
   words();
 
   return {
