@@ -61,7 +61,8 @@ export function createSession({ link, karts, now = () => performance.now() }) {
     read(id) {
       const p = seats.get(+id.slice(1)), i = emptyInput(); if (!p?.on) return i; const t = n => p.latch.take(n);
       i.throttle = t('gas') ? 1 : 0; i.brake = t('brake') ? 1 : 0; i.drift = t('drift'); i.item = t('item'); i.reset = t('reset');
-      i.steer = now() - p.heard > PADS.staleMs && !p.buttons ? 0 : p.steer; return i;
+      if (now() - p.heard > PADS.staleMs) return emptyInput(); // a phone out of reach says nothing, so do not keep its gas down
+      i.steer = p.steer; return i;
     },
     isOn: id => !!seats.get(+id.slice(1))?.on,
   };
