@@ -101,6 +101,7 @@ export function torso(t, { color, w = 0.17, depth = 0.115, waist = 0.125, height
 }
 
 // The same mesh without the triangles that lie wholly inside `where` (a tall neck that would stand in front of the driver's own eyes).
+const GHOST = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); // unseen, but it still throws its shadow
 function without(g, where) {
   const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count, keep = [], out = i => where(p.getX(i), p.getY(i), p.getZ(i));
   for (let i = 0; i < n; i += 3) { const [a, b, c] = [0, 1, 2].map(j => ix ? ix.getX(i + j) : i + j); if (!(out(a) && out(b) && out(c))) keep.push(a, b, c); }
@@ -113,8 +114,8 @@ export function buildDriver(spec, quality) {
   spec.body(t); const face = spec.head(h);
   const skin = new THREE.Mesh(face.geometry, new THREE.MeshStandardMaterial({ map: face.texture, roughness: 0.62 })); skin.castShadow = skin.receiveShadow = true;
   neck.position.set(...(spec.neck ?? [0, 0.62, -0.02])); neck.add(skin); if (Object.keys(h.bins).length) neck.add(h.mesh());
-  const body = t.mesh(), whole = body.geometry; let cut = null; lean.add(body, neck); group.add(lean); group.position.set(...(spec.seat ?? [0, 0.46, 0.22])); group.scale.setScalar(spec.scale ?? 1);
+  const paint = skin.material, body = t.mesh(), whole = body.geometry; let cut = null; lean.add(body, neck); group.add(lean); group.position.set(...(spec.seat ?? [0, 0.46, 0.22])); group.scale.setScalar(spec.scale ?? 1);
   return { group, lean, head: neck,
-    inside(on) { neck.visible = !on; if (spec.tall) body.geometry = on ? cut ??= without(whole, spec.tall) : whole; }, // on while we look out of this driver's own eyes
-    dispose() { whole.dispose(); cut?.dispose(); skin.material.map.dispose(); skin.material.dispose(); } };
+    inside(on) { neck.traverse(o => { if (o.isMesh) { o.userData.look ??= o.material; o.material = on ? GHOST : o.userData.look; } }); if (spec.tall) body.geometry = on ? cut ??= without(whole, spec.tall) : whole; }, // on while we look out of this driver's own eyes
+    dispose() { whole.dispose(); cut?.dispose(); paint.map.dispose(); paint.dispose(); } };
 }

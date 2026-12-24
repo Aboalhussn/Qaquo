@@ -47,7 +47,7 @@ export function createKartView(def, { quality = 'high', shadow = quality !== 'lo
       const d = model.driver; if (!d) return;
       cheer = Math.max(0, cheer - dt);
       lean += ((k.steer * 0.13 + drifting * 0.12) - lean) * ease(8, dt); look += ((-k.steer * 0.35 - drifting * 0.25) - look) * ease(7, dt);
-      d.lean.rotation.set(k.boost.time > 0 ? 0.1 : 0, 0, -lean); d.head.rotation.set(cheer > 0 ? 0.25 + Math.sin(cheer * 18) * 0.08 : 0, look, lean * 0.6);
+      d.lean.rotation.set(k.boost.time > 0 && !inside ? 0.1 : 0, 0, -lean); d.head.rotation.set(cheer > 0 ? 0.25 + Math.sin(cheer * 18) * 0.08 : 0, look, lean * 0.6);
     },
     // Seen by its own driver: no head in the way, and no spins or flips. Right before that view is drawn; false for everybody else's.
     cockpit(on) { if (on === inside) return; inside = on; pose(); model.driver?.inside(on); tilt.updateWorldMatrix(true, true); },

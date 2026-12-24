@@ -12,22 +12,24 @@ export const EYES = {
   sagr: { at: [0, 1.2, 0.36], down: -0.2 }, antar: { at: [0, 1.55, 0.4], down: -0.27 }, fil: { at: [0, 1.96, 0.3], down: -0.22 },
   zarafa: { at: [0, 1.36, 0.36], down: -0.19 }, jamal: { at: [0, 1.52, 0.02], down: -0.24 }, tuktuk: { at: [0, 1.26, 0.36], down: -0.18 },
 };
-const FOV = 66, HFOV_MIN = 62, HFOV_MAX = 98, FOV_CAP = 88, BOOST = 8, NEAR = 0.08, RAD = Math.PI / 180;
+const FOV = 66, HFOV_MIN = 62, HFOV_MAX = 98, FOV_CAP = 88, BOOST = 8, NEAR = 0.12, RAD = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (rate, dt) => 1 - Math.exp(-rate * dt), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function createRaceCamera(camera) {
   const chase = createChaseCamera(camera), near = camera.near, eye = new THREE.Vector3(), f = new THREE.Vector3(), r = new THREE.Vector3();
-  let first = false, ready = false, yaw = 0, pitch = 0, bank = 0, bob = 0, lastY = 0, wide = 0, trauma = 0, time = 0;
+  let first = false, ready = false, yaw = 0, pitch = 0, bank = 0, bob = 0, lastY = 0, look = 0, way = 0, wide = 0, trauma = 0, time = 0;
   const lens = n => { camera.near = n; camera.up.set(0, 1, 0); camera.updateProjectionMatrix(); };
 
   function sit(dt, k, kart) {
     dt = clamp(dt, 0, 0.1); time += dt; const quiet = calm(), e = EYES[k.kart] ?? EYES.sagr, q = kart.group.quaternion, fast = clamp(Math.abs(k.speed) / KART.topSpeed, 0, 1.3);
-    // Eyes turn a little towards where the kart really goes, so the road stays in sight in a drift.
-    const slide = k.spin > 0 || k.speed < 3 ? 0 : clamp(wrap(k.travel - kart.heading), -0.7, 0.7) * (k.drift.on ? 0.55 : 0.3);
+    // Eyes turn a little towards where the kart really goes, so the road stays in sight in a drift. A spin or a wall changes that way at once: the eyes follow it slowly.
+    const wantLook = k.spin > 0 || k.speed < 3 ? 0 : k.drift.on ? 0.55 : 0.3; look = ready ? look + (wantLook - look) * ease(2.5, dt) : wantLook;
+    way = ready ? way + clamp(wrap(k.travel - way), -2.45 * dt, 2.45 * dt) : k.travel;
+    const slide = clamp(wrap(way - kart.heading), -0.5, 0.5) * look;
     const wantYaw = kart.heading + slide - k.steer * 0.05 * fast;
     f.set(0, 0, -1).applyQuaternion(q); r.set(1, 0, 0).applyQuaternion(q);
-    const wantPitch = Math.asin(clamp(f.y, -1, 1)) * 0.8, wantBank = clamp(Math.asin(clamp(r.y, -1, 1)) * 0.5, -0.2, 0.2) - (quiet ? 0 : (k.drift.on ? k.drift.side * 0.03 : 0) + k.steer * 0.012 * fast);
+    const wantPitch = Math.asin(clamp(f.y, -1, 1)) * 0.8, wantBank = clamp(Math.asin(clamp(r.y, -1, 1)) * 0.3 - (quiet ? 0 : (k.drift.on ? k.drift.side * 0.03 : 0) + k.steer * 0.012 * fast), -0.09, 0.09);
     if (!ready) { yaw = wantYaw; pitch = wantPitch; bank = wantBank; bob = 0; lastY = kart.position.y; wide = 0; }
     yaw += wrap(wantYaw - yaw) * ease(16, dt); pitch += (wantPitch - pitch) * ease(9, dt); bank += (wantBank - bank) * ease(7, dt);
     bob = clamp((bob + lastY - kart.position.y) * Math.exp(-11 * dt), -0.1, 0.1); lastY = kart.position.y; // the neck takes the small bumps
@@ -45,7 +47,7 @@ export function createRaceCamera(camera) {
 
   const api = {
     get first() { return first; },
-    set(v) { if ((v === 'first') === first) return; first = !first; ready = false; if (!first) { lens(near); camera.rotation.order = 'XYZ'; chase.snap(last); } else lens(NEAR); },
+    set(v) { if ((v === 'first') === first) return; first = !first; ready = false; trauma = 0; if (!first) { lens(near); camera.rotation.order = 'XYZ'; chase.snap(last); } else lens(NEAR); },
     update(dt, k, env, kart) { last = k; if (first) sit(dt, k, kart); else chase.update(dt, k, env, { x: kart.position.x, y: kart.position.y, z: kart.position.z, heading: kart.heading }); },
     snap(k) { last = k; ready = false; trauma = 0; chase.snap(k); },
     shake(a) { trauma = Math.min(1, Math.max(trauma, Math.sqrt(clamp(a, 0, 1)))); chase.shake(a); },
