@@ -12,7 +12,8 @@ function reach(A, B, C, joint, target, polev, l1, l2, sg, qEnd, outDir) {
   A.quaternion.copy(qa); B.quaternion.copy(qa).invert().multiply(qb); if (qEnd) C.quaternion.copy(qb).invert().multiply(qEnd); else C.quaternion.identity(); if (outDir) outDir.copy(d1);
 }
 // where the left hand holds each launcher
-const FORE = { 'arm:water': [0, 0.082, -0.27], 'arm:cork': [0, 0.062, -0.25], 'arm:tomato': [0, 0.03, -0.25], 'arm:confetti': [0, 0.095, -0.22], 'arm:pillow': [0, 0.128, -0.24] };
+const FORE = { 'arm:water': [0, 0.082, -0.27], 'arm:cork': [0, 0.062, -0.25], 'arm:tomato': [0, 0.03, -0.25], 'arm:confetti': [0, 0.095, -0.22], 'arm:pillow': [0, 0.128, -0.24],
+  'arm:falafel': [0, 0.03, -0.2], 'arm:syrup': [0, 0.05, -0.33], 'arm:ball': [0, 0.03, -0.27], 'arm:slipper': [0, 0.035, -0.28], 'arm:bubble': [0, 0.05, -0.25] };
 export class Mover {
   constructor(b, parts, seed) { this.b = b; this.p = parts; this.ph = seed % 1; this.t = seed * 7; this.sp = 0; this.mx = 0; this.mz = 1; this.air = 0; this.land = 0; this.landV = 0; this.drop = 0; this.wasAir = false; this.airT = 0; this.raise = 0; this.hold = 0; this.kick = 0; this.kickV = 0; this.flinch = 0; this.hurt = 0; this.fire = false; this.fireT = 0; this.reT = 0; this.re = 0; this.outT = 0; this.out = 0; b.head.scale.setScalar(1.1); b.neck.position.y -= 0.01; this.cheer = 0; this.blink = 1 + (seed % 3); this.yaw = null; this.turn = 0; this.pitch = 0; this.hy = 0; this.prop = 0; this.propV = 0; this.tail = 0; this.tailV = 0; this.lastBob = 0; this.lean = 0; this.side = 0; this.seed = seed; }
   bump(k = 1) { this.kickV += 9 * k; this.hold = 1.3; }

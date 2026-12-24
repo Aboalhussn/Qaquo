@@ -8,8 +8,9 @@ const text = (e, v) => { v = String(v); if (e._t !== v) { e._t = v; e.textConten
 const replay = (e, k) => { e.classList.remove(k); void e.offsetWidth; e.classList.add(k); };
 const RING = 2 * Math.PI * 27, nth = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس'];
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21S3 15 3 8.800A4.800 4.800 0 0 1 12 6.500 4.800 4.800 0 0 1 21 8.800C21 15 12 21 12 21z"/></svg>';
+const DROP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16v5.500a2 2 0 0 1-4 0v3.500a2.500 2.500 0 0 1-5 0v-3a1.500 1.500 0 0 0-3 0 2 2 0 0 1-4 0z"/><circle cx="13.500" cy="19.500" r="2" fill="currentColor"/></svg>';
 
-export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onMute }) {
+export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onMute, onMusic }) {
   const root = el('div', { className: 'wb', hidden: true, dir: 'rtl' }), touch = el('div', { className: 'wb-touch' });
   // top
   const time = el('b', { className: 'wb-time', dir: 'ltr' }), left = el('span', { className: 'wb-side' }), right = el('span', { className: 'wb-side' }), top = el('div', { className: 'wb-top' }, right, time, left);
@@ -19,6 +20,7 @@ export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onM
   const hpFill = el('i'), hpLate = el('u'), hpNum = el('b', { dir: 'ltr' }), hp = el('div', { className: 'wb-hp', role: 'img' }, el('span', { innerHTML: HEART }), el('div', {}, hpLate, hpFill), hpNum);
   const gunIcon = el('span', { className: 'wb-gi' }), gunName = el('small'), clip = el('b'), spare = el('em'), other = el('span', { className: 'wb-other' }), ball = el('span', { className: 'wb-ball', innerHTML: ICONS.balloon + '<b></b>' }), ballN = ball.lastChild;
   const gun = el('div', { className: 'wb-gun' }, gunIcon, el('div', {}, gunName, el('span', { dir: 'ltr', className: 'wb-ammo' }, clip, spare)), el('div', { className: 'wb-extra' }, ball, other));
+  const stuck = el('div', { className: 'wb-stuck', role: 'status', hidden: true }, el('i', { innerHTML: DROP }), 'لزگت بالدبس');
   // middle
   const ring = el('span', { className: 'wb-ring', hidden: true, innerHTML: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/><circle class="f" cx="32" cy="32" r="27" stroke-dasharray="${RING}"/></svg>` }), ringF = ring.querySelector('.f');
   const hit = el('span', { className: 'wb-hit', innerHTML: '<i></i><i></i><i></i><i></i>' }), cross = el('div', { className: 'wb-cross' }, el('i'), el('i'), el('i'), el('i'), el('u'), ring, hit), block = el('div', { className: 'wb-block', hidden: true });
@@ -27,22 +29,22 @@ export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onM
   const outBy = el('p'), outN = el('b'), out = el('div', { className: 'wb-out', role: 'status', hidden: true }, outBy, el('div', {}, 'ترجع بعد ', outN)), endH = el('h2'), endP = el('p'), end = el('div', { className: 'wb-end', role: 'status', hidden: true }, endH, endP);
   // press to play, menu, scores
   const playL = el('div', { className: 'wb-play', hidden: true }, el('button', { type: 'button', className: 'wb-bigb' }, 'اضغط حتى تلعب'), el('p', { textContent: 'الماوس يصير للتصويب، و Esc يفتح القائمة' }));
-  const sens = el('input', { type: 'range', min: '0.2', max: '3', step: '0.05', value: settings.sens }), sensV = el('output', { textContent: settings.sens.toFixed(2), dir: 'ltr' }), inv = el('input', { type: 'checkbox', checked: settings.invert }), mute = el('input', { type: 'checkbox', checked: settings.mute });
-  sens.addEventListener('input', () => { settings.sens = Number(sens.value); sensV.textContent = settings.sens.toFixed(2); saveSettings(); }); inv.addEventListener('change', () => { settings.invert = inv.checked; saveSettings(); }); mute.addEventListener('change', () => { settings.mute = mute.checked; saveSettings(); onMute?.(mute.checked); });
+  const sens = el('input', { type: 'range', min: '0.2', max: '3', step: '0.05', value: settings.sens }), sensV = el('output', { textContent: settings.sens.toFixed(2), dir: 'ltr' }), inv = el('input', { type: 'checkbox', checked: settings.invert }), mute = el('input', { type: 'checkbox', checked: settings.mute }), quiet = el('input', { type: 'checkbox', checked: !settings.music });
+  sens.addEventListener('input', () => { settings.sens = Number(sens.value); sensV.textContent = settings.sens.toFixed(2); saveSettings(); }); inv.addEventListener('change', () => { settings.invert = inv.checked; saveSettings(); }); mute.addEventListener('change', () => { settings.mute = mute.checked; saveSettings(); onMute?.(mute.checked); }); quiet.addEventListener('change', () => { settings.music = !quiet.checked; saveSettings(); onMusic?.(settings.music); });
   const cont = el('button', { type: 'button', className: 'big', textContent: 'كمّل اللعب' }), leave = el('button', { type: 'button', className: 'small', textContent: 'اطلع من الجولة' });
   const help = el('dl', { className: 'wb-help' }, ...[['W A S D', 'حركة'], ['Shift', 'ركض'], ['Space', 'قفز'], ['يسار الماوس', 'رمي'], ['يمين الماوس', 'تصويب'], ['R', 'تعبئة'], ['1  2', 'تبديل السلاح'], ['Q', 'بالونة'], ['Tab', 'النتائج']].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))));
-  const menu = el('div', { className: 'qq wb-menu', hidden: true, role: 'dialog', 'aria-label': 'القائمة' }, el('div', { className: 'card' }, cont, el('label', {}, el('span', { className: 'row' }, 'سرعة النظر', sensV), sens), el('label', { className: 'wb-sw' }, inv, 'اعكس فوق وجوّه'), el('label', { className: 'wb-sw' }, mute, 'سكّت الصوت'), help, leave));
+  const menu = el('div', { className: 'qq wb-menu', hidden: true, role: 'dialog', 'aria-label': 'القائمة' }, el('div', { className: 'card' }, cont, el('label', {}, el('span', { className: 'row' }, 'سرعة النظر', sensV), sens), el('div', { className: 'wb-boxes' }, el('label', { className: 'wb-sw' }, inv, 'اعكس فوق وجوّه'), el('label', { className: 'wb-sw' }, mute, 'سكّت الصوت'), el('label', { className: 'wb-sw' }, quiet, 'سكّت الموسيقى')), help, leave));
   cont.addEventListener('click', () => onPlay()); playL.addEventListener('click', () => onPlay()); leave.addEventListener('click', () => onLeave());
   const rows = el('div', { className: 'wb-rows' }), table = el('div', { className: 'wb-table', hidden: true }, rows); table.addEventListener('click', () => { pinned = false; });
-  root.append(hurt, low, edge, tags, touch, cross, block, ...arcs.map(a => a.e), top, corner, feed, hp, gun, pop, count, out, end, table, playL); parent.append(root, menu);
+  root.append(hurt, low, edge, tags, touch, cross, block, ...arcs.map(a => a.e), top, corner, feed, hp, stuck, gun, pop, count, out, end, table, playL); parent.append(root, menu);
 
   let hitT = 0, popT = 0, hpWas = 100, lateT = 0; const tagEls = new Map(), feedT = [];
   const nameOf = (p, c = '') => { const s = el('span', { className: c, dir: 'auto', textContent: p?.name || 'لاعب' }); s.style.setProperty('--p', p?.css || '#a7a9bd'); return s; };
   const ui = {
     root, touch, menu,
     show(v) { hide(root, !v); if (!v) { hide(menu, true); hide(table, true); pinned = false; } }, get pinned() { return pinned; },
-    reset() { for (const e of [out, end, count, edge, ring, block]) hide(e, true); feed.replaceChildren(); feedT.length = 0; tagEls.forEach(t => t.e.remove()); tagEls.clear(); pop.className = 'wb-pop'; hpWas = 100; css(hurt, 'opacity', '0'); pinned = false; },
-    state(s, isTouch) { hide(playL, s !== 'play'); if (menu.hidden !== (s !== 'menu')) { menu.hidden = s !== 'menu'; if (s === 'menu') cont.focus({ preventScroll: true }); } cls(root, 'touch', isTouch); },
+    reset() { for (const e of [out, end, count, edge, ring, block, stuck]) hide(e, true); feed.replaceChildren(); feedT.length = 0; tagEls.forEach(t => t.e.remove()); tagEls.clear(); pop.className = 'wb-pop'; hpWas = 100; css(hurt, 'opacity', '0'); pinned = false; },
+    state(s, isTouch) { hide(playL, s !== 'play'); if (menu.hidden !== (s !== 'menu')) { menu.hidden = s !== 'menu'; if (s === 'menu') { mute.checked = settings.mute; quiet.checked = !settings.music; cont.focus({ preventScroll: true }); } } cls(root, 'touch', isTouch); },
     time(ms) { const s = Math.max(0, Math.ceil(ms / 1000)); text(time, `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); cls(time, 'last', s <= 20); },
     place(pos, n, score) { text(right, `${nth[pos] || pos} من ${n}`); text(left, `النقاط ${score}`); cls(top, 'teams', false); },
     teams(a, b, mine, A, B) { cls(top, 'teams', true); text(right, a); text(left, b); css(right, '--p', hex(A.color)); css(left, '--p', hex(B.color)); cls(right, 'mine', mine === 0); cls(left, 'mine', mine === 1); right.title = A.name; left.title = B.name; },
@@ -60,6 +62,7 @@ export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onM
     count(n) { hide(count, n === null); if (n !== null && count._t !== String(n)) { text(count, n); replay(count, 'go'); } },
     out(by, icon, s) { hide(out, s === null); if (s !== null) { if (out._by !== by || outBy._i !== icon) { out._by = by; outBy._i = icon; outBy.replaceChildren(by ? 'طشّك ' : 'طلعت من الجولة', ...(by ? [nameOf(by), el('i', { innerHTML: icon || '' })] : [])); } text(outN, s); } },
     edge(v) { hide(edge, !v); },
+    slowed(v) { hide(stuck, !v); },
     end(o) { hide(end, !o); if (o) { text(endH, o.title); text(endP, o.text); cls(end, 'win', o.win); } },
     // list: { id, name, css, x, y, hp, team } with screen pixels; names not in the list go away
     tags(list, n) { for (const t of tagEls.values()) t.on = false; for (let i = 0; i < n; i++) { const p = list[i]; let t = tagEls.get(p.id); if (!t) { const bar = el('i'), e = nameOf(p, 'wb-tag'); e.append(bar); tags.append(e); tagEls.set(p.id, t = { e, bar }); } t.on = true; hide(t.e, false); t.e.style.translate = `${p.x.toFixed(1)}px ${p.y.toFixed(1)}px`; css(t.bar, 'scale', `${Math.max(0, p.hp) / 100} 1`); cls(t.e, 'foe', p.foe); } for (const t of tagEls.values()) if (!t.on) hide(t.e, true); },

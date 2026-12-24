@@ -190,39 +190,59 @@ export function aimDirs(weaponId, yaw, pitch, seed) {
 // Beside the head and always within the body's own circle, so never in a wall.
 export const muzzle = w => { const s = Math.sin(w.yaw), c = Math.cos(w.yaw); return { x: w.x + c * 0.28 - s * 0.26, y: w.y + 1.42, z: w.z - s * 0.28 - c * 0.26 }; };
 // When a straight piece of flight meets a person: 0..max or -1.
-function rayBody(t, ox, oy, oz, dx, dy, dz, max) {
-  const ex = ox - t.x, ez = oz - t.z, a = dx * dx + dz * dz, c = ex * ex + ez * ez - HIT_R * HIT_R; let t0 = 0, t1 = max;
+function rayBody(t, ox, oy, oz, dx, dy, dz, max, fat = 0) {
+  const r0 = HIT_R + fat, ex = ox - t.x, ez = oz - t.z, a = dx * dx + dz * dz, c = ex * ex + ez * ez - r0 * r0; let t0 = 0, t1 = max;
   if (a < 1e-9) { if (c > 0) return -1; } else { const b = ex * dx + ez * dz, q = b * b - a * c; if (q < 0) return -1; const r = Math.sqrt(q); t0 = Math.max(0, (-b - r) / a); t1 = Math.min(max, (-b + r) / a); }
-  const lo = t.y - 0.02, hi = t.y + H + 0.04;
+  const lo = t.y - 0.02 - fat, hi = t.y + H + 0.04 + fat;
   if (Math.abs(dy) < 1e-9) { if (oy < lo || oy > hi) return -1; } else { let a0 = (lo - oy) / dy, a1 = (hi - oy) / dy; if (a0 > a1) { const s = a0; a0 = a1; a1 = s; } t0 = Math.max(t0, a0); t1 = Math.min(t1, a1); }
   return t0 <= t1 ? t0 : -1;
 }
 const sameTeam = (a, b) => a !== undefined && a !== null && a >= 0 && a === b;
+// Does a shot flying from o along d touch this person? A fat shot reaches further, but never around the edge of a wall.
+function meets(arena, t, ox, oy, oz, dx, dy, dz, max, fat) {
+  const a = rayBody(t, ox, oy, oz, dx, dy, dz, max, fat); if (!fat || a < 0) return a;
+  const x = ox + dx * a, y = oy + dy * a, z = oz + dz * a; return sees(arena, x, y, z, t.x, clamp(y, t.y + 0.1, t.y + H), t.z) ? a : rayBody(t, ox, oy, oz, dx, dy, dz, max);
+}
 // Shots go through the shooter, people who are out and team mates (shot.team, or the shooter's own entry in targets; -1/null = no team).
+// The flight is made of straight pieces of TICK seconds, counted from the start or from the last bounce (shot.t0), whatever dt is.
+// So every screen and the server see the same way and the same end. A bounce returns null, counts up shot.bounced and leaves its place in bx.. bnx..
 export function stepShot(shot, dt, arena, targets = []) {
-  const s = shotSpec(shot.w), g = SHOT_GRAVITY * (s.drop || 0); let left = Math.min(num(dt), s.life - shot.age), team = shot.team;
+  const s = shotSpec(shot.w), turn = s.turn || 0, fat = s.fat || 0; let left = Math.min(num(dt), s.life - shot.age), team = shot.team;
   if (team === undefined) { for (const t of targets) if (t.id === shot.from) team = t.team; }
+  if (shot.t0 === undefined) { shot.t0 = shot.age; shot.bounced = 0; }
+  if (turn && shot.tx === undefined) { const l = Math.hypot(shot.vx, shot.vy, shot.vz) || 1; shot.tx = shot.vx / l; shot.ty = shot.vy / l; shot.tz = shot.vz / l; } // the way it was thrown
+  const ax = turn ? -shot.tx * turn : 0, ay = (turn ? -shot.ty * turn : 0) - SHOT_GRAVITY * (s.drop || 0), az = turn ? -shot.tz * turn : 0;
   while (left > 1e-7) {
-    // Solids are looked for along fixed pieces of the flight, whatever dt is, so every screen and the server see the same end.
-    const n0 = Math.floor(shot.age / TICK + 1e-6), into = Math.max(0, shot.age - n0 * TICK), h = Math.min(left, TICK - into); left -= h; if (h < 1e-9) { shot.age = (n0 + 1) * TICK; continue; }
-    const wy = shot.vy + g * into, my = wy - g * TICK / 2, sp = Math.hypot(shot.vx, my, shot.vz), dx = shot.vx / sp, dy = my / sp, dz = shot.vz / sp, at = sp * into, len = sp * h;
-    if (!(len > 0)) { shot.vy -= g * h; shot.age += h; continue; }
-    const bx = shot.x - dx * at, by = shot.y - dy * at, bz = shot.z - dz * at; let wall = rayHit(arena, bx, by, bz, dx, dy, dz, sp * TICK); if (wall && wall.t > at + len + 1e-6) wall = null;
+    const n0 = Math.floor((shot.age - shot.t0) / TICK + 1e-6), from = shot.t0 + n0 * TICK, into = Math.max(0, shot.age - from), h = Math.min(left, TICK - into); left -= h; if (h < 1e-9) { shot.age = shot.t0 + (n0 + 1) * TICK; continue; }
+    const q = TICK / 2 - into, mx = shot.vx + ax * q, my = shot.vy + ay * q, mz = shot.vz + az * q, sp = Math.hypot(mx, my, mz), len = sp * h; // the mean speed of this piece
+    if (!(sp > 1e-6)) { shot.vx += ax * h; shot.vy += ay * h; shot.vz += az * h; shot.age += h; continue; }
+    const dx = mx / sp, dy = my / sp, dz = mz / sp, at = sp * into, ox = shot.x - dx * at, oy = shot.y - dy * at, oz = shot.z - dz * at; let wall = rayHit(arena, ox, oy, oz, dx, dy, dz, sp * TICK); if (wall && wall.t > at + len + 1e-6) wall = null;
     let best = wall ? Math.max(0, wall.t - at) : len, who = null;
     for (const t of targets) {
       if (t.id === shot.from || (t.flags & WF.OUT) || sameTeam(team, t.team)) continue;
-      const a = rayBody(t, shot.x, shot.y, shot.z, dx, dy, dz, best); if (a >= 0 && (a < best || !who && !wall)) { best = a; who = t; }
+      const a = meets(arena, t, shot.x, shot.y, shot.z, dx, dy, dz, best, fat); if (a >= 0 && (a < best || !who && !wall)) { best = a; who = t; }
+    }
+    if (!who && wall && shot.bounced < (s.bounce || 0)) {
+      let { nx, ny, nz } = wall, into2 = dx * nx + dy * ny + dz * nz; if (into2 > -1e-3) { if (dy < 0) { nx = nz = 0; ny = 1; into2 = dy; } else { nx = -dx; ny = -dy; nz = -dz; into2 = -1; } } // a bump in the ground hit from its far side
+      const k = s.keep ?? 1, when = from + wall.t / sp, x = ox + dx * wall.t, y = oy + dy * wall.t, z = oz + dz * wall.t; left += Math.min(h, Math.max(0, h - (when - shot.age)));
+      shot.vx = (dx - 2 * into2 * nx) * sp * k; shot.vy = (dy - 2 * into2 * ny) * sp * k; shot.vz = (dz - 2 * into2 * nz) * sp * k; shot.x = x + nx * 0.01; shot.y = y + ny * 0.01; shot.z = z + nz * 0.01;
+      shot.age = shot.t0 = when; shot.bounced++; shot.bx = x; shot.by = y; shot.bz = z; shot.bnx = nx; shot.bny = ny; shot.bnz = nz; continue;
     }
     if (who || wall) {
       const x = shot.x + dx * best, y = shot.y + dy * best, z = shot.z + dz * best; shot.x = x; shot.y = y; shot.z = z; shot.age += h * best / len;
       if (!who) return { x, y, z, nx: wall.nx, ny: wall.ny, nz: wall.nz, target: -1, head: false, dx, dy, dz };
       const ex = x - who.x, ez = z - who.z, l = Math.hypot(ex, ez) || 1; return { x, y, z, nx: ex / l, ny: 0, nz: ez / l, target: who.id, head: y - who.y >= HEAD_Y, dx, dy, dz };
     }
-    shot.x += dx * len; shot.y += dy * len; shot.z += dz * len; shot.vy -= g * h; shot.age += h;
+    shot.x += dx * len; shot.y += dy * len; shot.z += dz * len; shot.vx += ax * h; shot.vy += ay * h; shot.vz += az * h; shot.age += h;
   }
   if (shot.age < s.life - 1e-6) return null;
   const l = Math.hypot(shot.vx, shot.vy, shot.vz) || 1; return { x: shot.x, y: shot.y, z: shot.z, nx: 0, ny: 1, nz: 0, target: -1, head: false, faded: true, dx: shot.vx / l, dy: shot.vy / l, dz: shot.vz / l };
 }
+// Upward speed of a lifting hit: less the higher somebody already floats, so a stream of bubbles holds them near FLOAT metres and never higher.
+const FLOAT = 2.2;
+function liftOf(spec, t, arena) { let f = null; if (arena) { f = standAt(arena, t.x, t.z, t.y); if (f === null) f = groundAt(t.x, t.z).y; } return spec.lift * (f === null ? 1 : clamp(1 - (t.y - f) / FLOAT, 0, 1)); }
+// Gives a walker the knock of a hurt event (or of damageAt). A lifting weapon sets the upward speed instead of adding to it, so hits never pile up.
+export function knock(w, h, spec) { if (!spec?.lift) return push(w, h.px, h.py, h.pz); push(w, h.px, 0, h.pz); w.vy = Math.max(w.vy, Math.min(num(h.py), spec.lift)); if (w.vy > 0.5) w.ground = false; }
 // Damage and knock for one person. arena (4th) lets solids shield from a splash; hit.dx/dz, when known, is the way the shot flew.
 export function damageAt(spec, hit, target, arena = null) {
   const out = { dmg: 0, px: 0, py: 0, pz: 0 }; if (!spec || (target.flags & WF.OUT)) return out;
@@ -233,6 +253,6 @@ export function damageAt(spec, hit, target, arena = null) {
     if (arena) { const e = 0.08, x = hit.x + num(hit.nx) * e, yy = hit.y + (hit.ny === undefined ? e : hit.ny * e), z = hit.z + num(hit.nz) * e; if (!sees(arena, x, yy, z, target.x, target.y + 1, target.z) && !sees(arena, x, yy, z, target.x, target.y + 1.6, target.z) && !sees(arena, x, yy, z, target.x, target.y + 0.3, target.z)) return out; }
     f = 1 - 0.75 * d / spec.splash; out.dmg = Math.max(1, Math.round(spec.dmg * f * 0.85));
   } else return out;
-  const l = Math.hypot(ax, az), p = spec.push * f; if (l > 0.01) { out.px = ax / l * p; out.pz = az / l * p; } out.py = p * (spec.splash ? 0.45 : 0.2); return out;
+  const l = Math.hypot(ax, az), p = spec.push * f; if (l > 0.01) { out.px = ax / l * p; out.pz = az / l * p; } out.py = spec.lift ? liftOf(spec, target, arena) * f : p * (spec.splash ? 0.45 : 0.2); return out;
 }
 export { BALLOON };

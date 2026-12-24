@@ -1,7 +1,7 @@
 // Everything the player does, from a keyboard and mouse or from two thumbs, as one state object. No three.js here.
 const KEY = 'qaquo-war-look';
-export const settings = { sens: 1, invert: false, mute: false };
-try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); settings.sens = Math.min(3, Math.max(0.2, Number(s.sens) || 1)); settings.invert = !!s.invert; settings.mute = !!s.mute; } catch { /* private mode */ }
+export const settings = { sens: 1, invert: false, mute: false, music: true };
+try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); settings.sens = Math.min(3, Math.max(0.2, Number(s.sens) || 1)); settings.invert = !!s.invert; settings.mute = !!s.mute; settings.music = s.music !== false; } catch { /* private mode */ }
 export const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* private mode */ } };
 
 const MOUSE = 0.0021, TOUCH = 0.0062, STICK = 52, PUSH = 1.25; // radians per pixel, stick radius in pixels, sprint past this share of it

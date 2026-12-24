@@ -1,0 +1,15 @@
+/* The round music button, the small link beside it and the window with the names. Colours come from lobby.css. */
+.qq .mu{position:absolute;inset-block-start:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));direction:ltr;display:flex;align-items:center;gap:8px;z-index:1}
+.qq .mu-b{flex:none;display:grid;place-items:center;width:46px;height:46px;padding:0;border-radius:50%;background:var(--cream);color:var(--navy);box-shadow:0 4px 0 rgba(20,26,66,.38);transition:transform .08s,box-shadow .08s}
+.qq .mu-b:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(20,26,66,.38)}
+.qq .mu-b svg{width:26px;height:26px}.qq .mu-b .mu-no{display:none}
+.qq .mu-b.off{color:#666a8c;background:#ece7da}.qq .mu-b.off .mu-no{display:block;color:#c5301b}
+.solo-page header .mu-b{margin-inline-start:auto}
+.qq .mu-link{min-height:44px;padding:4px 12px;border-radius:14px;background:rgba(42,49,96,.86);color:#fff;font-size:14px}.qq .mu-link:focus-visible,.qq .mu-b:focus-visible{outline-color:var(--yellow)}
+.mu-ask h2{margin:0;text-align:center;font-size:22px;line-height:1.3;font-weight:900}
+.mu-ask ul{grid-template-columns:minmax(0,1fr)}.mu-ask li{display:grid;gap:1px;padding:9px 13px;font-size:13px;color:#595d80}
+.mu-ask li b,.mu-ask li span,.mu-ask li a{text-align:start;white-space:normal;overflow-wrap:anywhere}.mu-ask li b{font-size:16px;color:var(--navy)}
+.mu-ask li a{color:#4b2fd0;-webkit-user-select:text;user-select:text}
+/* A phone held sideways: the card fills the left side, so the button goes above the name of the game. A room has space for it only on a big screen. */
+@media (orientation:landscape) and (max-height:560px){.qq .mu{left:auto;right:max(16px,env(safe-area-inset-right));direction:rtl}.qq.mu-ask .card{width:min(100%,720px)}.mu-ask ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.mu-ask li{padding:6px 11px;align-content:start}}
+@media (max-width:699px),(max-height:560px){.qq:has(>.room:not([hidden]))>.mu{display:none}}

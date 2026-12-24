@@ -1,7 +1,7 @@
 // War mode alone against bots. It looks like net (src/net/net.js) to the war client and runs the room's own rules in the browser.
 // const solo = createSolo({ name, char, mode, arena, minutes, bots, skill, team }); solo.on(...); solo.start();
-import { RULES, CHARACTERS, BODY, WEAPONS, BALLOON, TEAMS, WF, shotSpec } from '../../shared/battle/config.js';
-import { newWalker, stepWalker, push, muzzle, aimDirs, stepShot } from '../../shared/battle/sim.js';
+import { RULES, CHARACTERS, BODY, WEAPONS, BALLOON, TEAMS, WF, SLOWED, shotSpec } from '../../shared/battle/config.js';
+import { newWalker, stepWalker, knock, muzzle, aimDirs, stepShot } from '../../shared/battle/sim.js';
 import { createBot } from '../../shared/battle/bots.js';
 import { norm } from '../../shared/protocol.js';
 import { Battle } from '../../netlify/server/battle.js';
@@ -50,9 +50,9 @@ export function createSolo({ name = 'إنت', char = 0, mode = 'ffa', arena = 'c
   function flush() { const l = waiting; waiting = []; for (const e of l) fire('war', e); }
   function learn(e) {
     const R = net.race, s = R?.states.find(q => q.id === e.id), m = minds.get(e.id);
-    if (m && e.k === 'hurt') push(m.w, e.px, e.py, e.pz); if (m && e.k === 'spawn') Object.assign(m, mind(m.player, e)); if (!R) return;
+    if (m && e.k === 'hurt') knock(m.w, e, shotSpec(e.w)); if (m && e.k === 'spawn') Object.assign(m, mind(m.player, e)); if (!R) return;
     if (e.k === 'spawn') { if (s) { s.hp = RULES.hp; s.back = 0; s.spawn = { x: e.x, y: e.y, z: e.z, yaw: e.yaw }; } } else if (e.k === 'score') { R.teams = e.teams || null; for (const [id, score, outs] of e.players) Object.assign(R.states.find(q => q.id === id) || {}, { score, outs }); }
-    else if (e.k === 'out') { if (s) s.back = e.back; } else if (e.k === 'crate') R.crates = R.crates.filter(c => c !== e.c); else if (e.k === 'crateBack') R.crates.push(e.c); else if (s && e.hp !== undefined) s.hp = e.hp;
+    else if (e.k === 'out') { if (s) s.back = e.back; } else if (e.k === 'crate') R.crates = R.crates.filter(c => c !== e.c); else if (e.k === 'crateBack') { R.crates.push(e.c); if (e.weapon) R.crateArms[e.c] = e.weapon; } else if (s && e.hp !== undefined) s.hp = e.hp;
   }
   function mind(player, s) { const w = newWalker(s); return { id: player.id, player, w, was: { ...w }, at: 0, dt: 0, gun: 0, next: 0, brain: minds.get(player.id)?.brain || createBot(player.id, battle.arena, skill, (Math.random() * 1e9) | 0) }; }
   function shoot(m, w, t) {
@@ -64,9 +64,9 @@ export function createSolo({ name = 'إنت', char = 0, mode = 'ffa', arena = 'c
     if (!battle || !net.race || held) return; const b = battle, t = net.raceTime(); let dt = Math.min(0.1, (t - lastTick) / 1000); lastTick = t; if (dt <= 0) dt = 0.001; b.now = t;
     const bodies = [...b.players.values()].map(p => ({ id: p.id, x: p.x, y: p.y, z: p.z, yaw: p.yaw, team: p.team, hp: p.hp, flags: b.flags(p), vx: minds.get(p.id)?.w.vx || 0, vy: minds.get(p.id)?.w.vy || 0, vz: minds.get(p.id)?.w.vz || 0 }));
     if (t > 0 && !b.over) for (const m of minds.values()) {
-      const p = b.players.get(m.id); if (p.out) { m.w.flags = WF.OUT; m.brain.think(Object.assign(m.w, { hp: 0 }), bodies, dt, t); continue; } m.w.flags &= ~WF.OUT; const have = p.arms[m.gun] ? m.gun : 0, self = Object.assign(m.w, { id: p.id, team: p.team, hp: p.hp, item: have, balloons: p.balloons, arms: p.arms, crates: net.race.crates });
+      const p = b.players.get(m.id); if (p.out) { m.w.flags = WF.OUT; m.brain.think(Object.assign(m.w, { hp: 0 }), bodies, dt, t); continue; } m.w.flags &= ~WF.OUT; const have = p.arms[m.gun] ? m.gun : 0, self = Object.assign(m.w, { id: p.id, team: p.team, hp: p.hp, item: have, balloons: p.balloons, arms: p.arms, crates: net.race.crates, crateArms: net.race.crateArms });
       const o = m.brain.think(self, bodies.filter(q => q.id !== m.id), dt, t) || {}; m.was = { x: m.w.x, y: m.w.y, z: m.w.z, yaw: m.w.yaw, pitch: m.w.pitch }; m.at = t; m.dt = dt * 1000;
-      if (Number.isInteger(o.wantWeapon) && p.arms[o.wantWeapon]) m.gun = o.wantWeapon; stepWalker(m.w, o.input || {}, dt, b.arena);
+      if (Number.isInteger(o.wantWeapon) && p.arms[o.wantWeapon]) m.gun = o.wantWeapon; if (o.input && t < p.slowTill) { o.input.mx *= SLOWED; o.input.mz *= SLOWED; o.input.sprint = false; } stepWalker(m.w, o.input || {}, dt, b.arena);
       const w = p.arms[m.gun] ? m.gun : 0, f = b.move(m.id, { x: m.w.x, y: m.w.y, z: m.w.z, h: m.w.yaw, v: m.w.pitch, item: w, flags: m.w.flags | (o.fire ? WF.FIRE : 0) | (p.arms[w].reload ? WF.RELOAD : 0), t }); if (f) Object.assign(m.w, { x: f.x, y: f.y, z: f.z, vx: 0, vy: 0, vz: 0 });
       if (o.reload) ask(m.id, { k: 'reload', w }); const g = p.arms[w]; if (o.fire && t >= m.next && g.clip > 0 && !g.reload) shoot(m, w, t); if (o.balloon && p.balloons && t >= p.balloonAt) shoot(m, BALLOON.id, t);
       for (const c of net.race.crates.slice()) { const k = b.crateOf.get(c); if (Math.hypot(k.x - m.w.x, k.z - m.w.z) < 1.4) ask(m.id, { k: 'crate', c }); }

@@ -2,6 +2,7 @@
 import { css, el, inkOn, play } from './dom.js';
 import { changeLang, getLang, pick, t, time } from './i18n.js';
 import { kartPicture, star, UI } from './icons.js';
+import { hasMusic, musicOn, setMusic } from '../../app/music.js';
 
 const LAPS = [2, 3, 5];
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -99,9 +100,11 @@ export function pauseScreen(ctx, resume, quit) {
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', t('pause'));
   const b = el('button', 'qr-btn is-main', t('resume'), root); b.onclick = resume;
   el('button', 'qr-btn is-plain', t('quit'), root).onclick = quit;
-  if (ctx.on.mute) { // one switch for both modes
-    const m = el('button', 'qr-lang qr-sound', '', root), draw = () => { const off = ctx.on.muted(); m.textContent = getLang() === 'ar' ? (off ? 'شغّل الصوت' : 'سكّت الصوت') : off ? 'Sound on' : 'Mute'; };
-    m.onclick = () => { ctx.on.mute(!ctx.on.muted()); draw(); }; draw();
+  if (ctx.on.mute) { // one switch for both modes, and one for the music in the whole game
+    const row = el('div', '', '', root); row.style.cssText = 'display:flex;justify-content:center;gap:4px;white-space:nowrap';
+    const m = el('button', 'qr-lang qr-sound', '', row), n = hasMusic() ? el('button', 'qr-lang qr-music', '', row) : null;
+    const draw = () => { m.textContent = t(ctx.on.muted() ? 'soundOn' : 'soundOff'); if (n) n.textContent = t(musicOn() ? 'musicOff' : 'musicOn'); };
+    m.onclick = () => { ctx.on.mute(!ctx.on.muted()); draw(); }; if (n) n.onclick = () => { setMusic(!musicOn()); ctx.on.mute(ctx.on.muted()); draw(); }; draw();
   }
   langButton(root, ctx);
   return { el: root, focus: () => b.focus({ preventScroll: true }), dispose: () => root.remove() };

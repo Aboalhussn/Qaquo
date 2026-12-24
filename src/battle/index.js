@@ -1,7 +1,7 @@
 // War mode in the browser: camera over the shoulder, own movement, shots, everyone else, and the HUD.
-// createBattle({ scene, camera, renderer, world, net, quality }) -> { update(dt), dispose(), ready }. Rules and hits are decided by the server (or by solo.js).
+// createBattle({ scene, camera, renderer, world, net, quality, onMusic }) -> { update(dt), dispose(), ready }. onMusic(on) = the music box in the menu. Rules and hits are decided by the server (or by solo.js).
 import * as THREE from 'three';
-import { BODY, WEAPONS, BALLOON, CRATES, TEAMS, RULES, CHARACTERS, WF, shotSpec } from '../../shared/battle/config.js';
+import { BODY, WEAPONS, BALLOON, CRATES, TEAMS, RULES, CHARACTERS, WF, SLOWED, shotSpec } from '../../shared/battle/config.js';
 import * as sim from '../../shared/battle/sim.js';
 import { getArena } from '../../shared/battle/arenas.js';
 import { COLORS } from '../../shared/config.js';
@@ -21,10 +21,10 @@ const nothing = () => {}, plain = {
 };
 async function loadParts() { const out = { ...plain }; await Promise.all(Object.values(files).map(f => f().then(m => { for (const k in plain) if (m[k]) out[k] = m[k]; }, e => console.warn('war mode part missing', e)))); return out; }
 
-export function createBattle({ scene, camera, renderer, world, net, quality = 'high' }) {
+export function createBattle({ scene, camera, renderer, world, net, quality = 'high', onMusic }) {
   const canvas = renderer.domElement, group = new THREE.Group(); group.name = 'battle'; scene.add(group);
   const bystanders = []; const sendAway = () => { if (!bystanders.length) world.root?.traverse(o => { if (o.userData.bystander && o.visible) { bystanders.push(o); o.visible = false; } }); }, bringBack = () => { for (const o of bystanders.splice(0)) o.visible = true; }; // nobody but players in the arena; a race wants them back
-  const hud = createHud({ onLeave: () => net.leave(), onPlay: () => { sound?.unlock(); input.play(); }, onMenu: () => input.openMenu(), onMute: m => sound?.mute(m) });
+  const hud = createHud({ onLeave: () => net.leave(), onPlay: () => { sound?.unlock(); input.play(); }, onMenu: () => input.openMenu(), onMute: m => sound?.mute(m), onMusic });
   const input = createInput({ canvas, layer: hud.touch }), st = input.st; let uiState = ''; input.onState = s => { uiState = s; hud.state(s, st.touch); };
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, offs = [], on = (k, f) => { const o = net.on(k, (...a) => S && f(...a)); if (o) offs.push(o); };
   let P = null, fx, sound, match = null, S = null, gone = false; // S = the running match
@@ -37,7 +37,7 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   function person(id) {
     let p = people.get(id); if (p) return p; const r = net.room?.players.find(q => q.id === id), s = S.race.states?.find(q => q.id === id), team = S.teams ? s?.team ?? r?.team ?? 0 : null;
     const color = team !== null ? TEAMS[team].color : COLORS[r?.color] ?? 0xa7a9bd, ch = P.createCharacter(s?.char ?? r?.char ?? id % CHARACTERS.length, { teamColor: team !== null ? color : null, quality });
-    p = { id, name: r?.name || s?.name || 'لاعب', team, color, css: css(color), ch, guns: {}, gun: null, item: -1, hp: s?.hp ?? RULES.hp, score: s?.score || 0, outs: s?.outs || 0, out: false, outT: 0, safe: false, seen: id === net.me, x: 0, y: 0, z: 0, px: 0, pz: 0, vx: 0, vz: 0, hurt: 0, fireT: 0, flags: 0, tag: 0,
+    p = { id, name: r?.name || s?.name || 'لاعب', team, color, css: css(color), ch, guns: {}, gun: null, item: -1, hp: s?.hp ?? RULES.hp, score: s?.score || 0, outs: s?.outs || 0, out: false, outT: 0, safe: false, seen: id === net.me, x: 0, y: 0, z: 0, px: 0, pz: 0, vx: 0, vz: 0, hurt: 0, fireT: 0, slowT: 0, dripT: 0, flags: 0, tag: 0,
       anim: { speed: 0, forward: 0, side: 0, air: false, aim: false, fire: false, reload: false, out: false, safe: false, pitch: 0, hurt: 0 }, target: { id, x: 0, y: 0, z: 0, team, flags: 0 } };
     ch.root.visible = false; group.add(ch.root); people.set(id, p); return p;
   }
@@ -49,34 +49,35 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   function begin(race) {
     match = race; if (!P || gone) return; clean(); if (race.kind && race.kind !== 'war') { match = null; return; }
     const arena = getArena(race.arena); S = { race, arena, teams: race.mode === 'teams', me: null, w: null, prev: { x: 0, y: 0, z: 0 }, acc: 0, yaw: 0, pitch: 0, hp: RULES.hp, arms: {}, cur: 0, second: -1, balloons: 0, balloonAt: 0, nextAt: 0, reloadFrom: 0, reloadTo: 0, back: 0, stand: 0, over: false, teamScore: [0, 0],
-      camBack: CAM.back, camSide: CAM.side, zoom: 0, eyeY: 0, kick: 0, shake: 0, jump: false, fire: false, crates: [], tryAt: 0, enemy: null, far: false, frame: 0, stepAt: 0, markAt: 0, safeTo: 0, list: [], beep: 99, lastGround: true };
+      camBack: CAM.back, camSide: CAM.side, zoom: 0, eyeY: 0, kick: 0, shake: 0, jump: false, fire: false, crates: [], tryAt: 0, enemy: null, far: false, frame: 0, stepAt: 0, markAt: 0, safeTo: 0, slowTill: 0, list: [], beep: 99, lastGround: true };
     for (const s of race.states || []) { const p = person(s.id); Object.assign(p, { hp: s.hp ?? RULES.hp, score: s.score || 0, outs: s.outs || 0 }); } if (race.teams) S.teamScore = [...race.teams];
-    for (const c of arena.crates) { const o = fx.crate(c.kind, c.weapon); o.position.set(c.x, c.y, c.z); o.visible = !race.crates || race.crates.includes(c.id); group.add(o); S.crates.push({ ...c, o, base: c.y }); }
+    for (const c of arena.crates) { const k = { ...c, base: c.y, o: null }; crateModel(k, race.crateArms?.[c.id] ?? c.weapon); k.o.visible = !race.crates || race.crates.includes(c.id); S.crates.push(k); }
     const mine = race.states?.find(s => s.id === net.me), at = race.me || mine?.spawn || race.spawn;
     if (at && (mine || race.spawn)) { S.me = person(net.me); S.hp = mine?.hp ?? RULES.hp; spawn({ x: at.x, y: at.y, z: at.z, yaw: at.yaw ?? at.h ?? 0 }, race.me); if (S.hp <= 0 || mine?.back) goOut(null, 0, mine?.back || net.raceTime() + RULES.respawnMs); }
     sendAway(); near = camera.near; fov = camera.fov; order = camera.rotation.order; camera.near = 0.12; camera.updateProjectionMatrix(); hud.reset(); hud.show(true); input.enable(!!S.me); score();
   }
+  function crateModel(c, weapon) { c.o?.removeFromParent(); c.weapon = weapon; c.o = fx.crate(c.kind, weapon); c.o.position.set(c.x, c.base, c.z); group.add(c.o); } // its shapes are shared: nothing to throw away
   let near = 0.3, fov = 65, order = 'XYZ';
   function clean() { if (!S) return; for (const p of [...people.values()]) drop(p); for (const s of shots) fx.end(s, null); shots.length = 0; for (const c of S.crates) c.o.removeFromParent(); fx.clear(); S = null; bringBack(); camera.near = near; camera.fov = fov; camera.rotation.order = order; camera.updateProjectionMatrix(); input.enable(false); hud.reset(); hud.show(false); }
   function stop() { match = null; clean(); }
   function spawn(at, keep) {
     const w = S.w = sim.newWalker(at); Object.assign(S.prev, { x: w.x, y: w.y, z: w.z }); S.yaw = w.yaw; S.pitch = 0; S.acc = 0; S.eyeY = w.y; S.stand = S.back = 0; S.me.out = false;
-    S.arms = { 0: { clip: WEAPONS[0].clip, spare: Infinity } }; S.cur = 0; S.second = -1; S.balloons = 0; if (keep?.arms) arms(keep); S.reloadTo = 0; S.nextAt = 0; S.hp = keep?.hp ?? RULES.hp; S.safeTo = Math.max(0, net.raceTime()) + RULES.safeMs; hold(S.me, 0); hud.out(null, null, null); input.aimOff();
+    S.arms = { 0: { clip: WEAPONS[0].clip, spare: Infinity } }; S.cur = 0; S.second = -1; S.balloons = 0; if (keep?.arms) arms(keep); S.reloadTo = 0; S.nextAt = 0; S.hp = keep?.hp ?? RULES.hp; S.safeTo = Math.max(0, net.raceTime()) + RULES.safeMs; S.slowTill = S.me.slowT = 0; hold(S.me, 0); hud.out(null, null, null); input.aimOff();
   }
-  function goOut(by, w, back) { if (!S.w) return; S.back = back; S.hp = 0; S.me.out = true; S.me.outT = 0; S.reloadTo = 0; S.by = by; S.byIcon = by ? icon(w) : ''; input.aimOff(); S.w.vx = S.w.vz = 0; }
+  function goOut(by, w, back) { if (!S.w) return; S.back = back; S.hp = 0; S.slowTill = 0; S.me.out = true; S.me.outT = 0; S.reloadTo = 0; S.by = by; S.byIcon = by ? icon(w) : ''; input.aimOff(); S.w.vx = S.w.vz = 0; }
   const gun = () => S.arms[S.cur]; // S.cur and S.second are weapon ids; the second place holds the newest find
   function arms(e) { for (const [w, clip, spare] of e.arms) { S.arms[w] = { clip, spare: spare < 0 ? Infinity : spare }; if (w && S.second < 0 && clip + spare > 0) S.second = w; } S.balloons = e.balloons; }
 
   // ---- news from the server
   const news = {
     shot(e) { if (e.from === net.me) return; const p = people.get(e.from), spec = shotSpec(e.w); launch(e.w, e.x, e.y, e.z, e.yaw, e.pitch, e.seed, e.from, -1); if (p) { p.fireT = 0.18; if (e.w !== BALLOON.id) p.gun?.kick(); } say(spec.key, e.x, e.y, e.z); },
-    hurt(e) { const p = people.get(e.id); if (!p) return; p.hp = e.hp; p.hurt = 0.35;
-      if (e.id === net.me) { S.hp = e.hp; if (S.w && !S.back) sim.push(S.w, e.px || 0, e.py || 0, e.pz || 0); const f = people.get(e.from); hud.damage(f && f !== p ? Math.atan2(-(f.x - p.x), -(f.z - p.z)) : S.yaw, e.dmg); S.shake = Math.min(1, S.shake + e.dmg / 60); say('hurt'); }
+    hurt(e) { const p = people.get(e.id); if (!p) return; p.hp = e.hp; p.hurt = 0.35; if (e.slow) p.slowT = Math.max(p.slowT, e.slow / 1000);
+      if (e.id === net.me) { S.hp = e.hp; if (S.w && !S.back) knock(e); const f = people.get(e.from); hud.damage(f && f !== p ? Math.atan2(-(f.x - p.x), -(f.z - p.z)) : S.yaw, e.dmg); S.shake = Math.min(1, S.shake + e.dmg / 60); say('hurt'); }
       if (e.from === net.me && e.id !== net.me) { fx.number(e.x ?? p.x, (e.y ?? p.y + 1.2) + 0.35, e.z ?? p.z, e.dmg, e.head); if (performance.now() - S.markAt > 400) mark('body'); } },
-    out(e) { const p = people.get(e.id); if (!p) return; p.out = true; p.outT = 0; p.hp = 0; fx.out(p.x, p.y, p.z, p.color); say('out', p.x, p.y, p.z); const by = e.by !== e.id && e.by >= 0 ? people.get(e.by) : null; hud.feed(by, p, icon(e.w ?? 0), e.id === net.me || e.by === net.me);
+    out(e) { const p = people.get(e.id); if (!p) return; p.out = true; p.outT = 0; p.hp = p.slowT = 0; fx.out(p.x, p.y, p.z, p.color); say('out', p.x, p.y, p.z); const by = e.by !== e.id && e.by >= 0 ? people.get(e.by) : null; hud.feed(by, p, icon(e.w ?? 0), e.id === net.me || e.by === net.me);
       if (e.id === net.me) goOut(by, e.w ?? 0, e.back); else if (by && e.by === net.me) { mark('out'); hud.pop(`طشّيت ${p.name}`, 'kill'); say('win1'); } },
-    spawn(e) { const p = person(e.id); p.out = false; p.hp = RULES.hp; p.px = p.x = e.x; p.y = e.y; p.pz = p.z = e.z; p.seen = p.seen && e.id === net.me; if (e.id === net.me) spawn(e); fx.spawnRing(e.x, e.y, e.z, p.color); say('spawn', e.x, e.y, e.z); },
-    crate(e) { const c = S.crates.find(q => q.id === e.c); if (!c) return; c.o.visible = false; say('pickup', c.x, c.y, c.z); }, crateBack(e) { const c = S.crates.find(q => q.id === e.c); if (c) { c.o.visible = true; fx.spawnRing(c.x, c.base, c.z, 0xffc531); } },
+    spawn(e) { const p = person(e.id); p.out = false; p.hp = RULES.hp; p.slowT = 0; p.px = p.x = e.x; p.y = e.y; p.pz = p.z = e.z; p.seen = p.seen && e.id === net.me; if (e.id === net.me) spawn(e); fx.spawnRing(e.x, e.y, e.z, p.color); say('spawn', e.x, e.y, e.z); },
+    crate(e) { const c = S.crates.find(q => q.id === e.c); if (!c) return; c.o.visible = false; say('pickup', c.x, c.y, c.z); }, crateBack(e) { const c = S.crates.find(q => q.id === e.c); if (c) { if (e.weapon !== undefined && e.weapon !== c.weapon) crateModel(c, e.weapon); c.o.visible = true; fx.spawnRing(c.x, c.base, c.z, 0xffc531); } },
     gain(e) { if (e.id !== net.me || !S.w) return;
       if (e.weapon !== undefined) { const w = e.weapon, n = WEAPONS[w].clip, extra = CRATES.weapon.extraClips * n, had = S.arms[w]; S.arms[w] = { clip: n, spare: had ? Math.min(had.spare + extra, extra * 2) : extra }; S.second = w; take(w); hud.pop(WEAPONS[w].name, 'good'); }
       if (e.balloon !== undefined) { S.balloons = e.balloon; hud.pop(BALLOON.name, 'good'); } if (e.hp !== undefined) { S.hp = e.hp; hud.pop('رجعت صحتك', 'good'); say('heal'); } },
@@ -84,6 +85,10 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
     heal(e) { const p = people.get(e.id); if (p) p.hp = e.hp; if (e.id === net.me) S.hp = e.hp; },
     score(e) { if (e.teams) S.teamScore = e.teams; for (const [id, s, o] of e.players || []) { const p = people.get(id); if (p) { p.score = s; p.outs = o; } } score(); },
   };
+  function knock(e) { // what a hit does to my own walker
+    sim.knock(S.w, e, shotSpec(e.w));
+    if (e.slow) { const t = net.raceTime(); if (t >= S.slowTill) { say('slowed'); if (st.touch) navigator.vibrate?.(30); } S.slowTill = Math.max(S.slowTill, t + e.slow); }
+  }
   function mark(k) { S.markAt = performance.now(); hud.hit(k); say(k === 'head' ? 'head' : 'hit'); }
   function score() { S.list = [...people.values()].sort((a, b) => b.score - a.score || a.outs - b.outs).map((p, i, l) => ({ id: p.id, pos: 1 + l.filter(q => q.score > p.score).length, name: p.name, css: p.css, team: p.team, score: p.score, outs: p.outs, off: !!p.off })); const m = S.list.find(p => p.id === net.me); S.pos = m ? 1 + S.list.filter(p => p.score > m.score).length : 1; S.won = !!m && S.pos === 1 && m.score > 0;
     if (S.teams) hud.teams(S.teamScore[0], S.teamScore[1], S.me?.team, TEAMS[0], TEAMS[1]); else hud.place(S.pos, S.list.length, m?.score || 0); }
@@ -101,20 +106,21 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   function loaded() { const g = gun(), n = Math.min(WEAPONS[S.cur].clip - g.clip, g.spare); g.clip += n; g.spare -= n; S.reloadTo = 0; }
   // Angles that bring a shot from m through the point under the crosshair, with its fall taken into account.
   const aimed = { yaw: 0, pitch: 0 };
-  function solve(spec, m) { const x = aimAt.x - m.x, y = aimAt.y - m.y, z = aimAt.z - m.z, d = Math.max(0.05, Math.hypot(x, z)), g = sim.SHOT_GRAVITY * spec.drop, v2 = spec.speed * spec.speed; aimed.yaw = Math.atan2(-x, -z); if (g < 0.01) aimed.pitch = Math.atan2(y, d); else { const q = v2 * v2 - g * (g * d * d + 2 * y * v2); aimed.pitch = Math.atan(q > 0 ? (v2 - Math.sqrt(q)) / (g * d) : v2 / (g * d)); } return aimed; }
+  function solve(spec, m) { const x = aimAt.x - m.x, y = aimAt.y - m.y, z = aimAt.z - m.z, d = Math.max(0.05, Math.hypot(x, z)), g = sim.SHOT_GRAVITY * spec.drop, v2 = spec.speed * spec.speed, q = v2 * v2 - g * (g * d * d + 2 * y * v2); aimed.yaw = Math.atan2(-x, -z); aimed.pitch = Math.atan(q > 0 ? (g * d * d + 2 * y * v2) / (d * (v2 + Math.sqrt(q))) : v2 / (g * d)); return aimed; } // also right for a shot that flies straight or floats up
   const targets = [];
   function shoot(wid) {
     const spec = shotSpec(wid), m = sim.muzzle(S.w), a = solve(spec, m), seed = (Math.random() * 0x7fffffff) | 0, id = net.war.shoot({ w: wid, x: m.x, y: m.y, z: m.z, yaw: a.yaw, pitch: a.pitch, seed });
     launch(wid, m.x, m.y, m.z, a.yaw, a.pitch, seed, net.me, id); S.safeTo = 0;
-    S.me.fireT = 0.16; if (wid !== BALLOON.id) S.me.gun?.kick(); say(spec.key); if (!calm) S.kick += wid === 0 ? 0.0035 : 0.018; if (st.touch) navigator.vibrate?.(wid === 0 ? 6 : 14);
+    S.me.fireT = 0.16; if (wid !== BALLOON.id) S.me.gun?.kick(); say(spec.key); if (!calm) S.kick += spec.auto ? 0.0035 : 0.018; if (st.touch) navigator.vibrate?.(spec.auto ? 6 : spec.push > 8 ? 22 : 14);
   }
-  function launch(w, x, y, z, yaw, pitch, seed, from, id) { const spec = shotSpec(w); for (const d of sim.aimDirs(w, yaw, pitch, seed)) { const s = { w, x, y, z, vx: d.x * spec.speed, vy: d.y * spec.speed, vz: d.z * spec.speed, age: 0, from }; s.id = id; s.fx = fx.shot(s, spec, id >= 0); shots.push(s); } }
+  function launch(w, x, y, z, yaw, pitch, seed, from, id) { const spec = shotSpec(w); for (const d of sim.aimDirs(w, yaw, pitch, seed)) { const s = { w, x, y, z, vx: d.x * spec.speed, vy: d.y * spec.speed, vz: d.z * spec.speed, age: 0, from }; s.id = id; s.jumps = 0; s.fx = fx.shot(s, spec, id >= 0); shots.push(s); } }
   function flyShots(dt) {
     targets.length = 0; for (const p of people.values()) if (!p.out && p.seen) { const t = p.target; t.x = p.x; t.y = p.y; t.z = p.z; t.flags = p.flags; targets.push(t); }
     for (let i = shots.length - 1; i >= 0; i--) {
-      const s = shots[i], spec = shotSpec(s.w), n = Math.max(1, Math.ceil(dt / 0.034)); let hit = null; s.team = S.teams ? people.get(s.from)?.team : null; for (let k = 0; k < n && !hit; k++) hit = sim.stepShot(s, dt / n, S.arena, targets);
+      const s = shots[i], spec = shotSpec(s.w), n = Math.max(1, Math.ceil(dt / 0.034)); let hit = null; s.team = S.teams ? people.get(s.from)?.team : null; for (let k = 0; k < n && !hit; k++) { hit = sim.stepShot(s, dt / n, S.arena, targets); if ((s.bounced || 0) !== s.jumps) { s.jumps = s.bounced; fx.bounce?.(s.bx, s.by, s.bz, s.bnx, s.bny, s.bnz); say('bounce', s.bx, s.by, s.bz, clamp(Math.hypot(s.vx, s.vy, s.vz) / 26, 0.3, 1)); } }
       if (!hit) { fx.move(s.fx, s.x, s.y, s.z, s.vx, s.vy, s.vz); continue; }
-      if (!hit.faded || spec.splash) { if (spec.splash || Math.random() < 0.4) say('hit:' + spec.key, hit.x, hit.y, hit.z, spec.splash ? 1 : 0.5);
+      if (hit.faded && spec.lift && Math.random() < 0.4) say('hit:' + spec.key, hit.x, hit.y, hit.z, 0.35); // a bubble that lasted pops by itself
+      if (!hit.faded || spec.splash) { if (spec.splash || (spec.id > 4 && !spec.auto) || Math.random() < 0.4) say('hit:' + spec.key, hit.x, hit.y, hit.z, spec.splash ? 1 : 0.5);
         if (s.id >= 0 && (hit.target >= 0 || spec.splash)) { net.war.hit({ shot: s.id, target: hit.target, x: hit.x, y: hit.y, z: hit.z, head: hit.head }); const p = people.get(hit.target); if (p && p.id !== net.me && !mate(p) && !p.safe) mark(hit.head ? 'head' : 'body'); } }
       fx.end(s.fx, hit.faded && !spec.splash ? null : hit); shots[i] = shots[shots.length - 1]; shots.pop();
     }
@@ -141,10 +147,11 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
     for (const p of people.values()) if (p !== S.me && !p.out && p.seen) { const d = body(o.x, o.y, o.z, fwd, p, 0.06); if (d < t) { t = d; S.enemy = mate(p) ? null : p; S.friend = mate(p) ? p : null; } }
     aimAt.copy(o).addScaledVector(fwd, Math.max(1.2, t));
   }
-  const probe = { w: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 0, from: -1 }, none = [];
+  const none = [];
   function checkPath() { // fly one unseen shot along the aim: the crosshair says so when it cannot get there
-    if (S.back) return hud.blocked(null); const spec = WEAPONS[S.cur], m = sim.muzzle(S.w), a = solve(spec, m), c = Math.cos(a.pitch), dist = Math.hypot(aimAt.x - m.x, aimAt.y - m.y, aimAt.z - m.z); probe.w = S.cur; probe.x = m.x; probe.y = m.y; probe.z = m.z; probe.vx = -Math.sin(a.yaw) * c * spec.speed; probe.vy = Math.sin(a.pitch) * spec.speed; probe.vz = -Math.cos(a.yaw) * c * spec.speed; probe.age = 0; probe.from = net.me; let hit = null;
-    while (!hit) hit = sim.stepShot(probe, 0.09, S.arena, none); const e = hit, went = Math.hypot(e.x - m.x, e.y - m.y, e.z - m.z); S.far = !!hit.faded && went < dist - 1;
+    if (S.back) return hud.blocked(null); const spec = WEAPONS[S.cur], m = sim.muzzle(S.w), a = solve(spec, m), c = Math.cos(a.pitch), dist = Math.hypot(aimAt.x - m.x, aimAt.y - m.y, aimAt.z - m.z), probe = { w: S.cur, x: m.x, y: m.y, z: m.z, vx: -Math.sin(a.yaw) * c * spec.speed, vy: Math.sin(a.pitch) * spec.speed, vz: -Math.cos(a.yaw) * c * spec.speed, age: 0, from: net.me }; let hit = null, went = 0;
+    while (!hit) { // a shot that jumps counts up to its first bounce, one that comes back up to where it turns
+      hit = sim.stepShot(probe, spec.bounce ? 0.02 : 0.09, S.arena, none); if (!hit && probe.bounced) hit = { x: probe.bx, y: probe.by, z: probe.bz }; const p = hit || probe, d = Math.hypot(p.x - m.x, p.y - m.y, p.z - m.z); if (spec.turn && d < went) hit = { faded: true }; else went = d; } const e = hit; S.far = !!hit.faded && went < dist - 1;
     if (!hit.faded && went < dist - 0.7) { v3.set(e.x, e.y, e.z).project(camera); const x = v3.x * innerWidth / 2, y = -v3.y * innerHeight / 2; if (v3.z < 1 && Math.hypot(x, y) > 12 && Math.abs(x) < innerWidth / 2 - 20 && Math.abs(y) < innerHeight / 2 - 20) return hud.blocked(innerWidth / 2 + x, innerHeight / 2 + y); } hud.blocked(null);
   }
   function assist(dt) { // thumbs only: slower and slightly pulled close to a target that is in sight
@@ -157,7 +164,7 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   const inp = { mx: 0, mz: 0, yaw: 0, pitch: 0, jump: false, sprint: false, aim: false }, pack = { x: 0, y: 0, z: 0, h: 0, v: 0, steer: 0, item: 0, flags: 0 };
   function own(dt, live) {
     const w = S.w, now = performance.now(), can = live && !S.back; assist(dt); S.yaw = wrap(S.yaw + st.dyaw); S.pitch = clamp(S.pitch + st.dpitch, -1.25, 1.25); S.jump ||= st.jumpTap; S.fire ||= st.fireTap;
-    const sprint = st.sprint && !st.aim && !st.fire && !S.reloadTo && st.mz > 0.3; inp.yaw = S.yaw; inp.pitch = S.pitch; inp.mx = can ? st.mx : 0; inp.mz = can ? st.mz : 0; inp.sprint = can && sprint; inp.aim = st.aim;
+    const sprint = st.sprint && !st.aim && !st.fire && !S.reloadTo && st.mz > 0.3; inp.yaw = S.yaw; inp.pitch = S.pitch; const slow = net.raceTime() < S.slowTill, pace = !can ? 0 : slow ? SLOWED : 1; inp.mx = st.mx * pace; inp.mz = st.mz * pace; inp.sprint = can && sprint && !slow; inp.aim = st.aim;
     S.acc = Math.min(S.acc + dt, 0.25); while (S.acc >= STEP) { S.acc -= STEP; S.prev.x = w.x; S.prev.y = w.y; S.prev.z = w.z; inp.jump = can && (S.jump || st.jump); S.jump = false; if (!S.back) { const vy = w.vy; sim.stepWalker(w, inp, STEP, S.arena); if (w.ground && !S.lastGround && vy < -5) say('land', w.x, w.y, w.z, 0.6); if (!w.ground && S.lastGround && w.vy > 3) say('jump', w.x, w.y, w.z, 0.5); S.lastGround = w.ground; } }
     if (Math.hypot(w.x - S.prev.x, w.z - S.prev.z) > 2) { S.prev.x = w.x; S.prev.y = w.y; S.prev.z = w.z; } w.yaw = S.yaw; w.pitch = S.pitch; placeCamera(dt, S.acc / STEP);
     if (can) {
@@ -171,7 +178,7 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
     const f = (w.ground ? 0 : WF.AIR) | (inp.sprint ? WF.SPRINT : 0) | (st.aim ? WF.AIM : 0) | (S.me.fireT > 0 ? WF.FIRE : 0) | (S.reloadTo ? WF.RELOAD : 0) | (S.back ? WF.OUT : 0); w.flags = f; pack.x = w.x; pack.y = w.y; pack.z = w.z; pack.h = S.yaw; pack.v = S.pitch; pack.item = S.cur; pack.flags = f; if (!S.back) net.send(pack);
     const p = S.me; p.vx = w.vx; p.vz = w.vz; p.flags = f; draw(p, S.yaw, S.pitch, dt);
     // HUD
-    const n = gun(), W = WEAPONS[S.cur], o = spareGun(), a = st.aim ? 0.6 : 1; info.icon = icon(S.cur); info.name = W.name; info.clip = n.clip; info.spare = n.spare; info.otherIcon = o >= 0 ? icon(o) : ''; info.balloons = S.balloons; hud.weapon(info); hud.health(S.hp, p.safe); hud.reload(S.reloadTo ? clamp((now - S.reloadFrom) / (S.reloadTo - S.reloadFrom), 0, 1) : null);
+    const n = gun(), W = WEAPONS[S.cur], o = spareGun(), a = st.aim ? 0.6 : 1; info.icon = icon(S.cur); info.name = W.name; info.clip = n.clip; info.spare = n.spare; info.otherIcon = o >= 0 ? icon(o) : ''; info.balloons = S.balloons; hud.weapon(info); hud.slowed(slow); hud.health(S.hp, p.safe); hud.reload(S.reloadTo ? clamp((now - S.reloadFrom) / (S.reloadTo - S.reloadFrom), 0, 1) : null);
     hud.cross(3 + Math.tan(W.spread * a + S.kick * 0.5) * innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360), !!S.enemy, st.aim, !S.back && !S.over, S.far); if (S.frame % 4 === 0) checkPath(); hud.arcAngles(angle); hud.edge(!S.back && Math.hypot(w.x - S.arena.x, w.z - S.arena.z) > S.arena.r - 2);
     if (S.back) hud.out(S.by, S.byIcon, Math.max(1, Math.ceil((S.back - net.raceTime()) / 1000))); sound.listener(camera.position.x, camera.position.y, camera.position.z, S.yaw);
   }
@@ -179,6 +186,7 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   function draw(p, yaw, pitch, dt) {
     const a = p.anim, r = p.ch.root, fx_ = -Math.sin(yaw), fz = -Math.cos(yaw); a.speed = Math.hypot(p.vx, p.vz); a.forward = p.vx * fx_ + p.vz * fz; a.side = p.vx * -fz + p.vz * fx_; a.pitch = pitch; a.air = !!(p.flags & WF.AIR); { const rl = !!(p.flags & WF.RELOAD); if (rl && !p.reloading && p !== S.me) p.gun?.reload?.(WEAPONS[p.item ?? 0]?.reload || 1500); p.reloading = rl; } a.aim = !!(p.flags & WF.AIM); a.reload = !!(p.flags & WF.RELOAD); a.fire = p.fireT > 0; a.out = p.out; a.safe = p.safe; a.hurt = p.hurt > 0 ? p.hurt / 0.35 : 0;
     if (p.fireT > 0) p.fireT -= dt; if (p.hurt > 0) p.hurt -= dt; if (p.out) p.outT += dt; r.position.set(p.x, p.y, p.z); r.rotation.y = yaw; p.ch.update(dt, a); p.gun?.update(dt);
+    if (p.slowT > 0) { p.slowT -= dt; if ((p.dripT -= dt) <= 0) { p.dripT = 0.125; fx.slowed?.(p.x, p.y, p.z); } }
   }
   function others(dt) {
     for (const p of people.values()) p.here = false;

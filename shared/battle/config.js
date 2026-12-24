@@ -14,8 +14,16 @@ export const WEAPONS = [
   { id: 2, key: 'tomato', name: 'مدفع الطماطة', auto: false, rate: 1.5, clip: 4, reload: 2100, speed: 27, drop: 0.8, spread: 0.008, pellets: 1, dmg: 48, head: 1, splash: 3.2, push: 6, life: 3 },
   { id: 3, key: 'confetti', name: 'نفّاخة الكاغد', auto: false, rate: 1.4, clip: 6, reload: 1700, speed: 38, drop: 0.15, spread: 0.075, pellets: 7, dmg: 11, head: 1.2, splash: 0, push: 1.6, life: 0.55 },
   { id: 4, key: 'pillow', name: 'قاذفة المخاد', auto: false, rate: 1.7, clip: 5, reload: 1800, speed: 24, drop: 0.45, spread: 0.01, pellets: 1, dmg: 26, head: 1, splash: 1.6, push: 13, life: 2.4 },
+  // slow = ms a hit slows somebody down · bounce = how often a shot jumps off solids, keep = the speed it keeps each time
+  // turn = m/s2 pulling a shot back the way it came, so it flies out and returns · lift = upward speed a hit gives · fat = extra reach of a hit in metres
+  { id: 5, key: 'falafel', name: 'رشاش الفلافل', auto: true, rate: 8, clip: 28, reload: 2200, speed: 34, drop: 0.35, spread: 0.04, pellets: 1, dmg: 12, head: 1.3, splash: 0, push: 1, life: 1.4 },
+  { id: 6, key: 'syrup', name: 'قاذفة الدبس', auto: false, rate: 1.6, clip: 6, reload: 1900, speed: 26, drop: 0.6, spread: 0.01, pellets: 1, dmg: 28, head: 1, splash: 2, push: 1.5, life: 2.6, slow: 2600 },
+  { id: 7, key: 'ball', name: 'مدفع الطوبة', auto: false, rate: 1.4, clip: 5, reload: 1900, speed: 30, drop: 0.6, spread: 0.006, pellets: 1, dmg: 45, head: 1.3, splash: 0, push: 9, life: 3.2, bounce: 4, keep: 0.8, fat: 0.1 },
+  { id: 8, key: 'slipper', name: 'النعال الطيّار', auto: false, rate: 1, clip: 4, reload: 1800, speed: 34, drop: 0, spread: 0.003, pellets: 1, dmg: 52, head: 1.4, splash: 0, push: 5, life: 2.5, turn: 27, fat: 0.12 },
+  { id: 9, key: 'bubble', name: 'نفّاخة الفقاعات', auto: true, rate: 6, clip: 22, reload: 1700, speed: 16, drop: -0.05, spread: 0.06, pellets: 1, dmg: 16, head: 1, splash: 0, push: 0.8, life: 1.7, lift: 5, fat: 0.25 },
 ];
-export const BALLOON = { id: 9, key: 'balloon', name: 'بالونة ماي', speed: 16, drop: 1, dmg: 42, head: 1, splash: 3.8, push: 5, life: 3, carry: 2, cooldownMs: 900 };
+export const SLOWED = 0.5; // share of the normal walking speed while slowed down
+export const BALLOON = { id: 15, key: 'balloon', name: 'بالونة ماي', speed: 16, drop: 1, dmg: 42, head: 1, splash: 3.8, push: 5, life: 3, carry: 2, cooldownMs: 900 };
 export const shotSpec = w => (w === BALLOON.id ? BALLOON : WEAPONS[w]);
 // Things to pick up in an arena. A weapon crate gives that weapon with extraClips spare clips; the water sprayer never runs out.
 export const CRATES = { weapon: { everyMs: 14000, extraClips: 3 }, health: { everyMs: 18000, hp: 50 }, balloon: { everyMs: 16000, n: 2 } };

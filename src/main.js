@@ -5,6 +5,7 @@ import { createStage } from './app/stage.js';
 import { createBack } from './app/back.js';
 import { phone } from './app/phone.js';
 import { createSoloMenu } from './app/solo.js';
+import { createMusic } from './app/music.js';
 import { createWorld } from './world/index.js';
 import { createNet } from './net/net.js';
 import { createLobby } from './net/lobby.js';
@@ -13,6 +14,7 @@ import { createResults } from './net/results.js';
 const Q = new URLSearchParams(location.search), quality = Q.get('q') || (phone || matchMedia('(pointer:coarse)').matches ? 'low' : 'high');
 const net = createNet(), lobby = createLobby(net, { phone, onSolo: name => { myName = name; go('solo'); } }); createResults(net); lobby.visible(false);
 const menu = createSoloMenu({ onRace: () => go('race'), onWar: o => soloWar(o), onBack: () => go('front') });
+const music = createMusic({ front: lobby.root, solo: menu.root });
 let stage = null, myName = '', where = 'front', world = null, race = null, raced = false, war = null, warNet = null, warNo = 0, warResults = null, up = false;
 
 // where: front (name, code, room) | solo (race or war?) | race (alone) | war (alone). Online matches start on top of 'front' by themselves.
@@ -59,7 +61,7 @@ let playing = null; const tellPhone = () => { const on = !!(war?.state || (race.
 function run() {
   let tour = 0; const eye = { x: 0, y: 0, z: 0 }, T = world.track.data, { camera } = stage;
   stage.run(dt => {
-    race.frame(dt); war?.update(dt); raced = !!race.sim; if (phone) tellPhone(); let focus;
+    race.frame(dt); war?.update(dt); raced = !!race.sim; music.follow({ race, war, warNet }); if (phone) tellPhone(); let focus;
     if (war?.state) focus = war.state.w || camera.position; else if (race.sim) focus = race.focus;
     else { tour += dt * 9; const a = T.at(tour), b = T.at(tour + 30); camera.fov = 62; camera.updateProjectionMatrix(); camera.position.set(a.x, a.y + 11, a.z); camera.lookAt(b.x, b.y + 4, b.z); Object.assign(eye, { x: a.x, y: a.y, z: a.z }); focus = eye; }
     world.update(dt, focus);
@@ -71,5 +73,5 @@ function run() {
 (async () => {
   try { stage = createStage({ quality }); } catch (e) { return loading.fail('webgl', e); }
   try { ready = build(); await ready; await back(); run(); up = true; curtain(); loading.done(); } catch (e) { return loading.fail('load', e); }
-  Object.assign(window, { game: { get where() { return where; }, go, get race() { return race; }, get war() { return war; }, get warNet() { return warNet; }, world, stage, lobby, menu }, net, ready: true });
+  Object.assign(window, { game: { get where() { return where; }, go, get race() { return race; }, get war() { return war; }, get warNet() { return warNet; }, world, stage, lobby, menu, music }, net, ready: true });
 })();
