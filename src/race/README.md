@@ -36,7 +36,7 @@ race.stop();                                               // after onFinish too
 
 ## First and third person
 
-- `src/view.js` holds the one choice for every mode, kept on the device as `qaquo.view`: `getView()`, `setView('first' | 'third')`, `toggleView()`, `onView(f)` (returns the unsubscribe). The HUD button and the V key call `toggleView`. On a divided screen `couch.view(id)` decides instead.
+- `src/app/view.js` holds the one choice for every mode, kept on the device as `qaquo.view`: `getView()`, `setView('first' | 'third')`, `toggleView()`, `onView(f)` (returns the unsubscribe). The HUD button and the V key call `toggleView`. On a divided screen `couch.view(id)` decides instead.
 - `render/seat.js` `createRaceCamera(camera)` is both views: `render/camera.js` behind the kart, or the driver's seat. `kartView.cockpit(on)` hides the driver's own head and does not show spins and flips; on a divided screen it is set just before each picture, so the others still see them.
 - A new kart needs a line in `EYES` (`render/seat.js`), or it gets the eyes of `sagr`: `at` = eyes in the kart's own space, metres, forward is -Z; `down` = tilt in radians, negative looks down. Set it by looking: hands on the wheel and the nose at the bottom, road in the rest.
 - If the driver's body still stands in the way (a long neck), give the driver `tall(x, y, z)`, true for the points of the `body` mesh, in its own space, that go with the head. See `drivers/jamal.js`.
