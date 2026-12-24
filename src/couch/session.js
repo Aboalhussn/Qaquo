@@ -19,15 +19,15 @@ export function createSession({ link, karts, now = () => performance.now() }) {
   link.on('pads', pads => {
     for (const q of pads) {
       let p = seats.get(q.seat);
-      if (!p) seats.set(q.seat, p = { seat: q.seat, name: cleanName(q.name) || `لاعب ${q.seat + 1}`, kart: freeKart(), late: phase !== 'lobby', latch: createLatch(), steer: 0, buttons: 0, heard: 0 });
-      if (p.on && !q.on) { p.steer = p.buttons = 0; p.latch.clear(); } p.on = q.on;
+      if (!p) seats.set(q.seat, p = { seat: q.seat, name: cleanName(q.name) || `لاعب ${q.seat + 1}`, kart: freeKart(), late: phase !== 'lobby', latch: createLatch(), steer: 0, nudge: 0, buttons: 0, heard: 0 });
+      if (p.on && !q.on) { p.steer = p.nudge = p.buttons = 0; p.latch.clear(); } p.on = q.on;
     }
     for (const seat of [...seats.keys()]) if (!pads.some(q => q.seat === seat)) seats.delete(seat);
     if (phase === 'race' && !list().some(p => p.on && !p.late)) return s.pause(); // nobody is left holding a phone
     changed();
   });
   link.on('input', ({ seat, steer, buttons }) => {
-    const p = seats.get(seat); if (!p) return; p.steer = steer; p.heard = now();
+    const p = seats.get(seat); if (!p) return; p.steer = steer; p.nudge = steer || p.nudge; p.heard = now();
     for (const n of NAMES) { const on = !!(buttons & BTN[n]); if (on !== !!(p.buttons & BTN[n])) on ? p.latch.press(n, 'pad') : p.latch.release(n, 'pad'); } p.buttons = buttons;
   });
   link.on('up', ({ seat, m }) => {
@@ -63,7 +63,7 @@ export function createSession({ link, karts, now = () => performance.now() }) {
       const p = seats.get(+id.slice(1)), i = emptyInput(); if (!p?.on) return i; const t = n => p.latch.take(n);
       i.throttle = t('gas') ? 1 : 0; i.brake = t('brake') ? 1 : 0; i.drift = t('drift'); i.item = t('item'); i.reset = t('reset');
       if (now() - p.heard > PADS.staleMs) return emptyInput(); // a phone out of reach says nothing, so do not keep its gas down
-      i.steer = p.steer; return i;
+      i.steer = p.steer || p.nudge; p.nudge = 0; return i; // a tap that came and went between two steps still turns once
     },
     isOn: id => !!seats.get(+id.slice(1))?.on,
   };
