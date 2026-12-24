@@ -15,8 +15,8 @@ const saved = (k, v) => { try { return v === undefined ? localStorage.getItem(k)
 const within = (p, ms, none) => Promise.race([Promise.resolve(p).catch(() => none), new Promise(r => setTimeout(r, ms, none))]);
 const toWs = u => u.replace(/^http/, 'ws') + '/ws', toHttp = u => u.replace(/^ws/, 'http').replace(/\/ws$/, '');
 
-// onSolo: called when the player wants to race the computer alone. phone: src/app/phone.js inside the Android app, null on the website
-export function createLobby(net, { onSolo = null, phone = null, parent = document.body } = {}) {
+// onSolo: called when the player wants to race the computer alone. onPad: this phone as a joystick for the computer, only in the app. phone: src/app/phone.js inside the Android app, null on the website
+export function createLobby(net, { onSolo = null, onPad = null, phone = null, parent = document.body } = {}) {
   let name = ''; try { name = localStorage.getItem('qaquo-name') || ''; } catch { /* private mode */ }
   const invited = (latin(new URLSearchParams(location.search).get('r') || '').match(/^\d{4}$/) || [''])[0];
   const err = el('p', { className: 'err', role: 'alert', hidden: true }), note = el('div', { className: 'qq-net', role: 'status', hidden: true });
@@ -31,6 +31,7 @@ export function createLobby(net, { onSolo = null, phone = null, parent = documen
   const createB = el('button', { className: 'big', textContent: 'سوّي غرفة جديدة', on: { click: () => ok() && (phone ? seek(makeRoom) : net.create(name)) } }), joinB = el('button', { className: 'big go', textContent: 'ادخل الغرفة', on: { click: join } });
   const digits = el('div', { className: 'digits', role: 'group', 'aria-label': 'رمز الغرفة' }, ...boxes), or = el('div', { className: 'or', textContent: 'عندك رمز؟' });
   const soloB = el('button', { className: 'big solo', textContent: 'العب وحدك', on: { click: () => { if (!ok()) return; if (phone?.hosting) phone.stopHub(); onSolo(name); } } });
+  const padB = el('button', { className: 'big padb', on: { click: () => { const n = nameIn.value.trim(); if (n) saved('qaquo-name', n); onPad(); } } }, el('span', {}, 'جوستك للحاسبة', el('small', { textContent: 'صوّر الكود اللي على شاشة الحاسبة' }))); padB.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 48 32" aria-hidden="true"><path d="M13 3h22c7 0 11 8 11 17 0 6-2 9-6 9s-6-7-10-7H18c-4 0-6 7-10 7s-6-3-6-9C2 11 6 3 13 3z" fill="#2a3160"/><path d="M15 8v10M10 13h10" stroke="#fffdf6" stroke-width="3.6" stroke-linecap="round"/><circle cx="32" cy="16" r="2.7" fill="#ff6b57"/><circle cx="37" cy="10" r="2.7" fill="#7cc8ff"/></svg>');
   // Only in the app: the room is on this phone or on the PC, and a friend's room is looked for on the wifi.
   let seeking = false, last = null, onPc = saved('qaquo-place') === 'pc';
   const tell = el('p', { className: 'tell', role: 'status', hidden: true }), addrIn = el('input', { dir: 'ltr', inputMode: 'url', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, enterKeyHint: 'go', placeholder: '192.168.1.7', on: { keydown: e => { if (e.key === 'Enter') tryAddr(); } } });
@@ -57,7 +58,7 @@ export function createLobby(net, { onSolo = null, phone = null, parent = documen
     else { const old = saved('qaquo-at'); if (old) e = await at(await check(old)); if (next(e)) for (const u of await within(phone.find(), 20000, [])) { e = await at(u); if (!next(e)) break; } }
     if (!next(e)) return e && (ERR[e] || ERR.bad); addr.hidden = false; return 'ما لكينا الغرفة. تأكد من الرمز، ولازم تكونون على نفس الواي فاي أو على نقطة اتصال واحد منكم.';
   }
-  const home = el('div', { className: 'home', tabIndex: -1 }, el('h1', { textContent: 'قاقو' }), el('div', { className: 'card' }, el('label', {}, 'الاسم', nameIn), err, ...(phone ? [tell, addr] : []), ...(invited ? [digits, joinB, createB] : [createB, phone && place, or, digits, joinB]), onSolo && soloB));
+  const home = el('div', { className: 'home', tabIndex: -1 }, el('h1', { textContent: 'قاقو' }), el('div', { className: 'card' }, el('label', {}, 'الاسم', nameIn), err, ...(phone ? [tell, addr] : []), ...(invited ? [digits, joinB, createB] : [createB, phone && place, or, digits, joinB]), onSolo && soloB), phone && onPad && padB);
   // room
   const codeB = el('b'), share = el('button', { className: 'small', textContent: 'دز الرابط', 'aria-live': 'polite', on: { click: async () => { if (phone) return shareRoom(); const link = linkOf(), text = `تعال ${net.room.kind === 'war' ? 'نلعب حرب' : 'نتسابق'} بقاقو! رمز الغرفة ${net.room.code}`; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: 'قاقو', text, url: link }); else { await navigator.clipboard.writeText(`${text}\n${link}`); linkP.hidden = true; share.textContent = 'تم النسخ'; setTimeout(() => { share.textContent = 'دز الرابط'; }, 2000); } } catch (e) { if (e.name !== 'AbortError') show2(link); } } } });
   // Opened on localhost? The friends need this computer's wifi address, which the server tells in /lan.json. A real site keeps its own address.
@@ -106,7 +107,7 @@ export function createLobby(net, { onSolo = null, phone = null, parent = documen
     const racing = r.state === 'racing'; startB.hidden = !host || racing; startB.disabled = !ready; startB.textContent = !ready ? 'كل فريق يحتاج لاعب' : war ? 'ابدي الحرب' : 'ابدي السباق'; wait.hidden = host && !racing && (!ready || r.players.length > 1);
     wait.textContent = racing ? (war ? 'أصدقاؤك دا يلعبون. انتظر الجولة الجاية.' : 'أصدقاؤك دا يتسابقون. تدخل وياهم بالسباق الجاي.') : host ? 'دز الرمز لأصدقائك، لو ابدي وحدك.' : 'ننتظر صاحب الغرفة يبدي.';
   }
-  const busy = (s = net.status) => { for (const b of [createB, joinB]) b.disabled = seeking || s === 'connecting' || (s === 'reconnecting' && !net.room); for (const b of [soloB, addrB, ...placeB]) b.disabled = seeking; note.hidden = seeking || s !== 'reconnecting'; note.textContent = 'انقطع الاتصال، دا نرجعك...'; };
+  const busy = (s = net.status) => { for (const b of [createB, joinB]) b.disabled = seeking || s === 'connecting' || (s === 'reconnecting' && !net.room); for (const b of [soloB, addrB, padB, ...placeB]) b.disabled = seeking; note.hidden = seeking || s !== 'reconnecting'; note.textContent = 'انقطع الاتصال، دا نرجعك...'; };
   net.on('room', draw); net.on('left', draw); net.on('status', s => { busy(s); if (s === 'off') draw(); }); net.on('error', e => { draw(); if (seeking) return; show(ERR[e] || ERR.bad); if (e === 'noroom') { boxes.forEach(b => { b.value = ''; }); boxes[0].focus(); } });
   draw(); return ui;
 }

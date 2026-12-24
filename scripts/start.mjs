@@ -30,7 +30,7 @@ function missing() {
 // ---- build
 const files = d => fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)).flatMap(e => (e.isDirectory() ? files(path.join(d, e.name)) : [path.join(d, e.name)]));
 function fingerprint() {
-  const h = createHash('sha256'), list = ['index.html', 'vite.config.js', 'package-lock.json'].map(f => path.join(ROOT, f));
+  const h = createHash('sha256'), list = ['index.html', 'pad.html', 'vite.config.js', 'package-lock.json'].map(f => path.join(ROOT, f));
   for (const d of ['src', 'shared', 'public']) if (fs.existsSync(path.join(ROOT, d))) list.push(...files(path.join(ROOT, d)));
   for (const f of list) if (fs.existsSync(f)) h.update(path.relative(ROOT, f).split(path.sep).join('/') + '\0').update(fs.readFileSync(f));
   return h.digest('hex');
@@ -51,7 +51,7 @@ function load() {
     const url = '/' + path.relative(DIST, f).split(path.sep).join('/'), ext = path.extname(f).slice(1).toLowerCase(); if (url.includes('/.')) continue;
     const body = fs.readFileSync(f); all.set(url, { body, type: TYPES[ext] || 'application/octet-stream', small: /^(html|js|css|json|svg|txt|wasm|webmanifest)$/.test(ext) && body.length > 1000, forever: url.startsWith('/assets/'), tag: `"${createHash('sha1').update(body).digest('base64url')}"`, packed: {} });
   }
-  all.set('/', all.get('/index.html')); return all;
+  all.set('/', all.get('/index.html')); if (all.has('/pad.html')) all.set('/j', all.get('/pad.html')); return all; // /j?k=1234: what the QR code opens
 }
 const pack = (f, how) => (f.packed[how] ||= how === 'br' ? brotli(f.body, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 6 } }) : gzip(f.body, { level: 7 }));
 function handler(all, info) {
@@ -109,12 +109,12 @@ if (has('--check')) process.exit(lacks ? 1 : 0);
 if (lacks) stop('اللعبة تحتاج تنصيب اول مرة. اكتب: npm install', `The game needs its parts first. Run: npm install   (missing: ${lacks})`);
 const mark = fingerprint();
 try { await build(mark); } catch (e) { console.error(e?.message || e); stop('ما كدرنا نجهز اللعبة، السبب مكتوب فوك.', 'The game could not be built. The reason is above.'); }
-const { Hub } = await import('../netlify/server/rooms.js'), all = load(), hub = new Hub();
-let port = first; const srv = http.createServer(handler(all, () => lanJson(port, { build: mark }))); hub.attach(srv);
+const { Hub } = await import('../netlify/server/rooms.js'), { PadHub } = await import('../netlify/server/pads.js'), pads = new PadHub(), all = load(), hub = new Hub();
+let port = first; const srv = http.createServer(handler(all, () => lanJson(port, { build: mark }))); hub.attach(srv); pads.attach(srv);
 const at = await open(srv, mark); port = at.port; const here = `http://localhost:${port}`;
-if (at.running) { hub.close(); say('', '  اللعبة شغالة من قبل بشباك ثاني. فتحناها بالمتصفح.', '  The game is already running in another window. Opened it in the browser.', `     ${here}`, ''); browser(here); setTimeout(() => process.exit(0), 300); } else {
+if (at.running) { hub.close(); pads.close(); say('', '  اللعبة شغالة من قبل بشباك ثاني. فتحناها بالمتصفح.', '  The game is already running in another window. Opened it in the browser.', `     ${here}`, ''); browser(here); setTimeout(() => process.exit(0), 300); } else {
   let last = await print(port); browser(here);
   for (const f of new Set(all.values())) if (f.small) await pack(f, 'gzip'); // so the first phone does not wait
   setInterval(async () => { const a = (await lanAddresses())[0], now = a?.real ? a.address : ''; if (now && now !== last) { last = now; say('', '  العنوان تغير | The address changed:', `     http://${now}:${port}`, ''); } }, 8000).unref();
-  const bye = () => { hub.close(); srv.close(); srv.closeAllConnections?.(); process.exit(0); }; for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, bye);
+  const bye = () => { hub.close(); pads.close(); srv.close(); srv.closeAllConnections?.(); process.exit(0); }; for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, bye);
 }

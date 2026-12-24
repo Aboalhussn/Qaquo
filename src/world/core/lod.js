@@ -15,12 +15,12 @@ export function lighter(g, size) {
   if (m > src.length * 0.85) return null; // hardly lighter: keep what we have
   const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(out.slice(0, m), 1)); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; return q;
 }
-// Only on low, so high looks exactly as it was built. [from how many metres, box size]: two or three pixels on a phone.
+// Only on low, so high looks exactly as it was built. [from how many metres, box size]: two or three pixels on a phone (a divided screen uses them on high too: split.js).
 const STEPS = [[60, 0.3], [130, 0.7], [260, 1.5]];
 const ROAD = [[200, 0.7]]; // only the thin painted lines go
 const skip = /signs|glow/, made = new WeakMap();
-export function levels(mesh, matName, quality) { // -> [[distance, geometry], ...], nearest first
-  const g = mesh.geometry; if (quality !== 'low' || skip.test(matName) || (g.index?.count || 0) < 240) return null; if (made.has(g)) return made.get(g);
+export function levels(mesh, matName, quality, least = 240) { // -> [[distance, geometry], ...], nearest first
+  const g = mesh.geometry; if (quality !== 'low' || skip.test(matName) || (g.index?.count || 0) < least) return null; if (made.has(g)) return made.get(g);
   let s = 1; if (mesh.isInstancedMesh) { const m = mesh.instanceMatrix.array; s = 0; for (let i = 0; i < Math.min(mesh.count, 12); i++) s = Math.max(s, Math.hypot(m[i * 16], m[i * 16 + 1], m[i * 16 + 2])); }
   const list = []; for (const [d, size] of matName === 'road' ? ROAD : STEPS) { const q = lighter(g, (size / (s || 1)) * (matName === 'leafcard' ? 0.5 : 1)); if (q) list.push([d, q]); }
   const r = list.length ? list : null; made.set(g, r); return r;

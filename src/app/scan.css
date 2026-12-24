@@ -1,0 +1,20 @@
+.qq.scan{z-index:60;background:var(--navy);color:#fff;place-items:start center}
+.scan .in{width:min(100%,430px);display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-block:auto}
+.scan .top{display:flex;align-items:center;justify-content:space-between;gap:12px}.scan h2{margin:0;font-size:24px;line-height:1.3;font-weight:900}
+.scan .x{flex:none;width:48px;height:48px;border-radius:15px;background:rgba(255,255,255,.14);display:grid;place-items:center}
+.qq.scan button:focus-visible{outline-color:var(--yellow)}.qq.scan:focus{outline:0}
+.scan .eye{position:relative;justify-self:center;width:min(100%,44vh);aspect-ratio:1;border-radius:26px;overflow:hidden;background:#161b40}
+.scan video{width:100%;height:100%;object-fit:cover;display:block}
+.scan .eye svg{position:absolute;inset:11%;width:78%;height:78%;pointer-events:none}
+.scan .eye:has(.off:not([hidden])) svg{opacity:.18}
+.scan .off{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:12px;padding:16px;text-align:center;font-size:16px}
+.scan .off p{margin:0}.scan .off div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.scan .say{margin:0;min-height:3em;display:grid;place-content:center;text-align:center;font-size:17px;line-height:1.5}.scan .say.no{color:#ffd469}
+.scan .card{color:var(--navy);gap:10px;padding:14px 16px}.scan .hand{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px}
+.scan .hand .big{min-height:58px;font-size:18px}.scan .hand input{direction:ltr;text-align:center;font-size:28px;letter-spacing:.3em;text-indent:.3em;padding:2px 0;height:58px}
+.scan .hand input::placeholder{color:#b9b3a3}
+.scan .err,.scan .tell{margin:0}.scan .pcs{display:grid;gap:8px}.scan .pcs button{direction:ltr}
+.scan .way{justify-self:center;background:none;color:#4b2fd0;font-size:15px;min-height:44px;padding:0 12px;margin:-4px 0 -6px;text-decoration:underline;text-underline-offset:4px}
+@media (orientation:landscape) and (max-height:560px){
+ .scan .in{width:min(100%,820px);grid-template-columns:auto minmax(0,1fr);gap:6px 20px;grid-template-rows:auto auto auto 1fr}.scan .eye{grid-row:1/5;width:min(calc(100vh - 28px),46vw)}.scan .say{min-height:0}.qq.scan label{grid-template-columns:minmax(0,1fr);align-items:stretch;gap:4px}
+}

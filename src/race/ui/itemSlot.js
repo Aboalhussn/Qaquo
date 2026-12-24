@@ -6,7 +6,7 @@ import { ITEM, star } from './icons.js';
 const slots = new Set();
 const ORDER = ['boost', 'bomb', 'shield', 'slow'];
 
-export function createItemSlot(parent) {
+export function createItemSlot(parent, { own = false } = {}) { // own = not fed with the rest: one of several people on this screen
   const root = el('span', 'qr-slot', star('qr-slot-star'), parent);
   const view = el('span', 'qr-slot-view', '', root);
   const reel = el('span', 'qr-reel', [...ORDER, ORDER[0]].map(i => ITEM[i]).join(''), view);
@@ -29,7 +29,7 @@ export function createItemSlot(parent) {
     },
     dispose() { spin?.cancel(); slots.delete(slot); root.remove(); },
   };
-  slots.add(slot);
+  if (!own) slots.add(slot);
   return slot;
 }
 export function feedItemSlots(item, roulette) { for (const s of slots) s.set(item, roulette); }

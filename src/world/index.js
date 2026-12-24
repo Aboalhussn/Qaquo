@@ -8,6 +8,7 @@ import { buildSky, buildClouds, buildLights, skyEnv } from './core/sky.js';
 import { buildWater } from './core/water.js';
 import { buildFx } from './core/fx.js';
 import { BOOSTS, RAMPS, ITEM_ROWS, ITEM_LANES } from '../../shared/features.js';
+import { createSplit } from './core/split.js';
 import { PAL } from './core/palette.js';
 const areaFiles = import.meta.glob('./areas/*/index.js');
 
@@ -39,6 +40,7 @@ export async function createWorld(scene, { quality = 'high', renderer = null, on
     if (o.isInstancedMesh) o.computeBoundingBox(); else o.geometry.boundingBox || o.geometry.computeBoundingBox(); const { min: a, max: b } = o.isInstancedMesh ? o.boundingBox : o.geometry.boundingBox;
     cull.push({ o, x0: a.x, y0: a.y, z0: a.z, x1: b.x, y1: b.y, z1: b.z, far, lod, full: o.geometry, at: -1 });
   });
+  const split = createSplit({ root, cull, light, renderer, scene });
   const look = () => { const c = root.userData.camera; if (!c) return; sight.value = Math.min(1.35, Math.tan(c.fov * Math.PI / 360) / 0.6009); const p = c.position, k = sight.value;
     for (const q of cull) {
       const x = Math.max(q.x0 - p.x, 0, p.x - q.x1), y = Math.max(q.y0 - p.y, 0, p.y - q.y1), z = Math.max(q.z0 - p.z, 0, p.z - q.z1), d = Math.sqrt(x * x + y * y + z * z) * k; q.o.visible = d < q.far; if (!q.lod) continue;
@@ -53,12 +55,14 @@ export async function createWorld(scene, { quality = 'high', renderer = null, on
     for (let n = 0; n < 3; n++) { let any = false; for (const q of cull) if (q.lod?.[n]) { q.o.geometry = q.lod[n][1]; q.at = n; any = true; } if (any) renderer.render(scene, cam); } renderer.setViewport(vp);
     for (let i = 0; i < was.length; i += 2) was[i].frustumCulled = was[i + 1];
   }
-  const rebake = () => { scene.environment?.dispose(); scene.environment = skyEnv(renderer); }; // the baked reflections do not survive a lost graphics card
+  const rebake = () => { scene.environment?.dispose(); scene.environment = skyEnv(renderer); split.redraw(); }; // the baked reflections do not survive a lost graphics card
   if (renderer) { renderer.domElement.addEventListener('webglcontextrestored', rebake); await warm(); }
   return {
     root, areas, sun: light.sun, get colliders() { return (boxes ||= makeBoxes()); }, walls, spots, groundAt: L.groundAt, confine: L.confine, boosts: BOOSTS, ramps: RAMPS, shortcuts: L.CUTS, track: { curve: new THREE.CatmullRomCurve3(line, true), width: T.width, wall: T.wall, length: T.length, data: T }, startSlots, pickupSpots,
     // focus: where the player is, so sharp shadows follow them
-    update(dt, focus = null) { time += dt; wind.value = time; look(); if (focus) light.follow(focus, dt, renderer?.shadowMap); for (const u of ups) u(dt, time); },
-    dispose() { renderer?.domElement.removeEventListener('webglcontextrestored', rebake); if (renderer) renderer.shadowMap.autoUpdate = true; scene.remove(root); root.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); cull.forEach(q => { q.full.dispose(); q.lod?.forEach(l => l[1].dispose()); }); boxes?.forEach(b => b.geometry.dispose()); Object.values(mats).forEach(m => m.dispose()); scene.environment?.dispose(); scene.environment = null; scene.fog = null; },
+    update(dt, focus = null) { time += dt; wind.value = time; if (!split.on) { look(); if (focus) light.follow(focus, dt, renderer?.shadowMap); } for (const u of ups) u(dt, time); },
+    // Divided screen: split(2..6) when it starts, split(0) after it, and view(camera, i, height in pixels) just before each view is drawn.
+    split: split.set, view: split.view,
+    dispose() { split.dispose(); renderer?.domElement.removeEventListener('webglcontextrestored', rebake); if (renderer) renderer.shadowMap.autoUpdate = true; scene.remove(root); root.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); cull.forEach(q => { q.full.dispose(); q.lod?.forEach(l => l[1].dispose()); }); boxes?.forEach(b => b.geometry.dispose()); Object.values(mats).forEach(m => m.dispose()); scene.environment?.dispose(); scene.environment = null; scene.fog = null; },
   };
 }

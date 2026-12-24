@@ -27,7 +27,8 @@ export function rank(interfaces, out = null) {
 export const lanAddresses = async () => rank(os.networkInterfaces(), await wayOut());
 
 // GET /lan.json: the page asks for it when it was opened on localhost, so the invitation link works on the friends' phones.
+// pads: this server also seats phones as joysticks (netlify/server/pads.js).
 export async function lanJson(port, extra = {}) {
   const l = await lanAddresses(), url = a => `http://${a.address}:${port}`;
-  return { app: 'qaquo', url: l[0]?.real ? url(l[0]) : null, others: l.slice(l[0]?.real ? 1 : 0).map(url), ...extra };
+  return { app: 'qaquo', pads: true, url: l[0]?.real ? url(l[0]) : null, others: l.slice(l[0]?.real ? 1 : 0).map(url), ...extra };
 }

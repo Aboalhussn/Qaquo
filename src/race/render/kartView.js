@@ -5,13 +5,14 @@ import { SPIN_TIME } from '../sim/config.js';
 const lerpAngle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 
-export function createKartView(def, { quality = 'high' } = {}) {
+export function createKartView(def, { quality = 'high', shadow = quality !== 'low' } = {}) {
   const model = def.build({ quality }), group = new THREE.Group(), tilt = new THREE.Group();
   group.add(tilt); tilt.add(model.group);
-  if (quality === 'low') model.group.traverse(o => { o.castShadow = false; }); // the soft blob in effects.js is enough
+  if (!shadow) model.group.traverse(o => { o.castShadow = false; }); // the soft blob in effects.js is enough
   const prev = { p: new THREE.Vector3(), q: new THREE.Quaternion(), h: 0 }, next = { p: new THREE.Vector3(), q: new THREE.Quaternion(), h: 0 };
   let roll = 0, pitch = 0, squash = 0, squashV = 0, lean = 0, look = 0, lastSpeed = 0, cheer = 0, trick = -1, scale = 1, fresh = true;
 
+  let bits = null; // lamps, glass and the like: too small to see from afar
   const view = {
     group, model, position: group.position, heading: 0,
     // Call once after every physics step.
@@ -34,7 +35,7 @@ export function createKartView(def, { quality = 'high' } = {}) {
       const drifting = k.drift.on ? k.drift.side : 0, fast = Math.min(1, Math.abs(k.speed) / 25);
       roll += ((k.steer * 0.07 + drifting * 0.1) * fast - roll) * ease(9, dt);         // leans out of the turn
       pitch += (THREE.MathUtils.clamp(gas * 0.0025 + (k.boost.time > 0 ? 0.05 : 0), -0.08, 0.1) - pitch) * ease(8, dt);
-      squashV += (-squash * 260 - squashV * 16) * dt; squash += squashV * dt;           // springy body
+      for (let left = dt; left > 1e-6; left -= 0.02) { const h = Math.min(left, 0.02); squashV += (-squash * 260 - squashV * 16) * h; squash += squashV * h; } // springy body; in small steps, or it blows up below 12 pictures a second
       model.body.rotation.set(pitch, 0, roll); model.body.scale.set(1 - squash * 0.5, 1 + squash, 1 - squash * 0.5); model.body.position.y = Math.max(-0.05, squash * 0.2);
       const spinning = k.spin > 0 ? k.spin / SPIN_TIME : 0;
       tilt.rotation.y = spinning * spinning * Math.PI * 4;
@@ -47,6 +48,8 @@ if (trick >= 0) { trick += dt / 0.62; const t = Math.min(1, trick); tilt.positio
       lean += ((k.steer * 0.13 + drifting * 0.12) - lean) * ease(8, dt); look += ((-k.steer * 0.35 - drifting * 0.25) - look) * ease(7, dt);
       d.lean.rotation.set(k.boost.time > 0 ? 0.1 : 0, 0, -lean); d.head.rotation.set(cheer > 0 ? 0.25 + Math.sin(cheer * 18) * 0.08 : 0, look, lean * 0.6);
     },
+    // For one of several views: d metres away, without lamps and glass beyond `near`, without wheels and faces well beyond that, nothing at all beyond `far`.
+    detail(d, near, far) { if (!bits) { bits = [[], []]; model.group.traverse(o => { if (o.isMesh && !['paint', 'trim'].includes(o.name)) bits[['glass', 'lamp', 'brake', 'clear'].includes(o.name) ? 0 : 1].push(o); }); } group.visible = d < far; for (const o of bits[0]) o.visible = d < near; for (const o of bits[1]) o.visible = d < near * 2.6; },
     dispose() { model.dispose(); group.removeFromParent(); },
   };
   return view;
