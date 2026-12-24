@@ -66,14 +66,13 @@
 /* ---- driving: 1u is 1px on a small phone lying down ---- */
 .race{padding:0;touch-action:none;direction:ltr;color:#fff;background:linear-gradient(90deg,#343c74 50%,#2f376b 50%)}
 .race *{touch-action:none}
-.ctl{position:absolute;inset:0;touch-action:none;--edge:var(--sl)}
+.ctl{position:absolute;inset:0;touch-action:none}
 .ctl-l,.ctl-r{position:absolute;top:0;bottom:0;pointer-events:none}.ctl-l{left:0;width:50%}.ctl-r{right:0;width:50%}
-.stick{position:absolute;left:0;top:0;width:0;height:0;transform:translate(calc(var(--sl) + 150*var(--u)),calc(var(--sh,0px) + 215*var(--u)));opacity:.55}
-.stick.on{opacity:1}
-.stick:before{content:"";position:absolute;left:-88px;top:-38px;width:176px;height:76px;border-radius:38px;background:rgb(20 25 58/.55);box-shadow:inset 0 0 0 3px rgb(255 253 246/.35)}
-.stick i{position:absolute;top:-11px;width:22px;height:22px;opacity:.75}.stick i:first-child{left:-80px}.stick i:nth-child(2){left:58px}
-.stick b{position:absolute;left:-33px;top:-33px;width:66px;height:66px;border-radius:50%;background:var(--cream);box-shadow:inset 0 -7px 0 var(--line),0 5px 0 rgb(10 14 40/.45),0 0 0 4px var(--k);will-change:transform}
-.ctl-hint{position:absolute;left:calc(var(--sl) + 30*var(--u));width:calc(240*var(--u));top:calc(275*var(--u));text-align:center;direction:rtl;font-size:max(13px,calc(15*var(--u)));opacity:.85}.ctl-hint.off{display:none}
+/* the same size, place and look as the two buttons of the game on the phone (.qr-tb.steer in src/race/ui/style.js) */
+.way{position:absolute;bottom:calc(16*var(--u) + var(--sb));width:calc(92*var(--u));height:calc(96*var(--u));border-radius:calc(20*var(--u));display:grid;place-content:center;background:rgb(27 33 64/.5);box-shadow:inset 0 0 0 calc(3*var(--u)) rgb(255 250 240/.9);opacity:.8;transition:transform .07s,opacity .1s}
+.way.left{left:calc(14*var(--u) + var(--sl))}.way.right{left:calc(114*var(--u) + var(--sl))}
+.stage .way svg{width:calc(46*var(--u));height:calc(46*var(--u))}
+.way.is-down{transform:scale(.92);background:var(--cream);color:var(--deep);opacity:.95}
 .tb{--d:calc(var(--w)*var(--u));position:absolute;width:var(--d);height:var(--d);right:calc(var(--x)*var(--u) - var(--d)/2 + var(--sr));bottom:calc(var(--y)*var(--u) - var(--d)/2 + var(--sb));border-radius:50%;display:grid;place-content:center;justify-items:center;direction:rtl;font-size:calc(16*var(--u));line-height:1.25;font-weight:900;color:var(--deep);box-shadow:inset 0 calc(-8*var(--u)) 0 rgb(0 0 0/.16),0 calc(5*var(--u)) 0 rgb(10 14 40/.4);transition:transform .06s}
 .tb.is-down{transform:scale(.93);box-shadow:inset 0 0 0 calc(5*var(--u)) rgb(255 255 255/.75)}
 .tb.gas{--w:142;--x:90;--y:88;background:#7fd12b;--hole:#7fd12b;font-size:calc(22*var(--u))}.stage .tb.gas svg{width:calc(56*var(--u));height:calc(56*var(--u))}
