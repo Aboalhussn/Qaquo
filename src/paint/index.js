@@ -13,6 +13,7 @@ const STEP = 1 / 60, FOV = 70, CAM = { side: 0.62, up: 0.22, back: 3.3, diveBack
 const css = n => '#' + (n ?? 0xa7a9bd).toString(16).padStart(6, '0'), damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => k * k * (3 - 2 * k);
 const SHOT = { auto: 'spray', roll: 'fling', charge: 'snipe', burst: 'blast' }, WAYS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
+const BUBBLE = new THREE.SphereGeometry(1.15, 24, 16);
 export function createPaint({ scene, camera, renderer, world, net, quality = 'high' }) {
   const canvas = renderer.domElement, group = new THREE.Group(); group.name = 'paint'; group.visible = false; scene.add(group);
   const hud = createHud({ onLeave: () => net.leave(), onPlay: () => { sound?.unlock(); input.play(); }, onMenu: () => input.openMenu(), onMute: m => sound?.mute(m), onMap: () => openMap(!S?.map), onLeap: leapTo, onWeapon: choose });
@@ -31,13 +32,13 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
   function person(id) {
     let p = people.get(id); if (p) return p; const s = S.race.states?.find(q => q.id === id), r = net.room?.players?.find(q => q.id === id), team = s?.team ?? r?.team ?? 0, char = s?.char ?? r?.char ?? id % CHARACTERS.length, color = TEAMS[team].color, ch = P.createCharacter(char, { teamColor: color, quality }), diver = P.createDiver(color, { quality }), tank = P.createTank(color, { quality });
     p = { id, name: s?.name || r?.name || 'لاعب', team, char, key: CHARACTERS[char]?.key, color, css: css(color), ch, diver, tank, arms: {}, arm: null, item: -1, hp: s?.hp ?? RULES.hp, special: pct(s?.special), points: s?.points || 0, out: !!s?.back, outT: s?.back ? 9 : 0, off: false, safe: false, seen: id === net.me, bot: !!s?.bot,
-      x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0, hurt: 0, fireT: 0, flags: 0, charge: 0, tag: 0, trailT: 0, stepT: 0, dive: false, inPaint: false, nx: 0, nz: 0,
+      x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0, hurt: 0, fireT: 0, flags: 0, charge: 0, shieldTill: 0, bubble: null, tag: 0, trailT: 0, stepT: 0, dive: false, inPaint: false, nx: 0, nz: 0,
       anim: { speed: 0, forward: 0, side: 0, air: false, aim: false, fire: false, reload: false, out: false, safe: false, pitch: 0, hurt: 0, cheer: false }, swim: { speed: 0, inPaint: false, climb: false, nx: 0, nz: 0, own: false }, use: { fire: false, roll: false, charge: 0, tank: 1 } };
     if (!P.wearTank?.(ch, tank)) { ch.root.add(tank.root); tank.root.position.set(0, 1.15, 0.26); }
     ch.root.visible = diver.root.visible = false; group.add(ch.root, diver.root); people.set(id, p); hold(p, s?.weapon ?? 0); return p;
   }
   function hold(p, w) { if (p.item === w || !WEAPONS[w]) return; p.item = w; if (p.arm) p.arm.root.visible = false; p.arm = p.arms[w] ||= P.createArm(w, p.color, { quality }); if (!p.arm.root.parent) p.ch.hand.add(p.arm.root); p.ch.hand.userData.fore = p.arm.fore; p.arm.root.visible = true; }
-  function drop(p) { p.ch.root.removeFromParent(); p.diver.root.removeFromParent(); p.ch.dispose?.(); p.diver.dispose?.(); p.tank.dispose?.(); for (const a of Object.values(p.arms)) a.dispose?.(); people.delete(p.id); }
+  function drop(p) { p.ch.root.removeFromParent(); p.diver.root.removeFromParent(); if (p.bubble) { p.bubble.removeFromParent(); p.bubble.material.dispose(); } p.ch.dispose?.(); p.diver.dispose?.(); p.tank.dispose?.(); for (const a of Object.values(p.arms)) a.dispose?.(); people.delete(p.id); }
   const pct = v => clamp((v || 0) / 100, 0, 1), mate = p => p.id !== net.me && p.team === S.team;
 
   // ---- match
@@ -63,7 +64,7 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
     const w = S.w = sim.newWalker(at, S.team); w.map = MAP; Object.assign(S.prev, { x: w.x, y: w.y, z: w.z }); S.yaw = w.yaw; S.pitch = -0.06; S.acc = 0; S.eyeY = w.y; S.back = 0; S.busy = null; S.me.out = false; S.me.outT = 0; S.hp = S.me.hp = RULES.hp; S.ink = RULES.tank; S.nextAt = S.wind = S.charge = 0; S.safeTo = Math.max(0, net.raceTime()) + RULES.safeMs;
     if (WEAPONS[at.weapon]) S.weapon = S.next = at.weapon; hold(S.me, S.weapon); hud.weapon(S.weapon); hud.out(null, null, null);
   }
-  function goOut(by, icon, back) { if (!S.w) return; S.back = back; S.hp = 0; S.busy = null; S.me.out = true; S.me.outT = 0; S.by = by; S.byIcon = icon; S.charge = S.wind = 0; S.w.vx = S.w.vz = 0; S.w.dive = false; openMap(false); }
+  function goOut(by, icon, back) { if (!S.w) return; S.back = back; S.hp = 0; S.busy = S.boost = null; S.me.out = true; S.me.outT = 0; S.by = by; S.byIcon = icon; S.charge = S.wind = 0; S.w.vx = S.w.vz = 0; S.w.dive = false; openMap(false); }
   function choose(w) { const early = net.raceTime() < 0; if (!S?.w || !WEAPONS[w] || !(S.back || early)) return; S.next = w; net.paint.weapon(w); say('count'); if (early) { S.weapon = w; hold(S.me, w); hud.weapon(w); } } // for the next return, or at once before the start
   function openMap(v) { if (!S?.me || S.map === v || (v && (S.back || S.end || input.menu))) return; S.map = v; input.map(v); hud.map(v); if (v) { S.cx = innerWidth / 2; S.cy = innerHeight / 2; drawMap(); } }
   function leapTo(id) { if (!S?.w || S.back || S.busy || net.raceTime() < 0) return; const p = people.get(id); if (id >= 0 && (!p || p.out)) return; net.paint.leap(id); openMap(false); }
@@ -76,12 +77,13 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
     hurt(e) { const p = people.get(e.id); if (!p) return; p.hp = e.hp; if (e.from >= 0) p.hurt = 0.35;
       if (e.id === net.me) { S.hp = e.hp; if (e.from >= 0) { const f = people.get(e.from); hud.damage(f ? Math.atan2(-(f.x - p.x), -(f.z - p.z)) : S.yaw); S.shake = Math.min(1, S.shake + (e.dmg || 20) / 60); say('hurt'); if (st.touch) navigator.vibrate?.(25); } }
       else if (e.from === net.me) { fx.number(e.x ?? p.x, (e.y ?? p.y + 1.2) + 0.35, e.z ?? p.z, e.dmg); if (performance.now() - S.markAt > 350) mark('body'); } },
-    out(e) { const p = people.get(e.id); if (!p) return; p.out = true; p.outT = 0; p.hp = 0; const by = e.by >= 0 && e.by !== e.id ? people.get(e.by) : null; fx.out(p.x, p.y, p.z, by ? by.color : TEAMS[1 - p.team].color); say('out', p.x, p.y, p.z); hud.feed(by, p, what(e.w), e.id === net.me || e.by === net.me);
+    out(e) { const p = people.get(e.id); if (!p) return; p.out = true; p.outT = 0; p.hp = 0; p.shieldTill = 0; const by = e.by >= 0 && e.by !== e.id ? people.get(e.by) : null; fx.out(p.x, p.y, p.z, by ? by.color : TEAMS[1 - p.team].color); say('out', p.x, p.y, p.z); hud.feed(by, p, what(e.w), e.id === net.me || e.by === net.me);
       if (e.id === net.me) goOut(by, by ? what(e.w) : e.w === 'river' ? 'وكعت بالنهر' : '', e.back); else if (by && e.by === net.me) { mark('out'); hud.pop(`طشّيت ${p.name}`, 'kill'); say('win1'); } faces(); },
     spawn(e) { const p = person(e.id); p.out = false; p.outT = 0; p.hp = RULES.hp; p.px = p.x = e.x; p.py = p.y = e.y; p.pz = p.z = e.z; p.seen = e.id === net.me; hold(p, e.weapon); if (e.id === net.me) spawn(e); fx.spawn(e.x, e.y, e.z, p.color); say('spawn', e.x, e.y, e.z); faces(); },
     heal(e) { const p = people.get(e.id); if (p) p.hp = e.hp; if (e.id === net.me) S.hp = e.hp; }, gone(e) { const p = people.get(e.id); if (p && p !== S.me) { drop(p); faces(); } },
     storm(e) { fx.storm(e, TEAMS[e.team].color); say('storm', e.x, e.y, e.z); if (e.from === net.me) S.special = 0; },
     slam(e) { const p = people.get(e.id); say('slam', e.x, e.y, e.z); if (e.id !== net.me || !S.w) { if (p) p.special = 0; return; } S.special = 0; S.busy = { kind: 'slam', at: e.at, x: e.x, y: S.w.y, z: e.z, down: e.y, h: e.y + SPECIALS.slam.height - S.w.y }; S.charge = S.wind = 0; },
+    boost(e) { const p = people.get(e.id); if (!p) return; say('ready', p.x, p.y, p.z); if (e.kind === 'shield') p.shieldTill = e.until; if (e.id !== net.me) { p.special = 0; return; } S.special = 0; S.boost = e; S.bombAt = 0; hud.pop(SPECIALS[e.kind].name, 'good'); },
     slammed(e) { const p = people.get(e.id); fx.slam(e.x, e.y, e.z, SPECIALS.slam.radius, TEAMS[p?.team ?? 0].color); say('boom', e.x, e.y, e.z); if (S.w) S.shake = Math.min(1, S.shake + Math.max(0, 1 - Math.hypot(e.x - S.w.x, e.z - S.w.z) / 16)); },
     leap(e) { const p = people.get(e.id), ms = e.land - net.raceTime(); if (!p) return; fx.landing(e.tx, e.ty, e.tz, p.color, ms); say('leap', e.x, e.y, e.z); if (e.id === net.me && S.w) { S.busy = { kind: 'leap', at: e.at, land: e.land, x: e.x, y: e.y, z: e.z, tx: e.tx, ty: e.ty, tz: e.tz }; S.charge = S.wind = 0; S.yaw = Math.atan2(-(e.tx - e.x), -(e.tz - e.z)); } },
     stat(e) { if (e.share) S.share = e.share; for (const [id, points, splats, outs, special] of e.list || []) { const p = people.get(id); if (!p) continue; Object.assign(p, { points, splats, outs, special: pct(special) }); if (id === net.me) S.special = p.special; } hud.lead(S.share[S.team] - S.share[1 - S.team]); },
@@ -103,7 +105,7 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
     const color = TEAMS[team].color, bomb = e.w === BOMB.id, spec = bomb ? BOMB : WEAPONS[e.w]; for (const d of sim.aimDirs(e.w, e.yaw, e.pitch, e.seed, e.air)) { const f = sim.flight(MAP, e.w, e.x, e.y, e.z, d, team, e.charge ?? 1), s = { key: bits++, shot, w: e.w, f, t: 0, from: e.from ?? net.me, team, mine, color }; if (bomb) fx.bomb(s.key, f, color); else fx.shot(s.key, f, spec, color); shots.push(s); }
   }
   function cut(i) { fx.stop(shots[i].key); shots[i] = shots[shots.length - 1]; shots.pop(); }
-  function boom(s, x, y, z) { const bomb = s.w === BOMB.id, r = bomb ? BOMB.splash : WEAPONS[s.w].splash; fx.boom(x, y, z, r, s.color); say(bomb ? 'boom' : 'pop', x, y, z); if (bomb && S.w) S.shake = Math.min(1, S.shake + 0.5 * Math.max(0, 1 - Math.hypot(x - S.w.x, z - S.w.z) / 9)); }
+  function boom(s, x, y, z) { const bomb = s.w === BOMB.id, r = bomb ? BOMB.splash : WEAPONS[s.w].splash * 0.62; fx.boom(x, y, z, r, s.color); say(bomb ? 'boom' : 'pop', x, y, z); if (bomb && S.w) S.shake = Math.min(1, S.shake + 0.5 * Math.max(0, 1 - Math.hypot(x - S.w.x, z - S.w.z) / 9)); }
   function flyShots(dt) {
     targets.length = 0; for (const p of people.values()) if (!p.out && p.seen) targets.push(p); let splats = 0;
     for (let i = shots.length - 1; i >= 0; i--) {
@@ -120,6 +122,7 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
     const w = S.w, id = S.weapon, s = WEAPONS[id], m = sim.muzzle(w, MAP), a = solve(m), e = { w: id, x: m.x, y: m.y, z: m.z, yaw: a.yaw, pitch: a.pitch, charge, air: !w.ground, seed: (Math.random() * 0x7fffffff) | 0 };
     launch(e, net.paint.shoot(e), S.team, true); S.safeTo = 0; S.quiet = 0; S.me.fireT = 0.2; S.me.arm?.kick(); say(SHOT[s.kind], undefined, 0, 0, s.kind === 'auto' ? 0.8 : 1); if (!calm) S.kick += s.kind === 'auto' ? 0.003 : s.kind === 'charge' ? 0.02 * charge : 0.014; if (st.touch) navigator.vibrate?.(s.kind === 'auto' ? 5 : 14);
   }
+  const rushing = () => S.boost?.kind === 'rush' && net.raceTime() < S.boost.until;
   function dry(now) { if (now < S.dryAt) return; S.dryAt = now + 900; hud.dry('انزل بالصبغ حتى تعبّي'); say('empty'); }
   // What the weapon does this frame. The server keeps the real tank and says so when it disagrees.
   function weapon(dt, now, can, dist) {
@@ -134,7 +137,7 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
       if (held && now >= S.nextAt) { S.fire = false; if (S.ink < s.inkMin) dry(now); else { S.holdFire = true; const most = clamp((S.ink - s.inkMin) / (s.ink - s.inkMin), 0.001, 1); if (!S.charge) say('charge'); S.charge = Math.min(most, S.charge + dt * 1000 / s.chargeMs); } }
       else if (S.charge > 0) { const c = S.charge; S.charge = 0; shoot(c); S.ink = Math.max(0, S.ink - (s.inkMin + (s.ink - s.inkMin) * c)); S.nextAt = now + 1000 / s.rate; }
     }
-    if (st.bombTap && !S.map && now > S.bombAt) { if (S.ink >= BOMB.ink) { S.bombAt = now + BOMB.cooldownMs; S.nextAt = Math.max(S.nextAt, now + 250); S.charge = 0; const m = sim.muzzle(w, MAP), e = { w: BOMB.id, x: m.x, y: m.y, z: m.z, yaw: S.yaw, pitch: S.pitch, seed: 0, air: !w.ground }; launch(e, net.paint.bomb(e), S.team, true); S.ink -= BOMB.ink; S.me.fireT = 0.2; S.quiet = 0; say('bomb'); } else { hud.dry('القنبلة تحتاج صبغ أكثر'); say('empty'); } }
+    if (st.bombTap && !S.map && now > S.bombAt) { const rush = rushing(); if (rush || S.ink >= BOMB.ink) { S.bombAt = now + (rush ? SPECIALS.rush.gapMs : BOMB.cooldownMs); S.nextAt = Math.max(S.nextAt, now + 250); S.charge = 0; const m = sim.muzzle(w, MAP), e = { w: BOMB.id, x: m.x, y: m.y, z: m.z, yaw: S.yaw, pitch: S.pitch, seed: 0, air: !w.ground }; launch(e, net.paint.bomb(e), S.team, true); if (!rush) S.ink -= BOMB.ink; S.me.fireT = 0.2; S.quiet = 0; say('bomb'); } else { hud.dry('القنبلة تحتاج صبغ أكثر'); say('empty'); } }
     if (st.specialTap && !S.map) { if (S.special >= 1) net.paint.special({ yaw: S.yaw }); else { hud.pop('اصبغ أكثر حتى تجهز'); } }
     const using = S.holdFire || S.roll; if (using) S.quiet = 0; else S.quiet += dt; if (w.dive && w.own || w.climb) S.ink += RULES.refillDive * dt; else if (S.quiet > 0.42) S.ink += RULES.refillStand * dt; S.ink = Math.min(RULES.tank, S.ink);
   }
@@ -191,17 +194,24 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
     const f = (w.ground || w.climb ? 0 : PF.AIR) | (w.dive ? PF.DIVE : 0) | (w.climb ? PF.CLIMB : 0) | (S.me.fireT > 0 || S.holdFire ? PF.FIRE : 0) | (S.roll ? PF.ROLL : 0) | (S.back ? PF.OUT : 0) | (S.busy ? PF.BUSY : 0); w.flags = f; pack.x = w.x; pack.y = w.y; pack.z = w.z; pack.h = S.yaw; pack.v = S.pitch; pack.item = S.weapon; pack.flags = f; pack.steer = S.charge; if (!S.back) net.send(pack);
     const p = S.me; p.vx = w.vx; p.vy = w.vy; p.vz = w.vz; p.flags = f; p.charge = S.charge; p.inPaint = w.hidden; p.nx = w.wx; p.nz = w.wz; p.use.tank = S.ink / RULES.tank; draw(p, S.yaw, S.pitch, dt); if (S.close) p.ch.root.visible = false;
     // HUD
-    S.shown = S.special < S.shown ? S.special : damp(S.shown, S.special, 8, dt); hud.special(S.special >= 1 ? 1 : Math.min(0.99, S.shown)); tankSay.warn = S.ink < 22 && !w.dive && !S.back; tankSay.dive = w.dive; tankSay.show = !S.back && !S.end; hud.tank(S.ink, tankSay); hud.health(S.back ? 100 : S.hp); hud.charge(s.kind === 'charge' && S.charge > 0 ? S.charge : null);
+    if (S.boost) { const left = (S.boost.until - t) / SPECIALS[S.boost.kind].ms; if (left > 0) S.shown = left; else S.boost = null; } else S.shown = S.special < S.shown ? S.special : damp(S.shown, S.special, 8, dt); hud.special(S.special >= 1 ? 1 : Math.min(0.99, S.shown)); tankSay.warn = S.ink < 22 && !w.dive && !S.back; tankSay.dive = w.dive; tankSay.show = !S.back && !S.end; hud.tank(S.ink, tankSay); hud.health(S.back ? 100 : S.hp); hud.charge(s.kind === 'charge' && S.charge > 0 ? S.charge : null);
     hud.cross(3 + Math.tan((w.ground ? s.spread : s.airSpread) * (s.kind === 'roll' ? 0.4 : 0.6) + S.kick * 0.5) * innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360), !!S.enemy && S.reach, !S.back && !S.end, !S.reach, w.dive); if (S.frame % 5 === 0) checkPath(); hud.arcAngles(angle);
     if (S.back) hud.out(S.by, S.byIcon, Math.max(1, Math.ceil((S.back - t) / 1000)), S.next); sound.listener(camera.position.x, camera.position.y, camera.position.z, S.yaw);
   }
   const angle = a => wrap(S.yaw - a), loop = (k, v, vol) => { if (!!S.loops[k] !== v) { S.loops[k] = v; sound.loop(k, v, vol); } };
   const laserTo = new THREE.Vector3(), laserFrom = new THREE.Vector3();
+  // the shield: a thin bright skin of paint around the person, clear in the middle so the aim stays free
+  function shell(p) {
+    const left = p.shieldTill - net.raceTime(), show = left > 0 && !p.out && !p.dive; if (!p.bubble) { if (!show) return; const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c: { value: new THREE.Color(p.color) }, t: { value: 0 }, a: { value: 1 } },
+      vertexShader: 'varying vec3 n, v; varying float y; uniform float t; void main(){ y = position.y; vec3 q = position * (1. + .02 * sin(t * 7. + position.y * 6.)); vec4 e = modelViewMatrix * vec4(q, 1.); v = normalize(-e.xyz); n = normalize(normalMatrix * normal); gl_Position = projectionMatrix * e; }',
+      fragmentShader: 'varying vec3 n, v; varying float y; uniform vec3 c; uniform float t, a; void main(){ float r = 1. - abs(dot(n, v)), b = smoothstep(.93, 1., sin(y * 9. - t * 5.)); gl_FragColor = vec4(mix(c, vec3(1.), r * r * .35), a * (r * r * .8 + .05 + b * .16));\n#include <colorspace_fragment>\n}' }); p.bubble = new THREE.Mesh(BUBBLE, m); p.bubble.renderOrder = 6; group.add(p.bubble); }
+    p.bubble.visible = show; if (show) { p.bubble.position.set(p.x, p.y + 0.95, p.z); const u = p.bubble.material.uniforms; u.t.value = left / 1000; u.a.value = left < 1000 ? 0.45 + 0.55 * Math.abs(Math.sin(left / 80)) : 1; }
+  }
   function draw(p, yaw, pitch, dt) {
     const a = p.anim, r = p.ch.root, sx = -Math.sin(yaw), sz = -Math.cos(yaw), F = p.flags, me = p === S.me; p.dive = !!(F & PF.DIVE) && !p.out; a.speed = Math.hypot(p.vx, p.vz); a.forward = p.vx * sx + p.vz * sz; a.side = p.vx * -sz + p.vz * sx; a.pitch = pitch; a.air = !!(F & PF.AIR); a.fire = p.fireT > 0; a.aim = a.fire || p.charge > 0 || !!(F & (PF.FIRE | PF.ROLL)); a.out = p.out; a.safe = p.safe; a.hurt = p.hurt > 0 ? p.hurt / 0.35 : 0;
     if (p.fireT > 0) p.fireT -= dt; if (p.hurt > 0) p.hurt -= dt; if (p.out) p.outT += dt; r.visible = !p.dive && (!p.out || p.outT < 0.12); const hidden = p.dive && p.inPaint, d = p.diver, own = p.team === S.team; d.root.visible = p.dive;
     if (p.dive) { const q = p.swim; d.root.position.set(p.x, p.y, p.z); d.root.rotation.y = a.speed > 0.6 ? Math.atan2(-p.vx, -p.vz) : yaw; q.speed = Math.hypot(a.speed, F & PF.CLIMB ? p.vy : 0); q.inPaint = hidden; q.climb = !!(F & PF.CLIMB); q.nx = p.nx; q.nz = p.nz; q.own = own; d.update(dt, q); if (hidden && q.speed > 3 && (p.trailT -= dt) <= 0) { p.trailT = own ? 0.07 : 0.16; fx.trail(p.x + p.nx * (q.climb ? -0.35 : 0), p.y + (q.climb ? 0.3 : 0.05), p.z + p.nz * (q.climb ? -0.35 : 0), p.color); } }
-    else { r.position.set(p.x, p.y, p.z); r.rotation.y = yaw; p.ch.update(dt, a); const u = p.use; u.fire = a.fire; u.roll = !!(F & PF.ROLL) && a.speed > 0.4; u.charge = p.charge; p.arm?.update(dt, u); p.tank.level(u.tank); }
+    else { r.position.set(p.x, p.y, p.z); r.rotation.y = yaw; p.ch.update(dt, a); const u = p.use; u.fire = a.fire; u.roll = !!(F & PF.ROLL) && a.speed > 0.4; u.charge = p.charge; p.arm?.update(dt, u); p.tank.level(u.tank); } shell(p);
     if (WEAPONS[p.item]?.kind === 'charge' && p.charge > 0.05 && !p.out && !p.dive) { if (me) laserTo.copy(aimAt); else { const c = Math.cos(pitch), W = WEAPONS[p.item], far = W.rangeMin + (W.range - W.rangeMin) * p.charge; laserFrom.set(sx * c, Math.sin(pitch), sz * c); const h = sim.rayHit(MAP, p.x, p.y + 1.3, p.z, laserFrom.x, laserFrom.y, laserFrom.z, far, p.team); laserTo.set(p.x, p.y + 1.3, p.z).addScaledVector(laserFrom, h ? h.t : far); } p.arm.muzzle.getWorldPosition(laserFrom); fx.laser(laserFrom, laserTo, p.color, p.charge, p.id); }
   }
   function others(dt) {
@@ -234,7 +244,7 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
     ready, camera, people, input, aim: aimAt, hidesWorld: true, get state() { return S; }, get arena() { return arena; },
     update(dt) {
       if (!S) { input.endFrame(); return; } if (net.pause) { const hold = !S.end && (uiState === 'menu' || (uiState === 'play' && net.raceTime() > 0)); net.pause(hold); if (hold) { input.endFrame(); return; } } dt = Math.min(dt, 0.1); /* alone, the menu stops the match */ S.frame++; const t = net.raceTime(), end = S.race.endAt || 0, live = t >= 0 && !S.end && (!end || t < end);
-      if (S.me) S.me.safe = t < S.safeTo; others(dt); if (S.me) own(dt, live); else if (!S.end) watch(dt); flyShots(dt); if (S.end) ending(); fx.update(dt, camera, t); arena.update(dt, camera); tags(dt); mapKeys();
+      if (S.me) S.me.safe = t < Math.max(S.safeTo, S.me.shieldTill); others(dt); if (S.me) own(dt, live); else if (!S.end) watch(dt); flyShots(dt); if (S.end) ending(); fx.update(dt, camera, t); arena.update(dt, camera); tags(dt); mapKeys();
       const last = end ? Math.ceil((end - t) / 1000) : 99, c = t < 0 ? Math.ceil(-t / 1000) : t < 800 ? 'يلا' : last <= 10 && last > 0 ? last : null; if (!S.end) { hud.count(c, t > 800); if (c !== S.beep) { S.beep = c; if (typeof c === 'number' && (t > 0 || c <= 3)) say('count'); if (c === 'يلا') say('go'); } } hud.time(end ? end - Math.max(0, t) : 0);
       if (end && t >= end && !S.end) finish(); S.tick -= dt; if (S.tick <= 0) { S.tick = quality === 'low' ? 0.33 : 0.22; if (!S.end) drawMap(); faces(); } hud.update(dt); input.endFrame();
     },

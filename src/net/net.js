@@ -12,7 +12,7 @@ export function learnPaint(R, e, me) {
   if (e.k === 'spawn') { if (!s) R.states.push(s = { id: e.id, hp: 100, points: 0, splats: 0, outs: 0, special: 0, ink: 100 }); Object.assign(s, { name: e.name, color: e.color, team: e.team, char: e.char, bot: e.bot, weapon: e.weapon, hp: 100, ink: 100, back: 0, spawn: { x: e.x, y: e.y, z: e.z, yaw: e.yaw } }); }
   else if (e.k === 'gone') R.states = R.states.filter(q => q.id !== e.id); else if (e.k === 'whistle') { R.over = true; R.share = e.share; R.win = e.win; }
   else if (e.k === 'stat') { R.share = e.share; for (const [id, points, splats, outs, special] of e.list) { const q = R.states.find(z => z.id === id); if (q) { q.points = points; q.splats = splats; q.outs = outs; q.special = special; } } }
-  else if (e.k === 'storm') (R.storms ||= []).push(e); else if (s) { if (e.k === 'out') { s.back = e.back; s.hp = 0; } else if (e.k === 'tank') { s.ink = e.ink; s.special = e.special; } else if (e.k === 'ready') s.special = 100; else if (e.hp !== undefined) s.hp = e.hp; }
+  else if (e.k === 'storm') (R.storms ||= []).push(e); else if (s) { if (e.k === 'out') { s.back = e.back; s.hp = 0; } else if (e.k === 'boost') s.special = 0; else if (e.k === 'tank') { s.ink = e.ink; s.special = e.special; } else if (e.k === 'ready') s.special = 100; else if (e.hp !== undefined) s.hp = e.hp; }
 }
 
 export function createNet({ url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws` } = {}) {

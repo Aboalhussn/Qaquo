@@ -13,7 +13,7 @@ const KEEP = 700;             // after leaving the own paint the higher speed is
 export const REFILL_WAIT = 400; // standing refills the tank only this long after the last ink was used; diving at once
 export const ROLL_STEP = 0.45;  // the drum leaves a drop every so many metres; rollInk is percent of the tank per metre
 const NAMES = ['حمودي', 'زهراء', 'كرار', 'نور', 'سجاد', 'مريم', 'علاوي', 'رسل', 'حيدر', 'سارة'];
-const M2 = CELL * CELL, STORM = SPECIALS.storm, SLAM = SPECIALS.slam, SLAM_MS = SLAM.riseMs + SLAM.hangMs + SLAM.fallMs;
+const M2 = CELL * CELL, STORM = SPECIALS.storm, SLAM = SPECIALS.slam, RUSH = SPECIALS.rush, SHIELD = SPECIALS.shield, SLAM_MS = SLAM.riseMs + SLAM.hangMs + SLAM.fallMs;
 const num = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e5, r2 = v => Math.round(v * 100) / 100, r4 = v => Math.round(v * 1e4) / 1e4, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const place = (o, x, y, z) => { o.x = x; o.y = y; o.z = z; return o; };
@@ -34,7 +34,7 @@ export class PaintMatch {
   addAll(list) { const t = this.now; this.now = 0; for (const p of list) this.put(p); this.fill(false); this.now = t; } // a new match
   join(o) { const p = this.put(o); this.fill(); this.tell(p); this.stat(); return p; } // somebody who arrives in the middle
   put({ id, team = 0, char = 0, name = '', color = 0, weapon = 0, brain = null }) {
-    const p = { id, name, color, team: team ? 1 : 0, char, want: okWeapon(weapon) ? weapon : 0, weapon: 0, bot: !!brain, brain, cells: 0, splats: 0, outs: 0, special: 0, online: true, x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
+    const p = { id, name, color, team: team ? 1 : 0, char, want: okWeapon(weapon) ? weapon : 0, weapon: 0, bot: !!brain, brain, cells: 0, splats: 0, outs: 0, special: 0, rushTill: -1e9, shieldTill: -1e9, shieldAt: 0, online: true, x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
     this.place(p); this.players.set(id, p); this.bareAt = 0; return p;
   }
   tell(p) { this.send({ k: 'spawn', id: p.id, ...p.spawn, weapon: p.weapon, team: p.team, char: p.char, name: p.name, color: p.color, bot: p.bot }); }
@@ -62,7 +62,7 @@ export class PaintMatch {
       hurtAt: -1e9, hurtBy: null, healAt: 0, wetHurtAt: 0, safeTill: t + RULES.safeMs, next: -1e9, bombAt: -1e9, usedAt: -1e9, shotAt: t, tankAt: -1e9, rolled: 0 });
     if (p.bot) { p.w = newWalker(p.spawn, p.team); p.w.yaw = s.yaw; }
   }
-  isSafe(p) { return !p.online || this.now < p.safeTill || (p.busy !== null && (p.busy.k === 'slam' || this.now > p.busy.at + RULES.leap.readyMs)); }
+  isSafe(p) { return !p.online || this.now < p.safeTill || this.now < p.shieldTill || (p.busy !== null && (p.busy.k === 'slam' || this.now > p.busy.at + RULES.leap.readyMs)); }
   flags(p) { return (p.flags & ~(PF.OUT | PF.SAFE | PF.BUSY)) | (p.out ? PF.OUT : 0) | (this.isSafe(p) ? PF.SAFE : 0) | (p.busy ? PF.BUSY : 0); }
   home(p) { return this.gates.some(g => g.team === p.team && inside(g, p.x, p.y + 0.5, p.z)); } // behind the own gate nothing of the others reaches
   // The top of the highest thing to stand on that is not above the feet; -99 = only the river
@@ -136,9 +136,9 @@ export class PaintMatch {
     const t = this.now; if (!num(m.x) || !num(m.y) || !num(m.z) || !num(m.yaw) || !num(m.pitch) || !Number.isInteger(m.n) || m.n < 0 || m.n >= 1e7) return;
     const sid = p.id * 1e7 + m.n, bomb = m.k === 'bomb', w = bomb ? BOMB.id : p.weapon, W = bomb ? BOMB : WEAPONS[w]; if (this.shots.has(sid)) return; if (!bomb && m.w !== w) return this.refuse(p);
     let charge = 1; if (W.kind === 'charge') { charge = num(m.charge) ? clamp(m.charge, 0, 1) : 0; charge = r2(Math.min(charge, (t - p.shotAt + LAG) / W.chargeMs)); }
-    const cost = W.kind === 'charge' ? W.inkMin + (W.ink - W.inkMin) * charge : W.ink, slow = 1000 / W.rate;
+    const rush = bomb && t < p.rushTill + LAG, cost = rush ? 0 : W.kind === 'charge' ? W.inkMin + (W.ink - W.inkMin) * charge : W.ink, slow = 1000 / W.rate;
     if (p.ink + 2 < cost || t < (bomb ? p.bombAt : p.next) - LAG || !(p.bot || this.beside(p, m))) return this.refuse(p); // 2 percent: the two tanks never agree exactly
-    p.ink = Math.max(0, p.ink - cost); p.usedAt = t; p.safeTill = Math.min(p.safeTill, t); if (bomb) p.bombAt = Math.max(t, p.bombAt) + BOMB.cooldownMs; else { p.next = Math.max(t, p.next) + slow; p.shotAt = t; }
+    p.ink = Math.max(0, p.ink - cost); p.usedAt = t; p.safeTill = Math.min(p.safeTill, t); if (bomb) p.bombAt = Math.max(t, p.bombAt) + (rush ? RUSH.gapMs : BOMB.cooldownMs); else { p.next = Math.max(t, p.next) + slow; p.shotAt = t; }
     // everybody works the way out from these rounded numbers
     const s = { id: sid, from: p.id, w, x: r2(m.x), y: r2(m.y), z: r2(m.z), yaw: r4(m.yaw % (Math.PI * 2)), pitch: r4(clamp(m.pitch, -1.55, 1.55)), charge, air: m.air === true || m.air === 1 ? 1 : 0, seed: Number.isSafeInteger(m.seed) ? m.seed >>> 0 : 0, at: Math.round(t) };
     const ways = (aimDirs(w, s.yaw, s.pitch, s.seed, s.air) || []).map(d => flight(this.map, w, s.x, s.y, s.z, d, p.team, charge)); let end = 0;
@@ -153,6 +153,13 @@ export class PaintMatch {
     const age = (this.now - s.t0 + LAG) / 1000; let off = 1.1, way = -1, when = 0;
     s.ways.forEach((f, i) => { if (s.spent[i]) return; for (let k = 1; k < f.pts.length; k++) { const a = f.pts[k - 1], b = f.pts[k]; if (a.t > age) break; const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = dx * dx + dy * dy + dz * dz, u = l ? clamp(((m.x - a.x) * dx + (m.y - a.y) * dy + (m.z - a.z) * dz) / l, 0, 1) : 0, d = Math.hypot(a.x + dx * u - m.x, a.y + dy * u - m.y, a.z + dz * u - m.z); if (d < off) { off = d; way = i; when = a.t + (b.t - a.t) * u; } } });
     if (way >= 0) this.strike(s, way, when, q, m.x, m.y, m.z);
+  }
+  // A bomb that meets somebody goes off there and then: whoever is hit is out
+  bump(s, a, b) {
+    const f = s.ways[0]; if (!f || a > f.end.t) return; let best = null, who = null;
+    for (const q of this.players.values()) { if (q.team === s.team || q.out || this.isSafe(q)) continue; const h = bodyHit(f, a, Math.min(b, f.end.t), { id: q.id, x: q.x, y: q.y, z: q.z, dive: !!(q.flags & PF.DIVE) }); if (h && (!best || h.t < best.t)) { best = h; who = q; } }
+    if (!who) return; s.blown = s.spent[0] = true; this.rain = this.rain.filter(d => d.shot !== s.id); const by = this.players.get(s.from), fl = this.floorAt(best.x, best.y, best.z, 0);
+    if (by && best.y - fl < 3) this.paint(this.now, best.x, fl + 0.1, best.z, BOMB.r, by); this.hurt(who, by, BOMB.id, BOMB.dmg, best.x, best.y, best.z); this.blast(s, BOMB, best.x, best.y, best.z, who);
   }
   strike(s, way, when, q, x, y, z) {
     const W = WEAPONS[s.w], by = this.players.get(s.from); s.spent[way] = true; this.rain = this.rain.filter(d => d.shot !== s.id || d.way !== way || d.at <= s.t0 + when * 1000);
@@ -175,12 +182,13 @@ export class PaintMatch {
   }
   out(p, by, w) {
     const t = this.now; if (p.out) return; if (!by && t - p.hurtAt < 4000) by = this.players.get(p.hurtBy) || null; // pushed into the river
-    p.out = true; p.outs++; p.back = t + RULES.respawnMs; p.busy = null; p.rolling = false; p.special = Math.min(p.special, 100) * (1 - RULES.special.loseOnOut); if (by && by !== p) { by.splats++; if (w !== 'river') this.paint(t, p.x, p.y + 0.2, p.z, 1.7, by); }
+    p.out = true; p.outs++; p.back = t + RULES.respawnMs; p.busy = null; p.rushTill = p.shieldTill = -1e9; p.rolling = false; p.special = Math.min(p.special, 100) * (1 - RULES.special.loseOnOut); if (by && by !== p) { by.splats++; if (w !== 'river') this.paint(t, p.x, p.y + 0.2, p.z, 1.7, by); }
     this.send({ k: 'out', id: p.id, by: by ? by.id : -1, w, back: Math.round(p.back) });
   }
   // ---- specials and leaps
   special(p, yaw) {
     if (p.special < 100) return this.refuse(p); const t = this.now, kind = WEAPONS[p.weapon].special; p.special = 0; p.safeTill = Math.min(p.safeTill, t);
+    if (kind === 'rush' || kind === 'shield') { const until = Math.round(t + SPECIALS[kind].ms); p[kind + 'Till'] = until; p.shieldAt = t; if (kind === 'rush') p.bombAt = t; this.send({ k: 'boost', id: p.id, kind, until }); return; }
     if (kind === 'slam') { const f = this.floorAt(p.x, p.y, p.z, 0), y = f > -50 ? f : p.solid.y, o = f > -50 ? p : p.solid; p.busy = { k: 'slam', id: p.id, x: r2(o.x), y: r2(y), z: r2(o.z), at: Math.round(t) }; this.send(p.busy); return; }
     const m = muzzle({ x: p.x, y: p.y, z: p.z, yaw, team: p.team }, this.map), dx = -Math.sin(yaw), dz = -Math.cos(yaw), end = flight(this.map, 'storm', m.x, m.y, m.z, aimDirs('storm', yaw, 0)[0], p.team).end, at = Math.round(t + end.t * 1000); // the flask opens at its first floor
     const e = { k: 'storm', id: ++this.serial * 1000 + this.storms.length, from: p.id, team: p.team, x: r2(end.x), y: r2(Math.max(0, end.y) + STORM.height), z: r2(end.z), vx: r2(dx * STORM.drift), vz: r2(dz * STORM.drift), at, until: at + STORM.ms }; this.storms.push({ e, next: at, bite: at }); this.send(e);
@@ -219,7 +227,7 @@ export class PaintMatch {
   }
   act(p, o, W, fire, t) {
     const w = p.w; if (o.special && p.special >= 100) return this.special(p, w.yaw); if (Number.isInteger(o.leap) && t - p.safeTill > 0) return this.leap(p, o.leap);
-    if (o.bomb && p.ink >= BOMB.ink && t >= p.bombAt) this.shoot(p, { k: 'bomb', ...muzzle(w, this.map), yaw: w.yaw, pitch: w.pitch, seed: (this.random() * 2 ** 31) | 0, n: p.n = (p.n || 0) + 1 });
+    if ((o.bomb && p.ink >= BOMB.ink || t < p.rushTill && !w.dive) && t >= p.bombAt) this.shoot(p, { k: 'bomb', ...muzzle(w, this.map), yaw: w.yaw, pitch: w.pitch, seed: (this.random() * 2 ** 31) | 0, n: p.n = (p.n || 0) + 1 });
     if ((W.kind === 'roll' ? o.fling && fire : fire) && t >= p.next) this.shoot(p, { k: 'shoot', w: p.weapon, ...muzzle(w, this.map), yaw: w.yaw, pitch: w.pitch, charge: o.charge ?? 1, air: !w.ground, seed: (this.random() * 2 ** 31) | 0, n: p.n = (p.n || 0) + 1 });
   }
   // ---- time. Call about 20 times a second with the ms since the green light.
@@ -228,6 +236,7 @@ export class PaintMatch {
     if (!this.lastSaid && t >= this.endAt - 60000) { this.lastSaid = true; this.send({ k: 'last' }); }
     for (const p of all) {
       if (p.out) { if (t >= p.back) { this.place(p); this.tell(p); } continue; } if (p.busy) this.busy(p, t); if (p.busy || p.out) continue;
+      if (t < p.shieldTill && t >= p.shieldAt) { p.shieldAt = t + SHIELD.dropEveryMs; const f = this.floorAt(p.x, p.y, p.z); if (p.y - f < 1.5) this.paint(t, p.x, f + 0.1, p.z, SHIELD.dropR, p, false); }
       const c = this.colour(p, p.x, p.y, p.z), dive = !!(p.flags & PF.DIVE), wet = dive && (c === p.team + 1 || (p.flags & PF.CLIMB && this.climbs(p, p.x, p.y, p.z)));
       if (wet && t - p.usedAt > 100) p.ink = Math.min(RULES.tank, p.ink + RULES.refillDive * dt); else if (t - p.usedAt > REFILL_WAIT) p.ink = Math.min(RULES.tank, p.ink + RULES.refillStand * dt);
       if (c === 2 - p.team && p.y - this.floorAt(p.x, p.y, p.z) < 0.25 && !this.isSafe(p) && p.hp > RULES.foePaintFloor) { p.hurtAt = t; if (t >= p.wetHurtAt) { p.wetHurtAt = t + 500; const by = p.hurtBy; this.hurt(p, null, 'paint', Math.min(RULES.foePaintDps / 2, p.hp - RULES.foePaintFloor), p.x, p.y, p.z); p.hurtBy = by; } }
@@ -237,6 +246,7 @@ export class PaintMatch {
     // the drum runs people over; a person's screen shows the others a little late, so a moment ago counts too
     for (const p of this.players.values()) if (p.rolling && !p.out) { const W = WEAPONS[p.weapon], fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); for (const q of all) { if (q.team === p.team || q.out || this.isSafe(q) || !this.players.has(q.id)) continue; const old = q.hist.find(h => h[0] >= t - 220); if (![[t, q.x, q.y, q.z], ...(p.bot || !old ? [] : [old])].some(h => { const dx = h[1] - p.x, dz = h[3] - p.z, a = dx * fx + dz * fz, b = dx * fz - dz * fx; return a > -0.2 && a < 1.35 && Math.abs(b) < W.rollWidth / 2 + 0.3 && Math.abs(h[2] - p.y) < 1.1; })) continue; if (t - (p.ranOver || -1e9) < 350) continue; p.ranOver = t; this.hurt(q, p, p.weapon, W.rollDmg, q.x, q.y + 0.8, q.z); } }
     for (const [k, s] of this.shots) {
+      if (s.w === BOMB.id && !s.blown) { const a = s.upTo; s.upTo = (t - s.t0) / 1000; this.bump(s, a, s.upTo); }
       if (s.bot && s.w !== BOMB.id) { const a = s.upTo, b = (t - s.t0) / 1000; s.upTo = b; s.ways.forEach((f, i) => { if (s.spent[i] || a > f.end.t) return; let best = null, who = null; for (const q of this.players.values()) { if (q.team === s.team || q.out || this.isSafe(q)) continue; const h = bodyHit(f, a, b, { id: q.id, x: q.x, y: q.y, z: q.z, dive: !!(q.flags & PF.DIVE) }); if (h && (!best || h.t < best.t)) { best = h; who = q; } } if (best) this.strike(s, i, best.t, who, best.x, best.y, best.z); }); }
       if (t >= s.end && !s.blown) { s.blown = true; const W = s.w === BOMB.id ? BOMB : WEAPONS[s.w], e = s.ways[0]?.end; if (W.splash && e && !e.faded && !s.spent[0]) this.blast(s, W, e.x, e.y, e.z); }
       if (t > s.end + LAG * 2) this.shots.delete(k);

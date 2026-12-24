@@ -7,5 +7,7 @@ export const ICONS = {
   blaster: svg(`<path d="M4 13l5-1 3 7-4 9-5-1z" ${D}/><path d="M16 27l8-1 1 3-2 10-7-1z" ${D}/><path d="M13 4h22l5 5h-3l-3-2.500H15z" ${G}/><path d="M7 14l4-5h9v17H11z" ${W}/><path d="M20.500 11h13v13h-13z" ${C}/><path d="M33 9h12l8 5 1 5-3 6-6 2H33z" ${W}/><path d="M36 21h13v2H36z" ${C}/><path d="M52 11h9l2 2v11l-2 2h-9z" ${D}/><path d="M31 27h16l-2 4H33z" ${G}/>`),
   bomb: svg(`<path d="M24 14h16l5 7-5 7H24l-5-7z" ${C}/><path d="M26 5h12l6 8H20z" ${W}/><path d="M20 29h24l-6 8H26z" ${D}/><path d="M17 13l3-1 1 9-1 9-3-1-2-8zM47 13l-3-1-1 9 1 9 3-1 2-8z" ${G}/>`),
   storm: svg(`<path d="M15 25q-9 0-9-7t8-7q3-8 12-8 8 0 11 6 3-2 7-1 6 1 6 6 6 1 6 6 0 5-7 5z" ${W}/><path d="M17 28l2.500 5a2.800 2.800 0 1 1-5 0zM32 28l3 6a3.200 3.200 0 1 1-6 0zM47 28l2.500 5a2.800 2.800 0 1 1-5 0z" ${C}/>`),
+  rush: svg(`<path d="M10 14a9 9 0 1 0 .1 0zM54 14a9 9 0 1 0 .1 0z" transform="translate(0 -2)" ${W}/><path d="M32 12a11 11 0 1 0 .1 0zM30 3h5v7h-5z" ${C}/>`),
+  shield: svg(`<path d="M32 1l19 6v11q0 14-19 21Q13 32 13 18V7z" ${W}/><path d="M32 9q9 10 9 15a9 9 0 0 1-18 0q0-5 9-15z" ${C}/>`),
   slam: svg(`<path d="M28 2h8v12h7L32 26 21 14h7z" ${W}/><path d="M3 33l9-9 3 6 6-3 2 5q9 3 18 0l2-5 6 3 3-6 9 9q-12 5-29 5T3 33z" ${C}/>`),
 };

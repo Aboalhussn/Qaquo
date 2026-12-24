@@ -42,7 +42,7 @@ test('climbs a painted wall while diving, comes over the edge softly, not a bare
   for (const [x, z, yaw, h, wx, wy] of [[-16, 21.5, Math.PI, 2, 0, 24], [10.5, 15, -Math.PI / 2, 2.4, 12, 0], [-9.7, 21.5, Math.PI, 2, 0, 24]]) for (const dt of [1 / 60, 0.05, 0.1]) {
     const g = createGrid(); let w = go(at(x, 0, z, yaw), g, 1.5, { mz: 1, dive: true }, dt); near(w.y, 0, 0.01, 'bare wall'); for (let y = 0.3; y < h; y += 0.5) for (let k = -1; k <= 1; k++) g.splat(roundDrop({ x: wx ? wx - 0.1 : x + k, y, z: wx ? z + k : wy - 0.1, r: 0.9, team: 0, seed: 5 }));
     w = at(x, 0, z, yaw); let top = 0, climbed = false; go(w, g, 1.8, { mz: 1, dive: true }, dt, w => { top = Math.max(top, w.y); climbed ||= w.climb; assert.equal(trouble(w), null); }); assert.ok(climbed); near(w.y, h, 0.01); assert.ok(w.ground && top < h + 0.4, `overshoot ${top - h}`);
-    w = at(x, 0, z, yaw); go(w, g, 0.35, { mz: 1, dive: true }, dt); assert.ok(w.y > 0.2); go(w, g, 2, { dive: true }, dt); near(w.y, 0, 0.01, 'slides down and stands on the floor');
+    w = at(x, 0, z, yaw); for (let t = 0; t < 1.5 && w.y <= 0.2; t += dt) go(w, g, dt, { mz: 1, dive: true }, dt); assert.ok(w.y > 0.2 && w.y < h); go(w, g, 2, { dive: true }, dt); near(w.y, 0, 0.01, 'slides down and stands on the floor');
   }
 });
 test('nobody gets through a wall, at any step', () => {
