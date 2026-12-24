@@ -1,7 +1,7 @@
 // One screen for up to 6 people: the cells, and in each its own chase camera, HUD and way of seeing the world.
 //   const split = createSplit({ locals, ... });  split.views for the stage;  split.frame(d, st, events) once per frame;  split.dispose()
 import * as THREE from 'three';
-import { createChaseCamera } from './camera.js';
+import { createRaceCamera } from './seat.js';
 import { createHud } from '../ui/hud.js';
 import { createBoard } from '../ui/board.js';
 import { el } from '../ui/dom.js';
@@ -14,12 +14,12 @@ export function layout(n, w, h) {
 }
 const FAR_KART = 230, BITS = 42; // metres, for a view of 560 pixels: where a kart, and its lamps and glass, are too small to see
 
-export function createSplit({ locals, renderer, scene, world, env, root, karts, sim, views, effects, tags }) {
+export function createSplit({ locals, renderer, scene, world, env, root, karts, sim, views, effects, tags, viewOf = null }) {
   const n = locals.length, box = el('div', 'qr-split', '', root), size = new THREE.Vector2(), find = id => sim.state.karts.find(k => k.id === id); let W = 0, H = 0;
   const people = locals.map((id, i) => {
-    const camera = new THREE.PerspectiveCamera(62, 1, 0.2, 2600), chase = createChaseCamera(camera), hud = createHud({ root: box, track: env.track, karts, cell: true }); chase.snap(find(id)); hud.show('race', {});
+    const camera = new THREE.PerspectiveCamera(62, 1, 0.2, 2600), chase = createRaceCamera(camera), hud = createHud({ root: box, track: env.track, karts, cell: true }); chase.snap(find(id)); hud.show('race', {});
     const view = { id, camera, rect: { x: 0, y: 0, w: 1, h: 1 }, focus: camera.position, before(h) {
-      if (!i) scene.updateMatrixWorld(); if (n < 2) return; world.view?.(camera, i, h); effects().view(i); tags?.update(sim.state, views, camera, k => karts[k.kart].color, id);
+      if (!i) scene.updateMatrixWorld(); for (const v of views.values()) v.cockpit(chase.first && v === views.get(id)); if (n < 2) return; world.view?.(camera, i, h); effects().view(i); tags?.update(sim.state, views, camera, k => karts[k.kart].color, id);
       const near = 620 / h; for (const v of views.values()) v.detail(camera.position.distanceTo(v.position) * near, BITS, FAR_KART);
     } };
     return { id, camera, chase, hud, view };
@@ -36,7 +36,7 @@ export function createSplit({ locals, renderer, scene, world, env, root, karts, 
     views: people.map(p => p.view), eyes: people.map(({ id, camera }) => ({ id, camera })),
     frame(d, st, events) {
       arrange();
-      for (const { id, chase, hud } of people) { const k = find(id), v = views.get(id); chase.onEvents(events, k); chase.update(d, k, env, { x: v.position.x, y: v.position.y, z: v.position.z, heading: v.heading }); hud.update(st, id, d, events); }
+      for (const { id, chase, hud } of people) { const k = find(id), v = views.get(id); chase.set(viewOf?.(id) ?? 'third'); chase.onEvents(events, k); chase.update(d, k, env, v); hud.update(st, id, d, events); }
       board?.update(st);
     },
     dispose() { for (const p of people) p.hud.dispose(); board?.dispose(); box.remove(); scene.matrixWorldAutoUpdate = true; if (n > 1) world.split?.(0); },

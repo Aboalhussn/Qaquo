@@ -47,6 +47,9 @@ export const UI = {
   // two curved tyre marks
   drift: svg('0 0 48 48', line('M8 42C8 24 16 11 33 6M21 42c0-12 5-20 19-24', 6.500) + line('M6 8l5 5M4 19h5M16 4l1 5', 4)),
   pause: svg('0 0 48 48', '<rect x="11" y="9" width="9" height="30" rx="3" fill="currentColor"/><rect x="28" y="9" width="9" height="30" rx="3" fill="currentColor"/>'),
+  // where the button takes you: behind the wheel, or behind the kart
+  first: svg('0 0 48 48', '<circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="24" cy="25" r="5" fill="currentColor"/>' + line('M8 22.500h11M29 22.500h11M24 30v10', 4.500)),
+  third: svg('0 0 48 48', '<path d="M14 13a4 4 0 0 1 3.800-3h12.400A4 4 0 0 1 34 13l2.500 9H40a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V25a3 3 0 0 1 3-3h3.500ZM17 22h14l-1.800-7H18.800Z" fill="currentColor" fill-rule="evenodd"/><rect x="7" y="36" width="8" height="7" rx="2" fill="currentColor"/><rect x="33" y="36" width="8" height="7" rx="2" fill="currentColor"/>'),
   uturn: svg('0 0 48 48', line('M36 42V19a11 11 0 0 0-22 0v12', 7) + line('m5 24 9 9 9-9', 7)),
   phone: svg('0 0 120 120', `<g class="qr-phone"><rect x="38" y="14" width="44" height="84" rx="9" fill="#fffaf0" stroke="${INK}" stroke-width="6"/><rect x="46" y="25" width="28" height="56" rx="2" fill="#28b4ff"/><path d="M46 81V62l28-14v33Z" fill="${INK}"/><path d="m59 78 1-9M61 63l1-6" stroke="#ffc21a" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="89.500" r="3.200" fill="${INK}"/></g>`),
 };
