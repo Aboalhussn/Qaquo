@@ -71,12 +71,12 @@ for (const id of ARENA_IDS) {
 }
 // A small match with the rules that matter here
 function match(a, n, seconds, skill, teams) {
-  const taken = new Map(), r = rng(3), crateArms = {}, fill = c => { const l = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(w => !Object.values(crateArms).includes(w)); crateArms[c.id] = l[Math.floor(r() * l.length)]; }; for (const c of a.crates) if (c.weapon) fill(c); const ps = Array.from({ length: n }, (_, i) => ({ ...newWalker(a.spawns[i * 2 % a.spawns.length]), id: i + 1, team: teams ? i % 2 : -1, hp: 100, item: 0, balloons: 0, back: 0, next: 0, arms: { 0: { clip: 30, spare: Infinity, reload: 0 } }, bot: createBot(i + 1, a, skill, 5), ax: 0, az: 0, at: 0, asked: 0 })), shots = [];
+  const taken = new Map(), r = rng(3), crateArms = {}, fill = c => { const l = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(w => !Object.values(crateArms).includes(w)); crateArms[c.id] = l[Math.floor(r() * l.length)]; }; for (const c of a.crates) if (c.weapon) fill(c); const ps = Array.from({ length: n }, (_, i) => ({ ...newWalker(a.spawns[i * 2 % a.spawns.length]), id: i + 1, team: teams ? i % 2 : -1, hp: 100, item: 0, balloons: 0, back: 0, next: 0, arms: { 0: { clip: WEAPONS[0].clip, spare: Infinity, reload: 0 } }, bot: createBot(i + 1, a, skill, 5), ax: 0, az: 0, at: 0, asked: 0 })), shots = [];
   let outs = 0, worst = 0, fired = 0, hits = 0, mates = 0, got = 0, slow = 0, wall = 0; const dt = 0.05;
   for (let t = 0; t < seconds; t += dt) {
     const crates = a.crates.filter(c => !(taken.get(c.id) > t)).map(c => c.id);
     for (const p of ps) {
-      if (p.flags & WF.OUT) { if (t < p.back) continue; const s = a.spawns[Math.floor(r() * a.spawns.length)]; Object.assign(p, newWalker(s), { hp: 100, item: 0, balloons: 0, arms: { 0: { clip: 30, spare: Infinity, reload: 0 } }, at: t, ax: s.x, az: s.z, asked: 0 }); }
+      if (p.flags & WF.OUT) { if (t < p.back) continue; const s = a.spawns[Math.floor(r() * a.spawns.length)]; Object.assign(p, newWalker(s), { hp: 100, item: 0, balloons: 0, arms: { 0: { clip: WEAPONS[0].clip, spare: Infinity, reload: 0 } }, at: t, ax: s.x, az: s.z, asked: 0 }); }
       p.crates = crates; p.crateArms = crateArms; const t0 = performance.now(), o = p.bot.think(p, ps, dt, t * 1000); slow = Math.max(slow, performance.now() - t0); wall += performance.now() - t0;
       if (Math.hypot(p.x - p.ax, p.z - p.az) > 1) { p.ax = p.x; p.az = p.z; p.asked = 0; } else if (Math.hypot(o.input.mx, o.input.mz) > 0.2) { p.asked += dt; if (p.asked > worst) worst = p.asked; }
       stepWalker(p, o.input, dt, a); const bad = trouble(a, p); assert.equal(bad, null);
@@ -113,7 +113,7 @@ test('shots meet people: never skipped, heads, teams, splash behind a wall', () 
   const thin = flatArena([{ x: -175, z: 112, hx: 4, hz: 0.05, rot: 0, y0: FY - 1, y1: FY + 3 }]); assert.equal(fly(1, 1, {}, [p], thin).target, -1);
   const T = WEAPONS[2], hit = { x: -175, y: FY + 1, z: 112.05, nx: 0, ny: 0, nz: 1, target: -1 }, back = { ...p, z: 111 }, front = { ...p, z: 113.5 };
   assert.equal(damageAt(T, hit, back, thin).dmg, 0); assert.ok(damageAt(T, hit, front, thin).dmg > 10); assert.ok(damageAt(T, hit, front, thin).pz > 0); assert.ok(damageAt(T, hit, back).dmg > 10);
-  assert.equal(damageAt(WEAPONS[1], { target: 2, head: true, x: -175, y: FY + 1.6, z: 110.4 }, p).dmg, 88); assert.deepEqual(aimDirs(3, 1, 0.2, 42), aimDirs(3, 1, 0.2, 42)); assert.equal(aimDirs(3, 1, 0.2, 42).length, 7);
+  assert.equal(damageAt(WEAPONS[1], { target: 2, head: true, x: -175, y: FY + 1.6, z: 110.4 }, p).dmg, Math.round(WEAPONS[1].dmg * WEAPONS[1].head)); assert.deepEqual(aimDirs(3, 1, 0.2, 42), aimDirs(3, 1, 0.2, 42)); assert.equal(aimDirs(3, 1, 0.2, 42).length, 7);
   const d = aimDirs(1, 0.7, 0.3, 1)[0]; assert.ok(Math.abs(d.x + Math.sin(0.7) * Math.cos(0.3)) < 0.01 && Math.abs(d.y - Math.sin(0.3)) < 0.01);
 });
 test('bounce: like light off a wall, slower each time, its place is told, then it ends', () => {

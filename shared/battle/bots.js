@@ -66,7 +66,7 @@ export function findPath(arena, ax, ay, az, bx, bz, limit = 4000) { // -> [{ x, 
 
 // ---------- one bot ----------
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot;
-const LIKES = [[0, 16, 10], [14, 60, 26], [7, 32, 16], [0, 9, 5], [4, 22, 11], [0, 20, 10], [4, 28, 14], [4, 32, 13], [3, 19, 11], [0, 12, 6]]; // from, to, favourite distance per weapon
+const LIKES = [[0, 34, 13], [15, 80, 32], [7, 32, 16], [0, 9, 5], [4, 22, 11], [0, 45, 18], [4, 28, 14], [4, 32, 13], [3, 19, 11], [0, 12, 6]]; // from, to, favourite distance per weapon
 export function createBot(id, arena, skill = 0.5, seed = 1) {
   const rnd = rng((seed * 7919 + id * 104729) | 0), s = Math.max(0, Math.min(1, skill)), input = { mx: 0, mz: 0, yaw: 0, pitch: 0, jump: false, sprint: false, aim: false }, out = { input, fire: false, balloon: false, reload: false, wantWeapon: 0 };
   const REACT = 0.62 - 0.42 * s, TURN = 3.5 + 6 * s, ERR = 0.085 - 0.068 * s, SIGHT = 34 + 16 * s;
@@ -101,7 +101,7 @@ export function createBot(id, arena, skill = 0.5, seed = 1) {
     const d = Math.max(0.1, hyp(dx, dz)), v = spec.speed; dy = o.y + low - oy; A.yaw = Math.atan2(-dx, -dz);
     const q = v * v * v * v - g * (g * d * d + 2 * dy * v * v); A.pitch = Math.abs(g) < 0.05 ? Math.atan2(dy, d) : q < 0 ? 0.75 : Math.atan((v * v - Math.sqrt(q)) / (g * d)); return d;
   }
-  function mateInWay(self, others, o) { const dx = o.x - self.x, dz = o.z - self.z, d = hyp(dx, dz) || 1; for (const m of others) { if (m.id === self.id || m.id === o.id || !(m.team >= 0) || m.team !== self.team || m.flags & WF.OUT) continue; const a = ((m.x - self.x) * dx + (m.z - self.z) * dz) / d; if (a > 0 && a < d && Math.abs(((m.x - self.x) * dz - (m.z - self.z) * dx) / d) < 0.9) return true; } return false; }
+  function mateInWay(self, others, o) { const ax = -Math.sin(input.yaw), az = -Math.cos(input.yaw), dx = o.x - self.x, dz = o.z - self.z, d = hyp(dx, dz) || 1; for (const m of others) { if (m.id === self.id || m.id === o.id || !(m.team >= 0) || m.team !== self.team || m.flags & WF.OUT) continue; const a = ((m.x - self.x) * dx + (m.z - self.z) * dz) / d; if (a > 0 && a < d && (Math.abs(((m.x - self.x) * dz - (m.z - self.z) * dx) / d) < 0.9 || Math.abs((m.x - self.x) * az - (m.z - self.z) * ax) < 0.9)) return true; } return false; }
 
   function think(self, others, dt) {
     t += dt; out.fire = out.balloon = out.reload = false; input.jump = input.sprint = input.aim = false; input.mx = input.mz = 0; input.yaw = self.yaw; input.pitch = self.pitch;

@@ -8,7 +8,7 @@ const blob = (g, r, n, wob, seed, spike = 0) => { const R = rng(seed), p = []; f
 const dot = (g, x, y, r, rx = 1) => { g.beginPath(); g.ellipse(x, y, r * rx, r, 0, 0, 7); g.fill(); };
 export const starPath = (g, R, r, n = 5) => { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + (i / (n * 2)) * 6.2832, q = i % 2 ? r : R; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); };
 // 4 x 4: white shapes that take a tint, and a few in their own colours
-export const BIT = { paper: 0, star: 1, feather: 2, seed: 3, skin: 4, leaf: 5, disc: 6, curl: 7, heart: 8, pulp: 9, rubber: 10, crumb: 11, glint: 12, bub: 13 };
+export const BIT = { paper: 0, star: 1, feather: 2, seed: 3, skin: 4, leaf: 5, disc: 6, curl: 7, heart: 8, pulp: 9, rubber: 10, chip: 11, glint: 12, bub: 13 };
 let bits, marks, nums;
 export function bitsTexture() {
   if (bits) return bits; const [c, g] = sheet(4, 128), at = (i, f) => cell(g, i, 4, 128, f);
@@ -23,12 +23,12 @@ export function bitsTexture() {
   at(8, g => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, 0.8); g.bezierCurveTo(-1.3, -0.1, -0.7, -1.1, 0, -0.4); g.bezierCurveTo(0.7, -1.1, 1.3, -0.1, 0, 0.8); g.fill(); });
   at(9, g => { g.fillStyle = '#ff7a3c'; blob(g, 0.72, 9, 0.18, 5); g.fill(); g.fillStyle = '#ffb066'; blob(g, 0.4, 7, 0.2, 9); g.fill(); g.fillStyle = '#ffe28a'; dot(g, 0.1, 0.05, 0.14, 1.6); });
   at(10, g => { g.fillStyle = '#fff'; blob(g, 0.6, 9, 0.35, 21); g.fill(); });
-  at(11, g => { g.fillStyle = '#8c4d1a'; blob(g, 0.72, 9, 0.2, 14); g.fill(); g.fillStyle = '#c98a3e'; blob(g, 0.52, 8, 0.2, 3); g.fill(); g.fillStyle = '#7fae3c'; dot(g, -0.12, -0.1, 0.13); dot(g, 0.2, 0.12, 0.1); g.fillStyle = '#f0cf8a'; dot(g, 0.12, -0.2, 0.09); });
+  at(11, g => { const p = [[-0.8, 0.1], [-0.25, -0.62], [0.7, -0.4], [0.85, 0.25], [0.1, 0.6]], q = l => { g.beginPath(); l.forEach(v => g.lineTo(...v)); g.closePath(); g.fill(); }; g.fillStyle = '#fff'; q(p); g.fillStyle = 'rgba(20,20,45,.3)'; q([[-0.8, 0.1], [0.12, 0.05], [0.85, 0.25], [0.1, 0.6]]); }); // a chip of stone
   at(12, g => { g.fillStyle = '#fff'; starPath(g, 0.95, 0.2, 4); g.fill(); });
   at(13, g => { g.strokeStyle = '#fff'; g.lineWidth = 0.2; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, 0.72, 0, 7); g.stroke(); g.lineWidth = 0.15; g.beginPath(); g.arc(0, 0, 0.42, 3.5, 4.6); g.stroke(); });
   return bits = tex(c);
 }
-export const MARK = { tomato: 0, water: 1, confetti: 2, feather: 3, ring: 4, burst: 5, soft: 6, cork: 7, dash: 8, tomato2: 9, syrup: 10, falafel: 11, soap: 12, sole: 13, ball: 14 };
+export const MARK = { tomato: 0, water: 1, confetti: 2, feather: 3, ring: 4, burst: 5, soft: 6, bullet: 7, dash: 8, tomato2: 9, syrup: 10, scorch: 11, soap: 12, sole: 13, ball: 14, thin: 15 };
 export function marksTexture() {
   if (marks) return marks; const [c, g] = sheet(4, 256), at = (i, f) => cell(g, i, 4, 256, f);
   const tomato = seed => g => { const R = rng(seed);
@@ -44,14 +44,20 @@ export function marksTexture() {
   at(4, g => { g.strokeStyle = '#fff'; g.lineWidth = 0.085; g.beginPath(); g.arc(0, 0, 0.82, 0, 7); g.stroke(); });
   at(5, g => { g.fillStyle = '#fff'; starPath(g, 0.95, 0.52, 9); g.fill(); });
   at(6, g => { const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.55, 'rgba(255,255,255,.5)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); });
-  at(7, g => { g.fillStyle = 'rgba(120,70,30,.5)'; dot(g, 0, 0, 0.3); g.strokeStyle = 'rgba(120,70,30,.6)'; g.lineWidth = 0.07; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < 7; i++) { const a = i * 0.9; g.moveTo(Math.cos(a) * 0.45, Math.sin(a) * 0.45); g.lineTo(Math.cos(a) * 0.75, Math.sin(a) * 0.75); } g.stroke(); });
+  // a bullet hole: soft soot, broken pale rim, dark hole with cut edges
+  const shot = (seed, r, soot, cracks) => g => { const R = rng(seed), ragged = (q, n, w) => { g.beginPath(); for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832 + R(-0.12, 0.12), d = q * R(1 - w, 1 + w); g.lineTo(Math.cos(a) * d, Math.sin(a) * d); } g.closePath(); g.fill(); };
+    for (let i = 0; i < 9; i++) { const a = i * 0.698 + R(-0.2, 0.2), l = soot * R(0.5, 1), q = g.createRadialGradient(0, 0, r * 0.5, 0, 0, l); q.addColorStop(0, 'rgba(28,24,34,.34)'); q.addColorStop(1, 'rgba(28,24,34,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, l, a - 0.5, a + 0.5); g.fill(); } // uneven soot
+    g.fillStyle = 'rgba(28,24,34,.62)'; for (let i = 0; i < cracks; i++) { const a = (i / cracks) * 6.2832 + R(-0.25, 0.25), l = R(0.55, 0.95) * soot, w = R(0.05, 0.1); g.beginPath(); g.moveTo(Math.cos(a - w) * r, Math.sin(a - w) * r); g.lineTo(Math.cos(a) * l, Math.sin(a) * l); g.lineTo(Math.cos(a + w) * r, Math.sin(a + w) * r); g.fill(); }
+    g.fillStyle = 'rgba(226,216,204,.85)'; ragged(r * 1.5, 11, 0.24); g.fillStyle = 'rgba(92,84,92,.95)'; ragged(r * 1.16, 9, 0.12); g.fillStyle = '#17141d'; ragged(r * 0.92, 8, 0.12); };
+  at(7, shot(5, 0.24, 0.92, 5));
   at(8, g => { g.strokeStyle = '#fff'; g.lineWidth = 0.11; g.lineCap = 'round'; for (let i = 0; i < 8; i++) { g.beginPath(); g.arc(0, 0, 0.78, i * 0.7854, i * 0.7854 + 0.42); g.stroke(); } });
   at(10, g => { const R = rng(19); g.fillStyle = '#4a1a06'; blob(g, 0.64, 16, 0.07, 23, 0.24); g.fill(); for (let i = 0; i < 9; i++) { const a = R(0, 6.28), d = R(0.76, 0.9); dot(g, Math.cos(a) * d, Math.sin(a) * d, R(0.035, 0.08)); } g.fillStyle = '#6e2c0b'; blob(g, 0.55, 14, 0.07, 27); g.fill(); g.fillStyle = '#8f430f'; blob(g, 0.36, 10, 0.12, 5); g.fill();
     g.strokeStyle = '#ffe2b0'; g.lineCap = 'round'; g.lineWidth = 0.06; g.beginPath(); g.arc(0, 0, 0.5, 3.5, 4.45); g.stroke(); g.fillStyle = '#ffe2b0'; dot(g, -0.42, 0.18, 0.04); });
-  at(11, g => { const R = rng(41); g.fillStyle = 'rgba(150,88,34,.55)'; blob(g, 0.36, 12, 0.14, 7, 0.25); g.fill(); for (let i = 0; i < 26; i++) { const a = R(0, 6.28), d = 0.12 + Math.sqrt(R()) * 0.72; g.fillStyle = ['#8c4d1a', '#c98a3e', '#a9662a', '#7fae3c'][i % 4]; g.save(); g.translate(Math.cos(a) * d, Math.sin(a) * d); blob(g, R(0.04, 0.09) * (1.2 - d), 6, 0.3, i + 3); g.fill(); g.restore(); } });
+  at(11, shot(23, 0.2, 0.98, 9));
   at(12, g => { g.lineCap = 'round'; ['#ff9ad0', '#8fe9ff', '#fff2a0', '#b7a4ff'].forEach((c, i) => { g.strokeStyle = c; g.lineWidth = 0.09; g.beginPath(); g.arc(0, 0, 0.66 + (i % 2) * 0.07, i * 1.57, i * 1.57 + 1.35); g.stroke(); }); g.fillStyle = 'rgba(255,255,255,.28)'; dot(g, 0, 0, 0.6); g.fillStyle = '#fff'; for (let i = 0; i < 7; i++) dot(g, Math.cos(i * 0.9) * 0.88, Math.sin(i * 0.9) * 0.88, 0.045); });
   at(13, g => { g.fillStyle = 'rgba(70,62,92,.6)'; g.beginPath(); g.moveTo(0, -0.88); g.bezierCurveTo(0.55, -0.88, 0.45, -0.2, 0.3, 0.1); g.bezierCurveTo(0.42, 0.9, 0.1, 0.88, 0, 0.88); g.bezierCurveTo(-0.1, 0.88, -0.42, 0.9, -0.3, 0.1); g.bezierCurveTo(-0.45, -0.2, -0.55, -0.88, 0, -0.88); g.fill(); g.globalCompositeOperation = 'destination-out'; g.strokeStyle = '#000'; g.lineWidth = 0.055; g.beginPath(); for (let i = 0; i < 9; i++) { const y = -0.68 + i * 0.17; g.moveTo(-0.5, y); g.lineTo(-0.17, y + 0.08); g.lineTo(0.17, y); g.lineTo(0.5, y + 0.08); } g.stroke(); });
   at(14, g => { g.strokeStyle = 'rgba(120,96,70,.55)'; g.fillStyle = 'rgba(120,96,70,.5)'; g.lineWidth = 0.07; const pent = r => { g.beginPath(); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 1.2566; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); }; pent(0.3); g.fill(); g.beginPath(); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 1.2566; g.moveTo(Math.cos(a) * 0.34, Math.sin(a) * 0.34); g.lineTo(Math.cos(a) * 0.62, Math.sin(a) * 0.62); } g.stroke(); g.beginPath(); g.arc(0, 0, 0.74, 0, 7); g.stroke(); });
+  at(15, g => { g.strokeStyle = '#fff'; g.lineWidth = 0.04; g.beginPath(); g.arc(0, 0, 0.9, 0, 7); g.stroke(); });
   return marks = tex(c);
 }
 export function numsTexture() { // 0-9, then a small star for head hits

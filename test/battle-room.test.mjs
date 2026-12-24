@@ -31,11 +31,11 @@ class Walker {
   }
   say(o) { if (this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); }
   begin(r) {
-    this.race = r; this.arena = r.kind === 'war' && getArena(r.arena); const s = r.states?.find(q => q.id === this.me); clearInterval(this.loop); if (!s) return; this.team = s.team; this.w = newWalker(s.spawn); this.out = !!s.back; this.crates = new Set(r.crates); this.clip = 30; this.next = 0; let t = this.now() - r.at;
+    this.race = r; this.arena = r.kind === 'war' && getArena(r.arena); const s = r.states?.find(q => q.id === this.me); clearInterval(this.loop); if (!s) return; this.team = s.team; this.w = newWalker(s.spawn); this.out = !!s.back; this.crates = new Set(r.crates); this.clip = WEAPONS[0].clip; this.next = 0; let t = this.now() - r.at;
     this.loop = setInterval(() => { const n = this.now() - r.at; while (t < n) { t += 50; if (t > 0) this.step(t); } }, 12);
   }
   heard(e) {
-    this.war.push(e); if (!this.w) return; if (e.id === this.me) { if (e.k === 'hurt') knock(this.w, e, shotSpec(e.w)); if (e.k === 'out') this.out = true; if (e.k === 'spawn') { this.w = newWalker(e); this.out = false; this.clip = 30; } }
+    this.war.push(e); if (!this.w) return; if (e.id === this.me) { if (e.k === 'hurt') knock(this.w, e, shotSpec(e.w)); if (e.k === 'out') this.out = true; if (e.k === 'spawn') { this.w = newWalker(e); this.out = false; this.clip = WEAPONS[0].clip; } }
     if (e.k === 'crate') this.crates.delete(e.c); if (e.k === 'crateBack') this.crates.add(e.c);
   }
   step(t) {
@@ -45,7 +45,7 @@ class Walker {
     if (this.play && foe) {
       const a = aimAt(w, foe), d = Math.hypot(foe.x - w.x, foe.z - w.z), clear = sees(this.arena, w.x, w.y + 1.4, w.z, foe.x, foe.y + 1, foe.z); if (this.stuck > 6) { this.turn = t + 900; this.side = Math.random() * 5 - 2.5; }
       const lost = t < (this.turn || 0); input = { mx: clear && d < 12 ? Math.sin(t / 700 + this.me) : 0, mz: d > 6 || !clear ? 1 : 0, yaw: a.yaw + (lost ? this.side : 0), pitch: a.pitch, jump: this.stuck > 3 || Math.random() < 0.03, sprint: !clear };
-      if (clear && d < 25 && !lost && t >= this.next) { if (!this.clip) { this.clip = 30; this.next = t + WEAPONS[0].reload + 50; this.say({ t: 'war', k: 'reload' }); } else { this.next = t + 125; this.clip--; w.yaw = a.yaw; w.pitch = a.pitch; this.shoot(0); } }
+      if (clear && d < 25 && !lost && t >= this.next) { if (!this.clip) { this.clip = WEAPONS[0].clip; this.next = t + WEAPONS[0].reload + 50; this.say({ t: 'war', k: 'reload' }); } else { this.next = t + 1000 / WEAPONS[0].rate + 5; this.clip--; w.yaw = a.yaw; w.pitch = a.pitch; this.shoot(0); } }
     }
     const x = w.x, z = w.z; stepWalker(w, input, 0.05, this.arena); this.stuck = input.mz && Math.hypot(w.x - x, w.z - z) < 0.1 ? (this.stuck || 0) + 1 : 0;
     if (this.ws.readyState === 1) this.ws.send(packUp(this.race.no, t, { x: w.x, y: w.y, z: w.z, h: w.yaw, v: w.pitch, steer: 0, item: 0, flags: w.flags }));
@@ -75,9 +75,10 @@ test('the host chooses the war; characters, teams and who may start', async t =>
   a.say({ t: 'cfg', kind: 'race' }); b.say({ t: 'set', team: 0 }); await sleep(50); assert.equal(room.kind, 'war'); assert.equal(room.players.get(b.me).team, 1, 'nobody changes team in the match');
 });
 for (const [mode, arena] of [['ffa', 'city'], ['teams', 'oldtown']]) test(`a whole match, ${mode}: real walking and shooting, no false corrections, results, rematch`, { timeout: 60000 }, async t => {
-  const s = await setup(t, 8), l = await s.group(4, { mode, arena }, { play: true, lag: 110 / 8 } /* 110 ms each way, uneven */); await s.go(l); await until(() => l.every(b => b.results), 'results', 45000); const r = l[1].results; assert.equal(r.kind, 'war'); assert.equal(r.list.length, 4);
+  const s = await setup(t, 8), l = await s.group(4, { mode, arena }, { play: true, lag: 110 / 8 } /* 110 ms each way, uneven */); await s.go(l); const B = s.roomOf.battle, hit = B.hit; let lost = 0; B.hit = (p, m) => { const q = B.players.get(m.target), live = q && !q.out && !p.out && !B.isSafe(q) && B.shots.has(m.shot), hp = q?.hp; hit.call(B, p, m); if (live && q.hp === hp) lost++; };
+  await until(() => l.every(b => b.results), 'results', 45000); const r = l[1].results; assert.equal(r.kind, 'war'); assert.equal(r.list.length, 4);
   const kinds = {}; for (const e of l[0].war) kinds[e.k] = (kinds[e.k] || 0) + 1; console.log(mode, JSON.stringify(kinds), JSON.stringify(r.list.map(p => [p.score, p.outs, p.pos, p.win])), 'fixes', l.map(b => b.fixes)); assert.ok(kinds.out > 2, 'people were splashed'); assert.ok(kinds.hurt > 20);
-  const claims = l.reduce((n, b) => n + (b.claims || 0), 0); console.log("hits accepted", kinds.hurt, "of", claims); assert.ok(kinds.hurt > claims * 0.65, 'true hits are lost') /* the rest: the target or the shooter was already out */; const reported = kinds.shot; assert.ok(!l.some(b => b.war.filter(e => e.k === 'arms').length > 3), 'normal shooting is not refused'); assert.ok(reported > 100); assert.ok(l.reduce((n, b) => n + b.fixes, 0) <= 2, 'corrections ' + l.map(b => b.fixes));
+  const claims = l.reduce((n, b) => n + (b.claims || 0), 0); console.log("hits accepted", kinds.hurt, "of", claims); assert.ok(lost <= claims * 0.02, 'true hits are lost: ' + lost); assert.ok(kinds.hurt > claims * 0.5) /* the rest: the target or the shooter was already out */; const reported = kinds.shot; assert.ok(!l.some(b => b.war.filter(e => e.k === 'arms').length > 3), 'normal shooting is not refused'); assert.ok(reported > 100); assert.ok(l.reduce((n, b) => n + b.fixes, 0) <= 2, 'corrections ' + l.map(b => b.fixes));
   assert.equal(r.list.reduce((n, p) => n + p.score, 0), kinds.out); assert.equal(r.list.reduce((n, p) => n + p.outs, 0), kinds.out); for (let k = 1; k < 4; k++) assert.ok(r.list[k - 1].score >= r.list[k].score);
   if (mode === 'teams') { assert.equal(r.teams[0] + r.teams[1], kinds.out); const top = Math.max(...r.teams); for (const p of r.list) assert.equal(p.win, r.teams[p.team] === top); } else assert.ok(r.list[0].win && r.list[0].pos === 1);
   await s.go(l); assert.equal(s.roomOf.raceNo, 2); s.roomOf.startAt = s.now() - 1000; l[0].say({ t: 'end' }); await until(() => l[2].results, 'the host stops it', 9000); l[0].say({ t: 'cfg', kind: 'race' }); l[0].say({ t: 'start' }); await until(() => s.roomOf.state === 'racing' && !s.roomOf.battle, 'racing after a war');
@@ -114,14 +115,14 @@ function field(mode = 'ffa', teams = [0, 1, 0]) { // three people in the open: b
   g.report = (id, sid, h) => b.ask(id, { k: 'hit', shot: sid, target: h.target, x: h.x, y: h.y, z: h.z, head: h.head }); return g;
 }
 test('a true hit counts once; false ones never', () => {
-  const g = field(), [a, b] = [g.P(0), g.P(1)]; let s = g.shoot(0, 0, b), h = g.land(s)[0]; assert.equal(h.target, 1); g.at(5200); g.report(0, s, h); assert.equal(b.hp, 91); g.report(0, s, h); assert.equal(b.hp, 91, 'twice');
-  g.at(6000); s = g.shoot(0, 0, b); g.report(1, s, h); g.report(0, s, { ...h, target: 2 }); g.report(0, s, { ...h, x: h.x + 30 }); g.report(0, 12345, h); g.report(0, s, { ...h, y: h.y + 4 }); assert.equal(b.hp, 91); assert.equal(g.P(2).hp, 100);
-  s = g.shoot(0, 0, { x: a.x - 8, y: a.y, z: a.z }); g.at(6300); g.report(0, s, h); assert.equal(b.hp, 91, 'shot the other way'); b.safeTill = 9e9; g.at(6500); s = g.shoot(0, 0, b); g.report(0, s, h); assert.equal(b.hp, 91, 'safe'); b.safeTill = 0; g.at(9000); g.report(0, s, h); assert.equal(b.hp, 91, 'too late');
-  b.hist = [[8900, b.x + 9, b.y, b.z]]; s = g.shoot(0, 0, b); g.at(9100); g.report(0, s, h); assert.equal(b.hp, 91, 'it was not there');
+  const g = field(), [a, b] = [g.P(0), g.P(1)]; let s = g.shoot(0, 0, b), h = g.land(s)[0]; assert.equal(h.target, 1); g.at(5200); g.report(0, s, h); assert.equal(b.hp, 100 - WEAPONS[0].dmg); g.report(0, s, h); assert.equal(b.hp, 100 - WEAPONS[0].dmg, 'twice');
+  g.at(6000); s = g.shoot(0, 0, b); g.report(1, s, h); g.report(0, s, { ...h, target: 2 }); g.report(0, s, { ...h, x: h.x + 30 }); g.report(0, 12345, h); g.report(0, s, { ...h, y: h.y + 4 }); assert.equal(b.hp, 100 - WEAPONS[0].dmg); assert.equal(g.P(2).hp, 100);
+  s = g.shoot(0, 0, { x: a.x - 8, y: a.y, z: a.z }); g.at(6300); g.report(0, s, h); assert.equal(b.hp, 100 - WEAPONS[0].dmg, 'shot the other way'); b.safeTill = 9e9; g.at(6500); s = g.shoot(0, 0, b); g.report(0, s, h); assert.equal(b.hp, 100 - WEAPONS[0].dmg, 'safe'); b.safeTill = 0; g.at(9000); g.report(0, s, h); assert.equal(b.hp, 100 - WEAPONS[0].dmg, 'too late');
+  b.hist = [[8900, b.x + 9, b.y, b.z]]; s = g.shoot(0, 0, b); g.at(9100); g.report(0, s, h); assert.equal(b.hp, 100 - WEAPONS[0].dmg, 'it was not there');
 });
 test('rate, clip, reload and the weapon really held', () => {
-  const g = field(), b = g.P(1), far = { x: b.x, y: b.y + 5, z: b.z }, count = () => g.ev.filter(e => e.k === 'shot').length; g.shoot(0, 1, far); g.shoot(0, 9, far); g.shoot(0, BALLOON.id, far); g.shoot(0, 10, far); g.shoot(0, 'x', far); assert.equal(count(), 0); assert.ok(g.ev.some(e => e.k === 'arms' && e.only === 0));
-  for (let k = 0; k < 100; k++) { g.at(6000 + k * 10); g.shoot(0, 0, far); } assert.ok(count() >= 9 && count() <= 13, 'in one second ' + count()); for (let k = 0; k < 400; k++) { g.at(7000 + k * 10); g.shoot(0, 0, far); } assert.ok(count() <= 30 + 14, 'the clip and one reload ' + count()); assert.ok(count() > 30);
+  const W = WEAPONS[0], g = field(), b = g.P(1), far = { x: b.x, y: b.y + 5, z: b.z }, count = () => g.ev.filter(e => e.k === 'shot').length; g.shoot(0, 1, far); g.shoot(0, 9, far); g.shoot(0, BALLOON.id, far); g.shoot(0, 10, far); g.shoot(0, 'x', far); assert.equal(count(), 0); assert.ok(g.ev.some(e => e.k === 'arms' && e.only === 0));
+  for (let k = 0; k < 100; k++) { g.at(6000 + k * 10); g.shoot(0, 0, far); } assert.ok(count() >= Math.floor(W.rate) && count() <= Math.ceil(W.rate) + 2, 'in one second ' + count()); for (let k = 0; k < 400; k++) { g.at(7000 + k * 10); g.shoot(0, 0, far); } assert.ok(count() <= W.clip + Math.ceil(W.rate * 2), 'the clip and one reload ' + count()); assert.ok(count() > W.clip);
   g.at(20000); const n = count(); g.shoot(0, 0, far, 1, { x: g.P(0).x + 6 }); assert.equal(count(), n, 'from another place');
 });
 test('splash: falls off, halves for oneself, never a team mate', () => {

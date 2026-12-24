@@ -64,8 +64,8 @@ export function toyMaterial() {
   toy = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1.6 });
   toy.onBeforeCompile = s => {
     s.vertexShader = 'attribute vec2 aMat;varying vec2 vMat;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat=aMat;');
-    s.fragmentShader = 'varying vec2 vMat;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vMat.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.y;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float rim=pow(1.-saturate(dot(normalize(vNormal),normalize(vViewPosition))),3.); totalEmissiveRadiance+=diffuseColor.rgb*(.10+.35*rim); }'); // soft lift so the toy never goes black in the shade
+    s.fragmentShader = 'varying vec2 vMat;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vMat.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=min(vMat.y,1.)*step(vMat.y,1.5);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float rim=pow(1.-saturate(dot(normalize(vNormal),normalize(vViewPosition))),3.); totalEmissiveRadiance+=diffuseColor.rgb*(.10+.35*rim+step(1.5,vMat.y)*1.6); }'); // soft lift so the toy never goes black in the shade
   };
   toy.customProgramCacheKey = () => 'qtoy'; return toy;
 }

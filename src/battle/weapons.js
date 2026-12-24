@@ -24,7 +24,7 @@ function createBalloon() {
 }
 export function createWeapon(id) {
   if (id === BALLOON.id) return createBalloon();
-  const spec = WEAPONS[id], M = model(id), root = new THREE.Group(), rig = new THREE.Group(), muzzle = new THREE.Object3D(); root.name = 'arm:' + spec.key; root.add(rig); rig.add(mesh(M.body, [0, 0, 0]), muzzle); muzzle.position.set(...M.muzzle);
+  const spec = WEAPONS[id], M = model(id), root = new THREE.Group(), rig = new THREE.Group(), muzzle = new THREE.Object3D(); root.name = 'arm:' + spec.key; root.userData.fore = M.fore; root.add(rig); rig.add(mesh(M.body, [0, 0, 0]), muzzle); muzzle.position.set(...M.muzzle);
   const mv = M.moves.map(o => { const m = mesh(o.each || o.base ? view(o.geo) : o.geo, o.at); if (id === 0 || o.geo.index.count < 200) m.castShadow = false; rig.add(m); return m; });
   let glass = null; if (M.glass) { glass = new THREE.Mesh(M.glass.geo, shell(M.glass.tint)); glass.position.set(...M.glass.at); glass.renderOrder = 2; rig.add(glass); }
   let tank = null; if (M.tank) { tankProto ||= tankMaterial(); const m = tankProto.clone(); m.uniforms.lo.value = M.tank.lo; m.uniforms.hi.value = M.tank.hi; tank = new THREE.Mesh(M.tank.geo, m); tank.position.set(...M.tank.at); tank.renderOrder = 2; rig.add(tank); }
@@ -40,9 +40,10 @@ export function createWeapon(id) {
     update(dt) {
       if (dt > 0.1) dt = 0.1; t += dt; shot += dt;
       if (re < 1) { re = Math.min(1, re + dt / reT); if (re === 1) left = 1; }
-      bv += (-back * 260 - bv * 22) * dt; back += bv * dt; const r = RECOIL[id], k = back * 4.2, h = re < 1 ? hump(re) : 0;
+      for (let n = Math.ceil(dt * 90), q = dt / n; n-- > 0;) { bv += (-back * 260 - bv * 22) * q; back += bv * q; } const r = M.recoil || RECOIL[id], k = back * 4.2, h = re < 1 ? hump(re) : 0;
       rig.position.set(0, -0.05 * h, r[0] * k); rig.rotation.set(r[1] * k - 0.42 * h, 0, 0.35 * h);
-      if (id === 0) { // pump slides, water drops and sways with the hand
+      if (M.act) M.act(mv, { t, dt, shot, re, left, ease, hump, back }); // the sleek guns move themselves
+      else if (id === 0) { // pump slides, water drops and sways with the hand
         mv[0].position.z = M.moves[0].at[2] + (re < 1 ? 0.075 * (0.5 - 0.5 * Math.cos(re * Math.PI * 8)) : 0.05 * Math.max(0, 1 - shot * 9));
         const e = root.matrixWorld.elements, dx = seen ? (e[12] - px) / Math.max(dt, 1e-3) : 0, dz = seen ? (e[14] - pz) / Math.max(dt, 1e-3) : 0; px = e[12]; pz = e[14]; seen = true;
         const fx = Math.max(-9, Math.min(9, dx)), fz = Math.max(-9, Math.min(9, dz)), lx = fx * e[0] + fz * e[2], lz = fx * e[8] + fz * e[10];

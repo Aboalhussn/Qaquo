@@ -1,14 +1,7 @@
-// The shots of launchers 5 to 9: falafel, syrup, football, flip-flop, soap bubble. Forward is -Z, one mesh each.
+// The shots of launchers 6 to 9: syrup, football, flip-flop, soap bubble. Forward is -Z, one mesh each.
 import * as THREE from 'three';
 import { PAL } from '../../world/core/palette.js';
 import { P, merge, turn, hose, ball, bands } from './parts.js';
-import { rng } from '../../world/core/kit.js';
-// Crisp golden ball: bumpy, with darker crust and a few green herbs.
-export function falafelGeo(r = 0.13) {
-  const g = ball(r, 10, 7), p = g.attributes.position, R = rng(17), C = [0xd08434, 0xc4772a, 0xdc9444, 0xb76a22, 0xd08434, 0xc97d30, 0xe2a052, 0xc4772a, 0xd08434, 0xa85c1c, 0xdc9444, 0xcb7f30, 0x8ea23a], at = new Map();
-  for (let i = 0; i < p.count; i++) { const id = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v * 1e3)).join(); let k = at.get(id); if (!k) at.set(id, k = R(0.88, 1.1)); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.94, p.getZ(i) * k); } g.computeVertexNormals();
-  return P(g, 0xb8702c, { rough: 0.85, by: () => C[(R() * C.length * 0.999) | 0] });
-}
 // A fat glossy drop, head forward.
 export function syrupGeo(r = 0.18) {
   const g = turn([[0, -1], [0.5, -0.87], [0.87, -0.5], [1, 0], [0.9, 0.44], [0.62, 0.86], [0.3, 1.18], [0.1, 1.42], [0, 1.46]].map(q => [q[0] * r, q[1] * r]), 10).rotateX(Math.PI / 2);
@@ -44,4 +37,4 @@ export const bubbleMaterial = time => new THREE.ShaderMaterial({ transparent: tr
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     }` });
-let list; export const flyingMore = () => { if (!list) { list = [falafelGeo(), syrupGeo(), footballGeo(), slipperGeo(1.3), bubbleGeo()]; list.forEach(g => g.computeBoundingSphere()); } return list; };
+let list; export const flyingMore = () => { if (!list) { list = [null, syrupGeo(), footballGeo(), slipperGeo(1.3), bubbleGeo()]; list.forEach(g => g?.computeBoundingSphere()); } return list; };

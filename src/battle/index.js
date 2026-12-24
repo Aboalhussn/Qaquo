@@ -102,7 +102,7 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   function take(w) { S.cur = w; S.reloadTo = 0; S.nextAt = Math.max(S.nextAt, performance.now() + 250); hold(S.me, w); S.me.gun.ammo?.(gun().clip / WEAPONS[w].clip); }
   const spareGun = () => (S.cur ? 0 : S.second > 0 && S.arms[S.second].clip + S.arms[S.second].spare > 0 ? S.second : -1);
   function swap(w) { if (w < 0 || w === S.cur) return; take(w); say('swap'); }
-  function reload() { const g = gun(), s = WEAPONS[S.cur]; if (S.reloadTo || g.clip >= s.clip || !g.spare) return; S.reloadFrom = performance.now(); S.reloadTo = S.reloadFrom + s.reload; net.war.reload(S.cur); S.me.gun.reload?.(s.reload); say('reload'); }
+  function reload() { const g = gun(), s = WEAPONS[S.cur]; if (S.reloadTo || g.clip >= s.clip || !g.spare) return; S.reloadFrom = performance.now(); S.reloadTo = S.reloadFrom + s.reload; net.war.reload(S.cur); S.me.gun.reload?.(s.reload); say('reload:' + s.key) || say('reload'); }
   function loaded() { const g = gun(), n = Math.min(WEAPONS[S.cur].clip - g.clip, g.spare); g.clip += n; g.spare -= n; S.reloadTo = 0; }
   // Angles that bring a shot from m through the point under the crosshair, with its fall taken into account.
   const aimed = { yaw: 0, pitch: 0 };
@@ -113,7 +113,8 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
     launch(wid, m.x, m.y, m.z, a.yaw, a.pitch, seed, net.me, id); S.safeTo = 0;
     S.me.fireT = 0.16; if (wid !== BALLOON.id) S.me.gun?.kick(); say(spec.key); if (!calm) S.kick += spec.auto ? 0.0035 : 0.018; if (st.touch) navigator.vibrate?.(spec.auto ? 6 : spec.push > 8 ? 22 : 14);
   }
-  function launch(w, x, y, z, yaw, pitch, seed, from, id) { const spec = shotSpec(w); for (const d of sim.aimDirs(w, yaw, pitch, seed)) { const s = { w, x, y, z, vx: d.x * spec.speed, vy: d.y * spec.speed, vz: d.z * spec.speed, age: 0, from }; s.id = id; s.jumps = 0; s.fx = fx.shot(s, spec, id >= 0); shots.push(s); } }
+  const tip = new THREE.Vector3(); // where the barrel ends right now, for the flash
+  function launch(w, x, y, z, yaw, pitch, seed, from, id) { const spec = shotSpec(w), p = people.get(from), g = p?.seen && p.item === w && p.ch.root.visible ? p.gun : null; if (g) { g.root.updateWorldMatrix(true, true); g.muzzle.getWorldPosition(tip); } for (const d of sim.aimDirs(w, yaw, pitch, seed)) { const s = { w, x, y, z, vx: d.x * spec.speed, vy: d.y * spec.speed, vz: d.z * spec.speed, age: 0, from }; s.id = id; s.jumps = 0; if (g) s.tip = tip; s.fx = fx.shot(s, spec, id >= 0); shots.push(s); } }
   function flyShots(dt) {
     targets.length = 0; for (const p of people.values()) if (!p.out && p.seen) { const t = p.target; t.x = p.x; t.y = p.y; t.z = p.z; t.flags = p.flags; targets.push(t); }
     for (let i = shots.length - 1; i >= 0; i--) {

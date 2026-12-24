@@ -2,9 +2,12 @@
 // Each: { body, moves: [{ geo, at }], tank?, glass?, muzzle, len }. glass = clear shell, only on the launcher in the hand.
 // Grip at the origin, forward -Z.
 import * as THREE from 'three';
+import pistol from './guns/pistol.js';
+import sniper from './guns/sniper.js';
+import rifle from './guns/rifle.js';
 import { PAL } from '../../world/core/palette.js';
 import { P, merge, chunk, turn, pipe, rod, hose, ball, donut, board, cushion, bands, tomatoParts, star3 } from './parts.js';
-export const TINT = { water: 0x19b4e6, cork: 0xffb52e, tomato: 0xff4f34, confetti: 0xff5fa8, pillow: 0x8a6cff, falafel: 0xa8b534, syrup: 0x8a3f1c, ball: 0x4b6bff, slipper: 0x12b0a4, bubble: 0x7fe9d8, balloon: 0x2d7ff9, health: 0x39c06b };
+export const TINT = { pistol: 0x2fd6ff, sniper: 0xffc531, rifle: 0xff5a4f, water: 0x19b4e6, cork: 0xffb52e, tomato: 0xff4f34, confetti: 0xff5fa8, pillow: 0x8a6cff, falafel: 0xa8b534, syrup: 0x8a3f1c, ball: 0x4b6bff, slipper: 0x12b0a4, bubble: 0x7fe9d8, balloon: 0x2d7ff9, health: 0x39c06b };
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const HP = Math.PI / 2, brass = { rough: 0.28, metal: 0.2 }, steel = { rough: 0.32, metal: 0.25 }, wood = { rough: 0.75 }, B = 0xffc83f, BD = 0xf09a24;
 const handle = (c, low, o = {}) => P(chunk(0.062, 0.17, 0.085, 0.02), c, { y: -0.012, z: 0.02, rx: -0.25, low, rough: 0.6, ...o });
@@ -186,14 +189,13 @@ function bubble() {
       { at: [0, 0.4, -0.055], geo: merge(foam.map(([x, y, z, r], i) => P(ball(r, i ? 6 : 8, i ? 4 : 5), i % 3 === 1 ? 0xe2f8ff : 0xffffff, { x, y, z, rough: 0.35, low: 0xc4ecff }))) }],
     glass: { at: [0, 0.2, -0.47], geo: ball(0.1, 12, 8), tint: 'mix(vec3(.85,1.,1.),.55+.45*cos(vec3(0.,2.1,4.2)+f*7.+p.y*22.),.15+.7*f)' } };
 }
-const make = [water, cork, tomato, confetti, pillow, falafel, syrup, football, slipper, bubble], cache = [];
+const make = [pistol, sniper, tomato, confetti, pillow, rifle, syrup, football, slipper, bubble], cache = [];
 export const model = i => (cache[i] ||= make[i]());
 // Things that fly.
 let fly; const flat = g => { g.computeBoundingSphere(); return g; };
 export function flying() {
   if (fly) return fly;
-  const drop = turn([[0, -0.1], [0.036, -0.075], [0.052, -0.02], [0.046, 0.03], [0.022, 0.12], [0, 0.2]], 8); drop.rotateX(HP); // head forward (-Z), tail behind
   const roll = new THREE.PlaneGeometry(0.16, 0.1, 4, 1); { const p = roll.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 24) * 0.022); roll.computeVertexNormals(); } const back = roll.clone(); back.index.array.reverse(); { const n = back.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); }
-  return fly = [P(drop, 0x35c4f5, { rough: 0.08, by: bands([0xffffff, 0x9fe8ff, 0x4fcfff, 0x35bdf7, 0x8fe2ff]) }), merge([P(pipe([[0.0, -0.07], [0.055, -0.065], [0.07, 0.06], [0.06, 0.078], [0.0, 0.08]], 10), 0xe0a76c, { rough: 0.95, low: 0xb67a45 }), P(donut(0.063, 0.013, 5, 12), PAL.coral, { rough: 0.6 }), P(hose([[0, 0, 0.07], [0.03, 0.02, 0.16], [-0.03, -0.02, 0.26], [0.03, 0.01, 0.36], [-0.01, 0.0, 0.46]], 0.009, 12, 4), PAL.white, { rough: 0.9 })]),
+  return fly = [null, null, // pistol and sniper shoot light, see glow.js
     flat(merge(tomatoParts(0.15, {}, 14, 9))), merge([P(roll, 0xffffff, { rough: 0.8 }), P(back, 0xffffff, { rough: 0.8 })]), merge([P(cushion(0.52, 0.22, 0.4, 11, 12), 0xfffdf6, { rough: 0.95 })]), balloonGeo(0.15)];
 }

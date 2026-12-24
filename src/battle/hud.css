@@ -20,7 +20,7 @@
 .wb-feed li{display:flex;align-items:center;gap:8px;max-width:min(320px,46vw);background:rgba(42,49,96,.84);color:#fff;border-radius:11px;padding:3px 10px;animation:wb-in .18s ease-out}
 .wb-feed li.mine{background:var(--violet)}
 .wb-feed span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:3px solid var(--p);line-height:1.4}
-.wb-feed i{flex:none;width:26px;height:22px}
+.wb-feed i{flex:none;width:36px;height:24px;padding:1px 3px;background:#fffdf6;border-radius:7px}
 /* health and weapon */
 .wb-hp{position:absolute;left:var(--sl);bottom:calc(var(--sb) + 6px);display:flex;direction:ltr;align-items:center;gap:9px;background:var(--cream);border-radius:16px;padding:8px 13px 8px 10px;box-shadow:0 5px 0 rgba(20,26,66,.38)}
 .wb-hp>span{width:24px;height:24px;color:#e8432e}
