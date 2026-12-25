@@ -12,7 +12,7 @@ const LABEL = { fire: 'اصبغ', dive: 'انزل بالصبغ', jump: 'اقفز
 export function createInput({ canvas, layer }) {
   // bomb: held, the way of the throw is shown; bombTap: let go, it flies
   // cx, cy: how far the pointer moved while the map is open on a computer; pick: a press on the map; num: 1..6 pressed
-  const st = { mx: 0, mz: 0, dyaw: 0, dpitch: 0, jump: false, fire: false, dive: false, jumpTap: false, fireTap: false, bombTap: false, specialTap: false, mapTap: false, viewTap: false, bomb: false, num: 0, cx: 0, cy: 0, pick: false, map: false,
+  const st = { mx: 0, mz: 0, dyaw: 0, dpitch: 0, jump: false, fire: false, dive: false, jumpTap: false, fireTap: false, bombTap: false, specialTap: false, mapTap: false, bomb: false, num: 0, cx: 0, cy: 0, pick: false, map: false,
     touch: matchMedia('(pointer:coarse)').matches, playing: false, looking: false, scale: 1 };
   const keys = new Set(), offs = [], on = (t, k, f, o) => { t.addEventListener(k, f, o); offs.push(() => t.removeEventListener(k, f, o)); };
   let enabled = false, menu = false, everLocked = false, free = false, mouseFire = false, fireFinger = false, diveFinger = false, order = 0, fireAt = 0, diveAt = 0, onState = () => {};
@@ -44,7 +44,7 @@ export function createInput({ canvas, layer }) {
     if (st.touch && MOVE[e.code]) { st.touch = false; sync(); return; } // a keyboard on a tablet
     if (MOVE[e.code]) { e.preventDefault(); if (e.repeat) return; keys.add(e.code); if (e.code === 'Space') st.jumpTap = true; if (e.code.startsWith('Shift')) pressDive(); move(); return; }
     if (e.repeat) return; const d = e.code.match(/^(?:Digit|Numpad)([1-6])$/);
-    if (e.code === 'KeyQ') st.bomb = true; else if (e.code === 'KeyV') st.viewTap = true; else if (e.code === 'KeyE' || e.code === 'KeyF') st.specialTap = true; else if (e.code === 'KeyM') st.mapTap = true; else if (d) st.num = Number(d[1]);
+    if (e.code === 'KeyQ') st.bomb = true; else if (e.code === 'KeyE' || e.code === 'KeyF') st.specialTap = true; else if (e.code === 'KeyM') st.mapTap = true; else if (d) st.num = Number(d[1]);
   });
   on(window, 'keyup', e => { if (e.code === 'KeyQ') throwBomb(); if (keys.delete(e.code)) move(); });
   on(window, 'blur', () => { if (enabled) clear(); });
@@ -84,6 +84,6 @@ export function createInput({ canvas, layer }) {
     get menu() { return menu; }, set onState(f) { onState = f; sync(); },
     enable(v) { enabled = v; menu = false; if (!v) { clear(); if (locked()) document.exitPointerLock(); } sync(); },
     map(v) { st.map = v; st.pick = false; st.cx = st.cy = 0; if (v) { mouseFire = fireFinger = st.bomb = false; hold(); } },
-    endFrame() { st.dyaw = st.dpitch = st.cx = st.cy = 0; st.jumpTap = st.fireTap = st.bombTap = st.specialTap = st.mapTap = st.viewTap = st.pick = false; st.num = 0; },
+    endFrame() { st.dyaw = st.dpitch = st.cx = st.cy = 0; st.jumpTap = st.fireTap = st.bombTap = st.specialTap = st.mapTap = st.pick = false; st.num = 0; },
     dispose() { enabled = false; if (locked()) document.exitPointerLock(); offs.forEach(f => f()); pad.remove(); } };
 }

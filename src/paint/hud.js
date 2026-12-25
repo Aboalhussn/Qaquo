@@ -13,11 +13,11 @@ const replay = (e, k) => { e.classList.remove(k); void e.offsetWidth; e.classLis
 const RING = 2 * Math.PI * 27, ringSvg = c => `<svg viewBox="0 0 64 64" class="${c}"><circle cx="32" cy="32" r="27"/><circle class="f" cx="32" cy="32" r="27" stroke-dasharray="${RING}"/></svg>`;
 export const percent = v => (v * 100).toFixed(1) + '%';
 
-export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onMute, onMap, onLeap, onWeapon, onView }) {
+export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onMute, onMap, onLeap, onWeapon }) {
   const root = el('div', { className: 'wb pw', hidden: true, dir: 'rtl' }), touch = el('div', { className: 'wb-touch' }); let icons = { arm: () => '', bomb: () => ICONS.bomb, special: () => ICONS.special };
   // top: faces, clock, faces; own team first
   const time = el('b', { className: 'wb-time', dir: 'ltr' }), sideA = el('span', { className: 'pw-side' }), sideB = el('span', { className: 'pw-side' }), top = el('div', { className: 'wb-top pw-top' }, sideA, time, sideB);
-  const menuB = el('button', { className: 'wb-tap', type: 'button', 'aria-label': 'القائمة', innerHTML: ICONS.menu, onclick: () => onMenu() }), viewB = el('button', { className: 'wb-tap', type: 'button', 'aria-label': 'بدّل المنظور، شخص أول أو ثالث', innerHTML: ICONS.eye, onclick: () => onView?.() }), corner = el('div', { className: 'wb-corner' }, viewB, menuB), feed = el('ol', { className: 'wb-feed', 'aria-live': 'off' });
+  const menuB = el('button', { className: 'wb-tap', type: 'button', 'aria-label': 'القائمة', innerHTML: ICONS.menu, onclick: () => onMenu() }), corner = el('div', { className: 'wb-corner' }, menuB), feed = el('ol', { className: 'wb-feed', 'aria-live': 'off' });
   // small map, opens the large one
   const mini = el('canvas', { width: 156, height: 282 }), miniB = el('button', { className: 'pw-mini', type: 'button', 'aria-label': 'الخريطة', onclick: () => onMap() }, mini, el('kbd', { textContent: 'M' }));
   const big = el('canvas'), marks = el('div', { className: 'pw-marks' }), arrow = el('i', { className: 'pw-me', innerHTML: '<svg viewBox="0 0 24 24"><path d="M12 2 20 21l-8-4.500L4 21z"/></svg>' }), cursor = el('i', { className: 'pw-cur', innerHTML: '<svg viewBox="0 0 24 24"><path d="M4 2v17l4.500-4 3 7 3-1.300-3-6.700H18z"/></svg>' }); marks.append(arrow);
@@ -38,7 +38,7 @@ export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onM
   const sens = el('input', { type: 'range', min: '0.2', max: '3', step: '0.05', value: settings.sens }), sensV = el('output', { textContent: settings.sens.toFixed(2), dir: 'ltr' }), inv = el('input', { type: 'checkbox', checked: settings.invert }), mute = el('input', { type: 'checkbox', checked: settings.mute });
   sens.addEventListener('input', () => { settings.sens = Number(sens.value); sensV.textContent = settings.sens.toFixed(2); saveSettings(); }); inv.addEventListener('change', () => { settings.invert = inv.checked; saveSettings(); }); mute.addEventListener('change', () => { settings.mute = mute.checked; saveSettings(); onMute?.(mute.checked); });
   const cont = el('button', { type: 'button', className: 'big', textContent: 'كمّل اللعب', onclick: () => onPlay() }), leave = el('button', { type: 'button', className: 'small', textContent: 'اطلع من الجولة', onclick: () => onLeave() }); playL.addEventListener('click', () => onPlay());
-  const help = el('dl', { className: 'wb-help' }, ...[['W A S D', 'حركة'], ['Shift', 'انزل بالصبغ'], ['Space', 'قفز'], ['يسار الماوس', 'اصبغ'], ['يمين الماوس', 'قنبلة، ابقى دايس حتى تصوّب'], ['V', 'شخص أول أو ثالث'], ['E', 'الضربة الخاصة'], ['M', 'الخريطة'], ['1 إلى 6', 'السلاح لمن تطلع']].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))));
+  const help = el('dl', { className: 'wb-help' }, ...[['W A S D', 'حركة'], ['Shift', 'انزل بالصبغ'], ['Space', 'قفز'], ['يسار الماوس', 'اصبغ'], ['يمين الماوس', 'قنبلة، ابقى دايس حتى تصوّب'], ['E', 'الضربة الخاصة'], ['M', 'الخريطة'], ['1 إلى 6', 'السلاح لمن تطلع']].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))));
   const menu = el('div', { className: 'qq wb-menu', hidden: true, role: 'dialog', 'aria-label': 'القائمة' }, el('div', { className: 'card' }, cont, el('label', {}, el('span', { className: 'row' }, 'سرعة النظر', sensV), sens), el('label', { className: 'wb-sw' }, inv, 'اعكس فوق وجوّه'), el('label', { className: 'wb-sw' }, mute, 'سكّت الصوت'), help, leave));
   root.append(hurt, tags, touch, cross, block, ...arcs.map(a => a.e), tank, top, corner, feed, miniB, gun, pop, news, count, out, map, whistle, tally, playL); parent.append(root, menu);
 
@@ -48,7 +48,6 @@ export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onM
     root, touch, menu,
     icons(v) { icons = { ...icons, ...v }; html(bombI, icons.bomb()); arms.forEach((b, i) => html(b.firstChild, icons.arm(i))); if (btn) html(btn.bomb, icons.bomb()); },
     buttons(b) { btn = b; if (!btn.special.querySelector('svg.ring')) { btn.special.innerHTML = `<span>${ICONS.special}</span>` + ringSvg('ring'); btn.ring = btn.special.querySelector('.f'); } },
-    view(first) { cls(root, 'first', first); viewB.setAttribute('aria-pressed', String(first)); },
     show(v) { hide(root, !v); if (!v) hide(menu, true); },
     reset(team = 0) { mine = team; for (const e of [out, count, block, chg, map, tally, whistle]) hide(e, true); feed.replaceChildren(); feedT.length = 0; for (const m of [tagEls, mk]) { m.forEach(t => t.e.remove()); m.clear(); } faces.clear(); sideA.replaceChildren(); sideB.replaceChildren(); mateL.replaceChildren(); pop.className = 'wb-pop'; news.className = 'pw-news'; css(hurt, 'opacity', '0'); hide(cross, false);
       const A = TEAMS[mine], B = TEAMS[1 - mine]; for (const [k, t] of [['--own', A], ['--foe', B]]) { css(root, k, hex(t.color)); css(root, k + 'd', hex(t.dark)); } sideA.title = A.name; sideB.title = B.name; cls(sideA, 'ahead', false); cls(sideB, 'ahead', false); cls(root, 'ending', false); },
