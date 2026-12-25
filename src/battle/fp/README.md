@@ -7,6 +7,7 @@ Depends only on `three` and, for painted guns, `../arms/parts.js`. No rules, no 
 | `rig.js` | `createRig(parent, { look, team, calm })`, the part to use |
 | `arms.js` | the arms, `LOOKS[0..5]` = tea seller, goalkeeper, bibi, baker, mechanic, gamer; an own look object works too |
 | `material.js` | one material for arms and weapons: own depth slice (never in a wall, never cut), own angle of view, light of the shot |
+| `burst.js` | the flash at the end of the barrel, `view.burst` = its size in metres, 0 = none, colour = `tint` |
 | `skeleton.js`, `poses.js`, `hand-data.js` | bones, hand shapes, baked skin |
 | `guns.js`, `details.js`, `holds.js`, `grips.js` | only for the ten war weapons: good examples |
 | `../firstperson.js` | how the war mode puts it together |
@@ -22,7 +23,7 @@ const item = {
   state: { shot: 9, re: 1, left: 1 }, // seconds since the last shot, reload 0..1 (1 = done), share left; you keep it up to date in update(dt)
   update(dt) {}, rest() {},           // rest = put away
   holds: { R: { p, q, a }, L: { p, q, a }, mag: { ..., on: 1 } }, // place, quaternion, 20 finger angles, in the space of root; on = rides on moves[1]
-  view: { hip: [0.13, -0.2, -0.37], eye: [0, 0.18, 0.02], gap: 0.3, back: 0.03, up: 0.04 }, // see the top of guns.js; everything has a default
+  view: { hip: [0.13, -0.2, -0.37], eye: [0, 0.18, 0.02], gap: 0.3, back: 0.03, up: 0.04, burst: 0.12, long: 1 }, // see the top of guns.js; everything has a default; long = has a stock
   reload: { left: [[0, 'L'], [0.1, 'mag'], [0.7, 'mag'], [1, 'L']], body: [[0, 0,0,0, 0,0,0], [0.5, 0,0.05,0, 0.3,0.1,-0.4], [1, 0,0,0, 0,0,0]] }, // optional
   trigger: true, tint: 0xff4fc8,
 };
