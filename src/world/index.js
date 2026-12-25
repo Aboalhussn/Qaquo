@@ -15,14 +15,17 @@ const areaFiles = import.meta.glob('./areas/*/index.js'), trackFiles = import.me
 
 // await createWorld(scene, { quality: 'low' | 'medium' | 'high', renderer?, only?: ['city'], track?: 'marsh' })
 // track: another race track instead of the island. Same result, see src/world/tracks/README.md. world.show(false) puts it away, show(true) brings it back.
-export async function createWorld(scene, { quality = 'high', renderer = null, only = null, track = ISLAND } = {}) {
+// behind: the world that shows meanwhile; the new one then stays out of sight until show(true).
+export async function createWorld(scene, { quality = 'high', renderer = null, only = null, track = ISLAND, behind = null } = {}) {
   const L = layoutOf(track), home = L.id === ISLAND, place = home ? null : await trackFiles[`./tracks/${L.id}/index.js`](), look = place?.look ?? {}, { BOOSTS, RAMPS, ITEM_ROWS, ITEM_LANES } = L;
   const root = new THREE.Group(); root.name = 'world'; scene.add(root);
   const files = (home ? only || L.AREA_IDS : []).map(id => areaFiles[`./areas/${id}/index.js`]?.()); files.forEach(f => f?.catch(() => {})); // all fetched at once
   const mats = makeMaterials(quality), ups = [], walls = [], spots = [], areas = {};
   const fog = new THREE.Fog(look.haze ?? PAL.haze, ...(look.fog ?? [160, 900])), reflect = () => skyEnv(renderer, look.sky, look.floor); let env = renderer ? reflect() : null, shown = false;
   const show = on => { root.visible = shown = on; if (!on) return; scene.fog = fog; scene.background = null; if (renderer) { scene.environment = env; scene.environmentIntensity = look.reflect ?? 0.35; renderer.toneMappingExposure = look.exposure ?? 1; if (renderer.shadowMap) renderer.shadowMap.needsUpdate = true; } };
-  show(true);
+  if (behind) root.visible = false; else show(true);
+  // Runs f with only this world in sight, then puts everything back.
+  const alone = f => { if (!behind) return f(); const was = [scene.fog, scene.background, scene.environment, scene.environmentIntensity, renderer.toneMappingExposure, behind.root.visible]; behind.root.visible = false; show(true); try { return f(); } finally { show(false); [scene.fog, scene.background, scene.environment, scene.environmentIntensity, renderer.toneMappingExposure, behind.root.visible] = was; } };
   ups.push(buildSky(root, look.sky)); if (look.clouds !== null) ups.push(buildClouds(root, quality, { dir: look.sky?.dir, ...look.clouds })); const light = buildLights(root, quality, { dir: look.sky?.dir, track: L.TRACK, start: [L.TRACK.x[0], L.TRACK.z[0]], ...look.light });
   if (home) buildTerrain(mats, root, quality); else buildGround(mats, root, quality, L, place.tint);
   const road = buildRoad(mats, quality, L, look.road).build(); root.add(road.group); walls.push(...road.walls); if (home) ups.push(buildWater(root)); else if (L.WATER !== null) ups.push(buildPool(root, L, look.water)); const fx = buildFx(mats, quality, root, L, look.fx); walls.push(...fx.walls); ups.push(fx.update);
@@ -56,9 +59,11 @@ export async function createWorld(scene, { quality = 'high', renderer = null, on
   // Everything is sent to the graphics card and every shader is made while the loading picture is up, not in the first corner.
   async function warm() {
     const cam = new THREE.PerspectiveCamera(60, 1, 0.3, 2600), vp = renderer.getViewport(new THREE.Vector4()), was = []; cam.position.set(L.TRACK.x[0], L.TRACK.y[0] + 5, L.TRACK.z[0]); cam.updateMatrixWorld();
-    if (renderer.extensions.has('KHR_parallel_shader_compile')) await Promise.race([renderer.compileAsync(scene, cam).catch(() => {}), new Promise(r => setTimeout(r, 8000))]);
+    if (renderer.extensions.has('KHR_parallel_shader_compile')) await Promise.race([alone(() => renderer.compileAsync(scene, cam)).catch(() => {}), new Promise(r => setTimeout(r, 8000))]);
+    alone(() => {
     root.traverse(o => { if (o.isMesh) { was.push(o, o.frustumCulled); o.frustumCulled = false; } }); renderer.setViewport(0, 0, 1, 1); renderer.render(scene, cam);
     for (let n = 0; n < 3; n++) { let any = false; for (const q of cull) if (q.lod?.[n]) { q.o.geometry = q.lod[n][1]; q.at = n; any = true; } if (any) renderer.render(scene, cam); } renderer.setViewport(vp);
+    });
     for (let i = 0; i < was.length; i += 2) was[i].frustumCulled = was[i + 1];
   }
   const rebake = () => { env?.dispose(); env = reflect(); if (shown) scene.environment = env; split.redraw(); }; // the baked reflections do not survive a lost graphics card

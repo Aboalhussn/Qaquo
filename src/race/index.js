@@ -22,6 +22,7 @@ import { KARTS, kartById } from './karts/index.js';
 import { createKartView } from './render/kartView.js';
 import { createChaseCamera } from './render/camera.js';
 import { createEffects } from './render/effects.js';
+import { createMoverViews } from './render/moverViews.js';
 import { createItemViews } from './render/itemViews.js';
 import { createFeatureViews } from './render/featureViews.js';
 import { createInput } from './input/index.js';
@@ -32,12 +33,14 @@ import { createOnline } from './online.js';
 import { createRaceSound } from './sound.js';
 
 const PICS = import.meta.glob('./karts/pics/*.webp', { eager: true, query: '?url', import: 'default' });
-export async function createRaceMode({ renderer, scene, camera, world, root = document.body, quality = 'high', net = null, onQuit = null }) {
-  const env = createEnv({ track: world.track.data, groundAt: world.groundAt, confine: world.confine, walls: world.walls, startSlots: world.startSlots, pickupSpots: world.pickupSpots, boosts: world.boosts, ramps: world.ramps, shortcuts: world.shortcuts });
+// tracks: src/world/tracks.js, when the page has more than the island. onLoad(true | false): a track is being fetched and built.
+export async function createRaceMode({ renderer, scene, camera, world, tracks = null, onLoad = null, root = document.body, quality = 'high', net = null, onQuit = null }) {
+  const envOf = world => createEnv({ track: world.track.data, groundAt: world.groundAt, confine: world.confine, walls: world.walls, startSlots: world.startSlots, pickupSpots: world.pickupSpots, boosts: world.boosts, ramps: world.ramps, shortcuts: world.shortcuts, movers: world.movers ?? [] });
+  let env = envOf(world);
   if (!scene.environment) { const p = new THREE.PMREMGenerator(renderer); scene.environment = p.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5; p.dispose(); }
 
   const input = createInput({ root }), chase = createChaseCamera(camera), views = new Map(), sound = createRaceSound();
-  const features = env.ownFeatures ? createFeatureViews({ scene, env, quality }) : { update() {}, dispose() {} };
+  let movers = null, asked = 0, busy = false; const calm = () => { if (busy) onLoad?.(busy = false); }; const features = env.ownFeatures ? createFeatureViews({ scene, env, quality }) : { update() {}, dispose() {} };
   const kartInfo = Object.fromEntries(KARTS.map(k => [k.meta.id, k.meta]));
   let sim = null, items = null, effects = null, localId = null, setup = null, acc = 0, time = 0, paused = false, pending = [], shownResults = false, tags = null, online = null, split = null, couch = null;
   const thumbs = Object.fromEntries(KARTS.map(k => [k.meta.id, PICS[`./karts/pics/${k.meta.id}.webp`]])); // made once from the karts themselves with pictures()
@@ -59,24 +62,32 @@ export async function createRaceMode({ renderer, scene, camera, world, root = do
     mode.start({ track, laps, localId: 'me', seed: (Math.random() * 1e9) | 0, players: [...others.map(k => ({ id: 'cpu-' + k.meta.id, kart: k.meta.id, cpu: true })), { id: 'me', kart }] });
   }
 
+  // Another world stands now: new rules, new small map. Only between races.
+  function move(w) { if (w === world) return; world = w; env = envOf(w); hud.setTrack(env.track); }
+  tracks?.onChange(w => { if (!sim) move(w); });
   const mode = {
-    env, hud, input, views, sound, get paused() { return paused; }, get online() { return !!online?.active; }, get focus() { return views.get(localId)?.position ?? camera.position; }, get sim() { return sim; }, get views() { return split?.views ?? null; }, pause(on) { paused = !!on; }, get localId() { return localId; },
+    get env() { return env; }, get world() { return world; }, hud, input, views, sound, get paused() { return paused; }, get online() { return !!online?.active; }, get focus() { return views.get(localId)?.position ?? camera.position; }, get sim() { return sim; }, get views() { return split?.views ?? null; }, pause(on) { paused = !!on; }, get localId() { return localId; },
     pictures: () => renderThumbs(renderer, scene.environment, 'high'), // for drawing the menu's pictures again after a kart changed
     menu() { hud.show('menu', {}); },
     solo,
+    // Is this track standing? If not, load(id) brings it: true, or false when something else was wanted meanwhile.
+    has: id => !tracks || !id || tracks.has(id),
+    async load(id, quiet = false) { if (mode.has(id)) return true; const no = ++asked; if (!quiet) onLoad?.(busy = true); try { return (await tracks.use(id)) && no === asked; } finally { if (no === asked) calm(); } },
+    // Starts at once when the track stands already, otherwise as soon as it does. Gives a promise only in the second case.
     start(s) {
-      mode.stop(); setup = s; couch = s.couch ?? null; localId = couch ? couch.locals[0] : s.localId; const n = couch?.locals.length ?? 0, look = n > 2 ? 'low' : quality; // small views: the lighter karts are enough
+      if (!mode.has(s.track)) { mode.stop(); hud.show('none', {}); return mode.load(s.track).then(ok => { if (ok) mode.start(s); return ok; }); }
+      mode.stop(); if (tracks) move(tracks.world); setup = s; couch = s.couch ?? null; localId = couch ? couch.locals[0] : s.localId; const n = couch?.locals.length ?? 0, look = n > 2 ? 'low' : quality; // small views: the lighter karts are enough
       sim = createSim({ env, laps: s.laps, seed: s.seed, players: s.players, online: !!s.online }); if (s.online) tags = createNameTags({ scene }); else if (n > 1) tags = createNameTags({ scene, who: k => couch.locals.includes(k.id) });
       for (const k of sim.state.karts) { const v = createKartView(kartById(k.kart), { quality: look, shadow: quality !== 'low' && n < 2 }); v.capture(k); v.update(0, k, 1); scene.add(v.group); views.set(k.id, v); }
-      items = createItemViews({ scene, env, quality: look }); if (couch) split = createSplit({ locals: couch.locals, renderer, scene, world, env, root, karts: kartInfo, sim, views, tags, effects: () => effects });
+      movers = createMoverViews({ scene, env, world, quality: look }); items = createItemViews({ scene, env, quality: look }); if (couch) split = createSplit({ locals: couch.locals, renderer, scene, world, env, root, karts: kartInfo, sim, views, tags, effects: () => effects });
       effects = createEffects({ scene, camera, env, root, quality: look, eyes: n > 1 ? split.eyes : null });
       acc = 0; paused = false; shownResults = false; pending = [];
       sound.start(); if (couch) return hud.show('none', {});
       chase.snap(sim.state.karts.find(k => k.id === localId)); hud.show('race', {}); input.setTouchVisible(true);
     },
     stop() {
-      sound.stop();
-      for (const v of views.values()) v.dispose(); views.clear(); items?.dispose(); effects?.dispose(); tags?.dispose(); split?.dispose(); items = effects = sim = tags = split = couch = null; pending = []; input.setTouchVisible(false);
+      asked++; calm(); sound.stop();
+      for (const v of views.values()) v.dispose(); views.clear(); movers?.dispose(); items?.dispose(); effects?.dispose(); tags?.dispose(); split?.dispose(); movers = items = effects = sim = tags = split = couch = null; pending = []; input.setTouchVisible(false);
     },
     // One physics step, with its events handed to everything that shows them.
     step() {
@@ -96,6 +107,7 @@ export async function createRaceMode({ renderer, scene, camera, world, root = do
       if (live) a = online.advance(dt);
       else { if (!still) { acc = Math.min(acc + dt, STEP * 6); while (acc >= STEP) { mode.step(); acc -= STEP; } } a = acc / STEP; }
       if (!sim) return;
+      movers.update(sim.state.clock - STEP + a * STEP, still ? 0 : dt);
       const st = sim.state, me = st.karts.find(k => k.id === localId), d = still ? 0 : dt;
       for (const k of st.karts) { const w = views.get(k.id); if (k.remote) w.place(k); w.update(d, k, a); }
       if (couch) {

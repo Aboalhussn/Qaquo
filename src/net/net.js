@@ -30,7 +30,7 @@ export function createNet({ url = `${location.protocol === 'https:' ? 'wss' : 'w
     // After a page reload. gone: a server that ended with the old page, so a room there is over.
     resume(gone) { if (want) return true; const { url: u, ...r } = JSON.parse(store.get('qaquo-room') || 'null') || {}; if (!r.code) return false; if (u && u === gone) { store.set('qaquo-room', null); return false; } nextAt = u || url; join({ t: 'rejoin', ...r }); return true; },
     leave() { say({ t: 'leave' }); drop(); fire('left'); },
-    set(o) { say({ t: 'set', ...o }); }, config(o) { say({ t: 'cfg', ...o }); }, start() { say({ t: 'start' }); }, backToLobby() { say({ t: 'lobby' }); }, end() { say({ t: 'end' }); }, // host only
+    set(o) { say({ t: 'set', ...o }); }, config(o) { say({ t: 'cfg', ...o }); }, start() { say({ t: 'start' }); }, ready(track) { if (net.room) say({ t: 'has', track }); }, backToLobby() { say({ t: 'lobby' }); }, end() { say({ t: 'end' }); }, // host only
     get isHost() { return !!net.room && net.room.host === net.me; },
     // Two teams need somebody who is connected in each
     get canStart() { const r = net.room; return !!r && ((r.kind === 'paint' ? r.size > 0 : r.kind !== 'war' || r.mode !== 'teams') || [0, 1].every(t => r.players.some(p => p.on && p.team === t))); },
@@ -85,6 +85,7 @@ export function createNet({ url = `${location.protocol === 'https:' ? 'wss' : 'w
     if (m.t === 'start') { room(m.room); begin(m.race, false); fire('start', net.race); return fire('room', net.room); } // again: by now the race or the war is really on
     if (m.t === 'lap') return fire('lap', m); if (m.t === 'fin') { if (m.id === net.me && net.race) { net.race.racing = false; net.race.rollTo = performance.now() + 4000; } /* the others still see us roll out */ return fire('finish', m); }
     if (m.t === 'war') return onWar(m.e); if (m.t === 'paint') return onPaint(m.e); if (m.t === 'results') { net.lastKind = m.kind || 'race'; net.lastWar = m.kind === 'paint' ? { kind: 'paint', share: m.share, win: m.win } : m.kind === 'war' ? { mode: m.mode, teams: m.teams } : null; room(m.room); net.race = null; buf.clear(); return fire('results', m.list); }
+    if (m.t === 'at') { if (net.race?.no === m.no) net.race.at = m.at; return; }
     if (m.t === 'ev') return fire('event', { from: m.from, at: m.at, n: m.n, ...m.e, e: m.e }); if (m.t === 'fix') return fire('fix', m);
   }
   function room(m) { net.room = { code: m.code, state: m.state, host: m.host, laps: m.laps, max: m.max, players: m.players, kind: m.kind || 'race', mode: m.mode, arena: m.arena, track: m.track, map: m.map, minutes: m.minutes, pminutes: m.pminutes, size: m.size, skill: m.skill }; const p = m.players.find(q => q.id === net.me); if (p && want) { want.name = p.name; want.color = p.color; want.char = p.char; want.team = p.team; want.weapon = p.weapon; } fire('room', net.room); }

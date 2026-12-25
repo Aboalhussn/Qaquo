@@ -3,6 +3,7 @@ export const CFG = {
   maxPlayers: 6, laps: 3, lapChoices: [2, 3, 5],
   tickHz: 20, sendHz: 20,
   countdownMs: 6000,       // from "start" to the green light
+  trackWaitMs: 25000,      // longest wait for phones that are still building the chosen track
   finishGraceMs: 45000,    // the others may finish this long after the winner
   resultsDelayMs: 2500,
   reconnectKeepMs: 45000,  // a dropped player keeps the seat this long
