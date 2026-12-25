@@ -101,7 +101,7 @@ export function createRig(parent, { look = 0, team = 0xff6b57, calm = false } = 
   function throwing() {
     let i = 1; while (i < LINE.length - 1 && toss > LINE[i][0]) i++; const a = LINE[i - 1], b = LINE[i], c = LINE[Math.max(0, i - 2)], e = LINE[Math.min(LINE.length - 1, i + 1)], u = clamp((toss - a[0]) / (b[0] - a[0]), 0, 1), cr = j => { const p0 = c[j], p1 = a[j], p2 = b[j], p3 = e[j]; return 0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u * u * u); };
     ga.p.set(cr(1) * Math.max(0.75, narrow), cr(2), cr(3)); const f = sm((toss - 0.06) / 0.14); eul(ga.q, mix(1.25, -0.55, f), mix(-0.2, -0.45, f), mix(0.35, 0.1, f)); const o = sm((toss - LET) / 0.05); for (let j = 0; j < 20; j++) ga.a[j] = mix(PALM[j], FREE.a[j], o);
-    const k = Math.min(sm(toss / 0.08), 1 - sm((toss - 0.36) / (TOSS - 0.36))); blend(hL, ga, k); if (tossed) { tossed.visible = toss < LET; if (tossed.visible) { tossed.position.set(0, -0.052, -0.098).multiplyScalar(HAND).applyQuaternion(ga.q).add(ga.p); tossed.quaternion.copy(ga.q); tossed.scale.setScalar(0.8); } }
+    const k = Math.min(sm(toss / 0.068), 1 - sm((toss - 0.36) / (TOSS - 0.36))); blend(hL, ga, k); if (tossed) { tossed.visible = toss > 0.03 && toss < LET; if (tossed.visible) { tossed.position.set(0, -0.052, -0.098).multiplyScalar(HAND).applyQuaternion(hL.q).add(hL.p); tossed.quaternion.copy(hL.q); tossed.scale.setScalar(0.8); } }
   }
   dress(look, team); return api;
 }
