@@ -140,7 +140,7 @@ async function all() {
     await startServer(); const s = screen = { ws: new WebSocket('ws://127.0.0.1:5173/pad'), key: '', pads: [] }; bots.push(s); s.ws.on('error', e => log('  screen:', e.message)); s.ws.on('open', () => s.ws.send(JSON.stringify({ t: 'screen', token: 'emulator-screen-1' }))); s.ws.on('message', d => { try { const m = JSON.parse(d); if (m.key) s.key = m.key; if (m.pads) s.pads = m.pads; } catch { /* binary */ } });
     await until(() => s.key, 10000, "the party's digits"); await padB(); await until(scanning, 10000, 'the scanner');
     await run(k => { const i = document.querySelector('.scan .hand input'); i.value = k; i.dispatchEvent(new Event('input', { bubbles: true })); return true; }, s.key);
-    await inPage(() => location.pathname === '/pad.html' && document.readyState === 'complete', 45000, 'pad.html'); const at = await run(() => location.search); need(at === `?k=${s.key}&at=${PC.slice(7)}`, 'opened with ' + at);
+    await inPage(() => location.pathname === '/pad.html' && document.readyState === 'complete', 45000, 'pad.html'); const at = await run(() => decodeURIComponent(location.search)); need(at === `?k=${s.key}&at=${PC.slice(7)}`, 'opened with ' + at);
     await inPage(() => !!window.QaquoApp?.version() && typeof window.qaquoBack === 'function' && document.body.innerText.trim().length > 0, 15000, "the page's own code"); await inPage(() => innerWidth > innerHeight, 15000, 'landscape'); await sleep(2000); await cap('9-pad'); return at;
   });
   await step('9c the phone has a seat on the computer', 30000, async () => { await until(() => screen.pads.some(p => p.on), 20000, 'a phone on the screen'); return screen.pads; });
