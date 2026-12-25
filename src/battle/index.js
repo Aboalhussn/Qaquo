@@ -194,7 +194,7 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   function own(dt, live) {
     if (st.viewTap) toggleView(); hud.view(getView());
     const w = S.w, now = performance.now(), can = live && !S.back; assist(dt); S.yaw = wrap(S.yaw + st.dyaw); S.pitch = clamp(S.pitch + st.dpitch, -1.25, 1.25); S.jump ||= st.jumpTap; S.fire ||= st.fireTap;
-    const sprint = st.sprint && !st.aim && !st.fire && !S.reloadTo && st.mz > 0.3; inp.yaw = S.yaw; inp.pitch = S.pitch; const slow = net.raceTime() < S.slowTill, pace = !can ? 0 : slow ? SLOWED : 1; inp.mx = st.mx * pace; inp.mz = st.mz * pace; inp.sprint = can && sprint && !slow; inp.aim = st.aim;
+    const sprint = st.sprint && !st.aim && !st.fire && !S.reloadTo && st.mz > 0.3; inp.yaw = S.yaw; inp.pitch = S.pitch; const slow = S.slowTill > 0 && net.raceTime() < S.slowTill, pace = !can ? 0 : slow ? SLOWED : 1; inp.mx = st.mx * pace; inp.mz = st.mz * pace; inp.sprint = can && sprint && !slow; inp.aim = st.aim;
     S.acc = Math.min(S.acc + dt, 0.25); while (S.acc >= STEP) { S.acc -= STEP; S.prev.x = w.x; S.prev.y = w.y; S.prev.z = w.z; inp.jump = can && (S.jump || st.jump); S.jump = false; if (!S.back) { const vy = w.vy; sim.stepWalker(w, inp, STEP, S.arena); if (w.ground && !S.lastGround && vy < -5) say('land', w.x, w.y, w.z, 0.6); if (!w.ground && S.lastGround && w.vy > 3) say('jump', w.x, w.y, w.z, 0.5); S.lastGround = w.ground; } }
     if (Math.hypot(w.x - S.prev.x, w.z - S.prev.z) > 2) { S.prev.x = w.x; S.prev.y = w.y; S.prev.z = w.z; } w.yaw = S.yaw; w.pitch = S.pitch; placeCamera(dt, S.acc / STEP);
     if (can) {

@@ -29,7 +29,7 @@ export function createShop({ parent = document.body, icon, onBuy, onHold, onUndo
     for (const { w, b, tag, own } of cards) {
       const cost = priceOf(w.id), nade = w.id === BALLOON.id, mine = w.start || now.own.includes(w.id), full = nade && now.balloons >= BALLOON.carry, hand = !nade && (now.main > 0 ? now.main === w.id : !!w.start);
       const s = hand ? 'hand' : mine ? 'own' : full ? 'full' : now.money >= cost ? 'buy' : 'poor'; b._s = s; b.dataset.s = s; text(tag, s === 'hand' ? 'بيدك' : s === 'own' ? (w.start ? 'مجاني' : 'عندك') : s === 'full' ? 'مليان' : money(cost)); text(own, nade && now.balloons ? `×${now.balloons}` : '');
-      b.setAttribute('aria-disabled', s === 'poor' || s === 'full'); b.setAttribute('aria-label', `${w.name}، ${ABOUT[w.key][0]}، ${s === 'hand' ? 'بيدك' : s === 'own' ? 'عندك، اضغط حتى تشيله' : `السعر ${cost}`}`);
+      b.setAttribute('aria-disabled', s === 'full'); b.setAttribute('aria-label', `${w.name}، ${ABOUT[w.key][0]}، ${s === 'hand' ? 'بيدك' : s === 'own' ? 'عندك، اضغط حتى تشيله' : `السعر ${cost}`}`);
     }
     if (performance.now() - said > 2500) text(hint, now.before ? 'السلاح اللي تشتريه يبقى وياك كل الجولة' : `كل قتلة تزيدك ${money(SHOP.kill)}`);
   }

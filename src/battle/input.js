@@ -77,7 +77,7 @@ export function createInput({ canvas, layer }) {
   on(pad, 'pointerup', up); on(pad, 'pointercancel', up);
   on(window, 'pointerdown', e => { if (!enabled) return; const t = e.pointerType === 'touch'; if (t !== st.touch && e.pointerType !== 'pen') { st.touch = t; if (t && locked()) document.exitPointerLock(); sync(); } }, { capture: true });
   // the page itself must not zoom, scroll, select or open a menu during a match
-  const stop = e => { if (enabled && e.cancelable && !e.target.closest?.('.wb-menu,.wb-shop,.qq')) e.preventDefault(); };
+  const stop = e => { if (enabled && e.cancelable && !e.target.closest?.('.wb-menu,.wb-shop,.qq,button') /* a prevented touch would never become a click */) e.preventDefault(); };
   for (const k of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'selectstart']) on(document, k, stop, { passive: false });
 
   return { st, btn, play, openMenu, locked,
