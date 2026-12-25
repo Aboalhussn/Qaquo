@@ -51,7 +51,7 @@ export class PaintMatch {
       for (; n > want && bots.length; n--) this.drop(bots.pop());
       for (; n < want; n++) {
         let id = BOT_ID; while (this.players.has(id)) id++; const used = [...this.players.values()], chars = PAINTERS.map(c => c.id).filter(c => !used.some(p => p.team === k && p.char === c)), names = NAMES.filter(s => !used.some(p => p.name === s)), pick = l => l[Math.floor(this.random() * l.length) % l.length];
-        const brain = createBot(id, this.map, this.skill, (this.random() * 1e9) | 0), p = this.put({ id, team: k, char: chars.length ? pick(chars) : id % PAINTERS.length, name: pick(names), color: id % 6, weapon: brain.weapon, brain }); if (say) this.tell(p);
+        const brain = createBot(id, this.map, this.skill, (this.random() * 1e9) | 0, used.filter(p => p.team === k).map(p => p.want)), p = this.put({ id, team: k, char: chars.length ? pick(chars) : id % PAINTERS.length, name: pick(names), color: id % 6, weapon: brain.weapon, brain }); if (say) this.tell(p);
       }
     }
   }
@@ -60,7 +60,7 @@ export class PaintMatch {
   place(p) {
     const t = this.now, near = s => { let n = this.random() * 0.1; for (const q of this.players.values()) if (q !== p && !q.out && Math.hypot(q.x - s.x, q.z - s.z) < 1.2) n++; return n; }; let s = null, low = 1e9; for (const o of this.map.spawns) if (o.team === p.team) { const n = near(o); if (n < low) { low = n; s = o; } }
     p.spawn = { x: s.x, y: s.y, z: s.z, yaw: s.yaw }; p.weapon = p.want;
-    Object.assign(p, { ...p.spawn, pitch: 0, hp: RULES.hp, out: false, back: 0, ink: RULES.tank, flags: 0, charge: 0, busy: null, t: t - 1, hold: t, fixAt: -1e9, slack: 1.5, lift: 1.2, lim: BODY.run, limAt: t, airAt: 0, solid: { x: s.x, y: s.y, z: s.z }, hist: [[t, s.x, s.y, s.z]],
+    Object.assign(p, { ...p.spawn, pitch: 0, hp: RULES.hp, out: false, back: 0, ink: RULES.tank, flags: 0, charge: 0, busy: null, t: t - 1, hold: t, fixAt: -1e9, slack: 1.5, lift: 3, /* the browser lets them drop in from 2.6 m */ lim: BODY.run, limAt: t, airAt: 0, solid: { x: s.x, y: s.y, z: s.z }, hist: [[t, s.x, s.y, s.z]],
       hurtAt: -1e9, hurtBy: null, healAt: 0, wetHurtAt: 0, safeTill: t + RULES.safeMs, next: -1e9, bombAt: -1e9, usedAt: -1e9, shotAt: t, tankAt: -1e9, rolled: 0 });
     if (p.bot) { p.w = newWalker(p.spawn, p.team); p.w.yaw = s.yaw; }
   }

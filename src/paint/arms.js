@@ -22,8 +22,8 @@ export function createArm(id, teamColor = 0xffa114, { quality = 'high' } = {}) {
     kick(power = 1) { if (shot > 1) side = 1; else side = -side; shot = 0; bv = 9 * power; heat = 1; },
     setColor(c) { u.uTeam.value.set(c); api.tint = c; },
     update(dt, s = {}) {
-      dt = Math.min(0.1, dt || 0); t += dt; shot += dt; const f = share(s.tank); if (f !== null) want = f; fill += (want - fill) * k(12, dt); u.uFill.value = fill; u.uT.value = t;
-      bv += (-back * 300 - bv * 24) * dt; back += bv * dt; const r = RECOIL[id], b = back * 4.2; rig.position.z = r[0] * b; rig.rotation.x = r[1] * b; heat = Math.max(0, heat - dt * (s.fire ? 1 : 2.2)); charge += ((s.charge || 0) - charge) * k(30, dt);
+      dt = Math.max(0, Math.min(0.1, dt || 0)); /* the first frame of a page can come with a time before zero */ t += dt; shot += dt; const f = share(s.tank); if (f !== null) want = f; fill += (want - fill) * k(12, dt); u.uFill.value = fill; u.uT.value = t;
+      for (let n = Math.ceil(dt * 70), h = dt / n; n > 0; n--) { bv += (-back * 300 - bv * 24) * h; back += bv * h; } back = Math.max(-0.15, Math.min(0.5, back)); /* small steps: one step of a slow frame would throw the weapon out of the hands */ const r = RECOIL[id], b = back * 4.2; rig.position.z = r[0] * b; rig.rotation.x = r[1] * b; heat = Math.max(0, heat - dt * (s.fire ? 1 : 2.2)); charge += ((s.charge || 0) - charge) * k(30, dt);
       if (id === 2) u.uGlow.value = shot < 0.12 ? 1.1 : 0.06 + charge * 1.04; else if (id === 3) u.uGlow.value = shot < 0.55 ? Math.min(1.1, shot * 2) : 1.1; else u.uGlow.value = 1.1; // blaster: the line fills again after each shot
       if (id === 0 && s.fire) { rig.position.x = Math.sin(t * 87) * 0.0016; rig.position.y = Math.sin(t * 71) * 0.0014; }
       if (arm) swing(dt, s);
@@ -42,6 +42,7 @@ export function createArm(id, teamColor = 0xffa114, { quality = 'high' } = {}) {
       const cut = Math.min(1, shot / 0.15), e = cut * cut * (3 - 2 * cut); aim = shot < 0.36 ? 0.16 - 0.5 * Math.sin(Math.PI * Math.min(1, shot / 0.2)) : 0.3 + 0.03 * Math.sin(t * 1.7); fast = shot < 0.36 ? 34 : 9; const to = shot < 0.36 ? side * (0.95 - 1.9 * e) : on ? 0 : -0.35; sweep += (to - sweep) * k(shot < 0.36 ? 42 : 7, dt); const v = (sweep - was) / Math.max(0.004, dt); was = sweep;
       bx += (Math.max(-0.17, Math.min(0.17, v * 0.014)) - bx) * k(18, dt); by += ((on ? 0.15 + 0.012 * Math.sin(t * 26) : shot < 0.3 ? 0.05 : -0.012) * down + (1 - down) * 0.01 * Math.sin(t * 2) - by) * k(14, dt);
     }
+    const cheer = root.parent?.userData.lift || 0; if (cheer > 0.01) aim += (1.32 - aim) * cheer;
     pitch += (aim - pitch) * k(fast, dt); const p = pitch + (low - pitch) * down, y = yaw === undefined ? 0 : Math.atan2(Math.sin(yaw - handYaw), Math.cos(yaw - handYaw)) * Math.max(down, 0.6) + sweep * (1 - down);
     q1.setFromEuler(E.set(p, handYaw + y, 0)); arm.quaternion.copy(q0).invert().multiply(q1); if (tuft) u.uBend.value.set(bx, by, Math.abs(by) * 0.35 + Math.abs(bx) * 0.2); else { if (shot < 0.3) sv = Math.max(sv, 16); sv += ((on ? sp / (J.r * scale) : 0) - sv) * k(on ? 20 : 2.5, dt); spin = (spin + sv * dt) % (Math.PI * 2); drum.rotation.x = -spin; }
     v1.set(0, -0.026, -0.27).applyQuaternion(arm.quaternion); fore[0] = v1.x; fore[1] = v1.y + J.pivot[1]; fore[2] = v1.z - J.pivot[0]; q2.copy(q0);

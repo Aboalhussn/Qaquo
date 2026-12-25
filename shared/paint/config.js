@@ -21,12 +21,12 @@ export const WEAPONS = [
   { id: 2, key: 'charger', name: 'قنّاص الصبغ', kind: 'charge', rate: 2, ink: 18, inkMin: 3, chargeMs: 950, speed: 110, range: 27, rangeMin: 10, drop: 40, spread: 0, airSpread: 0, dmg: 160, dmgMin: 42, r: 1.1, drip: 0.4, dripGap: 0.66, walk: 2.6, life: 0.7, zoom: 46, special: 'rush' },
   { id: 3, key: 'blaster', name: 'القاذف', kind: 'burst', rate: 1.35, ink: 8.5, speed: 26, range: 9.5, drop: 6, spread: 0.01, airSpread: 0.09, dmg: 125, splash: 2.6, splashDmg: 58, r: 1.2, drip: 0.46, dripGap: 1.05, tail: [[1.0, 0.7]], walk: 3.8, life: 0.42, special: 'shield' },
   // The brush is a narrow, fast drum with quick throws; the bucket throws one heavy wave in an arc, also over cover.
-  { id: 4, key: 'brush', name: 'الفرشة', kind: 'roll', rate: 5.8, ink: 2.8, rollInk: 0.75, rollWidth: 1.3, rollSpeed: 8.8, rollDmg: 28, pellets: 5, speed: 15, range: 2.4, drop: 26, spread: 0.3, airSpread: 0.3, dmg: 30, once: true, r: 0.68, drip: 0, dripGap: 0, walk: 5.6, life: 1.2, windupMs: 0, special: 'slam' },
+  { id: 4, key: 'brush', name: 'الفرشة', kind: 'roll', rate: 5.8, ink: 2.8, rollInk: 0.75, rollWidth: 1.3, rollSpeed: 8.8, rollDmg: 28, pellets: 5, speed: 15, range: 2.6, drop: 26, spread: 0.3, airSpread: 0.3, dmg: 34, once: true, r: 0.68, drip: 0, dripGap: 0, walk: 5.6, life: 1.2, windupMs: 0, special: 'slam' },
   { id: 5, key: 'bucket', name: 'السطل', kind: 'slosh', rate: 1.55, ink: 10.5, pellets: 4, lift: 0.3, speed: 14, range: 2, drop: 21, spread: 0.04, airSpread: 0.09, dmg: 62, once: true, r: 0.92, drip: 0.5, dripGap: 1.1, walk: 4.6, life: 1.8, special: 'storm' },
 ];
 export const BOMB = { id: 8, key: 'bomb', name: 'قنبلة صبغ', ink: 65, speed: 13.5, drop: 22, fuseMs: 900, splash: 3.4, dmg: 180, splashDmg: 35, r: 3.1, cooldownMs: 500, life: 4 };
 export const SPECIALS = {
-  storm: { key: 'storm', name: 'غيمة الصبغ', throwSpeed: 15, ms: 7000, radius: 4.6, drift: 1.5, dropEveryMs: 170, dropR: 1.15, dps: 26, height: 9 }, // a cloud that slides forward and rains
+  storm: { key: 'storm', name: 'غيمة الصبغ', throwSpeed: 15, ms: 7000, radius: 4.6, drift: 1.5, dropEveryMs: 140, dropR: 1.2, dps: 36, height: 9 }, // a cloud that slides forward and rains
   slam: { key: 'slam', name: 'ضربة النازل', riseMs: 520, hangMs: 330, fallMs: 230, height: 5.5, radius: 6.4, dmg: 200, edgeDmg: 60 }, // up, a short stop, down; nobody can hurt you on the way
   rush: { key: 'rush', name: 'زخّة قنابل', ms: 6000, gapMs: 420 }, // bombs without a tank
   shield: { key: 'shield', name: 'درع الصبغ', ms: 5500, dropEveryMs: 160, dropR: 1.7 }, // nothing gets through, and the ground around takes the colour
