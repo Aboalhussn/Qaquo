@@ -1,6 +1,6 @@
 // سما: a kingfisher of the marshes. A crest of broad wet feathers, a cropped bomber, pleats over leggings, loose socks and big boots.
 import { D, bell, box, clamp, ell, mix, ring, seg, sm, smax, smin, spline, tube } from './sdf.mjs';
-import { both, flat, paintRoll, roll, feather, glove, hang, loft, rig, shoe, sleeve, wLeg, wTorso } from './wardrobe.mjs';
+import { both, collarHoop, flat, paintRoll, roll, feather, glove, hang, loft, rig, shoe, sleeve, wLeg, wTorso } from './wardrobe.mjs';
 import { ballField, mouthLine, opening } from './face.mjs';
 export const R = rig({ hip: 0.515, hipX: 0.074, thigh: 0.215, ank: 0.09, sh: [0.1, 0.862], arm: 0.178, fore: 0.17, neck: 0.9, head: 0.93, tall: 1.43, fist: 1.16, gun: 0.86, tail: [[0, 0.53, 0.1], [0, 0.5, 0.19], [0, 0.47, 0.27]], crest: [[0, 1.33, 0.04], [0, 1.46, 0.14]], ear: [0.19, 1.13, 0.02], tank: { y: 0.755, z: 0.15, s: 0.68 } });
 export const sway = { tail: 0.7, hair: 1.1, ear: 1 };
@@ -94,7 +94,7 @@ export const parts = [
   { name: 'tuft', F: tuft, ...all([0.1, 1.0, -0.12], [0.3, 1.2, 0.13]), h: 0.0042, eps: 0.004, tri: [900, 200], mats: 'tuft', uv: (x, y, z) => lie(tuftS, x / HS, (y - HC) / HS, -z / HS), mix: (x, y, z) => sm(0.03, 0.09, z), w: () => [['earR', 1]], mirror: true, cull: nude, cullBy: 0.008 },
   { name: 'bomber', F: bomber, ...all([-0.18, 0.59, -0.17], [0.18, 0.92, 0.17]), h: 0.0062, err: 0.0009, tri: [2600, 620], mats: [['line', (x, y, z) => bomb(Math.abs(x), y, z, 0.016) + 0.013], ['bomber']], w: W, cull: trunk, cullBy: 0.006 },
   flat({ name: 'waist', at: () => [0.114, 0.106, 0.104], prof: [[-0.004, 0.65, 'rib'], [0.007, 0.648, 'rib'], [0.012, 0.641, 'rib'], [0.012, 0.626, 'ribL'], [0.012, 0.613, 'rib'], [0.012, 0.598, 'rib'], [0.007, 0.591, 'rib'], [-0.004, 0.592, 'rib']], seg: [34, 16], w: W }),
-  { name: 'collar', F: collar, ...all([-0.12, 0.84, -0.12], [0.12, 0.96, 0.13]), h: 0.0042, tri: [700, 150], mats: [['ribL', band((x, y, z) => y - 0.12 * (z + 0.02), 0.912, 0.921)], ['rib']], w: () => [['chest', 1]] },
+  collarHoop([0, 0.9, 0.006], 0.088, 0.084, 0.024, 0.045, 0.05, 0.12, { name: 'collar', w: () => [['chest', 1]] }),
   { name: 'zip', F: zip, ...all([-0.08, 0.6, -0.17], [0.08, 0.91, -0.03]), h: 0.0038, tri: [380, 90], mats: 'zip', w: W, cull: bomber, cullBy: 0.004 },
   { name: 'badge', F: badgeF, ...all([-0.115, 0.735, -0.18], [-0.045, 0.8, -0.08]), h: 0.0034, tri: [160, 50], mats: [['badge2', leafF], ['badge']], fine: () => 0.0075, w: W, cull: bomber, cullBy: 0.004 },
   { name: 'trunk', F: (x, y, z) => trunk(x, y, z), ...all([-0.13, 0.45, -0.12], [0.13, 0.96, 0.12]), h: 0.007, tri: [900, 240], mats: [['skin', (x, y) => 0.885 - y], ['legs', (x, y) => y - 0.575], ['tee']], mix: (x, y) => (y > 0.88 ? 1 : 0), w: W, cull: (x, y, z) => Math.min(bomber(x, y, z), y < 0.56 ? skirtF(x, y, z) : 1), cullBy: 0.004 },

@@ -1,6 +1,6 @@
 // جاد: a softshell turtle of the Euphrates. A slab of combed hair over shaved sides, a snorkel of a nose, a varsity jacket under a shell worn like a rucksack, wide cargo trousers.
 import { D, bell, box, clamp, ell, mix, ring, seg, sm, smax, smin, spline, tube } from './sdf.mjs';
-import { flat, paintRoll, roll, glove, hang, loft, rig, shoe, sleeve, wLeg, wTorso } from './wardrobe.mjs';
+import { collarHoop, flat, ribbon, paintRoll, roll, glove, hang, loft, rig, shoe, sleeve, wLeg, wTorso } from './wardrobe.mjs';
 import { ballField, mouthLine, opening } from './face.mjs';
 export const R = rig({ hip: 0.465, hipX: 0.106, thigh: 0.18, ank: 0.098, sh: [0.154, 0.812], arm: 0.176, fore: 0.172, neck: 0.86, head: 0.9, tall: 1.4, wide: 0.05, fist: 1.3, gun: 0.9, tail: [[0, 0.47, 0.12], [0, 0.43, 0.2], [0, 0.42, 0.26]], crest: [[0, 1.34, 0], [-0.18, 1.36, -0.03]], ear: [0.24, 1.12, 0.02], tank: { y: 0.72, z: 0.208, s: 0.72 } });
 export const sway = { tail: 0.8, hair: 0.5, ear: 0 };
@@ -89,11 +89,11 @@ export const parts = [
   { name: 'hair', F: hair, ...all([-0.4, 0.92, -0.32], [0.38, 1.56, 0.36]), h: 0.006, err: 0.0006, eps: 0.005, tri: [7000, 1150], mats: 'hair', mix: (x, y, z) => sm(1.12, 1.42, y - z * 0.25), w: wHair, cull: nude, cullBy: 0.012 },
   { name: 'jacket', F: jacket, ...all([-0.22, 0.52, -0.2], [0.22, 0.89, 0.18]), h: 0.0062, err: 0.0009, tri: [3200, 700], mats: [['inside', (x, y, z) => jl(x, y, z) + 0.013], ['jacket']], mix: (x, y, z) => sm(0.6, 0.55, y), w: W, cull: trunk, cullBy: 0.006 },
   flat({ name: 'waist', at: () => [0.147, 0.129, 0.127], prof: [[-0.006, 0.572, 'rib'], [0.01, 0.57, 'rib'], [0.0165, 0.562, 'rib'], [0.0175, 0.545, 'ribL'], [0.0175, 0.53, 'rib'], [0.0165, 0.512, 'rib'], [0.011, 0.503, 'rib'], [0.002, 0.501, 'rib'], [-0.002, 0.52, 'rib', 1]], seg: [36, 16], w: W }),
-  { name: 'collar', F: collar, ...all([-0.14, 0.81, -0.14], [0.14, 0.93, 0.14]), h: 0.0046, tri: [700, 150], mats: [['ribL', band((x, y, z) => y - 0.12 * (z + 0.02), 0.878, 0.889)], ['rib']], w: chest },
+  collarHoop([0, 0.868, 0.004], 0.106, 0.1, 0.027, 0.04, 0.056, 0.12, { name: 'collar', w: chest }),
   { name: 'snaps', F: snapF, ...all([-0.02, 0.585, -0.2], [0.02, 0.775, -0.12]), h: 0.0034, tri: [240, 50], mats: 'snap', w: W, cull: jacket, cullBy: 0.004 },
   { name: 'patch', F: patch, ...all([-0.095, 0.625, -0.21], [-0.01, 0.705, -0.1]), h: 0.0034, tri: [220, 60], mats: [['badge2', waves, true], ['badge']], fine: (x, y) => near(waves(x, y), 0.0078), w: W, cull: jacket, cullBy: 0.004 },
-  { name: 'strap', F: strap, ...all([0.07, 0.56, -0.2], [0.25, 0.9, 0.11]), h: 0.0045, tri: [700, 160], mats: 'strap', w: W, mirror: true, cull: jacket, cullBy: 0.005 },
-  { name: 'buckle', F: buckle, ...all([0.07, 0.735, -0.2], [0.15, 0.79, -0.08]), h: 0.0038, tri: [160, 50], mats: 'buckle', w: W, mirror: true, cull: strap, cullBy: 0.006 },
+  ribbon({ name: 'strap', path: [[0.1, 0.85, 0.07], [0.104, 0.885, 0.0], [0.107, 0.865, -0.06], [0.108, 0.81, -0.12], [0.108, 0.755, -0.15], [0.113, 0.705, -0.16], [0.145, 0.657, -0.15], [0.188, 0.628, -0.09], [0.206, 0.618, 0.0], [0.2, 0.62, 0.09]], F: jl, half: t => 0.0175 + 0.007 * bell(t - 0.72, 0.18), mat: 'strap', w: W, mirror: true }),
+  { name: 'buckle', F: buckle, ...all([0.07, 0.735, -0.2], [0.15, 0.79, -0.08]), h: 0.0038, tri: [160, 50], mats: 'buckle', w: W, mirror: true, cull: jacket, cullBy: 0.004 },
   { name: 'trunk', F: (x, y, z) => trunk(x, y, z), ...all([-0.16, 0.42, -0.14], [0.16, 0.95, 0.14]), h: 0.0075, tri: [700, 200], mats: 'tee', w: W, cull: (x, y, z) => Math.min(jacket(x, y, z), waistR(x, y, z), cargo(x, y, z)), cullBy: 0.004 },
   S1,
   { name: 'shell', F: shellF, ...all([-0.3, 0.4, 0.08], [0.3, 0.95, 0.3]), h: 0.006, err: 0.0005, tri: [2400, 520], mats: [['lip', lipF], ['shellS', shellS, true], ['shell']], mix: (x, y, z) => sm(0.29, 0.2, z), fine: (x, y, z) => z > 0.14 ? Math.min(near(shellS(x, y, z), 0.021), Math.abs(lipF(x, y)) < 0.03 ? 0.03 : 1) : 1, w: chest },
