@@ -37,8 +37,6 @@ const CSS = `
 .qr-pause{position:relative;pointer-events:auto;width:44u;height:44u;padding:11u!important;border-radius:12u;background:rgb(27 33 64/.82)!important;color:var(--white)}
 .qr-pause::after{content:"";position:absolute;inset:-8u}
 .qr-pause:active{transform:scale(.92)}
-.qr-tools{display:flex;flex-direction:column;gap:12u}.qr-tools .qr-pause::after{inset:-6u}
-.qr-view{padding:9u!important}.qr-view kbd{position:absolute;left:-5u;bottom:-5u;font:inherit;font-size:12u;font-weight:900;line-height:18u;min-width:19u;text-align:center;color:var(--ink);background:var(--yellow);border-radius:6u}.is-touch .qr-view kbd{display:none}
 
 .qr-slot{position:relative;display:block;width:100%;height:100%;color:var(--ink)}
 .qr-slot-star{position:absolute;inset:0;opacity:.5}.is-rolling>.qr-slot-star,.is-held>.qr-slot-star{opacity:1}

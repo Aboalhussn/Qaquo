@@ -121,7 +121,7 @@ function camelHead(low) {
 
 const SEAT = [0, 0.82, 0.0], SCALE = 1.1;
 export const jamal = {
-  neck: [0, 0.86, -0.1], seat: SEAT, scale: SCALE, tall: (x, y, z) => { x = Math.abs(x); return (x < 0.15 && y > 0.36 && z < 0.09) || (x < 0.11 && y > 0.2 && z < -0.15); },
+  neck: [0, 0.86, -0.1], seat: SEAT, scale: SCALE,
   head(h) {
     const low = h.quality === 'low'; soundSweeps(h);
     // eyes: heavy lids, long lashes, looking lazily to one side

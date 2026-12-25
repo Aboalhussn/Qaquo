@@ -12,7 +12,6 @@ import { createItemSlot, feedItemSlots } from './itemSlot.js';
 import { createMinimap } from './minimap.js';
 import { menuScreen, pauseIcon, pauseScreen, resultKey, resultsScreen } from './screens.js';
 import { addStyle } from './style.js';
-import { getView, onView, toggleView } from '../../view.js';
 
 const COUNT = { 3: ['#f0202c', '#fffaf0'], 2: ['#ff7a1a', '#1b2140'], 1: ['#ffc21a', '#1b2140'], 0: ['#7fd12b', '#1b2140'] };
 
@@ -31,8 +30,7 @@ export function createHud({ root = document.body, lang, on = {}, track = null, k
   const side = el('div', 'qr-side', '', top), mapBox = el('div', 'qr-mapbox', '', side);
   const map = track ? createMinimap(mapBox, track) : null;
   const speed = el('div', 'qr-speed', '<span class="num"></span><span></span>', mapBox), [speedN, speedU] = speed.children;
-  const tools = cell ? null : el('div', 'qr-tools', '', side), pauseB = cell ? null : el('button', 'qr-pause', pauseIcon, tools);
-  const viewB = cell ? null : el('button', 'qr-pause qr-view', '', tools), eyeMark = () => { viewB.innerHTML = `${UI[getView() === 'first' ? 'third' : 'first']}<kbd>V</kbd>`; };
+  const pauseB = cell ? null : el('button', 'qr-pause', pauseIcon, side);
   const itemBox = el('div', 'qr-itembox', '', race), slot = createItemSlot(itemBox, { own: cell }), feedSlot = cell ? slot.set : feedItemSlots;
   if (!cell) el('kbd', '', 'E', itemBox);
   const plate = cell ? el('div', 'qr-plate', '<i></i><b></b>', race) : null, done = cell ? el('div', 'qr-done', `<div>${star('qr-star')}<b class="num"></b></div><h2></h2><p></p>`, race) : null; let over = false;
@@ -152,19 +150,16 @@ export function createHud({ root = document.body, lang, on = {}, track = null, k
   function words() {
     wrap.dir = dirOf(); wrap.lang = getLang();
     lapWord.textContent = t('lap'); speedU.textContent = t('kmh'); wrongT.textContent = t('wrongWay'); wrongS.textContent = t('wrongWaySub');
-    pauseB?.setAttribute('aria-label', t('pauseHint')); viewB?.setAttribute('aria-label', t('view')); if (done) done.children[1].textContent = t('finished');
+    pauseB?.setAttribute('aria-label', t('pauseHint')); if (done) done.children[1].textContent = t('finished');
     if (screen === 'menu') { panel?.dispose(); panel = menuScreen(ctx, choice); wrap.append(panel.el); }
     if (screen === 'results') openResults(false);
     if (paused) { paused.dispose(); paused = null; paused = pauseScreen(ctx, () => closePause(true), () => { closePause(false); on.quit?.(); }); wrap.append(paused.el); }
   }
 
-  const key = e => {
-    if (e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && screen === 'race' && !paused && !e.target?.closest?.('input,textarea,select,[contenteditable]')) return toggleView();
-    if (e.code === 'Escape' && !e.repeat && screen === 'race') { paused ? closePause(true) : openPause(); e.preventDefault(); }
-  };
+  const key = e => { if (e.code === 'Escape' && !e.repeat && screen === 'race') { paused ? closePause(true) : openPause(); e.preventDefault(); } };
   const away = () => { if (document.hidden) openPause(); };
-  if (!cell) { pauseB.onclick = openPause; viewB.onclick = () => { toggleView(); viewB.blur(); }; eyeMark(); addEventListener('keydown', key); document.addEventListener('visibilitychange', away); }
-  const off = onLang(words), offView = cell ? null : onView(v => { eyeMark(); if (screen === 'race') say('', t(v)); });
+  if (!cell) { pauseB.onclick = openPause; addEventListener('keydown', key); document.addEventListener('visibilitychange', away); }
+  const off = onLang(words);
   words();
 
   return {
@@ -174,7 +169,7 @@ export function createHud({ root = document.body, lang, on = {}, track = null, k
     setThumbs(th) { ctx.thumbs = th; if (screen === 'menu' || screen === 'results') words(); },
     get paused() { return !!paused; },
     dispose() {
-      off(); offView?.(); closePause(false); panel?.dispose(); slot.dispose(); wrap.remove();
+      off(); closePause(false); panel?.dispose(); slot.dispose(); wrap.remove();
       removeEventListener('keydown', key); document.removeEventListener('visibilitychange', away);
     },
   };

@@ -12,14 +12,14 @@ export function createSession({ link, karts, now = () => performance.now() }) {
   const freeKart = () => { const used = [...seats.values()].map(p => p.kart); return karts.find(k => !used.includes(k)) ?? karts[0]; };
   const list = () => [...seats.values()].sort((a, b) => a.seat - b.seat);
   const brief = p => ({ seat: p.seat, name: p.name, kart: p.kart, on: p.on });
-  const tell = p => link.down({ k: 'state', phase, you: { ...brief(p), late: p.late, view: p.view }, players: list().map(brief), laps, cpu, results }, p.seat);
+  const tell = p => link.down({ k: 'state', phase, you: { ...brief(p), late: p.late }, players: list().map(brief), laps, cpu, results }, p.seat);
   let queued = false; const changed = () => { if (queued) return; queued = true; queueMicrotask(() => { queued = false; for (const p of seats.values()) if (p.on) tell(p); fire('change', s); }); };
   const go = to => { phase = to; for (const p of seats.values()) p.latch.clear(); changed(); };
 
   link.on('pads', pads => {
     for (const q of pads) {
       let p = seats.get(q.seat);
-      if (!p) seats.set(q.seat, p = { seat: q.seat, name: cleanName(q.name) || `لاعب ${q.seat + 1}`, kart: freeKart(), late: phase !== 'lobby', latch: createLatch(), steer: 0, nudge: 0, buttons: 0, heard: 0, view: 'third' });
+      if (!p) seats.set(q.seat, p = { seat: q.seat, name: cleanName(q.name) || `لاعب ${q.seat + 1}`, kart: freeKart(), late: phase !== 'lobby', latch: createLatch(), steer: 0, nudge: 0, buttons: 0, heard: 0 });
       if (p.on && !q.on) { p.steer = p.nudge = p.buttons = 0; p.latch.clear(); } p.on = q.on;
     }
     for (const seat of [...seats.keys()]) if (!pads.some(q => q.seat === seat)) seats.delete(seat);
@@ -33,7 +33,6 @@ export function createSession({ link, karts, now = () => performance.now() }) {
   link.on('up', ({ seat, m }) => {
     const p = seats.get(seat); if (!p || !m) return;
     if (m.k === 'name') { const n = cleanName(m.name); if (n) p.name = n; changed(); }
-    else if (m.k === 'view') { if (m.view === 'first' || m.view === 'third') p.view = m.view; changed(); } // any time, also in the middle of a race
     else if (m.k === 'kart') s.setKart(seat, m.kart); else if (m.k === 'laps') s.setLaps(m.laps); else if (m.k === 'cpu') s.setCpu(m.on);
     else if (['start', 'pause', 'resume', 'again', 'lobby'].includes(m.k)) s[m.k]();
   });
@@ -66,7 +65,6 @@ export function createSession({ link, karts, now = () => performance.now() }) {
       if (now() - p.heard > PADS.staleMs) return emptyInput(); // a phone out of reach says nothing, so do not keep its gas down
       i.steer = p.steer || p.nudge; p.nudge = 0; return i; // a tap that came and went between two steps still turns once
     },
-    view: id => seats.get(+id.slice(1))?.view ?? 'third',
     isOn: id => !!seats.get(+id.slice(1))?.on,
   };
   return s;
