@@ -91,7 +91,7 @@ export class PaintMatch {
     const dt = Math.min(1500, at - p.t) / 1000, f = this.floorAt(u.x, u.y, u.z), stands = u.y - f < 0.4, climb = !!(u.flags & PF.CLIMB) && this.climbs(p, u.x, u.y, u.z);
     if (stands || climb) { const lim = Math.max(this.limit(p, u.x, u.y, u.z, u.flags, climb), this.limit(p, p.x, p.y, p.z, u.flags, false), u.flags & PF.AIR ? BODY.run : 0); if (lim >= p.lim || t - p.limAt > KEEP) { p.lim = lim; p.limAt = t; } }
     const allow = p.slack + dt * p.lim * EASE, rise = p.lift + dt * 11; if (d > allow || up > rise) return this.fix(p);
-    const b = this.map.box; if (u.x < b.x0 - 6 || u.x > b.x1 + 6 || u.z < b.z0 - 6 || u.z > b.z1 + 6) return this.fix(p);
+    const b = this.map.box; if (u.x < b.x0 - 12 || u.x > b.x1 + 12 || u.z < b.z0 - 12 || u.z > b.z1 + 12) return this.fix(p);
     for (const g of this.gates) if (g.team !== p.team && inside(g, u.x, u.y + 0.5, u.z)) return this.fix(p); // the others' deck
     for (const s of this.floors) if (inside(s, u.x, u.y + 0.7, u.z, 0.25)) return this.fix(p); // in the middle of something
     if (d > 0.05 && (d < 2 || dt < 0.25)) { const h = rayHit(this.map, p.x, Math.max(p.y, u.y) + 0.9, p.z, (u.x - p.x) / d, 0, (u.z - p.z) / d, d, p.team, true); if (h && Math.abs(h.ny) < 0.3) return this.fix(p); } // through a wall
