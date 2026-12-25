@@ -39,6 +39,8 @@ export const ARENAS = {
   meadow: { name: 'مزرعة المروج', x: 275, z: 165, r: 52 },
   forest: { name: 'مخيم الغابة', x: -185, z: -115, r: 50 },
   mountain: { name: 'مرج الجبل', x: 170, z: -40, r: 48 },
+  // own: a place of its own beside the island, from its plan in shared/battle/maps/ (see README.md there)
+  ziggurat: { name: 'زقورة الغروب', x: 0, z: 0, r: 41, own: true },
 };
 export const CHARACTERS = [
   { id: 0, key: 'chaichi', name: 'أبو الچاي' }, { id: 1, key: 'goalie', name: 'الگولچي' }, { id: 2, key: 'bibi', name: 'بيبي' },

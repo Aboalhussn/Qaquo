@@ -3,7 +3,7 @@ import * as L from '../../../shared/layout.js';
 import { PAL } from './palette.js';
 import { flatter } from './lod.js';
 import { ARENAS } from '../../../shared/battle/config.js';
-const FOOT = Object.values(ARENAS); // on foot one sees whether the shoes touch the ground
+const FOOT = Object.values(ARENAS).filter(a => !a.own); // on foot one sees whether the shoes touch the ground
 const C = h => new THREE.Color(h);
 const base = { city: [PAL.grass, PAL.grassLight], oldtown: [PAL.path, PAL.dirt], meadow: [PAL.grassLight, PAL.grass], mountain: [PAL.moss, PAL.rockWarm], forest: [PAL.grassDeep, PAL.grass] };
 export function buildTerrain(mats, group, quality = 'high') {

@@ -31,7 +31,10 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   let P = null, fx, sound, match = null, S = null, gone = false; // S = the running match
   const people = new Map(), shots = [], v3 = new THREE.Vector3(), fwd = new THREE.Vector3(), right = new THREE.Vector3(), head = new THREE.Vector3(), shoulder = new THREE.Vector3(), aimAt = new THREE.Vector3(), camPos = new THREE.Vector3();
   const unlock = () => sound?.unlock(); addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
-  const ready = loadParts().then(p => { if (gone) return; P = p; fx = p.createFx(group, { quality, groundAt: (x, z) => (S ? sim.floorY(S.arena, x, z) : world.groundAt(x, z)) }); sound = p.createSound(); sound.mute(settings.mute); if (match) begin(match); });
+  // A map that is a place of its own is loaded for its match and hides the island. The last one stays for a rematch.
+  let place = null, coming = null; const wantPlace = id => { const a = getArena(id); if (!a?.own || place?.id === id) return null; return import('./maps/index.js').then(m => m.createPlace(a, { quality, renderer })).then(o => { if (gone) return o.dispose(); place?.dispose(); place = o; }); };
+  const enterPlace = () => { if (world.root) world.root.visible = false; place.enter(scene); }, leavePlace = () => { place?.leave(scene); if (world.root) world.root.visible = true; };
+  const ready = Promise.all([loadParts(), wantPlace(net.race?.arena ?? net.room?.arena)]).then(([p]) => { if (gone) return; P = p; fx = p.createFx(group, { quality, groundAt: (x, z) => (S ? sim.floorY(S.arena, x, z) : world.groundAt(x, z)) }); sound = p.createSound(); sound.mute(settings.mute); if (match) begin(match); });
   const say = (n, x, y, z, vol = 1) => sound.play(n, x === undefined ? { vol } : { x, y, z, vol });
 
   // ---- people
@@ -49,7 +52,7 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   // ---- match
   function begin(race) {
     match = race; if (!P || gone) return; clean(); if (race.kind && race.kind !== 'war') { match = null; return; }
-    const arena = getArena(race.arena); S = { race, arena, teams: race.mode === 'teams', me: null, w: null, prev: { x: 0, y: 0, z: 0 }, acc: 0, yaw: 0, pitch: 0, hp: RULES.hp, arms: {}, cur: 0, second: -1, balloons: 0, money: SHOP.start, own: [], bills: 0, shop: false, balloonAt: 0, nextAt: 0, reloadFrom: 0, reloadTo: 0, back: 0, stand: 0, over: false, teamScore: [0, 0],
+    const arena = getArena(race.arena); if (arena.own && place?.id !== arena.id) { net.pause?.(true); coming ||= wantPlace(arena.id).then(() => { coming = null; net.pause?.(false); if (match) begin(match); }, e => { coming = null; console.warn(e); net.leave(); }); return; } if (arena.own) enterPlace(); S = { race, arena, teams: race.mode === 'teams', me: null, w: null, prev: { x: 0, y: 0, z: 0 }, acc: 0, yaw: 0, pitch: 0, hp: RULES.hp, arms: {}, cur: 0, second: -1, balloons: 0, money: SHOP.start, own: [], bills: 0, shop: false, balloonAt: 0, nextAt: 0, reloadFrom: 0, reloadTo: 0, back: 0, stand: 0, over: false, teamScore: [0, 0],
       camBack: CAM.back, camSide: CAM.side, zoom: 0, eyeY: 0, kick: 0, shake: 0, jump: false, fire: false, crates: [], tryAt: 0, enemy: null, far: false, frame: 0, stepAt: 0, markAt: 0, safeTo: 0, slowTill: 0, list: [], beep: 99, lastGround: true };
     for (const s of race.states || []) { const p = person(s.id); Object.assign(p, { hp: s.hp ?? RULES.hp, score: s.score || 0, outs: s.outs || 0 }); } if (race.teams) S.teamScore = [...race.teams];
     for (const c of arena.crates) { const k = { ...c, base: c.y, o: null }; crateModel(k); k.o.visible = !race.crates || race.crates.includes(c.id); S.crates.push(k); }
@@ -59,7 +62,7 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   }
   function crateModel(c) { c.o = fx.crate(c.kind); c.o.position.set(c.x, c.base, c.z); group.add(c.o); } // its shapes are shared: nothing to throw away
   let near = 0.3, fov = 65, order = 'XYZ';
-  function clean() { if (!S) return; shop.hide(); for (const p of [...people.values()]) drop(p); for (const s of shots) fx.end(s, null); shots.length = 0; for (const c of S.crates) c.o.removeFromParent(); fx.clear(); S = null; bringBack(); camera.near = near; camera.fov = fov; camera.rotation.order = order; camera.updateProjectionMatrix(); input.enable(false); hud.reset(); hud.show(false); }
+  function clean() { if (!S) return; shop.hide(); for (const p of [...people.values()]) drop(p); for (const s of shots) fx.end(s, null); shots.length = 0; for (const c of S.crates) c.o.removeFromParent(); fx.clear(); if (S.arena.own) leavePlace(); S = null; bringBack(); camera.near = near; camera.fov = fov; camera.rotation.order = order; camera.updateProjectionMatrix(); input.enable(false); hud.reset(); hud.show(false); }
   function stop() { match = null; clean(); }
   function spawn(at, keep) {
     const w = S.w = sim.newWalker(at); Object.assign(S.prev, { x: w.x, y: w.y, z: w.z }); S.yaw = w.yaw; S.pitch = 0; S.acc = 0; S.eyeY = w.y; S.stand = S.back = 0; S.me.out = false;
@@ -217,15 +220,15 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   function watch(dt) { S.spin = (S.spin || 0) + dt * 0.08; const a = S.arena, y = sim.floorY(a, a.x, a.z); camera.position.set(a.x + Math.sin(S.spin) * a.r * 0.8, y + 26, a.z + Math.cos(S.spin) * a.r * 0.8); camera.lookAt(a.x, y + 1, a.z); camera.updateMatrixWorld(); hud.blocked(null); hud.cross(0, false, false, false); }
 
   return {
-    ready, camera, people, input, aim: aimAt, get state() { return S; },
+    ready, camera, people, input, aim: aimAt, get state() { return S; }, get hidesWorld() { return !!S?.arena.own; }, get place() { return place; },
     update(dt) {
       if (!S) { input.endFrame(); return; } if (net.pause) { const hold = !S.over && (uiState === 'menu' || uiState === 'shop' || (uiState === 'play' && net.raceTime() > 0)); net.pause(hold); if (hold && !(uiState === 'shop' && net.raceTime() <= 0)) { input.endFrame(); return; } } dt = Math.min(dt, 0.1); /* alone, the menu stops the match */ S.frame++; const t = net.raceTime(), end = S.race.endAt || 0, live = t >= 0 && (!end || t < end);
-      if (S.me) S.me.safe = t < S.safeTo;
+      if (S.arena.own) place.update(dt); if (S.me) S.me.safe = t < S.safeTo;
       others(dt); if (S.me) own(dt, live); else watch(dt); flyShots(dt); fx.update(dt, camera); tags(dt);
       const c = t < 0 ? Math.ceil(-t / 1000) : t < 800 ? 'يلا' : null; if (S.shop) { if (t >= 0 && S.before) closeShop(); else if (t < 0 && !net.solo) shop.clock(Math.ceil(-t / 1000)); } S.before = t < 0; hud.count(S.shop ? null : c); if (c !== S.beep) { S.beep = c; if (typeof c === 'number' && c <= 3) say('beep'); if (c === 'يلا') say('go'); } hud.time(end ? end - Math.max(0, t) : 0);
       if (end && t >= end && !S.over) { S.over = true; const [a, b] = S.teamScore, me = S.me?.team ?? 0, d = me ? b - a : a - b, win = S.teams ? d > 0 : S.won; hud.end({ win, title: 'خلص الوقت', text: S.teams ? (d > 0 ? `فاز فريقك، ${TEAMS[me].name}` : d < 0 ? `فاز الفريق ${TEAMS[1 - me].name}` : 'تعادل') : win ? 'إنت الأول' : S.pos === 1 ? 'تعادل' : `مركزك ${S.pos} من ${S.list.length}` }); say(win ? 'win' : 'lose'); if (S.me) S.me.anim.cheer = win; }
       hud.scores(st.scores, S.list, S.teams ? TEAMS.map((q, i) => ({ id: q.id, name: q.name, color: q.color, score: S.teamScore[i] })) : null, net.me); hud.update(dt); input.endFrame();
     },
-    dispose() { gone = true; stop(); offs.forEach(f => f()); removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock); input.dispose(); hud.dispose(); shop.dispose(); fx?.clear(); fx?.dispose?.(); group.removeFromParent(); },
+    dispose() { gone = true; stop(); place?.dispose(); place = null; offs.forEach(f => f()); removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock); input.dispose(); hud.dispose(); shop.dispose(); fx?.clear(); fx?.dispose?.(); group.removeFromParent(); },
   };
 }
