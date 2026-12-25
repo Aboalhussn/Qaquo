@@ -58,14 +58,16 @@ export function createInput({ canvas, layer }) {
   // touch: every finger has one job from the moment it lands
   const fingers = new Map(), drops = new Set(); let stickId = -1, sx = 0, sy = 0;
   const swipe = f => e => { const dx = e.clientX - f.x, dy = e.clientY - f.y; f.x = e.clientX; f.y = e.clientY; const v = Math.hypot(dx, dy); st.looking = true; look(dx * TOUCH * Math.min(1.5, 0.8 + v / 45), dy * TOUCH * 0.8 * Math.min(1.5, 0.8 + v / 45)); }; // a quick swipe turns further
-  function stickMove(e) { let x = e.clientX - sx, y = e.clientY - sy; const d = Math.hypot(x, y); if (d > STICK * 1.7) { const k = 1 - STICK * 1.7 / d; sx += x * k; sy += y * k; stick.style.translate = `${sx}px ${sy}px`; x = e.clientX - sx; y = e.clientY - sy; } const m = Math.min(1, d / STICK), n = d || 1, g = m < 0.14 ? 0 : (m - 0.14) / 0.86; st.mx = x / n * g; st.mz = -y / n * g; const s = Math.min(d, STICK) / n; nub.style.translate = `${x * s}px ${y * s}px`; }
-  function dropStick() { stickId = -1; st.mx = st.mz = 0; stick.classList.remove('on'); stick.style.translate = ''; nub.style.translate = ''; }
+  // The base stays where it is; only the knob moves, never past the edge, and it steers while the finger is down, wherever the finger goes.
+  function onStick(e) { const r = stick.getBoundingClientRect(); sx = r.left + r.width / 2; sy = r.top + r.height / 2; return Math.hypot(e.clientX - sx, e.clientY - sy) < STICK * 2.6; }
+  function stickMove(e) { const x = e.clientX - sx, y = e.clientY - sy, d = Math.hypot(x, y), m = Math.min(1, d / STICK), n = d || 1, g = m < 0.14 ? 0 : (m - 0.14) / 0.86; st.mx = x / n * g; st.mz = -y / n * g; const s = Math.min(d, STICK) / n; nub.style.translate = `${x * s}px ${y * s}px`; }
+  function dropStick() { stickId = -1; st.mx = st.mz = 0; stick.classList.remove('on'); nub.style.translate = ''; }
   drops.add(dropStick).add(() => { fireFinger = diveFinger = false; for (const b of Object.values(btn)) b.classList.remove('dn'); });
   on(pad, 'pointerdown', e => {
     e.preventDefault(); if (e.pointerType === 'mouse' && e.button) return; try { pad.setPointerCapture(e.pointerId); } catch { /* already gone */ }
     if (!st.playing) return; const name = Object.keys(btn).find(k => btn[k].contains(e.target)), f = { x: e.clientX, y: e.clientY, name, move: null };
     if (name) { btn[name].classList.add('dn'); navigator.vibrate?.(8); if (name === 'fire') { fireFinger = true; pressFire(); hold(); } if (name === 'dive') { diveFinger = true; pressDive(); hold(); } if (name === 'jump') { st.jump = true; st.jumpTap = true; } if (name === 'bomb') st.bomb = true; if (name === 'special') st.specialTap = true; f.move = swipe(f); }
-    else if (stickId < 0 && e.clientX < innerWidth * 0.44) { stickId = e.pointerId; const m = STICK + 14; sx = Math.max(m, e.clientX); sy = Math.min(innerHeight - m, e.clientY); stick.classList.add('on'); stick.style.translate = `${sx}px ${sy}px`; f.move = stickMove; f.stick = true; }
+    else if (stickId < 0 && onStick(e)) { stickId = e.pointerId; stick.classList.add('on'); f.move = stickMove; stickMove(e); f.move = stickMove; f.stick = true; }
     else f.move = swipe(f);
     fingers.set(e.pointerId, f);
   });

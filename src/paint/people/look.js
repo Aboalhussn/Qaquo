@@ -53,7 +53,7 @@ void RE_IndirectDiffuse_Toon(const in vec3 i, const in vec3 p, const in vec3 n, 
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Toon`)
       .replace('#include <lights_toon_fragment>', 'ToonMaterial material; material.diffuseColor = diffuseColor.rgb; material.gloss = gloss; material.skin = isSkin; material.hair = isHair;')
       .replace('#include <aomap_fragment>', `vec3 V0 = normalize(vViewPosition); float fr = 1. - clamp(dot(normal, V0), 0., 1.), upk = .5 + .5 * dot(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz));
-  totalEmissiveRadiance += gSpec + diffuseColor.rgb * mix(vec3(.10), vec3(.13, .09, .08), isSkin) + mix(diffuseColor.rgb, vec3(1.), .25) * smoothstep(.55, 1., fr) * upk * upk * ${low ? '.34' : '.5'} + vec3(uFlash) + vec3(glint) * 1.1;`);
+  totalEmissiveRadiance += gSpec + diffuseColor.rgb * mix(vec3(.10), vec3(.30, .235, .215), isSkin) + mix(diffuseColor.rgb, vec3(1.), .25) * smoothstep(.55, 1., fr) * upk * upk * ${low ? '.34' : '.5'} + vec3(uFlash) + vec3(glint) * 1.1;`);
   };
   m.customProgramCacheKey = () => 'qaquo-painter' + (low ? 'l' : 'h') + (head ? 'f' : ''); return m;
 }
