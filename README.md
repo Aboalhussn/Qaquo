@@ -121,3 +121,9 @@ Install [Node.js](https://nodejs.org) LTS (20.19+, 22.12+ or newer), then double
 The Android app is in `android/` ([how it works](android/CONTRACT.md)). GitHub builds it on the branch `android`; the APK in `android/download` is signed with a key that is not in this repo, and every update needs that same key.
 
 Units are metres, Y up, a car's forward is -Z.
+
+## Credits
+
+- Music: Claude Werner (bollen), Krobonil, 0zone0ne, DJ Helium and Weirwood (CC BY-SA 3.0, from SuperTuxKart); Tanner Helland (CC BY 4.0). Titles in [src/app/music/CREDITS.md](src/app/music/CREDITS.md).
+- Weapon sounds: Red Eclipse Team (CC BY-SA 4.0) for the pistol and the sniper rifle, CC0 recordings for the rest. Sources in [src/battle/sound/CREDITS.md](src/battle/sound/CREDITS.md).
+- Font: Cairo (SIL Open Font License 1.1). Libraries: three.js and ws (MIT). Full texts in [public/licenses.txt](public/licenses.txt).

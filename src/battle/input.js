@@ -25,7 +25,7 @@ export function createInput({ canvas, layer }) {
   function sync() { const was = st.playing; st.playing = enabled && !menu && !shop && (st.touch || free || locked()); if (was && !st.playing) clear(); layer.classList.toggle('touch', st.touch); pad.hidden = !(st.touch && enabled); onState(!enabled ? '' : menu ? 'menu' : shop ? 'shop' : st.playing ? '' : 'play'); }
   function clear() { keys.clear(); drops.forEach(f => f()); fingers.clear(); mouseFire = mouseAim = touchAim = false; btn.aim.classList.remove('on'); Object.assign(st, { mx: 0, mz: 0, dyaw: 0, dpitch: 0, sprint: false, jump: false, fire: false, aim: false, jumpTap: false, fireTap: false, scores: false, looking: false }); }
   function play() { // must run inside a press
-    menu = false; if (!st.touch && !locked() && !free) { if (!canvas.requestPointerLock) free = true; else { try { canvas.requestPointerLock()?.catch?.(() => sync()); } catch { free = true; } } } sync();
+    menu = false; if (!st.touch && !shop && !locked() && !free) { /* the shop needs the mouse to itself */ if (!canvas.requestPointerLock) free = true; else { try { canvas.requestPointerLock()?.catch?.(() => sync()); } catch { free = true; } } } sync();
   }
   function openMenu() { if (!enabled) return; menu = true; if (locked()) document.exitPointerLock(); sync(); }
 
@@ -51,7 +51,7 @@ export function createInput({ canvas, layer }) {
   on(document, 'mousedown', e => { if (!st.playing || st.touch) return; if (e.button === 0) { mouseFire = true; st.fireTap = true; } if (e.button === 2) mouseAim = true; hold(); });
   on(document, 'mouseup', e => { if (e.button === 0) mouseFire = false; if (e.button === 2) mouseAim = false; if (st.playing) hold(); });
   on(document, 'wheel', e => { if (enabled && st.playing && !e.ctrlKey && Math.abs(e.deltaY) > 3) st.swap = Math.sign(e.deltaY); }, { passive: true });
-  on(document, 'pointerlockchange', () => { if (locked()) { everLocked = true; menu = false; } else if (enabled && everLocked && !st.touch && !menu && !shop) menu = document.hasFocus() && !document.hidden; /* Esc opens the menu; leaving the window only asks to press */ sync(); });
+  on(document, 'pointerlockchange', () => { if (locked()) { everLocked = true; menu = false; if (shop) document.exitPointerLock(); /* it opened while the lock was on its way */ } else if (enabled && everLocked && !st.touch && !menu && !shop) menu = document.hasFocus() && !document.hidden; /* Esc opens the menu; leaving the window only asks to press */ sync(); });
   on(document, 'pointerlockerror', () => sync());
   function look(x, y) { st.dyaw -= x * settings.sens * st.scale; st.dpitch -= y * settings.sens * st.scale * (settings.invert ? -1 : 1); }
   function hold() { st.fire = mouseFire || fireFinger; st.aim = mouseAim || touchAim; }

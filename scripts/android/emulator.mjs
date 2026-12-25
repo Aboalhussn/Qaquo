@@ -8,7 +8,7 @@ import WebSocket from 'ws';
 import { Bot } from '../../test/bot.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), [APK = 'out/qaquo-debug.apk', OUT = 'out/emulator'] = process.argv.slice(2);
-const PKG = 'io.github.aboalhussn.qaquo', PC = 'http://10.0.2.2:5173', CDP = 9333, FWD = 7173, T0 = Date.now(), END = T0 + 13 * 60000; // the job has 17 minutes with the emulator's start
+const PKG = 'io.github.aboalhussn.qaquo', PC = 'http://10.0.2.2:5173', CDP = 9333, FWD = 7173, T0 = Date.now(), END = T0 + 14 * 60000; // the job has 17 minutes with the emulator's start
 fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, 'log.txt'), '');
 const log = (...a) => { const s = `[${((Date.now() - T0) / 1000).toFixed(1).padStart(6)}] ${a.map(x => (typeof x === 'string' ? x : JSON.stringify(x))).join(' ')}`; console.log(s); fs.appendFileSync(path.join(OUT, 'log.txt'), s + '\n'); };
 const sleep = ms => new Promise(r => setTimeout(r, ms)), need = (ok, why) => { if (!ok) throw new Error(why); return ok; };
@@ -161,7 +161,11 @@ async function all() {
   await step('3 war alone', 130000, async () => {
     await run(() => { window.game.go('front'); window.game.go('solo', 'war'); document.querySelector('.solo-war .go').click(); return true; });
     await inPage(() => window.game.where === 'war' && !!window.game.war?.state, 80000, 'the war'); await run(() => { document.querySelector('.wb-play:not([hidden]) button')?.click(); return true; });
-    await inPage(() => innerWidth > innerHeight, 15000, 'landscape'); await sleep(7000); await shot('3-war'); need(await run(() => window.game.war.input.state?.touch ?? !!document.querySelector('.wb.touch')), 'no touch buttons'); await sleep(1500); await shot('3-war-b');
+    await inPage(() => innerWidth > innerHeight, 15000, 'landscape'); await inPage(() => !!document.querySelector('.wb-shop:not([hidden])'), 15000, 'the weapon shop'); await cap('3-shop'); await run(() => { document.querySelector('.ws-go').click(); return true; }); await sleep(7000); await shot('3-war'); need(await run(() => window.game.war.input.state?.touch ?? !!document.querySelector('.wb.touch')), 'no touch buttons'); await sleep(1500); await shot('3-war-b');
+  });
+  await step('3b paint alone', 130000, async () => {
+    await run(() => { window.game.go('front'); window.game.go('solo', 'paint'); document.querySelector('.solo-paint .go').click(); return true; });
+    await inPage(() => window.game.where === 'war' && window.game.warNet?.race?.kind === 'paint' && !!window.game.war?.state?.w, 80000, 'the paint match'); await sleep(6000); need(await run(() => !!document.querySelector('.wb.touch')), 'no touch buttons'); await shot('3-paint');
   });
   await step('4 back key', 75000, async () => {
     await key('KEYCODE_BACK'); await inPage(() => !!document.querySelector('.wb-menu:not([hidden])'), 15000, 'the war menu'); need(await front(), 'the app went away from the war');
