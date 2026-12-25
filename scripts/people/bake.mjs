@@ -23,7 +23,7 @@ for (const who of (process.argv[2] || 'zain,sama,jad,dima').split(',')) {
   const every = [...S.parts, ...S.head.parts].filter(o => !o.noShade), U = (x, y, z) => { let d = 0.2; for (const o of every) { const q = near(o, x, y, z); if (q >= d) continue; d = Math.min(d, Math.max(q, o.F(o.mirror ? Math.abs(x) : x, y, z))); } return d; };
   const ao = V => (V.ao = V.P.map((p, i) => sky(U, p, V.N[i])));
   for (const low of process.env.FAST ? [false] : [false, true]) {
-    const all = S.parts.map(o => mesh(o, low, DRAFT)); if (!low) console.log(S.parts.map((o, i) => o.name + ' ' + all[i].T.length).join(', '));
+    const all = S.parts.map(o => (o.build ? o.build(low) : mesh(o, low, DRAFT)) || { P: [], N: [], m: [], x: [], T: [], w: [], uv: [], mirror: !!o.mirror }); if (!low) console.log(S.parts.map((o, i) => o.name + ' ' + all[i].T.length).join(', '));
     const M = join(all.filter(v => v.mirror)), C = join(all.filter(v => !v.mirror)); ao(M); ao(C); const a = order(M), c = order(C), nm = a.P.length, body = { T: [...a.T, ...c.T.map(t => t.map(i => i + nm))], nm, tm: a.T.length }; for (const k of ['P', 'N', 'm', 'x', 'w', 'ao', 'uv']) body[k] = [...a[k], ...c[k]];
     for (const p of S.head.parts) p.h0 ??= p.h; for (const p of S.head.parts) p.h = p.h0 * DRAFT;
     const hd = buildHead(S.head, low); hd.ao = hd.P.map((p, i) => { const k = hd.m[i]; if (k === 'eye' || k === 'lash' || k === 'brow') return 1; const v = sky(U, p, hd.N[i], 0.12); return k === 'tooth' ? 0.55 + 0.45 * v : v; }); const h = order(hd);

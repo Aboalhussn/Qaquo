@@ -1,6 +1,6 @@
 // زين: a young otter of the Tigris. Paint for hair, a brush for a tail, puffer vest over a hoodie.
 import { D, bell, box, clamp, ell, mix, poly, ring, rotX, seg, sm, smax, smin, spline, tube } from './sdf.mjs';
-import { armBox, glove, hang, loft, rig, shoe, sleeve, wArm, wLeg, wTorso } from './wardrobe.mjs';
+import { both, flat, paintRoll, roll, wShorts, armBox, glove, hang, loft, rig, shoe, sleeve, wArm, wLeg, wTorso } from './wardrobe.mjs';
 import { ballField, mouthLine, opening } from './face.mjs';
 export const R = rig({ hip: 0.5, hipX: 0.082, thigh: 0.21, ank: 0.09, sh: [0.114, 0.852], arm: 0.18, fore: 0.172, neck: 0.89, head: 0.93, tall: 1.43, fist: 1.22, gun: 0.86, tail: [[0, 0.515, 0.09], [0, 0.425, 0.25], [0.02, 0.515, 0.4]], crest: [[0, 1.38, 0], [0, 1.5, -0.03]], ear: [0.215, 1.23, 0.03], tank: { y: 0.75, z: 0.16, s: 0.72 } });
 const band = (f, a, b) => [(x, y, z) => a - f(x, y, z), (x, y, z) => f(x, y, z) - b], yy = (x, y) => y, zz = (x, y, z) => z;
@@ -11,7 +11,7 @@ export const mats = {
   vest: { a: 'T', b: 'T0.8', g: 0.38, k: 0 }, vestin: { a: 0x1b2140, g: 0.2, k: 0 }, zip: { a: 0x1b2140, g: 0.5, k: 3 }, pull: { a: 0x19cfc4, g: 0.8, k: 3 }, hoodie: { a: 0xfff1dc, b: 0xeed9bd, g: 0.06, k: 0 }, rib: { a: 0xf3dfc2, g: 0.05, k: 0 }, cord: { a: 0x19cfc4, g: 0.4, k: 3 },
   shorts: { a: 0x222a52, b: 0x161c3a, g: 0.1, k: 0 }, stripe: { a: 'T', g: 0.15, k: 0 }, sock: { a: 0xfff1dc, g: 0.06, k: 0 }, sockT: { a: 'T', g: 0.06, k: 0 },
   armT: { a: 'T', g: 0.1, k: 0 }, armN: { a: 0x222a52, g: 0.1, k: 0 }, sole: { a: 0xfff6e8, g: 0.35, k: 3 }, tread: { a: 0x1b2140, g: 0.3, k: 3 }, upper: { a: 0xfff1dc, g: 0.3, k: 3 }, toecap: { a: 'T', g: 0.5, k: 3 }, heel: { a: 0x222a52, g: 0.4, k: 3 }, wave: { a: 0x222a52, g: 0.45, k: 3 }, tongue2: { a: 'T', g: 0.3, k: 0 }, label: { a: 0x19cfc4, g: 0.5, k: 3 }, lace: { a: 0x19cfc4, g: 0.3, k: 3 },
-  glove: { a: 0x222a52, g: 0.35, k: 3 }, gpad: { a: 'T', g: 0.6, k: 3 }, gcuff: { a: 'T', g: 0.2, k: 0 }, badge: { a: 0x19cfc4, g: 0.95, k: 3 }, badge2: { a: 0xffffff, g: 0.95, k: 3 },
+  glove: { a: 0x2a3466, b: 0x10142c, g: 0.35, k: 3 }, gpad: { a: 'T', g: 0.6, k: 3 }, gcuff: { a: 'T', g: 0.2, k: 0 }, badge: { a: 0x19cfc4, g: 0.95, k: 3 }, badge2: { a: 0xffffff, g: 0.95, k: 3 },
 };
 // ---- head
 const eye = { c: [0.106, HC + 0.044, 0.128], r: [0.093, 0.112, 0.097], yaw: 21 * D, pitch: 3 * D, roll: 0 }, rim = { w: 0.86, up: 0.84, lo: 0.8, tilt: 0.05, pu: 0.72, pl: 0.8 };
@@ -75,10 +75,10 @@ const bp = [-0.088, 0.79], badgeF = (x, y, z) => { const X = x - bp[0], Y = y - 
 // shorts: wide, knee long, turned hem
 const leg = loft([[0.3, 0.083, 0.09, 0.088], [0.318, 0.088, 0.095, 0.092], [0.37, 0.084, 0.091, 0.09], [0.43, 0.078, 0.091, 0.096], [0.5, 0.058, 0.082, 0.09], [0.56, 0.035, 0.06, 0.066]], { cx: 0.095 });
 const loft2 = loft([[0.44, 0.1, 0.085, 0.09], [0.5, 0.134, 0.102, 0.11], [0.555, 0.13, 0.107, 0.11], [0.61, 0.118, 0.1, 0.1]]);
-const shorts0 = (x, y, z) => { const ax = Math.sqrt(x * x + 1e-7), a = Math.atan2(z, ax - 0.095); let d = leg(ax, y, z, 0.008); d += 0.004 * bell(y - 0.333, 0.0045); d -= 0.0055 * bell(y - 0.4 - 0.02 * Math.cos(a - 0.6), 0.014) - 0.005 * bell(y - 0.425 - 0.02 * Math.cos(a - 0.6), 0.01) + 0.006 * bell(y - 0.47 + 0.03 * Math.cos(a), 0.016); d = smax(d, -(smax(Math.hypot(ax - 0.095, z) - 0.073, y - 0.34, 0.01)), 0.006); return smin(d, smax(loft2(ax, y, z), 0.475 - y, 0.03), 0.045); }, shorts = low(shorts0);
+const shorts0 = (x, y, z) => { const ax = Math.sqrt(x * x + 1e-7), a = Math.atan2(z, ax - 0.095); let d = leg(ax, y, z, 0.008); d -= (0.0045 * bell(y - 0.395 - 0.02 * Math.cos(a - 0.6), 0.018) + 0.004 * bell(y - 0.47 + 0.03 * Math.cos(a), 0.02)) * sm(-0.02, 0.04, ax - 0.095); d = smax(d, 0.331 - y, 0.006); d = smax(d, 0.008 * sm(0.42, 0.36, y) - ax + 0.004, 0.012); return smin(d, smax(loft2(ax, y, z), 0.475 - y, 0.03), 0.045); }, shorts = low(shorts0);
 const pocket = (x, y, z) => { const X = x, a = box(x, y, z, [0.186, 0.415, 0.004], [0.014, 0.046, 0.043], 0.012), b = box(x, y, z, [0.191, 0.449, 0.004], [0.0155, 0.017, 0.047], 0.008); return Math.min(a, b); };
 const calf = (x, y0, z) => { const X = x - 0.082, y = y0 + 0.02; let d = seg(X, y, z, [0, 0.36, 0.004], [0, 0.24, 0.008], 0.043, 0.041); d = smin(d, seg(X, y, z, [0, 0.24, 0.01], [0, 0.12, 0.012], 0.04, 0.033), 0.03); return smin(d, ell(X, y, z, [0, 0.305, -0.018], [0.032, 0.034, 0.032]), 0.02); };
-const sock = (x, y, z) => { const X = x - 0.082, l = Math.hypot(X, z - 0.012); let r = 0.048 + 0.0035 * bell(y - 0.198, 0.011) + 0.0025 * Math.cos(y * 210); return smax(smax(l - r, y - 0.212, 0.012), 0.11 - y, 0.01); };
+const sock = (x, y, z) => { const X = x - 0.082, l = Math.hypot(X, z - 0.012); let r = 0.048 + 0.0035 * bell(y - 0.198, 0.011) + 0.0025 * Math.cos(y * 210); return smax(smax(l - r, y - 0.213, 0.012), 0.11 - y, 0.01); };
 // tail: thick and strong, ends in a brush full of paint
 const tl = spline([[0, 0.565, 0.055, 0.05], [0.005, 0.49, 0.15, 0.056], [0.02, 0.455, 0.27, 0.053], [0.04, 0.5, 0.38, 0.046], [0.055, 0.575, 0.435, 0.041]], 8), tipS = spline([[0.053, 0.56, 0.43, 0.036], [0.06, 0.63, 0.455, 0.062], [0.062, 0.71, 0.45, 0.062], [0.052, 0.785, 0.41, 0.036], [0.04, 0.835, 0.365, 0.005]], 9), ferS = spline([[0.05, 0.553, 0.424, 0.05], [0.057, 0.6, 0.447, 0.052]], 4);
 const tail = (x, y, z) => tube(tl, x, y, z).d, ferrule = (x, y, z) => { const q = tube(ferS, x, y, z), v = (y - 0.576) * 0.95 + (z - 0.436) * 0.3; return smax(Math.hypot(...q.o) - 0.0535 + 0.004 * bell(v, 0.006), Math.abs(v) - 0.022, 0.008); };
@@ -94,12 +94,13 @@ export const parts = [
   down({ name: 'zip', F: zip, ...all([-0.09, 0.58, -0.17], [0.09, 0.96, -0.03]), h: 0.0038, tri: [420, 90], mats: 'zip', w: W, cull: vest, cullBy: 0.004 }),
   down({ name: 'badge', F: badgeF, ...all([-0.125, 0.755, -0.18], [-0.05, 0.825, -0.08]), h: 0.0034, tri: [160, 50], mats: [['badge2', (x, y) => drop(x, y)], ['badge']], fine: () => 0.0085, w: W, cull: vest, cullBy: 0.004 }),
   down({ name: 'trunk', F: (x, y, z) => trunk(x, y, z), ...all([-0.14, 0.52, -0.13], [0.14, 1.0, 0.13]), h: 0.0075, tri: [900, 260], mats: 'hoodie', w: W, cull: (x, y, z) => Math.max(vest(x, y, z), 0.02 - 0.03 * (z > -0.02)) , cullBy: 0.004 }),
-  down({ name: 'hem', F: hem, ...all([-0.16, 0.52, -0.15], [0.16, 0.62, 0.15]), h: 0.005, tri: [420, 120], mats: 'rib', w: W }),
+  flat({ name: 'hem', at: () => [0.128, 0.115, 0.116], prof: paintRoll(roll(0.492, 0.566, 0.016, 0.009, 0.03), 'rib'), seg: [34, 16], w: W }),
   down({ name: 'hood', F: hood, ...all([-0.16, 0.79, -0.13], [0.16, 1.07, 0.22]), h: 0.0062, tri: [1000, 240], mats: 'hoodie', mix: (x, y, z) => sm(0.0, -0.03, ell(x, y, z, [0, 1.02, 0.09], [0.088, 0.08, 0.06])), w: () => [['chest', 1]], cull: (x, y, z) => nude(x, y - DY, z), cullBy: 0.01 }),
   down({ name: 'cords', F: cords, ...all([-0.07, 0.78, -0.15], [0.07, 0.97, -0.07]), h: 0.0036, tri: [360, 80], mats: 'cord', w: W }),
-  S1, { name: 'shorts', F: shorts, ...all([-0.21, 0.24, -0.14], [0.21, 0.59, 0.14]), h: 0.0058, err: 0.0009, tri: [2400, 520], mats: [['stripe', [...band(zz, -0.0125, 0.0205), (x) => 0.13 - Math.abs(x), (x, y) => 0.29 - y]], ['stripe', band(yy, 0.261, 0.276)], ['shorts']], mix: (x, y, z) => sm(0.08, 0.05, Math.hypot(Math.abs(x) - 0.095, z)), w: (x, y, z) => wLeg(R)(x, y).map(([b, k]) => [x < 0 ? b.replace('R', 'L') : b, k]), cull: low(trunk), cullBy: 0.012 },
+  S1, { name: 'shorts', F: shorts, ...all([-0.21, 0.24, -0.14], [0.21, 0.59, 0.14]), h: 0.0055, err: 0.00045, tri: [2900, 520], mats: [['stripe', [...band(zz, -0.0125, 0.0205), (x) => 0.13 - Math.abs(x)]], ['shorts']], w: both(wShorts(R)), cull: (x, y, z) => (y > 0.51 ? Math.max(loft2(Math.abs(x), y + DY, z), 0.51 - y) - 0.004 : 1), cullBy: 0.002 },
+  flat({ name: 'cuffs', cx: 0.095, at: () => [0.0835, 0.0905, 0.0885], prof: paintRoll(roll(0.262, 0.297, 0.0085, 0.006, 0.02), 'stripe', 'stripe', 'stripe', 'stripe', 'stripe', 'stripe', 'shorts'), lid: 'shorts', seg: [30, 14], w: wShorts(R), mirror: true }),
   { name: 'calf', F: calf, ...all([0.01, 0.1, -0.08], [0.15, 0.42, 0.08]), h: 0.006, tri: [420, 120], mats: 'fur', w: wLeg(R), mirror: true, cull: sock, cullBy: 0.004 },
-  { name: 'sock', F: sock, ...all([0.01, 0.1, -0.08], [0.15, 0.23, 0.08]), h: 0.0042, tri: [600, 130], mats: [['sockT', band(yy, 0.1695, 0.1865)], ['sock']], w: wLeg(R), mirror: true },
+  flat({ name: 'sock', cx: 0.082, cz: 0.012, at: () => [0.045, 0.045, 0.045], prof: [[-0.012, 0.216, 'sock'], [-0.002, 0.2175, 'sock'], [0.0045, 0.213, 'sock'], [0.006, 0.206, 'sock'], [0.0045, 0.199, 'sockT'], [0.0045, 0.181, 'sock'], [0.006, 0.174, 'sock'], [0.004, 0.166, 'sock'], [0.006, 0.156, 'sock'], [0.003, 0.147, 'sock'], [0.003, 0.12, 'sock']], seg: [22, 10], w: wLeg(R), mirror: true }),
   down({ name: 'tail', F: tail, ...all([-0.08, 0.38, -0.02], [0.13, 0.64, 0.5]), h: 0.0075, tri: [800, 220], mats: 'fur', mix: (x, y, z) => 0.6 * sm(0.0, -0.045, y - 0.47 - 0.6 * Math.max(0, z - 0.3)), w: wTail, cull: shorts0, cullBy: 0.01 }),
   down({ name: 'ferrule', F: ferrule, ...all([-0.02, 0.52, 0.36], [0.13, 0.64, 0.52]), h: 0.0045, tri: [360, 100], mats: 'band', w: wTail }),
   down({ name: 'bristle', F: bristle, ...all([-0.03, 0.53, 0.34], [0.15, 0.86, 0.54]), h: 0.0055, tri: [1300, 320], mats: 'brush', mix: (x, y) => sm(0.6, 0.84, y), w: wTail, cull: ferrule, cullBy: 0.004 }),

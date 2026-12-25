@@ -1,12 +1,13 @@
 // Pieces that everybody of the cast shares: skeleton, shoes, gloves, sleeves.
 import { D, bell, box, clamp, ell, mix, ring, seg, sm, smax, smin, spline, tube } from './sdf.mjs';
+import { weights } from './clay.mjs';
 export const ARM_OUT = 50 * D; // the arms are sculpted held out, so nothing melts into the body
 // bones: [name, parent, x, y, z] in the hanging pose
 export function rig(o) {
   const { hip, hipX, thigh, ank, sh, arm, fore, neck, head, tail, crest, ear } = o, SP = hip + 0.09, CH = hip + 0.2, el = sh[1] - arm, wr = el - fore, kn = hip - thigh;
   const r = { HIP: [hipX, hip], THI: thigh, SHI: kn - ank, ANK: ank, SH: sh, ELB: arm, WR: fore, SP, CH, NK: neck, HD: head, elbow: el, wrist: wr, knee: kn, tall: o.tall, fist: o.fist, gun: o.gun || 0.86, ...(o.wide && { wide: o.wide }), tank: o.tank };
   r.bones = [['hips', null, 0, hip, 0], ['spine', 'hips', 0, SP, 0], ['chest', 'spine', 0, CH, 0], ['neck', 'chest', 0, neck, 0], ['head', 'neck', 0, head, 0], ['t1', 'hips', ...tail[0]], ['t2', 't1', ...tail[1]], ['t3', 't2', ...tail[2]], ['c1', 'head', ...crest[0]], ['c2', 'c1', ...crest[1]], ['earR', 'head', ...ear], ['earL', 'head', -ear[0], ear[1], ear[2]],
-    ...[['R', 1], ['L', -1]].flatMap(([S, s]) => [['arm' + S, 'chest', s * sh[0], sh[1], 0], ['fore' + S, 'arm' + S, s * sh[0], el, 0], ['hand' + S, 'fore' + S, s * sh[0], wr, 0], ['thi' + S, 'hips', s * hipX, hip, 0], ['shi' + S, 'thi' + S, s * hipX, kn, 0], ['foot' + S, 'shi' + S, s * hipX, ank, 0]])];
+    ...[['R', 1], ['L', -1]].flatMap(([S, s]) => [['arm' + S, 'chest', s * sh[0], sh[1], 0], ['fore' + S, 'arm' + S, s * sh[0], el, 0], ['hand' + S, 'fore' + S, s * sh[0], wr, 0], ...['f1', 'f2', 'th'].map(k => [k + S, k === 'f2' ? 'f1' + S : 'hand' + S, s * (sh[0] + HAND[k][0] * o.fist), wr + HAND[k][1] * o.fist, HAND[k][2] * o.fist]), ['thi' + S, 'hips', s * hipX, hip, 0], ['shi' + S, 'thi' + S, s * hipX, kn, 0], ['foot' + S, 'shi' + S, s * hipX, ank, 0]])];
   return r;
 }
 // from the sculpted arm to the hanging one: [x from the shoulder, how far down, z]
@@ -48,20 +49,45 @@ export function shoe(R, s = 1, { high = 0.15, out = 0, plat = 0 } = {}) {
     { name: 'tab', F: F(tab), lo, hi, h: 0.004, tri: [80, 30], mats: 'lace', w, mirror: true, cull: F(upF), cullBy: 0.005 },
   ];
 }
-// ---- big glove closed round a grip. Local: x (palm looks to -x), y from the wrist, z, thumb to the front
+// ---- a chunky glove, sculpted open; the bones f1, f2 (fingers) and th (thumb) close it. Local: x (palm looks to -x), y from the wrist, z, thumb to the front. In glove units, K makes it big
+export const HAND = { f1: [0.004, -0.084, 0], f2: [0.003, -0.126, 0], th: [-0.002, -0.03, -0.044] };
 export function glove(R, K) {
-  const g = [-0.03 * K, -0.075 * K], q = p => { const [x, d, z] = hang(R, ...p); return [x, R.ELB + R.WR - d, z]; }, D0 = R.ELB + R.WR;
-  const fr = 0.032, finger = [-0.042, 0, 0.041].map((z, i) => spline([24, -28, -80, -132, -176, -205].map((a, j) => [g[0] + Math.cos(a * D) * (fr + 0.002), g[1] + Math.sin(a * D) * fr * (1 + 0.02 * i), z * (1 - 0.05 * j / 5), [0.0215, 0.024, 0.024, 0.0235, 0.0215, 0.019][j] * (i === 2 ? 0.94 : 1)]), 3));
-  const thumb = spline([[0.004, -0.024, -0.034, 0.024], [-0.004, -0.05, -0.066, 0.0225], [-0.03, -0.074, -0.076, 0.0215], [-0.056, -0.083, -0.07, 0.019]], 4);
-  const hand = (x, y, z) => { let d = ell(x, y, z, [0.008, -0.055, 0.002], [0.032, 0.056, 0.058]); d = smin(d, seg(x, y, z, [0, 0.02, 0], [0.002, -0.03, 0], 0.031, 0.036), 0.02); let f = 1; for (const s of finger) f = smin(f, tube(s, x, y, z).d, 0.007); d = smin(d, f, 0.012); return smin(d, tube(thumb, x, y, z).d, 0.014); };
-  const pad = (x, y, z) => ell(x, y, z, [0.036, -0.058, 0.0], [0.0115, 0.027, 0.034]);
-  const cuff = (x, y, z) => { const r = 0.046 + 0.006 * sm(0.0, 0.05, y); return smax(Math.abs(Math.hypot(x, z) - r + 0.011) - 0.011, Math.abs(y - 0.026) - 0.027, 0.018); };
-  const F = f => (...p) => f(...q(p)), B = armBox(R, D0 - 0.08, D0 + 0.16, 0.115), w = (x, y, z) => { const d = hang(R, x, y, z)[1], k = sm(D0 - 0.03, D0 + 0.012, d); return [['foreR', 1 - k], ['handR', k]]; };
+  const D0 = R.ELB + R.WR, q = p => { const [x, d, z] = hang(R, ...p); return [x / K, (D0 - d) / K, z / K]; }, back = (x, y, z) => out(R, x * K, D0 - y * K, z * K), F = f => (...p) => f(...q(p)) * K;
+  const FZ = [-0.0355, 0.0, 0.0345], LEN = [0.151, 0.158, 0.148], finger = FZ.map((z, i) => spline([[0.004, -0.06, z * 0.94, 0.0165], [0.005, -0.084, z, 0.0178], [0.0055, -0.106, z * 1.03, 0.0168], [0.004, -0.128, z * 1.05, 0.0174], [-0.001, -LEN[i], z * 1.05, 0.0165]], 3));
+  const thumb = spline([[0.002, -0.014, -0.024, 0.021], [0.0, -0.036, -0.047, 0.02], [-0.003, -0.062, -0.067, 0.0185], [-0.009, -0.088, -0.076, 0.0178]], 4);
+  const palm = (x, y, z) => { let d = box(x, y, z, [0.004, -0.05, 0.0], [0.0215, 0.04, 0.0505], 0.0205); d = smin(d, seg(x, y, z, [0.002, 0.02, 0], [0.003, -0.03, 0], 0.029, 0.031), 0.022); return smin(d, ell(x, y, z, [-0.012, -0.036, -0.024], [0.016, 0.03, 0.024]), 0.012); };
+  const digits = (x, y, z) => { let f = 1; for (const s of finger) f = smin(f, tube(s, x, y, z).d, 0.0025); return f; };
+  const hand = (x, y, z) => { let d = smin(palm(x, y, z), digits(x, y, z), 0.008); for (const z0 of [-0.0178, 0.0172]) d += 0.0045 * bell(z - z0, 0.004) * sm(-0.045, -0.075, y) * sm(-0.1, -0.09, y); return smin(d, tube(thumb, x, y, z).d, 0.009); };
+  const B = armBox(R, D0 - 0.08, D0 + 0.175 * K, 0.115 * K), wH = (x, y, z) => { const p = q([x, y, z]), c = sm(-0.012 / K + 0.012, 0.03, p[1]), T = tube(thumb, ...p), t = sm(0.2, 0.62, T.t) * sm(0.008, -0.006, T.d - Math.min(digits(...p), palm(...p))), a = (1 - t) * sm(-0.074, -0.096, p[1]), b = sm(-0.115, -0.138, p[1]); return [['foreR', c], ['handR', (1 - c) * (1 - t) * (1 - sm(-0.074, -0.096, p[1]))], ['thR', (1 - c) * t], ['f1R', (1 - c) * a * (1 - b)], ['f2R', (1 - c) * a * b]]; };
+  const cuffF = (x, y, z) => smax(Math.hypot(x, z) - 0.045, Math.abs(y - 0.022) - 0.02, 0.012);
+  // three stitched darts on the back of the hand
+  const dart = [-0.027, 0, 0.026].map(z => wire([[0.0265, -0.036, z * 0.86], [0.0285, -0.053, z * 0.94], [0.0275, -0.07, z]].map(p => back(...p)), 0.0042 * K, { mat: 'gpad', w: [['handR', 1]], bump: [0.5, 1, 0.5] }));
+  const crease = (x, y, z) => { const p = q([x, y, z]); let d = 1; for (const z0 of [-0.0178, 0.0172]) d = Math.min(d, Math.abs(p[2] - z0)); return 0.75 * Math.exp(-((d / 0.005) ** 2)) * sm(-0.066, -0.09, p[1]); };
   return [
-    { name: 'glove', F: F(hand), ...B, h: 0.0042, err: 0.0006, tri: [1500, 340], mats: 'glove', w, mirror: true, cull: F(cuff), cullBy: 0.004 },
-    { name: 'gpad', F: F(pad), ...B, h: 0.0036, tri: [170, 50], mats: 'gpad', w: () => [['handR', 1]], mirror: true, cull: F(hand), cullBy: 0.004 },
-    { name: 'gcuff', F: F(cuff), ...B, h: 0.0042, tri: [330, 90], mats: 'gcuff', w: () => [['foreR', 1]], mirror: true },
+    { name: 'glove', F: F(hand), ...B, h: 0.0044, err: 0.00022, tri: [2150, 420], lowBy: 1, mats: 'glove', mix: crease, w: wH, mirror: true, cull: F(cuffF), cullBy: 0.004 },
+    { name: 'darts', build: low => (low ? null : joinV(dart)), mirror: true, noShade: true },
+    hoop({ name: 'gcuff', at: () => [0.0405 * K, 0.0425 * K, 0.0425 * K], map: (x, y, z) => back(x / K, y / K, z / K), prof: roll(0.0, 0.044 * K, 0.013 * K, 0.0065 * K, 0.02 * K).map(p => [p[0], p[1] - 0.001 * K, 'gcuff']), lid: 'gcuff', seg: [22, 10], w: () => [['foreR', 1]], mirror: true, F: F(cuffF), ...B }),
   ];
+}
+// ---- swept pieces: clean rings of triangles for everything that has an edge
+export const joinV = L => { const o = { P: [], N: [], m: [], x: [], T: [], w: [], uv: [], mirror: L[0].mirror }; for (const v of L) { const b = o.P.length; for (const k of ['P', 'N', 'm', 'x', 'w', 'uv']) o[k].push(...v[k]); for (const t of v.T) o.T.push(t.map(i => i + b)); } return o; };
+// a round wire through points
+export function wire(C, r, { mat, w, q = 6, bump }) { const V = { P: [], N: [], m: [], x: [], T: [], w: [], uv: [], mirror: true }, n = C.length, un = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }, cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sb = (a, b) => a.map((v, i) => v - b[i]); const add = (p, nn) => { V.P.push(p); V.N.push(nn); V.m.push(mat); V.x.push(0); V.w.push(w); V.uv.push([0, 0]); }; let u0 = null; const E = []; C.forEach((c, i) => { const t = un(sb(C[Math.min(n - 1, i + 1)], C[Math.max(0, i - 1)])); u0 = u0 || un(cr(t, [0.3, 0.1, 1])); const v = un(cr(t, u0)), u = cr(v, t); for (let j = 0; j < q; j++) { const a = j / q * Math.PI * 2, d = u.map((k, z) => k * Math.cos(a) + v[z] * Math.sin(a)); add(c.map((k, z) => k + d[z] * r * (bump ? bump[i] : 1)), d); } if (i === 0 || i === n - 1) { E.push(V.P.length); add(c.map((k, z) => k + t[z] * r * 0.6 * (i ? 1 : -1)), t.map(k => (i ? k : -k))); } else E.push(-1); });
+  const s0 = i => i * q + (i > 0 ? 1 : 0); for (let i = 0; i + 1 < n; i++) for (let j = 0; j < q; j++) { const k = (j + 1) % q, a = s0(i) + j, b = s0(i) + k, c = s0(i + 1) + j, d = s0(i + 1) + k; V.T.push([a, b, d], [a, d, c]); } for (let j = 0; j < q; j++) { const k = (j + 1) % q; V.T.push([E[0], s0(0) + k, s0(0) + j], [E[n - 1], s0(n - 1) + j, s0(n - 1) + k]); } return V; }
+// the outline of a rolled edge, from the inside at the top round the outside to the inside again. o = how far out it stands, y0..y1 its height, th thick, r round, dip = how far up the inside goes
+export const roll = (y0, y1, th, r, dip = 0.02) => { const o = th, P = [[o - r * 1.6, y1 + r * 0.1], [o - r * 0.35, y1 - r * 0.25], [o, y1 - r], [o, y0 + r], [o - r * 0.3, y0 + r * 0.3], [o - r, y0], [0, y0 + r * 0.5], [-0.001, y0 + dip]]; return P; };
+/* a hoop round an upright axis: at(a) -> [half width, front, back], prof: [[out, up, material, shade?]...] top to bottom to inside, lid: material of a floor that shuts it, map: where it really stands, y(a): how it dips */
+export function hoop(o) {
+  const { cx = 0, cz = 0, at, prof, seg = [32, 16], w, lid, map = (x, y, z) => [x, y, z], dy = () => 0 } = o;
+  const build = low => { const n = seg[low ? 1 : 0], V = { P: [], N: [], m: [], x: [], T: [], w: [], uv: [], mirror: !!o.mirror }, pr = low && o.lowProf ? o.lowProf : prof, k = pr.length;
+    const pt = (a, i, e = 0) => { const [A, f, b] = at(a), c = Math.cos(a), s = Math.sin(a), B = s < 0 ? f : b, nx = c / A, nz = s / B, l = Math.hypot(nx, nz), O = pr[i][0] + e, p = o.pleat ? o.pleat(a, pr[i][1]) : 0; return [cx + c * A + nx / l * (O + p), pr[i][1] + dy(a), cz + s * B + nz / l * (O + p)]; };
+    const nrm = (a, i) => { const h = 0.02, u0 = pt(a - h, i), u1 = pt(a + h, i), i0 = Math.max(0, i - 1), i1 = Math.min(k - 1, i + 1), v0 = pt(a, i0), v1 = pt(a, i1), U = u1.map((v, z) => v - u0[z]), W = v1.map((v, z) => v - v0[z]); const N = [U[1] * W[2] - U[2] * W[1], U[2] * W[0] - U[0] * W[2], U[0] * W[1] - U[1] * W[0]], l = Math.hypot(...N) || 1; return N.map(v => v / l); };
+    const put = (p, N, m, x) => { const g = map(...p), h = map(p[0] + N[0] * 1e-3, p[1] + N[1] * 1e-3, p[2] + N[2] * 1e-3), d = h.map((v, z) => v - g[z]), l = Math.hypot(...d) || 1; V.P.push(g); V.N.push(d.map(v => v / l)); V.m.push(m); V.x.push(x || 0); V.w.push(w(...g)); V.uv.push([0, 0]); return V.P.length - 1; };
+    for (let i = 0; i + 1 < k; i++) { const m = pr[i][2]; let A = [], B = []; const same = i > 0 && pr[i - 1][2] === m; for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2; A.push(same ? V.last[j] : put(pt(a, i), nrm(a, i), m, pr[i][3])); } for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2; B.push(put(pt(a, i + 1), nrm(a, i + 1), m, pr[i + 1][3])); } V.last = B; for (let j = 0; j < n; j++) { const q = (j + 1) % n; V.T.push([A[j], A[q], B[q]], [A[j], B[q], B[j]]); } }
+    if (lid) { const c = pr[k - 1], L = []; for (let j = 0; j < n; j++) L.push(put(pt(j / n * Math.PI * 2, k - 1), [0, -1, 0], lid, 1)); const m = put([cx, c[1] + 0.004, cz], [0, -1, 0], lid, 1); for (let j = 0; j < n; j++) V.T.push([L[j], L[(j + 1) % n], m]); }
+    // every triangle has to look the way its normals look
+    V.T = V.T.map(t => { const [a, b, c] = t.map(i => V.P[i]), u = b.map((v, z) => v - a[z]), v = c.map((q, z) => q - a[z]), N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], M = V.N[t[0]]; return N[0] * M[0] + N[1] * M[1] + N[2] * M[2] < 0 ? [t[0], t[2], t[1]] : t; }); V.w = V.w.map(l => weights(l)); return V; };
+  return { ...o, build };
 }
 // baggy sleeve: gathers above the cuff. rows [down from the shoulder, radius]
 export function sleeve(R, rows, { mats = 'cloth', gather = 1, tri = [1500, 330], band, name = 'sleeve' } = {}) {
@@ -69,3 +95,9 @@ export function sleeve(R, rows, { mats = 'cloth', gather = 1, tri = [1500, 330],
   const F = (x, y, z) => { const [X, d, Z] = hang(R, x, y, z), an = Math.atan2(Z, X), f = Math.cos(an - 0.6), l = Math.hypot(X, Z); let r = at(d); r += gather * (0.006 * bell(d - end + 0.045 + f * 0.008, 0.013) - 0.0045 * bell(d - end + 0.072 + f * 0.012, 0.009) + 0.0055 * bell(d - end + 0.095 - Math.sin(an) * 0.01, 0.014) + 0.005 * bell(d - R.ELB + 0.02 + 0.02 * Math.cos(an), 0.014) - 0.005 * bell(d - R.ELB - 0.004 + 0.016 * Math.cos(an), 0.011) + 0.005 * bell(d - R.ELB - 0.03 + 0.01 * Math.cos(an), 0.013)); return smax(smax(l - r, d - end, 0.016), top - d, 0.03); };
   return { name, F, ...armBox(R, top - 0.01, end + 0.01, 0.1), h: 0.005, err: 0.0009, tri, mats, w: wArm(R), mirror: true };
 }
+
+// weights of short trousers: the hem goes along with the knee only a little, so it stays a round ring
+export const wShorts = (R, most = 0.4) => (x, y) => { const k = most * sm(R.knee + 0.07, R.knee + 0.005, y), h = sm(R.HIP[1] - 0.05, R.HIP[1] + 0.04, y); return [['hips', h], ['thiR', (1 - k) * (1 - h)], ['shiR', k * (1 - h)]]; };
+export const both = f => (x, y, z) => { const q = sm(-0.03, 0.03, x), o = []; for (const [b, k] of f(Math.abs(x), y, z)) /R$/.test(b) ? o.push([b, k * q], [b.replace(/R$/, 'L'), k * (1 - q)]) : o.push([b, k]); return o; };
+export const paintRoll = (P, ...m) => P.map((p, i) => [p[0], p[1], m[Math.min(m.length - 1, i)] ?? m[0]]);
+const NOF = () => 1; export const flat = o => hoop({ noShade: true, F: NOF, lo: [0, 0, 0], hi: [0, 0, 0], ...o });
