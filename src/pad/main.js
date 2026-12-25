@@ -8,7 +8,7 @@ import { css, el, inkOn, setClass, setText } from '../race/ui/dom.js';
 import { UI } from '../race/ui/icons.js';
 import { createControls } from './controls.js';
 import { createPadLink } from './link.js';
-import { getView, onView, toggleView, VIEW_ICON, VIEW_LABEL } from '../app/view.js';
+import { getView, onView, toggleView, VIEW_ICON, VIEW_LABEL } from '../view.js';
 
 const pics = import.meta.glob('../race/karts/pics/*.webp', { eager: true, query: '?url', import: 'default' });
 const CARS = NAMES.map((c, i) => ({ ...c, color: css(COLORS[i]), pic: pics[`../race/karts/pics/${c.id}.webp`] })), carOf = id => CARS.find(c => c.id === id) ?? CARS[0];

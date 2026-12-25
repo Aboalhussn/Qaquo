@@ -29,7 +29,7 @@ import { createSplit } from './render/split.js';
 import { createNameTags } from './render/nameTags.js';
 import { createOnline } from './online.js';
 import { createRaceSound } from './sound.js';
-import { getView } from '../app/view.js';
+import { getView } from '../view.js';
 
 const PICS = import.meta.glob('./karts/pics/*.webp', { eager: true, query: '?url', import: 'default' });
 export async function createRaceMode({ renderer, scene, camera, world, root = document.body, quality = 'high', net = null, onQuit = null }) {

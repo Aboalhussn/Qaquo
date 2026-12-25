@@ -12,7 +12,7 @@ import { createItemSlot, feedItemSlots } from './itemSlot.js';
 import { createMinimap } from './minimap.js';
 import { menuScreen, pauseIcon, pauseScreen, resultKey, resultsScreen } from './screens.js';
 import { addStyle } from './style.js';
-import { onView, toggleView, VIEW_ICON } from '../../app/view.js';
+import { onView, toggleView, VIEW_ICON } from '../../view.js';
 
 const COUNT = { 3: ['#f0202c', '#fffaf0'], 2: ['#ff7a1a', '#1b2140'], 1: ['#ffc21a', '#1b2140'], 0: ['#7fd12b', '#1b2140'] };
 

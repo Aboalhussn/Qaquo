@@ -19,7 +19,7 @@ JSON, max 2048 bytes a message:
 
 m from phones: `{k:'name',name}` `{k:'kart',kart}` `{k:'laps',laps}` `{k:'cpu',on}` `{k:'view',view:'first'|'third'}` (this phone's own part of the screen, at any time) `{k:'start'}` `{k:'pause'}` `{k:'resume'}` `{k:'again'}` `{k:'lobby'}` (back to choosing karts; from pause or results). Anyone may send any of them.
 m to phones:
-- `{k:'state',phase:'lobby'|'race'|'paused'|'results',you:{seat,name,kart,late,view},players:[{seat,name,kart,on}],laps,cpu,results}` at every change and when a phone (re)joins. late = joined during a race, plays the next one. view = 'third' until the phone says otherwise; the choice lives on the phone (src/app/view.js), which sends it on joining and at every change. results = `[{place,name,kart,time,seat|null}]` in phase results, time in seconds or null.
+- `{k:'state',phase:'lobby'|'race'|'paused'|'results',you:{seat,name,kart,late,view},players:[{seat,name,kart,on}],laps,cpu,results}` at every change and when a phone (re)joins. late = joined during a race, plays the next one. view = 'third' until the phone says otherwise; the choice lives on the phone (src/view.js), which sends it on joining and at every change. results = `[{place,name,kart,time,seat|null}]` in phase results, time in seconds or null.
 - `{k:'hud',count,place,of,lap,laps,item,roll,wrong,done}` in a race, only when something changed, at most 8 a second. count 3..0 in the countdown else null; item 'boost'|'bomb'|'shield'|'slow'|null; roll = the item wheel is turning; done = this player finished.
 - `{k:'buzz',ms:[..]}` for navigator.vibrate.
 
