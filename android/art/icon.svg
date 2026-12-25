@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="432" height="432">
+  <!-- Source of the launcher icon. Only paths and one group each, so it copies 1:1 into res/drawable/*.xml. Launchers show the middle 72, the kart stays inside a circle of radius 33. -->
+  <g id="background">
+    <path fill="#7a5cff" d="M0 0H108V108H0Z"/>
+    <path fill="#8d73ff" d="M54 62L0 30V4ZM54 62L20 0H46ZM54 62L66 0H92ZM54 62L108 10V36ZM54 62L108 58V82ZM54 62L100 108H72ZM54 62L46 108H18ZM54 62L0 88V60Z"/>
+  </g>
+  <g id="foreground" transform="translate(54 54.5) rotate(-7) scale(0.77) translate(-54 -51)">
+    <path fill="#fffdf6" stroke="#fffdf6" stroke-width="9" stroke-linejoin="round" d="M54 18A15 15 0 0 1 69 33V41H78Q82 41 82 45V53Q85 54 85 58V75Q85 80 80 80H75Q72 80 71 78H37Q36 80 33 80H28Q23 80 23 75V58Q23 54 26 53V45Q26 41 30 41H39V33A15 15 0 0 1 54 18Z"/>
+    <path fill="#2a3160" stroke="#2a3160" stroke-width="4" stroke-linejoin="round" d="M54 18A15 15 0 0 1 69 33V41H78Q82 41 82 45V53Q85 54 85 58V75Q85 80 80 80H75Q72 80 71 78H37Q36 80 33 80H28Q23 80 23 75V58Q23 54 26 53V45Q26 41 30 41H39V33A15 15 0 0 1 54 18Z"/>
+    <path fill="#18b7a6" d="M30 42H78Q81 42 81 45V51H27V45Q27 42 30 42Z"/>
+    <path fill="#fffdf6" d="M27 45Q27 42 30 42H31V51H27ZM77 42H78Q81 42 81 45V51H77Z"/>
+    <path fill="#2a3160" d="M37 42H71V52H37Z"/>
+    <path fill="#ffc531" d="M54 19A14 14 0 0 1 68 33V48H40V33A14 14 0 0 1 54 19Z"/>
+    <path fill="#fffdf6" d="M50 19.5Q54 18.5 58 19.5V28H50Z"/>
+    <path fill="#2a3160" d="M42 27H66Q70 27 70 31V37Q70 42 65 42H43Q38 42 38 37V31Q38 27 42 27Z"/>
+    <path fill="#7cc8ff" d="M44 30H64Q67 30 67 33V36Q67 39 64 39H44Q41 39 41 36V33Q41 30 44 30Z"/>
+    <path fill="#fffdf6" d="M45 30H52L48 39H44Q41 39 41 36V34Q41 30 45 30Z"/>
+    <path fill="#4a5490" d="M25 59H34V62H25ZM25 66H34V69H25ZM25 73H34V76H25ZM74 59H83V62H74ZM74 66H83V69H74ZM74 73H83V76H74Z"/>
+    <path fill="#ff6b57" d="M47 46H61Q67 46 68 51L70.5 67Q71 73 66 73H42Q37 73 37.5 67L40 51Q41 46 47 46Z"/>
+    <path fill="#ffc531" d="M40 56.5A5 5 0 1 0 50 56.5A5 5 0 1 0 40 56.5ZM58 56.5A5 5 0 1 0 68 56.5A5 5 0 1 0 58 56.5Z"/>
+    <path fill="#fffdf6" d="M42.5 55.5A2.5 2.5 0 1 0 47.5 55.5A2.5 2.5 0 1 0 42.5 55.5ZM60.5 55.5A2.5 2.5 0 1 0 65.5 55.5A2.5 2.5 0 1 0 60.5 55.5Z"/>
+    <path fill="#2a3160" d="M46 63H62Q61 69.5 54 69.5Q47 69.5 46 63Z"/>
+    <path fill="#ffc531" d="M40 72H68Q71 72 71 75Q71 78 68 78H40Q37 78 37 75Q37 72 40 72Z"/>
+  </g>
+</svg>

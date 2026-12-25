@@ -4,45 +4,44 @@ import { rng } from '../../world/core/kit.js';
 const tex = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.premultiplyAlpha = false; return t; };
 const sheet = (n, s) => { const c = document.createElement('canvas'); c.width = c.height = n * s; return [c, c.getContext('2d')]; };
 const cell = (g, i, n, s, fn) => { g.save(); g.beginPath(); g.rect((i % n) * s, Math.floor(i / n) * s, s, s); g.clip(); g.translate((i % n) * s + s / 2, Math.floor(i / n) * s + s / 2); g.scale(s / 2, s / 2); fn(g); g.restore(); };
-const blob = (g, r, n, wob, seed, spike = 0) => { const R = rng(seed), p = []; for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832, q = r * (1 + R(-wob, wob) + (spike && i % 2 ? spike * R(0.4, 1) : 0)); p.push([Math.cos(a) * q, Math.sin(a) * q]); } g.beginPath(); for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; i ? g.quadraticCurveTo(a[0], a[1], m[0], m[1]) : g.moveTo((p[n - 1][0] + a[0]) / 2, (p[n - 1][1] + a[1]) / 2) || g.quadraticCurveTo(a[0], a[1], m[0], m[1]); } g.closePath(); };
-const dot = (g, x, y, r, rx = 1) => { g.beginPath(); g.ellipse(x, y, r * rx, r, 0, 0, 7); g.fill(); };
-export const starPath = (g, R, r, n = 5) => { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + (i / (n * 2)) * 6.2832, q = i % 2 ? r : R; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); };
-// 4 x 4: white shapes that take a tint, and a few in their own colours
-export const BIT = { paper: 0, star: 1, feather: 2, seed: 3, skin: 4, leaf: 5, disc: 6, curl: 7, heart: 8, pulp: 9, rubber: 10 };
+const poly = (g, pts) => { g.beginPath(); pts.forEach(p => g.lineTo(...p)); g.closePath(); g.fill(); };
+const starPath = (g, R, r, n = 5) => { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + (i / (n * 2)) * 6.2832, q = i % 2 ? r : R; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); };
+// 2 x 2 tumbling bits, white so they take a tint: a splinter of light, a splinter of ice, a torn piece of metal, a chip of stone
+export const BIT = { light: 0, ice: 1, metal: 2, chip: 3 };
 let bits, marks, nums;
 export function bitsTexture() {
-  if (bits) return bits; const [c, g] = sheet(4, 128), at = (i, f) => cell(g, i, 4, 128, f);
-  at(0, g => { g.fillStyle = '#fff'; g.beginPath(); g.roundRect(-0.8, -0.5, 1.6, 1, 0.16); g.fill(); g.fillStyle = 'rgba(0,0,40,.13)'; g.fillRect(0.1, -0.5, 0.7, 1); });
-  at(1, g => { g.lineJoin = 'round'; g.fillStyle = g.strokeStyle = '#fff'; g.lineWidth = 0.24; starPath(g, 0.78, 0.4); g.fill(); g.stroke(); });
-  at(2, g => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-0.92, 0.2); g.quadraticCurveTo(-0.3, -0.62, 0.55, -0.42); g.quadraticCurveTo(0.95, -0.3, 0.9, 0); g.quadraticCurveTo(0.4, 0.5, -0.3, 0.36); g.lineTo(-0.2, 0.2); g.lineTo(-0.5, 0.33); g.closePath(); g.fill(); g.strokeStyle = '#b9c6ea'; g.lineWidth = 0.07; g.beginPath(); g.moveTo(-0.92, 0.2); g.quadraticCurveTo(0, -0.1, 0.75, -0.12); for (let i = 0; i < 4; i++) { const x = -0.35 + i * 0.27; g.moveTo(x, 0.02 - i * 0.04); g.lineTo(x + 0.2, -0.24); g.moveTo(x, 0.02 - i * 0.04); g.lineTo(x + 0.22, 0.17); } g.stroke(); });
-  at(3, g => { g.fillStyle = '#ffd86b'; g.beginPath(); g.moveTo(-0.7, 0); g.quadraticCurveTo(0, -0.6, 0.6, -0.1); g.quadraticCurveTo(0.7, 0.1, 0.6, 0.2); g.quadraticCurveTo(0, 0.55, -0.7, 0); g.fill(); g.fillStyle = '#fff3c0'; dot(g, 0.15, -0.06, 0.13, 1.7); });
-  at(4, g => { g.fillStyle = '#ff5a2e'; g.beginPath(); g.moveTo(-0.85, -0.1); g.quadraticCurveTo(0, -0.95, 0.85, -0.1); g.quadraticCurveTo(0.8, 0.35, 0.5, 0.2); g.quadraticCurveTo(0, -0.2, -0.45, 0.35); g.quadraticCurveTo(-0.8, 0.4, -0.85, -0.1); g.fill(); g.strokeStyle = '#ffb27a'; g.lineWidth = 0.1; g.beginPath(); g.moveTo(-0.5, -0.12); g.quadraticCurveTo(0, -0.55, 0.45, -0.2); g.stroke(); });
-  at(5, g => { g.fillStyle = '#4fae3a'; g.strokeStyle = '#4fae3a'; g.lineJoin = 'round'; g.lineWidth = 0.1; starPath(g, 0.86, 0.26); g.fill(); g.stroke(); g.strokeStyle = '#9bdc5a'; g.lineWidth = 0.06; g.beginPath(); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 1.2566; g.moveTo(0, 0); g.lineTo(Math.cos(a) * 0.6, Math.sin(a) * 0.6); } g.stroke(); });
-  at(6, g => { g.fillStyle = '#fff'; dot(g, 0, 0, 0.8); });
-  at(7, g => { g.strokeStyle = '#fff'; g.lineWidth = 0.26; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i <= 24; i++) { const x = -0.8 + i / 15; g.lineTo(x, Math.sin(i * 0.72) * 0.4); } g.stroke(); });
-  at(8, g => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, 0.8); g.bezierCurveTo(-1.3, -0.1, -0.7, -1.1, 0, -0.4); g.bezierCurveTo(0.7, -1.1, 1.3, -0.1, 0, 0.8); g.fill(); });
-  at(9, g => { g.fillStyle = '#ff7a3c'; blob(g, 0.72, 9, 0.18, 5); g.fill(); g.fillStyle = '#ffb066'; blob(g, 0.4, 7, 0.2, 9); g.fill(); g.fillStyle = '#ffe28a'; dot(g, 0.1, 0.05, 0.14, 1.6); });
-  at(10, g => { g.fillStyle = '#fff'; blob(g, 0.6, 9, 0.35, 21); g.fill(); });
+  if (bits) return bits; const [c, g] = sheet(2, 128), at = (i, f) => cell(g, i, 2, 128, f);
+  at(0, g => { g.fillStyle = '#fff'; poly(g, [[-0.95, 0], [-0.25, -0.17], [0.95, 0], [0.25, 0.17]]); g.fillStyle = 'rgba(0,0,30,.16)'; poly(g, [[-0.95, 0], [0.95, 0], [0.25, 0.17]]); });
+  at(1, g => { g.fillStyle = '#fff'; poly(g, [[-0.95, 0.12], [-0.5, -0.34], [0.2, -0.36], [0.95, -0.02], [0.3, 0.32], [-0.6, 0.36]]); g.fillStyle = 'rgba(40,110,170,.42)'; poly(g, [[-0.95, 0.12], [-0.4, 0.02], [0.95, -0.02], [0.3, 0.32], [-0.6, 0.36]]); g.fillStyle = 'rgba(40,110,170,.2)'; poly(g, [[-0.5, -0.34], [0.2, -0.36], [-0.4, 0.02]]); });
+  at(2, g => { g.fillStyle = '#fff'; poly(g, [[-0.8, -0.3], [-0.1, -0.5], [0.15, -0.2], [0.85, -0.35], [0.6, 0.4], [-0.05, 0.25], [-0.5, 0.5]]); g.fillStyle = 'rgba(15,18,35,.4)'; poly(g, [[-0.8, -0.3], [0.1, 0.02], [0.72, 0.1], [0.6, 0.4], [-0.05, 0.25], [-0.5, 0.5]]); });
+  at(3, g => { g.fillStyle = '#fff'; poly(g, [[-0.8, 0.1], [-0.25, -0.62], [0.7, -0.4], [0.85, 0.25], [0.1, 0.6]]); g.fillStyle = 'rgba(20,20,45,.3)'; poly(g, [[-0.8, 0.1], [0.12, 0.05], [0.85, 0.25], [0.1, 0.6]]); });
   return bits = tex(c);
 }
-export const MARK = { tomato: 0, water: 1, confetti: 2, feather: 3, ring: 4, burst: 5, soft: 6, cork: 7, dash: 8, tomato2: 9 };
+// 3 x 3 marks on ground and walls
+export const MARK = { ring: 0, dash: 1, soft: 2, thin: 3, bullet: 4, scorch: 5, blast: 6, frost: 7, zap: 8 };
 export function marksTexture() {
-  if (marks) return marks; const [c, g] = sheet(4, 256), at = (i, f) => cell(g, i, 4, 256, f);
-  const tomato = seed => g => { const R = rng(seed);
-    g.fillStyle = '#e8472a'; blob(g, 0.66, 22, 0.05, seed, 0.3); g.fill(); for (let i = 0; i < 9; i++) { const a = R(0, 6.28), d = R(0.78, 0.9); dot(g, Math.cos(a) * d, Math.sin(a) * d, R(0.03, 0.07)); }
-    g.fillStyle = '#ff6a3a'; blob(g, 0.6, 16, 0.06, seed + 3); g.fill(); g.fillStyle = '#ff8f55'; blob(g, 0.47, 14, 0.07, seed + 5); g.fill();
-    for (let i = 0; i < 6; i++) { const a = i * 1.047 + seed, x = Math.cos(a) * 0.36, y = Math.sin(a) * 0.36; g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#ffb765'; g.beginPath(); g.ellipse(0, 0, 0.15, 0.1, 0, 0, 7); g.fill(); g.fillStyle = '#fff0a8'; g.beginPath(); g.ellipse(-0.04, -0.02, 0.055, 0.03, 0.3, 0, 7); g.ellipse(0.05, 0.03, 0.05, 0.028, -0.3, 0, 7); g.fill(); g.restore(); }
-    g.strokeStyle = '#fff6dd'; g.lineCap = 'round'; g.lineWidth = 0.05; g.beginPath(); g.arc(0, 0, 0.55, 3.6, 4.4); g.stroke();
-    g.save(); g.rotate(seed * 0.4); g.lineJoin = 'round'; g.strokeStyle = '#2f7f35'; g.fillStyle = '#55b83e'; g.lineWidth = 0.05; starPath(g, 0.33, 0.1); g.stroke(); g.fill(); g.fillStyle = '#a8df62'; dot(g, 0, 0, 0.055); g.restore(); };
-  at(0, tomato(11)); at(9, tomato(4));
-  at(1, g => { const R = rng(8); g.fillStyle = 'rgba(40,150,225,.62)'; blob(g, 0.62, 18, 0.08, 2, 0.26); g.fill(); for (let i = 0; i < 8; i++) { const a = R(0, 6.28), d = R(0.74, 0.9); dot(g, Math.cos(a) * d, Math.sin(a) * d, R(0.03, 0.075)); } g.fillStyle = 'rgba(140,220,255,.55)'; blob(g, 0.46, 12, 0.1, 6); g.fill(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 0.055; g.lineCap = 'round'; g.beginPath(); g.arc(-0.02, 0, 0.5, 3.5, 4.5); g.stroke(); });
-  at(2, g => { const R = rng(31), C = ['#ff5fa8', '#ffc531', '#8a6cff', '#18c7b4', '#ff9130', '#2d7ff9']; for (let i = 0; i < 34; i++) { const a = R(0, 6.28), d = Math.sqrt(R()) * 0.85; g.save(); g.translate(Math.cos(a) * d, Math.sin(a) * d); g.rotate(R(0, 3)); g.fillStyle = C[i % 6]; i % 4 ? g.fillRect(-0.08, -0.045, 0.16, 0.09) : dot(g, 0, 0, 0.055); g.restore(); } });
-  at(3, g => { const R = rng(77); g.lineWidth = 0.02; for (let i = 0; i < 9; i++) { const a = R(0, 6.28), d = Math.sqrt(R()) * 0.7; g.save(); g.translate(Math.cos(a) * d, Math.sin(a) * d); g.rotate(R(0, 6)); g.fillStyle = i % 3 ? '#fffdf6' : '#cfc4ff'; g.strokeStyle = '#a9b4dd'; g.beginPath(); g.moveTo(-0.2, 0); g.quadraticCurveTo(0, -0.14, 0.2, 0); g.quadraticCurveTo(0, 0.12, -0.2, 0); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-0.24, 0.01); g.lineTo(0.14, 0); g.stroke(); g.restore(); } });
-  at(4, g => { g.strokeStyle = '#fff'; g.lineWidth = 0.085; g.beginPath(); g.arc(0, 0, 0.82, 0, 7); g.stroke(); });
-  at(5, g => { g.fillStyle = '#fff'; starPath(g, 0.95, 0.52, 9); g.fill(); });
-  at(6, g => { const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.55, 'rgba(255,255,255,.5)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); });
-  at(7, g => { g.fillStyle = 'rgba(120,70,30,.5)'; dot(g, 0, 0, 0.3); g.strokeStyle = 'rgba(120,70,30,.6)'; g.lineWidth = 0.07; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < 7; i++) { const a = i * 0.9; g.moveTo(Math.cos(a) * 0.45, Math.sin(a) * 0.45); g.lineTo(Math.cos(a) * 0.75, Math.sin(a) * 0.75); } g.stroke(); });
-  at(8, g => { g.strokeStyle = '#fff'; g.lineWidth = 0.11; g.lineCap = 'round'; for (let i = 0; i < 8; i++) { g.beginPath(); g.arc(0, 0, 0.78, i * 0.7854, i * 0.7854 + 0.42); g.stroke(); } });
+  if (marks) return marks; const [c, g] = sheet(3, 256), at = (i, f) => cell(g, i, 3, 256, f);
+  at(0, g => { g.strokeStyle = '#fff'; g.lineWidth = 0.085; g.beginPath(); g.arc(0, 0, 0.82, 0, 7); g.stroke(); });
+  at(1, g => { g.strokeStyle = '#fff'; g.lineWidth = 0.07; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(0, 0, 0.8, i * 1.0472, i * 1.0472 + 0.62); g.stroke(); } });
+  at(2, g => { const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.55, 'rgba(255,255,255,.5)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); });
+  at(3, g => { g.strokeStyle = '#fff'; g.lineWidth = 0.04; g.beginPath(); g.arc(0, 0, 0.9, 0, 7); g.stroke(); });
+  // a bullet hole: soft soot, broken pale rim, dark hole with cut edges
+  const shot = (seed, r, soot, cracks) => g => { const R = rng(seed), ragged = (q, n, w) => { g.beginPath(); for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832 + R(-0.12, 0.12), d = q * R(1 - w, 1 + w); g.lineTo(Math.cos(a) * d, Math.sin(a) * d); } g.closePath(); g.fill(); };
+    for (let i = 0; i < 9; i++) { const a = i * 0.698 + R(-0.2, 0.2), l = soot * R(0.5, 1), q = g.createRadialGradient(0, 0, r * 0.5, 0, 0, l); q.addColorStop(0, 'rgba(28,24,34,.34)'); q.addColorStop(1, 'rgba(28,24,34,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, l, a - 0.5, a + 0.5); g.fill(); } // uneven soot
+    g.fillStyle = 'rgba(28,24,34,.62)'; for (let i = 0; i < cracks; i++) { const a = (i / cracks) * 6.2832 + R(-0.25, 0.25), l = R(0.55, 0.95) * soot, w = R(0.05, 0.1); g.beginPath(); g.moveTo(Math.cos(a - w) * r, Math.sin(a - w) * r); g.lineTo(Math.cos(a) * l, Math.sin(a) * l); g.lineTo(Math.cos(a + w) * r, Math.sin(a + w) * r); g.fill(); }
+    g.fillStyle = 'rgba(226,216,204,.85)'; ragged(r * 1.5, 11, 0.24); g.fillStyle = 'rgba(92,84,92,.95)'; ragged(r * 1.16, 9, 0.12); g.fillStyle = '#17141d'; ragged(r * 0.92, 8, 0.12); };
+  at(4, shot(5, 0.24, 0.92, 5)); at(5, shot(23, 0.2, 0.98, 9));
+  at(6, g => { // where a shell burst: long soot rays, a burnt middle, a pale scoured ring
+    const R = rng(41); for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.2832 + R(-0.1, 0.1), l = R(0.6, 0.98), w = R(0.05, 0.13), q = g.createLinearGradient(0, 0, Math.cos(a) * l, Math.sin(a) * l); q.addColorStop(0.2, 'rgba(26,22,30,.3)'); q.addColorStop(1, 'rgba(26,22,30,0)'); g.fillStyle = q; poly(g, [[0, 0], [Math.cos(a - w) * l * 0.8, Math.sin(a - w) * l * 0.8], [Math.cos(a) * l, Math.sin(a) * l], [Math.cos(a + w) * l * 0.8, Math.sin(a + w) * l * 0.8]]); }
+    const rough = (r, n, k) => { const p = []; for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832, d = r * R(1 - k, 1 + k); p.push([Math.cos(a) * d, Math.sin(a) * d]); } poly(g, p); };
+    g.fillStyle = 'rgba(30,25,33,.34)'; rough(0.46, 15, 0.16); g.fillStyle = 'rgba(20,17,24,.55)'; rough(0.29, 11, 0.16); g.strokeStyle = 'rgba(205,190,172,.4)'; g.lineWidth = 0.022; for (let i = 0; i < 9; i++) { const a = i * 0.698 + R(-0.2, 0.2); g.beginPath(); g.moveTo(Math.cos(a) * 0.24, Math.sin(a) * 0.24); g.lineTo(Math.cos(a + 0.1) * R(0.36, 0.5), Math.sin(a + 0.1) * R(0.36, 0.5)); g.stroke(); } });
+  at(7, g => { // frost: a cut sheet of ice with uneven cracks that branch
+    const R = rng(12), ring = (r, n, k) => { const p = []; for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832 + R(-0.1, 0.1), d = r * R(1 - k, 1 + k); p.push([Math.cos(a) * d, Math.sin(a) * d]); } poly(g, p); };
+    g.fillStyle = 'rgba(176,226,250,.42)'; ring(0.68, 17, 0.32); g.fillStyle = 'rgba(210,240,255,.42)'; ring(0.46, 11, 0.24); g.fillStyle = 'rgba(244,252,255,.5)'; ring(0.24, 8, 0.25); g.strokeStyle = g.fillStyle = 'rgba(250,254,255,.92)'; g.lineJoin = 'bevel';
+    for (let i = 0; i < 9; i++) { let a = i * 0.698 + R(-0.24, 0.24), x = 0, y = 0; const l = R(0.55, 0.97), n = 4; for (let k = 0; k < n; k++) { const b = a + R(-0.3, 0.3), q = l / n, X = x + Math.cos(b) * q, Y = y + Math.sin(b) * q; g.lineWidth = 0.034 * (1 - k / n) + 0.008; g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); if (k && R(0, 1) < 0.75) { const c = b + (R(0, 1) < 0.5 ? 0.8 : -0.8), z = R(0.08, 0.2); poly(g, [[X, Y], [X + Math.cos(c) * z, Y + Math.sin(c) * z], [X + Math.cos(b) * 0.03, Y + Math.sin(b) * 0.03]]); } x = X; y = Y; } } });
+  at(8, g => { // pressed ground: two broken rings and short radial cuts
+    const R = rng(9), q = g.createRadialGradient(0, 0, 0.1, 0, 0, 0.9); q.addColorStop(0, 'rgba(44,32,74,.5)'); q.addColorStop(1, 'rgba(44,32,74,0)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.strokeStyle = 'rgba(38,28,66,.6)'; for (const [r, n, w] of [[0.42, 5, 0.045], [0.72, 7, 0.028]]) { g.lineWidth = w; for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832 + r * 3; g.beginPath(); g.arc(0, 0, r, a, a + R(0.4, 0.75)); g.stroke(); } }
+    g.fillStyle = 'rgba(38,28,66,.6)'; for (let i = 0; i < 11; i++) { const a = i * 0.571 + R(-0.1, 0.1), l = R(0.55, 0.95), b = R(0.16, 0.3); poly(g, [[Math.cos(a - 0.06) * b, Math.sin(a - 0.06) * b], [Math.cos(a) * l, Math.sin(a) * l], [Math.cos(a + 0.06) * b, Math.sin(a + 0.06) * b]]); } });
   return marks = tex(c);
 }
 export function numsTexture() { // 0-9, then a small star for head hits

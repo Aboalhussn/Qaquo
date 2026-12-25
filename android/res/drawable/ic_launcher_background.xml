@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From android/art/icon.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#7a5cff" android:pathData="M0 0H108V108H0Z" />
+    <path android:fillColor="#8d73ff" android:pathData="M54 62L0 30V4ZM54 62L20 0H46ZM54 62L66 0H92ZM54 62L108 10V36ZM54 62L108 58V82ZM54 62L100 108H72ZM54 62L46 108H18ZM54 62L0 88V60Z" />
+</vector>

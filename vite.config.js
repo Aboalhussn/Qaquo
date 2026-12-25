@@ -11,5 +11,11 @@ function join(s) {
   s.middlewares.use((q, r, next) => { q.url = q.url.replace(/^\/j(?=\?|$)/, '/pad.html'); next(); }); // what the QR code opens
 }
 const rooms = { name: 'rooms', configureServer: join, configurePreviewServer: join };
+// The Android app knows where the camera hole is but cannot set env(), so it sets --app-top and so on. The larger one counts.
+const wide = s => s.replace(/env\(\s*safe-area-inset-(top|right|bottom|left)\s*(?:,(?:[^()]|\([^()]*\))*)?\)(?!,var\(--app-)/g, 'max(env(safe-area-inset-$1,0px),var(--app-$1,0px))');
+const safeArea = { name: 'safe-area', enforce: 'pre', transformIndexHtml: { order: 'pre', handler: wide },
+  transform(code, id) { if (/\.(css|js|html)(\?|$)/.test(id) && !id.includes('/node_modules/') && code.includes('env(safe-area-inset-')) return { code: wide(code), map: null }; } };
+// Pages get src/app/ws-shim.js as `ws`: rooms.js also runs in the Android app. This file and npm start run in node, with the real one.
+const alias = [{ find: /^ws$/, replacement: fileURLToPath(new URL('./src/app/ws-shim.js', import.meta.url)) }];
 const pages = Object.fromEntries(['index', 'pad'].map(p => [p, fileURLToPath(new URL(`./${p}.html`, import.meta.url))]).filter(([, f]) => fs.existsSync(f)));
-export default defineConfig({ plugins: [rooms], server: { host: true }, preview: { host: true }, build: { target: 'es2022', rollupOptions: { input: pages } } });
+export default defineConfig({ plugins: [rooms, safeArea], resolve: { alias }, server: { host: true }, preview: { host: true }, build: { target: 'es2022', rollupOptions: { input: pages } } });

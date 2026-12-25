@@ -1,0 +1,875 @@
+12-23 20:24:48.961 I/LocalTransport( 2246): Creating LocalTransport for user 0 (DEBUG=false)
+12-23 20:24:49.373 E/FileLog ( 1354): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-23 20:24:49.502 D/InstallDependencyHelper(  670): No missing dependency for io.github.aboalhussn.qaquo
+12-23 20:24:49.847 W/LastMileLogger(  670): Failed to stop event tracing: /sys/kernel/debug/tracing/instances/wifi/tracing_on: open failed: ENOENT (No such file or directory)
+12-23 20:24:49.893 E/.android.as.oss( 2360): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:24:50.187 D/AugmentedAutofillService( 1845): handleOnConnected(): debug=true, verbose=false
+12-23 20:24:50.300 D/BackupManagerService(  670): [UserID:0] restoreAtInstall pkg=io.github.aboalhussn.qaquo token=1 restoreSet=0
+12-23 20:24:50.397 I/PackageManager(  670): installation completed for package:io.github.aboalhussn.qaquo. Final code path: /data/app/~~GWeOHzl-GrKwE4xZMHToIg==/io.github.aboalhussn.qaquo-xl6ljZYGEUS66TvAm8ajxA==
+12-23 20:24:50.397 I/AppsFilter(  670): interaction: PackageSetting{eecefb6 com.android.microdroid.empty_payload/10208} -> PackageSetting{e0bf1bc io.github.aboalhussn.qaquo/10216} BLOCKED
+12-23 20:24:50.405 D/BackgroundInstallControlService(  670): handlePackageAdd: checking io.github.aboalhussn.qaquo
+12-23 20:24:50.405 D/BackgroundInstallControlService(  670): handlePackageAdd io.github.aboalhussn.qaquo: installer (null) doesn't have INSTALL_PACKAGES permission, skipping
+12-23 20:24:50.499 E/BackupHelper( 1095): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-23 20:24:50.741 I/AppsFilter(  670): interaction: PackageSetting{e0bf1bc io.github.aboalhussn.qaquo/10216} -> PackageSetting{af3a326 com.google.android.googlequicksearchbox/10147} BLOCKED
+12-23 20:24:50.741 I/AppsFilter(  670): interaction: PackageSetting{e0bf1bc io.github.aboalhussn.qaquo/10216} -> PackageSetting{d0121d6 com.google.android.as/10145} BLOCKED
+12-23 20:24:50.826 I/AppsFilter(  670): interaction: PackageSetting{e0bf1bc io.github.aboalhussn.qaquo/10216} -> PackageSetting{34ecc57 com.google.android.partnersetup/10139} BLOCKED
+12-23 20:24:50.858 I/AppsFilter(  670): interaction: PackageSetting{e0bf1bc io.github.aboalhussn.qaquo/10216} -> PackageSetting{b14a06e com.google.android.cellbroadcastreceiver/10205} BLOCKED
+12-23 20:24:50.858 I/AppsFilter(  670): interaction: PackageSetting{e0bf1bc io.github.aboalhussn.qaquo/10216} -> PackageSetting{3be030f com.google.android.inputmethod.latin/10152} BLOCKED
+12-23 20:24:51.052 D/LauncherAppsService(  670): onPackageAdded: triggering onPackageAdded for user=UserHandle{0}, packageName=io.github.aboalhussn.qaquo
+12-23 20:24:51.052 D/LauncherAppsService(  670): onPackageAdded: triggering onPackageAdded for user=UserHandle{0}, packageName=io.github.aboalhussn.qaquo
+12-23 20:24:51.053 D/LauncherAppsService(  670): onPackageAdded: triggering onPackageAdded for user=UserHandle{0}, packageName=io.github.aboalhussn.qaquo
+12-23 20:24:51.053 D/LauncherAppsCallbackImpl( 1354): onPackageAdded triggered for packageName=io.github.aboalhussn.qaquo, user=UserHandle{0}
+12-23 20:24:51.054 E/FileLog ( 1354): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-23 20:24:51.132 V/SplashScreenExceptionList(  670): SplashScreen checking exception for package io.github.aboalhussn.qaquo (target sdk:35) -> false
+12-23 20:24:51.143 V/WindowManagerShell( 1092): Transition requested (#6): android.os.BinderProxy@3992c05 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=7 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=io.github.aboalhussn.qaquo/.MainActivity } baseActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} topActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} origActivity=null realActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} numActivities=1 lastActiveTime=56956 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@47f745a} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=ActivityInfo{754268b io.github.aboalhussn.qaquo.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(187, 451 - 533, 1171) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 720, 1560) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 6 }
+12-23 20:24:51.144 I/ActivityTaskManager(  670): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 xflg=0x4 cmp=io.github.aboalhussn.qaquo/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-23 20:24:52.266 I/AppsFilter(  670): interaction: PackageSetting{e78dd21 com.android.microdroid.empty_payload/10208} -> PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} BLOCKED
+12-23 20:24:52.304 D/CoreBackPreview(  670): Window{5583efd u0 Splash Screen io.github.aboalhussn.qaquo}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8ab1b3d, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-23 20:24:52.328 I/ActivityManager(  670): Start proc 2435:io.github.aboalhussn.qaquo/u0a216 for next-top-activity {io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity}
+12-23 20:24:52.630 I/SatelliteAppTracker( 1260): onPackageAdded : io.github.aboalhussn.qaquo
+12-23 20:24:52.643 V/WindowManager(  670): Sent Transition (#6) createdAt=12-23 20:24:51.116 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=7 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=io.github.aboalhussn.qaquo/.MainActivity } baseActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} topActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} origActivity=null realActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} numActivities=1 lastActiveTime=56956 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{81f3823 Task{37c9b82 #7 type=standard A=10216:io.github.aboalhussn.qaquo}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=ActivityInfo{677c120 io.github.aboalhussn.qaquo.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(187, 451 - 533, 1171) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 720, 1560) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 6 }
+12-23 20:24:52.643 V/WindowManager(  670):         {WCT{RemoteToken{81f3823 Task{37c9b82 #7 type=standard A=10216:io.github.aboalhussn.qaquo}}} m=OPEN f=NONE leash=Surface(name=Task=7)/@0x5cf7a87 sb=Rect(0, 0 - 720, 1560) eb=Rect(0, 0 - 720, 1560) epz=Point(720, 1560) d=0 taskParent=-1},
+12-23 20:24:52.810 I/boalhussn.qaquo( 2435): Late-enabling -Xcheck:jni
+12-23 20:24:52.835 I/boalhussn.qaquo( 2435): Using CollectorTypeCMC GC.
+12-23 20:24:52.837 W/boalhussn.qaquo( 2435): Unexpected CPU variant for x86: x86_64.
+12-23 20:24:52.837 W/boalhussn.qaquo( 2435): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+12-23 20:24:52.988 I/AiAiAdaptiveAudio( 1845): AdaptiveAudio config updated, new config=AdaptiveAudioConfig{shouldEnableAdaptiveAudio=false, shouldBypassQprCheck=false, shouldLimitCalibration=true, shouldShowDebugNotification=false, userSettingDefaultValue=false, crashOnError=true, shouldShowPromoNotification=false, useSilenceDetectorStateBugFix=false}
+12-23 20:24:53.144 I/SdkSandboxManager(  670): No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10216, mPackageName='io.github.aboalhussn.qaquo, mAppProcessToken='null'}
+12-23 20:24:53.147 I/AppWidgetServiceImpl(  670): Updating package stopped masked state for uid 10216 package io.github.aboalhussn.qaquo isStopped false
+12-23 20:24:53.202 W/System.err( 2360): Seeding context with ref: 243361377
+12-23 20:24:53.203 W/System.err( 2360): val in interceptor: null
+12-23 20:24:53.207 D/NativePermissionController(  542): updatePackagesForUid, UidPackageState{uid: 10216, packageNames: [io.github.aboalhussn.qaquo]}
+12-23 20:24:53.209 V/GameManagerService_GamePackageConfiguration(  670): No android.game_mode_config meta-data found for package io.github.aboalhussn.qaquo
+12-23 20:24:53.209 V/GameManagerService(  670): Inactive package config for io.github.aboalhussn.qaquo:[Name:io.github.aboalhussn.qaquo Modes: {}]
+12-23 20:24:53.209 D/nativeloader( 2435): Configuring clns-9 for other apk /data/app/~~GWeOHzl-GrKwE4xZMHToIg==/io.github.aboalhussn.qaquo-xl6ljZYGEUS66TvAm8ajxA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~GWeOHzl-GrKwE4xZMHToIg==/io.github.aboalhussn.qaquo-xl6ljZYGEUS66TvAm8ajxA==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.aboalhussn.qaquo
+12-23 20:24:53.211 V/GameManagerService(  670): Package configuration not found for io.github.aboalhussn.qaquo
+12-23 20:24:53.212 I/boalhussn.qaquo( 2435): AssetManager2(0x74b52be11498) locale list changing from [] to [en-US]
+12-23 20:24:53.246 V/GraphicsEnvironment( 2435): io.github.aboalhussn.qaquo is not listed in per-application setting
+12-23 20:24:53.246 V/GraphicsEnvironment( 2435): io.github.aboalhussn.qaquo is not listed in ANGLE allowlist or settings, returning default
+12-23 20:24:53.286 W/System.err( 2360): Seeding context with ref: 219006580
+12-23 20:24:53.286 W/System.err( 2360): val in interceptor: null
+12-23 20:24:53.304 W/System.err( 2360): Seeding context with ref: 102934499
+12-23 20:24:53.304 W/System.err( 2360): val in interceptor: null
+12-23 20:24:53.312 W/System.err( 2360): Seeding context with ref: 142267872
+12-23 20:24:53.313 W/System.err( 2360): val in interceptor: null
+12-23 20:24:53.322 E/gedprovisioning( 2503): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:24:53.334 W/System.err( 2360): Seeding context with ref: 156098367
+12-23 20:24:53.335 W/System.err( 2360): val in interceptor: null
+12-23 20:24:53.335 W/System.err( 2360): Seeding context with ref: 166162444
+12-23 20:24:53.336 W/System.err( 2360): val in interceptor: null
+12-23 20:24:53.344 W/System.err( 2360): Seeding context with ref: 16158037
+12-23 20:24:53.345 W/System.err( 2360): val in interceptor: null
+12-23 20:24:53.347 W/System.err( 2360): Seeding context with ref: 214451050
+12-23 20:24:53.347 W/System.err( 2360): val in interceptor: null
+12-23 20:24:53.427 I/AppsFilter(  670): interaction: PackageSetting{e78dd21 com.android.microdroid.empty_payload/10208} -> PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} BLOCKED
+12-23 20:24:53.781 V/ActivityThread( 2435): getPackageInfo() caused update to cached ApplicationInfo for package io.github.aboalhussn.qaquo
+12-23 20:24:53.785 I/boalhussn.qaquo( 2435): AssetManager2(0x74b52be0fb98) locale list changing from [] to [en-US]
+12-23 20:24:53.889 I/boalhussn.qaquo( 2435): AssetManager2(0x74b52be0ccb8) locale list changing from [] to [en-US]
+12-23 20:24:54.397 I/boalhussn.qaquo( 2435): AssetManager2(0x74b52be1b0d8) locale list changing from [] to [en-US]
+12-23 20:24:54.400 I/boalhussn.qaquo( 2435): AssetManager2(0x74b52be19af8) locale list changing from [] to [en-US]
+12-23 20:24:54.405 I/boalhussn.qaquo( 2435): AssetManager2(0x74b52be18838) locale list changing from [] to [en-US]
+12-23 20:24:54.407 I/boalhussn.qaquo( 2435): AssetManager2(0x74b52be19e18) locale list changing from [] to [en-US]
+12-23 20:24:54.410 I/boalhussn.qaquo( 2435): AssetManager2(0x74b52be16c18) locale list changing from [] to [en-US]
+12-23 20:24:54.412 W/boalhussn.qaquo( 2435): Failed to find entry 'classes.dex': Entry not found
+12-23 20:24:54.505 I/cr_WVCFactoryProvider( 2435): version=133.0.6943.137 (694313738) minSdkVersion=29 isBundle=false multiprocess=true packageId=2
+12-23 20:24:54.657 I/SatelliteAppTracker( 1260): onPackageModified : io.github.aboalhussn.qaquo
+12-23 20:24:54.665 W/System.err( 2360): Seeding context with ref: 63647835
+12-23 20:24:54.666 D/nativeloader( 2435): Load /system/lib64/libwebviewchromium_plat_support.so using class loader ns clns-11 (caller=/data/app/~~NAaK0Ev5r5O2bXisDHnh5A==/com.google.android.webview-dIvjnLZVbpjtRHRQMUWjWg==/WebViewGoogle.apk): ok
+12-23 20:24:54.667 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.668 W/System.err( 2360): Seeding context with ref: 128024824
+12-23 20:24:54.668 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.671 W/System.err( 2360): Seeding context with ref: 215984593
+12-23 20:24:54.671 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.712 E/oid.photopicker( 2574): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:24:54.738 I/chromium( 2435): [1223/202454.716779:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
+12-23 20:24:54.746 I/cr_VariationsUtils( 2435): Failed reading seed file "/data/user/0/io.github.aboalhussn.qaquo/app_webview/variations_seed_new"
+12-23 20:24:54.748 I/chromium( 2435): [INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
+12-23 20:24:54.748 I/cr_VariationsUtils( 2435): Failed reading seed file "/data/user/0/io.github.aboalhussn.qaquo/app_webview/variations_seed"
+12-23 20:24:54.749 I/cr_VariationsUtils( 2435): Requesting new seed from IVariationsSeedServer
+12-23 20:24:54.754 I/cr_LibraryLoader( 2435): Successfully loaded native library
+12-23 20:24:54.758 I/cr_CachingUmaRecorder( 2435): Flushed 6 samples from 6 histograms, 0 samples were dropped.
+12-23 20:24:54.771 I/cr_CombinedPProvider( 2435): #registerProvider() provider:WV.C8@1bec245 isPolicyCacheEnabled:false policyProvidersSize:0
+12-23 20:24:54.786 I/cr_PolicyProvider( 2435): #setManagerAndSource() 0
+12-23 20:24:54.798 W/System.err( 2360): Seeding context with ref: 161426486
+12-23 20:24:54.798 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.806 W/System.err( 2360): Seeding context with ref: 161591
+12-23 20:24:54.806 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.812 I/GmsActivityDetector( 1426): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-23 20:24:54.848 W/System.err( 2360): Seeding context with ref: 216642724
+12-23 20:24:54.848 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.863 I/cr_CombinedPProvider( 2435): #linkNativeInternal() 1
+12-23 20:24:54.864 I/cr_AppResProvider( 2435): #getApplicationRestrictionsFromUserManager() Bundle[EMPTY_PARCEL]
+12-23 20:24:54.864 I/cr_PolicyProvider( 2435): #notifySettingsAvailable() 0
+12-23 20:24:54.864 I/cr_CombinedPProvider( 2435): #onSettingsAvailable() 0
+12-23 20:24:54.865 I/cr_CombinedPProvider( 2435): #flushPolicies()
+12-23 20:24:54.866 W/System.err( 2360): Seeding context with ref: 258216461
+12-23 20:24:54.867 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.868 W/System.err( 2360): Seeding context with ref: 237622722
+12-23 20:24:54.868 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.868 W/System.err( 2360): Seeding context with ref: 217927635
+12-23 20:24:54.869 W/System.err( 2360): Seeding context with ref: 106919696
+12-23 20:24:54.869 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.869 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.870 W/System.err( 2360): Seeding context with ref: 55362057
+12-23 20:24:54.870 W/System.err( 2360): Seeding context with ref: 113448495
+12-23 20:24:54.870 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.870 W/System.err( 2360): Seeding context with ref: 153941052
+12-23 20:24:54.870 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.871 W/System.err( 2360): Seeding context with ref: 141878859
+12-23 20:24:54.872 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.872 W/System.err( 2360): Seeding context with ref: 265136449
+12-23 20:24:54.872 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.872 W/System.err( 2360): Seeding context with ref: 113478670
+12-23 20:24:54.873 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.873 W/System.err( 2360): Seeding context with ref: 137386778
+12-23 20:24:54.873 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.873 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.874 W/System.err( 2360): Seeding context with ref: 224988902
+12-23 20:24:54.874 W/System.err( 2360): Seeding context with ref: 69835815
+12-23 20:24:54.874 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.874 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.874 W/System.err( 2360): Seeding context with ref: 7704276
+12-23 20:24:54.875 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.875 W/System.err( 2360): Seeding context with ref: 260741245
+12-23 20:24:54.875 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.876 W/System.err( 2360): Seeding context with ref: 103232370
+12-23 20:24:54.876 W/System.err( 2360): val in interceptor: null
+12-23 20:24:54.877 W/System.err( 2360): Seeding context with ref: 210359235
+12-23 20:24:54.877 W/System.err( 2360): val in interceptor: null
+12-23 20:24:55.051 E/ocessService0:0( 2615): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:24:55.092 I/ActivityManager(  670): Start proc 2615:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {io.github.aboalhussn.qaquo/org.chromium.content.app.SandboxedProcessService0:0}
+12-23 20:24:55.120 I/cr_WebViewApkApp( 2615): version=133.0.6943.137 (694313738) minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-23 20:24:55.139 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{595431b com.google.android.dialer/10137} BLOCKED
+12-23 20:24:55.140 D/CarrierSvcBindHelper( 1260): onPackageAdded: io.github.aboalhussn.qaquo
+12-23 20:24:55.146 D/ImsResolver( 1260): maybeAddedImsService, packageName: io.github.aboalhussn.qaquo
+12-23 20:24:55.146 V/ImsResolver( 1260): searchForImsServices: package=io.github.aboalhussn.qaquo, users=[UserHandle{0}]
+12-23 20:24:55.146 V/ImsResolver( 1260): searchForImsServices: package=io.github.aboalhussn.qaquo, users=[UserHandle{0}]
+12-23 20:24:55.147 W/VvmPkgInstalledRcvr( 1260): carrierVvmPkgAdded: carrier vvm packages doesn't contain io.github.aboalhussn.qaquo
+12-23 20:24:55.148 I/cr_ChildProcessService( 2615): Creating new ChildProcessService pid=2615
+12-23 20:24:55.236 D/ShortcutService(  670): adding package: io.github.aboalhussn.qaquo userId=0
+12-23 20:24:55.405 I/AiAiEcho( 1845): AppIndexer Package:[io.github.aboalhussn.qaquo] UserProfile:[0] Enabled:[true].
+12-23 20:24:55.405 I/AiAiEcho( 1845): AppFetcherImplV2 updateApps package:[io.github.aboalhussn.qaquo], userId:[0], reason:[package is updated.].
+12-23 20:24:55.438 D/ShortcutService(  670): changing package: io.github.aboalhussn.qaquo userId=0
+12-23 20:24:55.616 W/System.err( 2360): Seeding context with ref: 17220672
+12-23 20:24:55.617 W/System.err( 2360): val in interceptor: null
+12-23 20:24:55.622 I/ActivityManager(  670): Start proc 2645:com.google.android.webview:webview_service/u0a166 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-23 20:24:55.636 E/webview_service( 2645): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:24:55.649 E/rrierdefaultapp( 2654): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:24:55.690 I/boalhussn.qaquo( 2435): AssetManager2(0x74b52be18e78) locale list changing from [] to [en-US]
+12-23 20:24:55.729 I/boalhussn.qaquo( 2435): AssetManager2(0x74b52be1a778) locale list changing from [] to [en-US]
+12-23 20:24:55.780 E/gle.android.tts( 2693): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:24:55.918 E/id.gms.unstable( 2714): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:24:56.019 D/ConnectivityService(  670): requestNetwork for uid/pid:10216/2435 activeRequest: null callbackRequest: 73 [NetworkRequest [ REQUEST id=74, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.aboalhussn.qaquo UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC|LP
+12-23 20:24:56.031 I/cr_WebViewApkApp( 2645): version=133.0.6943.137 (694313738) minSdkVersion=29 isBundle=false processName=com.google.android.webview:webview_service
+12-23 20:24:56.076 D/AugmentedAutofillService( 1845): handleOnConnected(): debug=true, verbose=false
+12-23 20:24:56.077 E/externalstorage( 2734): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:24:56.102 W/cr_media( 2435): BLUETOOTH_CONNECT permission is missing.
+12-23 20:24:56.114 W/cr_media( 2435): getBluetoothAdapter() requires BLUETOOTH permission
+12-23 20:24:56.114 W/cr_media( 2435): registerBluetoothIntentsIfNeeded: Requires BLUETOOTH permission
+12-23 20:24:56.123 I/cr_LibraryLoader( 2615): Successfully loaded native library
+12-23 20:24:56.132 I/cr_CachingUmaRecorder( 2615): Flushed 2 samples from 2 histograms, 0 samples were dropped.
+12-23 20:24:56.138 D/CoreBackPreview(  670): Window{9d68aeb u0 io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c51d6e3, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-23 20:24:56.243 W/System.err( 2360): Seeding context with ref: 153960313
+12-23 20:24:56.243 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.244 W/System.err( 2360): Seeding context with ref: 36771006
+12-23 20:24:56.244 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.302 E/ConnectivityPacketTracker.wlan0( 1174): android.system.ErrnoException: read failed: ENETDOWN (Network is down)
+12-23 20:24:56.380 W/FontLog ( 1426): 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@252635038@25.26.35 (260800-0):3)
+12-23 20:24:56.382 E/DhcpClient( 1174): android.system.ErrnoException: read failed: ENETDOWN (Network is down)
+12-23 20:24:56.385 W/chromium( 2615): [WARNING:runtime_features.cc(560)] Fenced frames cannot be enabled in this configuration. Use --enable-features=FencedFrames instead.
+12-23 20:24:56.385 W/chromium( 2615): [WARNING:runtime_features.cc(585)] Topics cannot be enabled in this configuration. Use --enable-features=BrowsingTopics in addition.
+12-23 20:24:56.385 W/chromium( 2615): [WARNING:runtime_features.cc(606)] SharedStorage cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI in addition.
+12-23 20:24:56.404 W/chromium( 2435): [WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
+12-23 20:24:56.734 I/SafetyLabelChangedBroadcastReceiver( 1095): received broadcast packageName: io.github.aboalhussn.qaquo, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-23 20:24:56.791 W/System.err( 2360): Seeding context with ref: 204204319
+12-23 20:24:56.792 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.833 W/System.err( 2360): Seeding context with ref: 213116012
+12-23 20:24:56.837 W/System.err( 2360): Seeding context with ref: 263805493
+12-23 20:24:56.838 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.838 W/System.err( 2360): Seeding context with ref: 90554058
+12-23 20:24:56.838 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.842 W/System.err( 2360): Seeding context with ref: 112195643
+12-23 20:24:56.853 W/System.err( 2360): Seeding context with ref: 72850157
+12-23 20:24:56.854 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.855 W/System.err( 2360): Seeding context with ref: 181361954
+12-23 20:24:56.855 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.855 W/System.err( 2360): Seeding context with ref: 74694000
+12-23 20:24:56.855 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.857 W/System.err( 2360): Seeding context with ref: 136980846
+12-23 20:24:56.857 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.861 W/System.err( 2360): Seeding context with ref: 229589148
+12-23 20:24:56.861 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.861 W/System.err( 2360): Seeding context with ref: 195516431
+12-23 20:24:56.862 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.863 W/System.err( 2360): Seeding context with ref: 49755059
+12-23 20:24:56.864 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.864 W/System.err( 2360): Seeding context with ref: 228587753
+12-23 20:24:56.866 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.866 W/System.err( 2360): Seeding context with ref: 234240677
+12-23 20:24:56.879 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.892 W/System.err( 2360): Seeding context with ref: 139685498
+12-23 20:24:56.892 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.892 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.893 W/System.err( 2360): Seeding context with ref: 196987528
+12-23 20:24:56.893 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.893 W/System.err( 2360): Seeding context with ref: 11852833
+12-23 20:24:56.893 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.893 W/System.err( 2360): Seeding context with ref: 177862726
+12-23 20:24:56.894 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.897 W/System.err( 2360): Seeding context with ref: 59467307
+12-23 20:24:56.898 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.903 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.904 W/System.err( 2360): Seeding context with ref: 156776967
+12-23 20:24:56.904 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.905 W/System.err( 2360): Seeding context with ref: 40719058
+12-23 20:24:56.905 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.905 W/System.err( 2360): Seeding context with ref: 78186292
+12-23 20:24:56.905 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.905 W/System.err( 2360): Seeding context with ref: 39983453
+12-23 20:24:56.906 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.912 W/System.err( 2360): Seeding context with ref: 57238176
+12-23 20:24:56.912 W/System.err( 2360): Seeding context with ref: 128708185
+12-23 20:24:56.912 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.913 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.941 W/System.err( 2360): Seeding context with ref: 233867155
+12-23 20:24:56.943 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.943 W/System.err( 2360): Seeding context with ref: 124433360
+12-23 20:24:56.943 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.943 W/System.err( 2360): Seeding context with ref: 236462025
+12-23 20:24:56.946 W/System.err( 2360): Seeding context with ref: 216974325
+12-23 20:24:56.946 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.947 W/System.err( 2360): Seeding context with ref: 177159420
+12-23 20:24:56.947 W/System.err( 2360): Seeding context with ref: 175763333
+12-23 20:24:56.947 W/System.err( 2360): Seeding context with ref: 46379482
+12-23 20:24:56.947 W/System.err( 2360): Seeding context with ref: 102716939
+12-23 20:24:56.947 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.948 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.962 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.965 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.965 W/System.err( 2360): Seeding context with ref: 236063215
+12-23 20:24:56.965 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.967 W/System.err( 2360): Seeding context with ref: 259433010
+12-23 20:24:56.968 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.971 W/System.err( 2360): Seeding context with ref: 29036966
+12-23 20:24:56.972 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.972 W/System.err( 2360): Seeding context with ref: 155201428
+12-23 20:24:56.972 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.972 W/System.err( 2360): Seeding context with ref: 110746924
+12-23 20:24:56.972 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.973 W/System.err( 2360): Seeding context with ref: 141227726
+12-23 20:24:56.973 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.973 W/System.err( 2360): Seeding context with ref: 33508575
+12-23 20:24:56.973 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.973 W/System.err( 2360): Seeding context with ref: 98321802
+12-23 20:24:56.974 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.974 W/System.err( 2360): Seeding context with ref: 252783848
+12-23 20:24:56.974 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.974 W/System.err( 2360): Seeding context with ref: 15249278
+12-23 20:24:56.974 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.974 W/System.err( 2360): Seeding context with ref: 256608829
+12-23 20:24:56.975 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.975 W/System.err( 2360): Seeding context with ref: 141248487
+12-23 20:24:56.975 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.975 W/System.err( 2360): Seeding context with ref: 158269185
+12-23 20:24:56.975 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.975 W/System.err( 2360): Seeding context with ref: 261782403
+12-23 20:24:56.976 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.976 W/System.err( 2360): Seeding context with ref: 124489017
+12-23 20:24:56.976 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.976 W/System.err( 2360): Seeding context with ref: 12235008
+12-23 20:24:56.977 W/System.err( 2360): val in interceptor: null
+12-23 20:24:56.978 W/System.err( 2360): Seeding context with ref: 246798331
+12-23 20:24:56.978 W/System.err( 2360): val in interceptor: null
+12-23 20:24:57.001 W/System.err( 2360): val in interceptor: null
+12-23 20:24:57.016 W/System.err( 2360): Seeding context with ref: 39690264
+12-23 20:24:57.018 W/System.err( 2360): val in interceptor: null
+12-23 20:24:57.080 W/System.err( 2360): Seeding context with ref: 53783153
+12-23 20:24:57.080 W/System.err( 2360): val in interceptor: null
+12-23 20:24:57.093 W/System.err( 2360): Seeding context with ref: 230764630
+12-23 20:24:57.095 W/System.err( 2360): val in interceptor: null
+12-23 20:24:57.110 I/ActivityTaskManager(  670): Displayed io.github.aboalhussn.qaquo/.MainActivity for user 0: +6s171ms
+12-23 20:24:57.215 W/System.err( 2360): Seeding context with ref: 169376941
+12-23 20:24:57.215 W/System.err( 2360): val in interceptor: null
+12-23 20:24:57.215 W/System.err( 2360): Seeding context with ref: 8386775
+12-23 20:24:57.215 W/System.err( 2360): val in interceptor: null
+12-23 20:24:57.216 W/System.err( 2360): Seeding context with ref: 26781124
+12-23 20:24:57.216 W/System.err( 2360): val in interceptor: null
+12-23 20:24:57.217 W/System.err( 2360): Seeding context with ref: 221772770
+12-23 20:24:57.217 W/System.err( 2360): val in interceptor: null
+12-23 20:24:57.220 W/System.err( 2360): Seeding context with ref: 39930739
+12-23 20:24:57.220 W/System.err( 2360): val in interceptor: null
+12-23 20:24:57.232 W/System.err( 2360): Seeding context with ref: 106715696
+12-23 20:24:57.233 W/System.err( 2360): val in interceptor: null
+12-23 20:24:57.239 I/boalhussn.qaquo( 2435): Compiler allocated 5042KB to compile void android.view.ViewRootImpl.performTraversals()
+12-23 20:24:57.352 W/InteractionJankMonitor( 2435): Initializing without READ_DEVICE_CONFIG permission. enabled=true, interval=1, missedFrameThreshold=3, frameTimeThreshold=64, package=io.github.aboalhussn.qaquo
+12-23 20:24:57.643 I/GoogleInputMethodService( 1679): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.aboalhussn.qaquo, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-23 20:24:57.710 W/PackageConfigPersister(  670): App-specific configuration not found for packageName: io.github.aboalhussn.qaquo and userId: 0
+12-23 20:24:57.842 E/ackageinstaller( 2887): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:24:58.037 I/cr_VariationsUtils( 2645): Scheduling seed download job
+12-23 20:24:58.171 D/WifiNetworkFactory(  670): got request NetworkRequest [ REQUEST id=74, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.aboalhussn.qaquo UnderlyingNetworks: Null] ]
+12-23 20:24:58.171 V/WifiNetworkFactory(  670): Accepted network request NetworkRequest [ REQUEST id=74, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.aboalhussn.qaquo UnderlyingNetworks: Null] ]
+12-23 20:24:58.171 D/UntrustedWifiNetworkFactory(  670): got request NetworkRequest [ REQUEST id=74, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.aboalhussn.qaquo UnderlyingNetworks: Null] ]
+12-23 20:24:58.171 D/OemPaidWifiNetworkFactory(  670): got request NetworkRequest [ REQUEST id=74, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.aboalhussn.qaquo UnderlyingNetworks: Null] ]
+12-23 20:24:58.171 D/MultiInternetWifiNetworkFactory(  670): got request NetworkRequest [ REQUEST id=74, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.aboalhussn.qaquo UnderlyingNetworks: Null] ]
+12-23 20:24:58.303 W/FontLog ( 1426): 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@252635038@25.26.35 (260800-0):3)
+12-23 20:24:58.500 W/FontLog ( 1426): No resolver, short-circuit {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false}, isVf false} for io.github.aboalhussn.qaquo to failure [CONTEXT service_id=132 ]
+12-23 20:24:58.993 D/CarrierSvcBindHelper( 1260): onPackageModified: io.github.aboalhussn.qaquo
+12-23 20:24:59.214 D/ImsResolver( 1260): maybeAddedImsService, packageName: io.github.aboalhussn.qaquo
+12-23 20:24:59.214 V/ImsResolver( 1260): searchForImsServices: package=io.github.aboalhussn.qaquo, users=[UserHandle{0}]
+12-23 20:24:59.214 V/ImsResolver( 1260): searchForImsServices: package=io.github.aboalhussn.qaquo, users=[UserHandle{0}]
+12-23 20:24:59.223 D/SatelliteController( 1260): packageStateChanged: package:io.github.aboalhussn.qaquo DefaultSmsPackageName:com.google.android.apps.messaging
+12-23 20:24:59.949 I/FontLog ( 1426): Package io.github.aboalhussn.qaquo has no metadata [CONTEXT service_id=132 ]
+12-23 20:25:00.232 E/viders.calendar( 2968): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:00.930 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{21d2ad com.google.android.googlequicksearchbox/10147} BLOCKED
+12-23 20:25:00.930 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{b6599e2 com.google.android.as/10145} BLOCKED
+12-23 20:25:00.930 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{5f19173 com.google.android.photopicker/10200} BLOCKED
+12-23 20:25:01.062 V/WindowManagerShell( 1092): Transition requested (#7): android.os.BinderProxy@e701273 TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@3491530, appThread = null, debugName = TaskFragmentComponent }, displayChange = null, flags = 0, debugId = 7 }
+12-23 20:25:01.062 V/WindowManagerShell( 1092): RemoteTransition directly requested for (#7) android.os.BinderProxy@e701273: RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@3491530, appThread = null, debugName = TaskFragmentComponent }
+12-23 20:25:01.613 E/iew:webview_apk( 2987): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:01.680 I/ActivityManager(  670): Start proc 2987:com.google.android.webview:webview_apk/u0a166 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+12-23 20:25:01.724 I/cr_VariationsUtils( 2645): Downloading new seed [fastMode=FALSE]
+12-23 20:25:01.730 W/cr_VariationsSeedFetch( 2645): UnknownHostException unknown host when fetching variations seed.
+12-23 20:25:02.384 W/chromium( 2714): [1223/202502.384312:WARNING:net/dns/dns_config_service_android.cc:69] Failed to read DnsConfig.
+12-23 20:25:02.402 I/cr_WebViewApkApp( 2987): version=133.0.6943.137 (694313738) minSdkVersion=29 isBundle=false processName=com.google.android.webview:webview_apk
+12-23 20:25:02.736 I/ModuleSetMgr( 1573): Download of container feature permissions_debug is disabled.
+12-23 20:25:02.736 I/ModuleSetMgr( 1573): Download of container feature semanticlocation_debug is disabled.
+12-23 20:25:02.736 I/ModuleSetMgr( 1573): Download of container feature tensorgps_debug is disabled.
+12-23 20:25:03.054 V/WindowManager(  670): Sent Transition (#7) createdAt=12-23 20:25:01.049 via request=TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@56bc93e, appThread = null, debugName = TaskFragmentComponent }, displayChange = null, flags = 0, debugId = 7 }
+12-23 20:25:03.116 I/cr_LibraryLoader( 2987): Successfully loaded native library
+12-23 20:25:03.159 I/Blockstore( 1573): [DataStoreImpl] Clearing Blockstore Data for package io.github.aboalhussn.qaquo [CONTEXT service_id=258 ]
+12-23 20:25:03.162 W/Dck     ( 1573): Disable DCK module - Android debug build without fullaccess [CONTEXT service_id=289 ]
+12-23 20:25:03.203 V/WindowManagerShell( 1092): Transition requested (#8): android.os.BinderProxy@e05929d TransitionRequestInfo { type = CLOSE, triggerTask = null, pipChange = null, remoteTransition = RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@d797312, appThread = null, debugName = TaskFragmentComponent }, displayChange = null, flags = 0, debugId = 8 }
+12-23 20:25:03.203 V/WindowManagerShell( 1092): RemoteTransition directly requested for (#8) android.os.BinderProxy@e05929d: RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@d797312, appThread = null, debugName = TaskFragmentComponent }
+12-23 20:25:03.335 I/AndroidRuntime( 1235): VM exiting with result code 0, cleanup skipped.
+12-23 20:25:03.367 I/boalhussn.qaquo( 2435): Background concurrent mark compact GC freed 3246KB AllocSpace bytes, 28(2260KB) LOS objects, 49% free, 2602KB/5204KB, paused 299us,41.346ms total 426.257ms
+12-23 20:25:04.218 D/AugmentedAutofillService( 1845): handleOnConnected(): debug=true, verbose=false
+12-23 20:25:05.122 D/SessionCommitReceiver( 1354): Removing unneeded PromiseIcon for package: io.github.aboalhussn.qaquo, install reason: 0, alreadyAddedPromiseIcon: false
+12-23 20:25:05.274 E/.android.chrome( 3079): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:05.661 I/cr_SplitCompatApp( 3079): version=133.0.6943.137 (694313738) minSdkVersion=29 isBundle=false processName=com.android.chrome isIsolatedProcess=false
+12-23 20:25:06.015 V/WindowManager(  670): Sent Transition (#8) createdAt=12-23 20:25:01.872 via request=TransitionRequestInfo { type = CLOSE, triggerTask = null, pipChange = null, remoteTransition = RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@47513, appThread = null, debugName = TaskFragmentComponent }, displayChange = null, flags = 0, debugId = 8 }
+12-23 20:25:06.017 V/WindowManagerShell( 1092): Transition requested (#9): android.os.BinderProxy@81f979a TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@c0a8cb, appThread = null, debugName = TaskFragmentComponent }, displayChange = null, flags = 0, debugId = 9 }
+12-23 20:25:06.017 V/WindowManagerShell( 1092): RemoteTransition directly requested for (#9) android.os.BinderProxy@81f979a: RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@c0a8cb, appThread = null, debugName = TaskFragmentComponent }
+12-23 20:25:06.332 V/WindowManager(  670): Sent Transition (#9) createdAt=12-23 20:25:04.273 via request=TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@af82a17, appThread = null, debugName = TaskFragmentComponent }, displayChange = null, flags = 0, debugId = 9 }
+12-23 20:25:06.346 V/WindowManagerShell( 1092): Transition requested (#10): android.os.BinderProxy@bb6e754 TransitionRequestInfo { type = CLOSE, triggerTask = null, pipChange = null, remoteTransition = RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@65446fd, appThread = null, debugName = TaskFragmentComponent }, displayChange = null, flags = 0, debugId = 10 }
+12-23 20:25:06.346 V/WindowManagerShell( 1092): RemoteTransition directly requested for (#10) android.os.BinderProxy@bb6e754: RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@65446fd, appThread = null, debugName = TaskFragmentComponent }
+12-23 20:25:06.359 V/WindowManager(  670): Sent Transition (#10) createdAt=12-23 20:25:06.219 via request=TransitionRequestInfo { type = CLOSE, triggerTask = null, pipChange = null, remoteTransition = RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@d852fed, appThread = null, debugName = TaskFragmentComponent }, displayChange = null, flags = 0, debugId = 10 }
+12-23 20:25:07.060 E/oid.documentsui( 3110): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:08.509 E/.apps.wallpaper( 3142): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:08.572 E/android.rkpdapp( 3148): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:08.718 I/Launcher.IconCache( 1354): Database bulk icon loading failed, using fallback bulk icon loading for: ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity}
+12-23 20:25:08.934 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{e1b1733 com.google.android.documentsui/10104} BLOCKED
+12-23 20:25:09.683 W/chromium( 1930): [1223/202509.683765:WARNING:net/dns/dns_config_service_android.cc:69] Failed to read DnsConfig.
+12-23 20:25:10.012 I/UserRestrictionsPolicyHandler( 1738): Build type DEBUG = true
+12-23 20:25:10.635 W/chromium( 1930): [1223/202510.635799:WARNING:components/cronet/url_request_context_config.cc:769] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-23 20:25:10.635 W/chromium( 1930): 
+12-23 20:25:11.124 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{d728faf com.google.android.googlequicksearchbox/10147} BLOCKED
+12-23 20:25:11.124 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{1e8afbc com.google.android.dialer/10137} BLOCKED
+12-23 20:25:11.124 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{d064b45 com.google.android.rkpdapp/10204} BLOCKED
+12-23 20:25:12.329 E/android.traceur( 3262): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:14.659 E/timeinitializer( 3290): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:15.228 E/android.camera2( 3312): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:15.468 I/SemanticLocation( 1426): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-23 20:25:15.499 I/SemanticLocation( 1426): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-23 20:25:15.541 E/vicediagnostics( 3345): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:15.938 E/droid.dynsystem( 3365): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:15.949 W/Dck     ( 1573): Disable DCK module - Android debug build without fullaccess [CONTEXT service_id=289 ]
+12-23 20:25:16.149 E/com.android.nfc( 3382): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:16.163 E/ystem:dynsystem( 3384): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:16.663 E/m.android.shell( 3414): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:17.010 E/d.configupdater( 3432): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:17.123 E/ederatedcompute( 3447): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:17.337 E/nect.controller( 3461): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:17.850 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{169c03e com.google.android.healthconnect.controller/10209} BLOCKED
+12-23 20:25:18.036 E/gle.android.nfc( 3486): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:18.223 E/zation.services( 3505): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:18.722 E/gs.intelligence( 3545): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:19.437 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{20ab66e com.google.android.settings.intelligence/10135} BLOCKED
+12-23 20:25:19.446 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{939610f com.google.android.settings.intelligence/10135} BLOCKED
+12-23 20:25:19.654 E/gs.intelligence( 3594): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:19.663 W/GLSUser ( 1426): 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@252635038@25.26.35 (260800-0):3)
+12-23 20:25:19.816 W/HeterodyneSyncer( 1426): 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@252635038@25.26.35 (260800-0):3)
+12-23 20:25:19.819 W/PhBaseOp( 1426): 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@252635038@25.26.35 (260800-0):3)
+12-23 20:25:20.170 D/HealthManager( 1092): register healthDebugReceiver
+12-23 20:25:20.391 D/HealthManager( 1092): unregister healthDebugReceiver
+12-23 20:25:21.410 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{44647ed com.google.android.googlequicksearchbox/10147} BLOCKED
+12-23 20:25:21.410 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{a250622 com.android.camera2/10154} BLOCKED
+12-23 20:25:21.411 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{9ee28b3 com.google.android.dialer/10137} BLOCKED
+12-23 20:25:21.411 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{8400e70 com.google.android.rkpdapp/10204} BLOCKED
+12-23 20:25:21.411 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{24c75e9 com.google.android.settings.intelligence/10135} BLOCKED
+12-23 20:25:21.535 D/PrefCtrlListHelper( 1342): Could not find Context-only controller for pref: com.google.android.settings.applications.specialaccess.DebuggingDataPreferenceController
+12-23 20:25:21.705 D/PrefCtrlListHelper( 1342): Could not find Context-only controller for pref: com.google.android.settings.applications.specialaccess.DebuggingDataPreferenceController
+12-23 20:25:22.299 D/PrefCtrlListHelper( 1342): Could not find Context-only controller for pref: com.google.android.settings.applications.specialaccess.DebuggingDataPreferenceController
+12-23 20:25:22.347 W/HeterodyneSyncer( 1426): 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@252635038@25.26.35 (260800-0):3)
+12-23 20:25:22.434 W/PhBaseOp( 1426): 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@252635038@25.26.35 (260800-0):3)
+12-23 20:25:22.439 I/GmsDebugLogger( 1573): [79] SYNC_ERROR, java.util.concurrent.ExecutionException: axxl: 29504: Network error
+12-23 20:25:22.450 I/GmsDebugLogger( 1573): [52] 
+12-23 20:25:22.478 V/SettingsSearchProvider( 1342): com.android.settings.development.WirelessDebuggingFragment$2@ad47fd0 tried to add an empty non-indexable key
+12-23 20:25:22.490 I/GmsDebugLogger( 1573): [83] 1 []
+12-23 20:25:22.580 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{ebd5974 com.google.android.apps.messaging/10146} BLOCKED
+12-23 20:25:22.635 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{51d5041 com.google.android.apps.safetyhub/10136} BLOCKED
+12-23 20:25:22.922 E/.android.gms.ui( 3701): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:22.926 E/nect.controller( 3703): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:22.930 E/ty.switchaccess( 3682): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:22.949 E/.apps.safetyhub( 3688): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:23.138 E/marvin.talkback( 3739): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:23.152 I/PeopleInitIntentOp( 1573): Not initializing debuggability [CONTEXT service_id=5 ]
+12-23 20:25:23.764 I/GmsDebugLogger( 1573): [53] +mlkit.barcode.ui:0
+12-23 20:25:24.094 I/SemanticLocation( 1426): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-23 20:25:24.094 I/SemanticLocation( 1426): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-23 20:25:24.318 I/GmsDebugLogger( 1573): [53] +tflite_dynamite:-1
+12-23 20:25:24.324 I/SemanticLocation( 1426): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-23 20:25:25.220 W/FontLog ( 1426): 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@252635038@25.26.35 (260800-0):3)
+12-23 20:25:25.398 W/FileUtils(  670): android.system.ErrnoException: chmod failed: ENOENT (No such file or directory)
+12-23 20:25:25.926 W/PersonalSafety( 3701): Debug page in internal setting true, true, false  [CONTEXT service_id=310 ]
+12-23 20:25:26.426 W/PersonalSafety( 3701): Debug page in internal setting true, true, false  [CONTEXT service_id=310 ]
+12-23 20:25:26.987 W/IndexDataConverter( 3594): Skipping index for null-key item IndexData.Builder {title: Wireless debugging,package: com.android.settings}
+12-23 20:25:27.768 W/binder_debug(    0): 4 callbacks suppressed
+12-23 20:25:28.003 W/HeterodyneSyncer( 1426): 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@252635038@25.26.35 (260800-0):3)
+12-23 20:25:28.128 W/Dck     ( 1573): Disable DCK module - Android debug build without fullaccess [CONTEXT service_id=289 ]
+12-23 20:25:28.391 W/PhBaseOp( 1426): 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@252635038@25.26.35 (260800-0):3)
+12-23 20:25:28.411 W/AllowlistedPackageIdentifiers( 3594): Is debuggable: false
+12-23 20:25:28.994 W/HeterodyneSyncer( 1426): 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@252635038@25.26.35 (260800-0):3)
+12-23 20:25:29.036 W/PhBaseOp( 1426): 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@252635038@25.26.35 (260800-0):3)
+12-23 20:25:29.038 I/GmsDebugLogger( 1573): [79] SYNC_ERROR, java.util.concurrent.ExecutionException: axxl: 29504: Network error
+12-23 20:25:29.065 I/GmsDebugLogger( 1573): [52] 
+12-23 20:25:29.085 I/GmsDebugLogger( 1573): [83] 1 [mlkit.barcode.ui]
+12-23 20:25:29.710 I/PeopleInitIntentOp( 1573): Not initializing debuggability [CONTEXT service_id=5 ]
+12-23 20:25:30.390 D/HealthManager( 1092): register healthDebugReceiver
+12-23 20:25:30.439 D/HealthManager( 1092): unregister healthDebugReceiver
+12-23 20:25:31.000 W/HeterodyneSyncer( 1426): 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@252635038@25.26.35 (260800-0):3)
+12-23 20:25:31.009 W/PhBaseOp( 1426): 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@252635038@25.26.35 (260800-0):3)
+12-23 20:25:31.013 I/GmsDebugLogger( 1573): [79] SYNC_ERROR, java.util.concurrent.ExecutionException: axxl: 29504: Network error
+12-23 20:25:31.079 I/GmsDebugLogger( 1573): [52] 
+12-23 20:25:31.080 I/GmsDebugLogger( 1573): [83] 1 [tflite_dynamite]
+12-23 20:25:31.367 I/ContentCaptureHelper( 1930): Setting logging level to DEBUG
+12-23 20:25:31.473 W/HeterodyneSyncer( 1426): 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@252635038@25.26.35 (260800-0):3)
+12-23 20:25:31.478 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{c7e7e27 com.google.android.apps.messaging/10146} BLOCKED
+12-23 20:25:31.478 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{e4f4a7d com.google.android.apps.safetyhub/10136} BLOCKED
+12-23 20:25:31.564 W/PhBaseOp( 1426): 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@252635038@25.26.35 (260800-0):3)
+12-23 20:25:31.577 I/GmsDebugLogger( 1573): [79] SYNC_ERROR, java.util.concurrent.ExecutionException: axxl: 29504: Network error
+12-23 20:25:31.578 I/GmsDebugLogger( 1573): [52] 
+12-23 20:25:31.582 I/GmsDebugLogger( 1573): [83] 1 [mlkit.barcode.ui]
+12-23 20:25:32.645 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{9c312e8 com.google.android.apps.messaging/10146} BLOCKED
+12-23 20:25:40.906 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{f8f303b com.google.android.apps.messaging/10146} BLOCKED
+12-23 20:25:43.003 W/chromium( 3686): [1223/202543.002962:WARNING:dns_config_service_android.cc(69)] Failed to read DnsConfig.
+12-23 20:25:43.041 I/cn_CronetUrlRequestContext( 3686): destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@6a13bab
+12-23 20:25:43.048 W/BugleNetwork( 3686): 	at org.chromium.net.impl.CronetBidirectionalStream.onError(PG:27)
+12-23 20:25:43.049 W/BugleNetwork( 3686): 	at org.chromium.net.impl.CronetBidirectionalStream.onError(PG:27)
+12-23 20:25:46.397 E/droid.bluetooth( 4127): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:49.764 I/WVCdm   (  541): "is_debug": false,
+12-23 20:25:49.834 I/WVCdm   (  541): "is_debug": false,
+12-23 20:25:49.838 I/cn_CronetUrlRequestContext( 3686): destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@69a8664
+12-23 20:25:49.914 W/JobServiceContext(  670): Sending onNetworkChanged for a job that isn't started. JobStatus{f0c3759 #u0a166/110 com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService u=0 s=10166 NET system stops=1 READY}
+12-23 20:25:50.297 W/cr_AWNetworkFetcherTask( 2987): IOException during downloadToFile.
+12-23 20:25:50.297 W/cr_AWNetworkFetcherTask( 2987): java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+12-23 20:25:50.297 W/cr_AWNetworkFetcherTask( 2987): 	at com.android.okhttp.HttpHandler$CleartextURLFilter.checkURLPermitted(HttpHandler.java:127)
+12-23 20:25:50.297 W/cr_AWNetworkFetcherTask( 2987): 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:462)
+12-23 20:25:50.297 W/cr_AWNetworkFetcherTask( 2987): 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponse(HttpURLConnectionImpl.java:411)
+12-23 20:25:50.297 W/cr_AWNetworkFetcherTask( 2987): 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponseCode(HttpURLConnectionImpl.java:542)
+12-23 20:25:50.297 W/cr_AWNetworkFetcherTask( 2987): 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.aab-stable-694313738:58)
+12-23 20:25:50.414 E/chromium( 2987): [1223/202550.414731:ERROR:aw_component_update_service.cc(285)] No directory found for component llkgjffcdpffmhiakmfcdcblohccpfmo
+12-23 20:25:51.083 W/LastMileLogger(  670): Failed to open free_buffer pseudo-file: /sys/kernel/debug/tracing/instances/wifi/free_buffer: open failed: ENOENT (No such file or directory)
+12-23 20:25:51.638 W/chromium( 1930): [1223/202551.634173:WARNING:url_request_context_config.cc(715)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-23 20:25:51.638 W/chromium( 1930): 
+12-23 20:25:51.818 W/LastMileLogger(  670): Failed to stop event tracing: /sys/kernel/debug/tracing/instances/wifi/tracing_on: open failed: ENOENT (No such file or directory)
+12-23 20:25:52.471 W/System.err( 2360): Seeding context with ref: 6613340
+12-23 20:25:52.787 W/System.err( 2360): val in interceptor: null
+12-23 20:25:53.817 I/boalhussn.qaquo( 2435): Background concurrent mark compact GC freed 4427KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 2622KB/5244KB, paused 1.111ms,82.830ms total 227.462ms
+12-23 20:25:54.160 W/System.err( 2360): Seeding context with ref: 195003851
+12-23 20:25:54.372 E/.adservices.api( 4575): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:55.394 W/System.err( 2360): val in interceptor: null
+12-23 20:25:55.483 W/System.err( 2360): Seeding context with ref: 255595713
+12-23 20:25:56.769 W/cr_AwAutofillManager( 2435): Autofill is disabled: AutofillManager isn't available in given Context.
+12-23 20:25:56.902 E/chbox:googleapp( 4628): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:58.073 I/ImeTracker( 2435): io.github.aboalhussn.qaquo:33ef70a5: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+12-23 20:25:58.080 W/cr_AwAutofillManager( 2435): Autofill is disabled: AutofillManager isn't available in given Context.
+12-23 20:25:58.102 I/GoogleInputMethodService( 1679): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.aboalhussn.qaquo, inputType=4002, inputTypeString=Number, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000002, privateImeOptions=null, actionName=GO, actionLabel=null, initialSelStart=0, initialSelEnd=1, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+12-23 20:25:58.143 W/PackageConfigPersister(  670): App-specific configuration not found for packageName: io.github.aboalhussn.qaquo and userId: 0
+12-23 20:25:58.182 I/GoogleInputMethodService( 1679): GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=io.github.aboalhussn.qaquo, inputType=4002, inputTypeString=Number, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000002, privateImeOptions=null, actionName=GO, actionLabel=null, initialSelStart=0, initialSelEnd=1, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-23 20:25:58.207 W/boalhussn.qaquo( 2435): Suspending all threads took: 13.491ms
+12-23 20:25:58.387 I/boalhussn.qaquo( 2435): Background concurrent mark compact GC freed 2588KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 2658KB/5317KB, paused 15.095ms,29.475ms total 281.118ms
+12-23 20:25:58.501 I/ImeTracker( 2435): io.github.aboalhussn.qaquo:c4d7e942: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+12-23 20:25:58.904 W/cr_AwAutofillManager( 2435): Autofill is disabled: AutofillManager isn't available in given Context.
+12-23 20:25:58.913 D/CoreBackPreview(  670): Window{9d68aeb u0 io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7b4292, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+12-23 20:25:59.144 D/ImeInsetsSourceProvider(  670): showImePostLayout aborted, isScheduledAndReadyToShowIme: false, mImeRequester: null, serverVisible: false, frozen: false, mWindowContainer is: non-null, windowState: Window{33724b6 u0 InputMethod}, isDrawn: false, mGivenInsetsPending: false, dcTarget: Window{9d68aeb u0 io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity}, controlTarget: Window{9d68aeb u0 io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity}
+12-23 20:25:59.145 I/ImeTracker(  670): io.github.aboalhussn.qaquo:33ef70a5: onFailed at PHASE_WM_ABORT_SHOW_IME_POST_LAYOUT
+12-23 20:25:59.197 I/ImeTracker( 1679): io.github.aboalhussn.qaquo:c4d7e942: onHidden
+12-23 20:25:59.201 D/CoreBackPreview(  670): Window{9d68aeb u0 io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b3ab378, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-23 20:25:59.215 I/GoogleInputMethodService( 1679): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.aboalhussn.qaquo, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+12-23 20:25:59.220 W/PackageConfigPersister(  670): App-specific configuration not found for packageName: io.github.aboalhussn.qaquo and userId: 0
+12-23 20:25:59.437 I/cr_WVCFactoryProvider( 4628): version=133.0.6943.137 (694313738) minSdkVersion=29 isBundle=false multiprocess=true packageId=2
+12-23 20:25:59.504 D/nativeloader( 4628): Load /system/lib64/libwebviewchromium_plat_support.so using class loader ns clns-12 (caller=/data/app/~~NAaK0Ev5r5O2bXisDHnh5A==/com.google.android.webview-dIvjnLZVbpjtRHRQMUWjWg==/WebViewGoogle.apk): ok
+12-23 20:25:59.634 I/chromium( 4628): [1223/202559.631011:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
+12-23 20:25:59.634 I/cr_VariationsUtils( 4628): Failed reading seed file "/data/user/0/com.google.android.googlequicksearchbox/app_webview_assistant/variations_seed_new"
+12-23 20:25:59.634 I/chromium( 4628): [1223/202559.634295:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
+12-23 20:25:59.634 I/cr_VariationsUtils( 4628): Failed reading seed file "/data/user/0/com.google.android.googlequicksearchbox/app_webview_assistant/variations_seed"
+12-23 20:25:59.713 I/cr_VariationsUtils( 4628): Requesting new seed from IVariationsSeedServer
+12-23 20:25:59.785 I/cr_LibraryLoader( 4628): Successfully loaded native library
+12-23 20:25:59.791 I/cr_CachingUmaRecorder( 4628): Flushed 8 samples from 7 histograms, 0 samples were dropped.
+12-23 20:25:59.840 I/cr_CombinedPProvider( 4628): #registerProvider() provider:WV.C8@87eaa7f isPolicyCacheEnabled:false policyProvidersSize:0
+12-23 20:25:59.841 I/cr_PolicyProvider( 4628): #setManagerAndSource() 0
+12-23 20:25:59.917 I/cr_CombinedPProvider( 4628): #linkNativeInternal() 1
+12-23 20:25:59.955 E/ocessService0:0( 4708): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:25:59.972 I/cr_AppResProvider( 4628): #getApplicationRestrictionsFromUserManager() Bundle[EMPTY_PARCEL]
+12-23 20:25:59.972 I/cr_PolicyProvider( 4628): #notifySettingsAvailable() 0
+12-23 20:25:59.972 I/cr_CombinedPProvider( 4628): #onSettingsAvailable() 0
+12-23 20:25:59.972 I/cr_CombinedPProvider( 4628): #flushPolicies()
+12-23 20:25:59.988 I/ActivityManager(  670): Start proc 4708:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {com.google.android.googlequicksearchbox/org.chromium.content.app.SandboxedProcessService0:0}
+12-23 20:26:00.367 I/WifiService(  670): acquireWifiLock uid=10216 lockMode=4 packageName=io.github.aboalhussn.qaquo
+12-23 20:26:00.370 D/WifiLockManager(  670): addLock: WifiLock{qaquo:host type=4 uid=1000 workSource=WorkSource{10216 io.github.aboalhussn.qaquo}}
+12-23 20:26:00.555 I/cr_WebViewApkApp( 4708): version=133.0.6943.137 (694313738) minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-23 20:26:00.629 W/chbox:googleapp( 4628): Long monitor contention with owner main (4628) at void WV.tZ.run()(chromium-TrichromeWebViewGoogle6432.aab-stable-694313738:14) waiters=1 in java.lang.reflect.InvocationHandler WV.oS.getStatics() for 880ms
+12-23 20:26:00.631 I/cr_ChildProcessService( 4708): Creating new ChildProcessService pid=4708
+12-23 20:26:00.972 I/cr_VariationsUtils( 2645): Seed download job already scheduled
+12-23 20:26:01.103 I/cr_LibraryLoader( 4708): Successfully loaded native library
+12-23 20:26:01.110 I/cr_CachingUmaRecorder( 4708): Flushed 2 samples from 2 histograms, 0 samples were dropped.
+12-23 20:26:01.264 W/chromium( 4708): [WARNING:runtime_features.cc(560)] Fenced frames cannot be enabled in this configuration. Use --enable-features=FencedFrames instead.
+12-23 20:26:01.264 W/chromium( 4708): [WARNING:runtime_features.cc(585)] Topics cannot be enabled in this configuration. Use --enable-features=BrowsingTopics in addition.
+12-23 20:26:01.264 W/chromium( 4708): [WARNING:runtime_features.cc(606)] SharedStorage cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI in addition.
+12-23 20:26:01.556 W/chromium( 4628): [WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
+12-23 20:26:01.678 E/IpClient.wlan0( 1174): android.system.ErrnoException: read failed: ENOBUFS (No buffer space available)
+12-23 20:26:02.382 W/cr_AwAutofillManager( 2435): Autofill is disabled: AutofillManager isn't available in given Context.
+12-23 20:26:03.174 W/chromium( 4628): [1223/202603.174762:WARNING:components/cronet/url_request_context_config.cc:769] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-23 20:26:03.174 W/chromium( 4628): 
+12-23 20:26:06.340 V/WindowManagerShell( 1092): Transition requested (#11): android.os.BinderProxy@d81489 TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = null, displayChange = DisplayChange { displayId = 0, startAbsBounds = null, endAbsBounds = null, startRotation = 0, endRotation = 1, physicalDisplayChanged = false }, flags = 0, debugId = 11 }
+12-23 20:26:06.659 W/cr_AwAutofillManager( 2435): Autofill is disabled: AutofillManager isn't available in given Context.
+12-23 20:26:06.711 I/boalhussn.qaquo( 2435): AssetManager2(0x74b52bef9e78) locale list changing from [] to [en-US]
+12-23 20:26:06.744 I/boalhussn.qaquo( 2435): AssetManager2(0x74b52befefb8) locale list changing from [] to [en-US]
+12-23 20:26:06.924 I/GoogleInputMethodService( 1679): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.aboalhussn.qaquo, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+12-23 20:26:06.939 W/PackageConfigPersister(  670): App-specific configuration not found for packageName: io.github.aboalhussn.qaquo and userId: 0
+12-23 20:26:08.336 I/BLASTSyncEngine(  670): Unfinished container: Task{37c9b82 #7 type=standard A=10216:io.github.aboalhussn.qaquo}
+12-23 20:26:08.336 I/BLASTSyncEngine(  670):   Window{9d68aeb u0 io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} DRAW_PENDING
+12-23 20:26:08.348 V/WindowManager(  670): Sent Transition (#11) createdAt=12-23 20:26:06.334 via request=TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = null, displayChange = DisplayChange { displayId = 0, startAbsBounds = null, endAbsBounds = null, startRotation = 0, endRotation = 1, physicalDisplayChanged = false }, flags = 0, debugId = 11 }
+12-23 20:26:08.424 V/WindowManager(  670):         {WCT{RemoteToken{81f3823 Task{37c9b82 #7 type=standard A=10216:io.github.aboalhussn.qaquo}}} m=CHANGE f=NONE p=WCT{RemoteToken{2cc232 DefaultTaskDisplayArea@134351396}} leash=Surface(name=Task=7)/@0x5cf7a87 sb=Rect(0, 0 - 720, 1560) eb=Rect(0, 0 - 1560, 720) epz=Point(1560, 720) d=0 r=0->1:0 taskParent=-1},
+12-23 20:26:08.748 I/WindowManager(  670): finishDrawing of orientation change: Window{9d68aeb u0 io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} 2139ms
+12-23 20:26:09.395 I/lowmemorykiller(  222): lmkd data connection established
+12-23 20:26:09.434 I/lowmemorykiller(  222): Wakeup counter is reset from 82 to 0
+12-23 20:26:09.434 I/lowmemorykiller(  222): Using psi monitors for memory pressure detection
+12-23 20:26:09.435 I/lowmemorykiller(  222): Properties reinitilized
+12-23 20:26:09.435 I/lowmemorykiller( 4859): lmkd updated properties successfully
+12-23 20:26:09.435 I/lowmemorykiller(  222): lmkd data connection dropped
+12-23 20:26:09.435 I/lowmemorykiller(  222): closing lmkd data connection
+12-23 20:26:10.675 W/System.err( 2360): val in interceptor: null
+12-23 20:26:12.760 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{a0a3b0b com.google.android.as/10145} BLOCKED
+12-23 20:26:12.761 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{9daade8 com.google.android.photopicker/10200} BLOCKED
+12-23 20:26:16.725 W/System.err( 2360): Seeding context with ref: 36977661
+12-23 20:26:16.767 W/System.err( 2360): val in interceptor: null
+12-23 20:26:17.351 I/AppsFilter(  670): interaction: PackageSetting{55c6546 io.github.aboalhussn.qaquo/10216} -> PackageSetting{ab6b8cf com.google.android.as/10145} BLOCKED
+12-23 20:26:17.612 I/ModuleSetMgr( 1573): Download of container feature permissions_debug is disabled.
+12-23 20:26:17.612 I/ModuleSetMgr( 1573): Download of container feature semanticlocation_debug is disabled.
+12-23 20:26:17.612 I/ModuleSetMgr( 1573): Download of container feature tensorgps_debug is disabled.
+12-23 20:26:18.061 W/System.err( 2360): Seeding context with ref: 125363011
+12-23 20:26:19.922 W/System.err( 2360): val in interceptor: null
+12-23 20:26:19.929 W/System.err( 2360): Seeding context with ref: 59611897
+12-23 20:26:22.238 I/ModuleSetMgr( 1573): Download of container feature permissions_debug is disabled.
+12-23 20:26:22.238 I/ModuleSetMgr( 1573): Download of container feature semanticlocation_debug is disabled.
+12-23 20:26:22.238 I/ModuleSetMgr( 1573): Download of container feature tensorgps_debug is disabled.
+12-23 20:26:23.284 I/GmsDebugLogger( 1573): [53] +vision.ocr:1
+12-23 20:26:23.496 I/GmsDebugLogger( 1573): [101] +appsearch_impl:1+wasmlibs:1
+12-23 20:26:23.949 I/GmsDebugLogger( 1573): [73] 1801
+12-23 20:26:23.987 I/GmsDebugLogger( 1573): [30] [MlkitOcrCommon.optional:252635100800],[VisionOcr.optional:252635100000],[TfliteDynamiteDynamite.integ:264010405100800]
+12-23 20:26:25.235 I/GmsDebugLogger( 1573): [46] container:2526359260800
+12-23 20:26:25.245 I/GmsDebugLogger( 1573): [83] 1 [vision.ocr]
+12-23 20:26:25.772 I/GmsDebugLogger( 1573): [73] 1801
+12-23 20:26:25.794 I/GmsDebugLogger( 1573): [30] [MlkitOcrCommon.optional:252635100800],[Wasmlibs.optional:252635100800],[MlkitBarcodeUi.optional:252635100800],[VisionBarcode.optional:252635100800],[VisionOcr.optional:252635100000],[Appsearch.optional:252635100800],[TfliteDynamiteDynamite.integ:264010405100800]
+12-23 20:26:28.706 E/id.ext.services( 5030): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:26:28.833 W/System.err( 2360): val in interceptor: null
+12-23 20:26:29.007 W/System.err( 2360): Seeding context with ref: 196898975
+12-23 20:26:30.817 W/Dck     ( 1573): Disable DCK module - Android debug build without fullaccess [CONTEXT service_id=289 ]
+12-23 20:26:31.008 I/GmsDebugLogger( 1573): [53] +vision.ocr:-1
+12-23 20:26:31.368 I/GmsDebugLogger( 1573): [101] +mlkit.ocr.common:1
+12-23 20:26:31.384 I/GmsDebugLogger( 1573): [73] 1801
+12-23 20:26:31.387 I/GmsDebugLogger( 1573): [30] [MlkitOcrCommon.optional:252635100800],[VisionOcr.optional:252635100000],[TfliteDynamiteDynamite.integ:264010405100800]
+12-23 20:26:31.413 I/GmsDebugLogger( 1573): [83] 1 [vision.ocr]
+12-23 20:26:39.810 V/WindowManagerShell( 1092): Transition requested (#12): android.os.BinderProxy@a089330 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=6 effectiveUid=10181 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } baseActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} origActivity=null realActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} numActivities=1 lastActiveTime=165576 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@99f7ba9} topActivityType=2 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=ActivityInfo{e4b552e com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=false isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(678, 102 - 883, 618) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 720, 1560) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 12 }
+12-23 20:26:40.261 W/ActivityTaskManager(  670): Activity top resumed state loss timeout for ActivityRecord{206788301 u0 io.github.aboalhussn.qaquo/.MainActivity t7}
+12-23 20:26:40.995 V/WindowManagerShell( 1092):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=null launchCookie=null taskFragmentToken=android.os.BinderProxy@f49f6e1 windowingMode=undefined}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@ebcdc06, appThread = android.app.IApplicationThread$Stub$Proxy@417b2c7, debugName = overlayBackTransition }}
+12-23 20:26:40.996 V/WindowManagerShell( 1092):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@379f0f4, appThread = android.app.IApplicationThread$Stub$Proxy@30e201d, debugName = LauncherToDream }}
+12-23 20:26:40.996 V/WindowManagerShell( 1092):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null windowingMode=undefined},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined},{NOT atype=undefined independent=true modes=[] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null customAnim=true windowingMode=undefined}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@e3ab292, appThread = android.app.IApplicationThread$Stub$Proxy@52b463, debugName = QuickstepLaunchHome }}
+12-23 20:26:40.996 D/RemoteTransitionHandler( 1092): Found filterPair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null windowingMode=undefined},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined},{NOT atype=undefined independent=true modes=[] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null customAnim=true windowingMode=undefined}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@e3ab292, appThread = android.app.IApplicationThread$Stub$Proxy@52b463, debugName = QuickstepLaunchHome }}
+12-23 20:26:40.996 V/WindowManagerShell( 1092):  Delegate animation for (#12) to RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@e3ab292, appThread = android.app.IApplicationThread$Stub$Proxy@52b463, debugName = QuickstepLaunchHome }
+12-23 20:26:41.855 V/WindowManager(  670): Sent Transition (#12) createdAt=12-23 20:26:39.746 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=6 effectiveUid=10181 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } baseActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} origActivity=null realActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} numActivities=1 lastActiveTime=165576 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{9aa84eb Task{d0fde6c #6 type=home I=com.google.android.apps.nexuslauncher/.NexusLauncherActivity}}} topActivityType=2 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=ActivityInfo{adc6248 com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=false isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(678, 102 - 883, 618) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 720, 1560) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 12 }
+12-23 20:26:41.856 V/WindowManager(  670):         {WCT{RemoteToken{81f3823 Task{37c9b82 #7 type=standard A=10216:io.github.aboalhussn.qaquo}}} m=TO_BACK f=NONE leash=Surface(name=Task=7)/@0x5cf7a87 sb=Rect(0, 0 - 1560, 720) eb=Rect(0, 0 - 1560, 720) epz=Point(1560, 720) d=0 taskParent=-1},
+12-23 20:26:41.937 I/GmsDebugLogger( 1573): [73] 1801
+12-23 20:26:41.942 I/GmsDebugLogger( 1573): [30] [MlkitOcrCommon.optional:252635100800],[VisionOcr.optional:252635100000],[TfliteDynamiteDynamite.integ:264010405100800]
+12-23 20:26:42.028 I/GmsDebugLogger( 1573): [83] 1 [vision.ocr]
+12-23 20:26:42.966 V/WindowManagerShell( 1092): Transition requested (#13): android.os.BinderProxy@9604cdb TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = null, displayChange = DisplayChange { displayId = 0, startAbsBounds = null, endAbsBounds = null, startRotation = 1, endRotation = 0, physicalDisplayChanged = false }, flags = 0, debugId = 13 }
+12-23 20:26:43.027 I/boalhussn.qaquo( 2435): AssetManager2(0x74b52be19e18) locale list changing from [] to [en-US]
+12-23 20:26:43.379 I/GoogleInputMethodService( 1679): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.aboalhussn.qaquo, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+12-23 20:26:43.399 W/PackageConfigPersister(  670): App-specific configuration not found for packageName: io.github.aboalhussn.qaquo and userId: 0
+12-23 20:26:44.303 V/WindowManager(  670): Sent Transition (#13) createdAt=12-23 20:26:42.961 via request=TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = null, displayChange = DisplayChange { displayId = 0, startAbsBounds = null, endAbsBounds = null, startRotation = 1, endRotation = 0, physicalDisplayChanged = false }, flags = 0, debugId = 13 }
+12-23 20:26:48.648 W/System.err( 2360): val in interceptor: null
+12-23 20:26:48.660 W/System.err( 2360): Seeding context with ref: 60263498
+12-23 20:26:49.135 W/System.err( 2360): val in interceptor: null
+12-23 20:26:59.756 I/ActivityTaskManager(  670): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 xflg=0x4 cmp=io.github.aboalhussn.qaquo/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=2
+12-23 20:26:59.757 V/WindowManagerShell( 1092): Transition requested (#14): android.os.BinderProxy@25ceb48 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=7 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=io.github.aboalhussn.qaquo/.MainActivity } baseActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} topActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} origActivity=null realActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} numActivities=1 lastActiveTime=165572 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@2f04de1} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=ActivityInfo{511e706 io.github.aboalhussn.qaquo.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(183, 420 - 537, 1140) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-528 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1560, 720) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 14 }
+12-23 20:26:59.779 D/WindowManagerShell( 1092): onActivityRestartAttempt: topActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity}, wasVisible=false
+12-23 20:26:59.893 V/WindowManager(  670): Sent Transition (#14) createdAt=12-23 20:26:59.752 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=7 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=io.github.aboalhussn.qaquo/.MainActivity } baseActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} topActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} origActivity=null realActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} numActivities=1 lastActiveTime=165572 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{81f3823 Task{37c9b82 #7 type=standard A=10216:io.github.aboalhussn.qaquo}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=ActivityInfo{677c120 io.github.aboalhussn.qaquo.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(183, 420 - 537, 1140) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-528 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1560, 720) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 14 }
+12-23 20:26:59.893 V/WindowManager(  670):         {WCT{RemoteToken{81f3823 Task{37c9b82 #7 type=standard A=10216:io.github.aboalhussn.qaquo}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=7)/@0x5cf7a87 sb=Rect(0, 0 - 720, 1560) eb=Rect(0, 0 - 720, 1560) epz=Point(720, 1560) d=0 endFixedRotation=1 taskParent=-1},
+12-23 20:26:59.898 V/WindowManagerShell( 1092):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=null launchCookie=null taskFragmentToken=android.os.BinderProxy@f49f6e1 windowingMode=undefined}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@ebcdc06, appThread = android.app.IApplicationThread$Stub$Proxy@417b2c7, debugName = overlayBackTransition }}
+12-23 20:26:59.898 V/WindowManagerShell( 1092):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@379f0f4, appThread = android.app.IApplicationThread$Stub$Proxy@30e201d, debugName = LauncherToDream }}
+12-23 20:26:59.898 V/WindowManagerShell( 1092):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null windowingMode=undefined},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined},{NOT atype=undefined independent=true modes=[] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null customAnim=true windowingMode=undefined}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@e3ab292, appThread = android.app.IApplicationThread$Stub$Proxy@52b463, debugName = QuickstepLaunchHome }}
+12-23 20:27:00.001 V/WindowManagerShell( 1092): Transition requested (#15): android.os.BinderProxy@ea81db6 TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = null, displayChange = DisplayChange { displayId = 0, startAbsBounds = null, endAbsBounds = null, startRotation = 0, endRotation = 1, physicalDisplayChanged = false }, flags = 0, debugId = 15 }
+12-23 20:27:00.137 V/WindowManager(  670): Sent Transition (#15) createdAt=12-23 20:27:00.000 via request=TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = null, displayChange = DisplayChange { displayId = 0, startAbsBounds = null, endAbsBounds = null, startRotation = 0, endRotation = 1, physicalDisplayChanged = false }, flags = 0, debugId = 15 }
+12-23 20:27:00.137 V/WindowManager(  670):         {WCT{RemoteToken{81f3823 Task{37c9b82 #7 type=standard A=10216:io.github.aboalhussn.qaquo}}} m=CHANGE f=NONE p=WCT{RemoteToken{2cc232 DefaultTaskDisplayArea@134351396}} leash=Surface(name=Task=7)/@0x5cf7a87 sb=Rect(0, 0 - 720, 1560) eb=Rect(0, 0 - 1560, 720) epz=Point(1560, 720) d=0 r=0->1:0 taskParent=-1},
+12-23 20:27:00.899 I/GoogleInputMethodService( 1679): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.aboalhussn.qaquo, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-23 20:27:00.909 W/PackageConfigPersister(  670): App-specific configuration not found for packageName: io.github.aboalhussn.qaquo and userId: 0
+12-23 20:27:01.643 I/ActivityManager(  670): Killing 4708:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a147i1 (adj 0): isolated not needed
+12-23 20:27:03.944 D/InstallDependencyHelper(  670): No missing dependency for io.github.aboalhussn.qaquo
+12-23 20:27:03.959 I/PackageManager(  670): Update package io.github.aboalhussn.qaquo code path from /data/app/~~GWeOHzl-GrKwE4xZMHToIg==/io.github.aboalhussn.qaquo-xl6ljZYGEUS66TvAm8ajxA== to /data/app/vmdl559105712.tmp; Retain data and using new
+12-23 20:27:04.277 I/AppsFilter(  670): interaction: PackageSetting{cc4a3ea com.android.microdroid.empty_payload/10208} -> PackageSetting{b45863a io.github.aboalhussn.qaquo/10216} BLOCKED
+12-23 20:27:04.277 I/AppsFilter(  670): interaction: PackageSetting{cc4a3ea com.android.microdroid.empty_payload/10208} -> PackageSetting{483ac86 io.github.aboalhussn.qaquo/10216} BLOCKED
+12-23 20:27:04.342 I/ActivityManager(  670): Force stopping io.github.aboalhussn.qaquo appid=10216 user=-1: installPackageLI
+12-23 20:27:04.343 I/ActivityManager(  670): Killing 2435:io.github.aboalhussn.qaquo/u0a216 (adj 0): stop io.github.aboalhussn.qaquo due to installPackageLI
+12-23 20:27:04.356 W/ActivityTaskManager(  670): Force removing ActivityRecord{206788301 u0 io.github.aboalhussn.qaquo/.MainActivity t7 f}}: app died, no saved state
+12-23 20:27:04.357 V/WindowManagerShell( 1092): Transition requested (#16): android.os.BinderProxy@5c49b9f TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=7 effectiveUid=10216 displayId=0 isRunning=false baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=io.github.aboalhussn.qaquo/.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} numActivities=0 lastActiveTime=185575 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@81ae4ec} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=true lastNonFullscreenBounds=Rect(183, 420 - 537, 1140) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 0, 0) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=undefined}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 16 }
+12-23 20:27:04.358 I/cr_ChildProcessService( 2615): Destroying ChildProcessService pid=2615
+12-23 20:27:04.366 I/AndroidRuntime( 2615): VM exiting with result code 0, cleanup skipped.
+12-23 20:27:04.383 I/ActivityManager(  670): Killing 2615:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a216i0 (adj 0): isolated not needed
+12-23 20:27:04.425 W/InputDispatcher(  670): channel '9d68aeb io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity' ~ Consumer closed input channel or an error occurred.  events=0x9
+12-23 20:27:04.425 E/InputDispatcher(  670): channel '9d68aeb io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity' ~ Channel is unrecoverably broken and will be disposed!
+12-23 20:27:04.427 I/WindowManager(  670): WIN DEATH: Window{9d68aeb u0 io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity}
+12-23 20:27:04.433 D/ConnectivityService(  670): releasing NetworkRequest [ REQUEST id=74, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.aboalhussn.qaquo UnderlyingNetworks: Null] ] (release request)
+12-23 20:27:04.434 D/WifiLockManager(  670): releaseLock: WifiLock{qaquo:host type=4 uid=1000 workSource=WorkSource{10216 io.github.aboalhussn.qaquo}}
+12-23 20:27:04.448 I/PackageManager(  670): installation completed for package:io.github.aboalhussn.qaquo. Final code path: /data/app/~~K4wHh3nB3JcMqEEWQlZLYQ==/io.github.aboalhussn.qaquo-JkxJGQ-HDyKpHTOKpn-0lg==
+12-23 20:27:04.448 V/ActivityManager(  670): Got obituary of 2435:io.github.aboalhussn.qaquo
+12-23 20:27:04.492 I/AppsFilter(  670): interaction: PackageSetting{e78dd21 com.android.microdroid.empty_payload/10208} -> PackageSetting{d2bfebc io.github.aboalhussn.qaquo/10216} BLOCKED
+12-23 20:27:04.506 I/ImeTracker(  670): io.github.aboalhussn.qaquo:92e5a2d9: onRequestHide at ORIGIN_SERVER reason HIDE_REMOVE_CLIENT fromUser false
+12-23 20:27:04.506 I/ImeTracker(  670): io.github.aboalhussn.qaquo:92e5a2d9: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-23 20:27:04.540 I/ActivityManager(  670): Force stopping io.github.aboalhussn.qaquo appid=10216 user=0: pkg removed
+12-23 20:27:04.541 I/WindowManager(  670):   Force removing ActivityRecord{206788301 u0 io.github.aboalhussn.qaquo/.MainActivity t7 f} isExiting}
+12-23 20:27:04.541 W/WindowManager(  670): removeAppToken: Attempted to remove non-existing token: Token{bfc0293 ActivityRecord{206788301 u0 io.github.aboalhussn.qaquo/.MainActivity t7 f} isExiting}}
+12-23 20:27:04.561 W/PackageConfigPersister(  670): App-specific configuration not found for packageName: io.github.aboalhussn.qaquo and userId: 0
+12-23 20:27:04.565 D/PackageUpdatedTask( 1354): Package updated: mOp=UPDATE packages=[io.github.aboalhussn.qaquo], user=UserHandle{0}
+12-23 20:27:04.569 I/SatelliteAppTracker( 1260): onPackageUpdateFinished : io.github.aboalhussn.qaquo
+12-23 20:27:04.569 I/SatelliteAppTracker( 1260): onPackageModified : io.github.aboalhussn.qaquo
+12-23 20:27:04.586 D/ActivityThread( 1866): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.587 D/ActivityThread( 1679): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.589 I/AiAiEcho( 1845): AppIndexer Package:[io.github.aboalhussn.qaquo] UserProfile:[0] Enabled:[true].
+12-23 20:27:04.589 I/AiAiEcho( 1845): AppFetcherImplV2 updateApps package:[io.github.aboalhussn.qaquo], userId:[0], reason:[package is updated.].
+12-23 20:27:04.602 D/ActivityThread( 1844): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.603 D/ActivityThread( 3432): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.603 D/ActivityThread( 1737): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.604 D/ActivityThread( 1342): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.609 D/ActivityThread( 1898): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.610 D/ActivityThread( 1251): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.610 D/ActivityThread( 3594): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.614 D/ActivityThread( 1174): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.622 D/ActivityThread( 3943): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.625 D/ActivityThread( 1845): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.627 D/ActivityThread( 1426): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.635 D/ActivityThread( 1092): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.680 D/ActivityThread( 3384): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.680 D/ActivityThread( 2360): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.681 I/SdkSandboxManager(  670): No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10216, mPackageName='io.github.aboalhussn.qaquo, mAppProcessToken='null'}
+12-23 20:27:04.694 W/ActivityTaskManager(  670): Unable to send transaction to client proc io.github.aboalhussn.qaquo: no app thread
+12-23 20:27:04.729 D/ActivityThread( 3365): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.835 D/ActivityThread( 2109): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.847 D/ActivityThread( 2246): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.852 I/SafetyLabelChangedBroadcastReceiver( 1095): received broadcast packageName: io.github.aboalhussn.qaquo, current user: UserHandle{0}, packageChangeEvent: UPDATE, intent user: UserHandle{0}
+12-23 20:27:04.866 D/ActivityThread( 1095): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.874 D/ShortcutService(  670): replacing package: io.github.aboalhussn.qaquo userId=0
+12-23 20:27:04.883 I/SdkSandboxManager(  670): No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10216, mPackageName='io.github.aboalhussn.qaquo, mAppProcessToken='null'}
+12-23 20:27:04.887 D/ActivityThread(  670): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.897 D/ActivityThread( 1354): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.917 D/CarrierSvcBindHelper( 1260): onPackageUpdateFinished: io.github.aboalhussn.qaquo
+12-23 20:27:04.928 D/ActivityThread( 5030): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:04.940 D/CarrierSvcBindHelper( 1260): onPackageModified: io.github.aboalhussn.qaquo
+12-23 20:27:04.955 I/Telecom (  670): CarModeTracker: Package io.github.aboalhussn.qaquo is not tracked.: SSH.oR@ATw🔒
+12-23 20:27:04.973 V/GameManagerService_GamePackageConfiguration(  670): No android.game_mode_config meta-data found for package io.github.aboalhussn.qaquo
+12-23 20:27:04.973 V/GameManagerService(  670): Inactive package config for io.github.aboalhussn.qaquo:[Name:io.github.aboalhussn.qaquo Modes: {}]
+12-23 20:27:04.989 V/GameManagerService(  670): Package configuration not found for io.github.aboalhussn.qaquo
+12-23 20:27:05.084 D/ImsResolver( 1260): maybeAddedImsService, packageName: io.github.aboalhussn.qaquo
+12-23 20:27:05.084 V/ImsResolver( 1260): searchForImsServices: package=io.github.aboalhussn.qaquo, users=[UserHandle{0}]
+12-23 20:27:05.086 D/ActivityThread( 4575): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:05.088 V/ImsResolver( 1260): searchForImsServices: package=io.github.aboalhussn.qaquo, users=[UserHandle{0}]
+12-23 20:27:05.093 D/ActivityThread( 1573): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:05.102 W/VvmPkgInstalledRcvr( 1260): carrierVvmPkgAdded: carrier vvm packages doesn't contain io.github.aboalhussn.qaquo
+12-23 20:27:05.104 D/ActivityThread( 1260): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:05.110 V/SplashScreenExceptionList(  670): SplashScreen checking exception for package io.github.aboalhussn.qaquo (target sdk:35) -> false
+12-23 20:27:05.114 I/ActivityTaskManager(  670): Add Task{37c9b82 #7 type=standard A=10216:io.github.aboalhussn.qaquo} to hidden list because adding Task{ce5c065 #8 type=standard A=10216:io.github.aboalhussn.qaquo}
+12-23 20:27:05.118 I/ActivityTaskManager(  670): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 xflg=0x4 cmp=io.github.aboalhussn.qaquo/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-23 20:27:05.126 D/SatelliteController( 1260): packageStateChanged: package:io.github.aboalhussn.qaquo DefaultSmsPackageName:com.google.android.apps.messaging
+12-23 20:27:05.153 W/AlarmManager(  670): Package io.github.aboalhussn.qaquo, uid 10216 lost permission to set exact alarms!
+12-23 20:27:05.259 I/ActivityManager(  670): Start proc 5159:io.github.aboalhussn.qaquo/u0a216 for next-top-activity {io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity}
+12-23 20:27:05.293 D/CoreBackPreview(  670): Window{6080b53 u0 Splash Screen io.github.aboalhussn.qaquo}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4529703, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-23 20:27:05.305 E/earchbox:search( 5155): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:27:05.319 I/boalhussn.qaquo( 5159): Late-enabling -Xcheck:jni
+12-23 20:27:05.349 I/boalhussn.qaquo( 5159): Using CollectorTypeCMC GC.
+12-23 20:27:05.350 W/boalhussn.qaquo( 5159): Unexpected CPU variant for x86: x86_64.
+12-23 20:27:05.350 W/boalhussn.qaquo( 5159): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+12-23 20:27:05.501 W/ActivityTaskManager(  670): Unable to send transaction to client proc io.github.aboalhussn.qaquo: no app thread
+12-23 20:27:05.603 D/nativeloader( 5159): Configuring clns-9 for other apk /data/app/~~K4wHh3nB3JcMqEEWQlZLYQ==/io.github.aboalhussn.qaquo-JkxJGQ-HDyKpHTOKpn-0lg==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~K4wHh3nB3JcMqEEWQlZLYQ==/io.github.aboalhussn.qaquo-JkxJGQ-HDyKpHTOKpn-0lg==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.aboalhussn.qaquo
+12-23 20:27:05.644 I/boalhussn.qaquo( 5159): AssetManager2(0x74b52be11498) locale list changing from [] to [en-US]
+12-23 20:27:05.718 V/GraphicsEnvironment( 5159): io.github.aboalhussn.qaquo is not listed in per-application setting
+12-23 20:27:05.718 V/GraphicsEnvironment( 5159): io.github.aboalhussn.qaquo is not listed in ANGLE allowlist or settings, returning default
+12-23 20:27:05.757 I/ProximityAuth( 1426): [RecentAppsMediator] Package added: (user=UserHandle{0}) io.github.aboalhussn.qaquo
+12-23 20:27:05.764 V/WindowManagerShell( 1092):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=null launchCookie=null taskFragmentToken=android.os.BinderProxy@f49f6e1 windowingMode=undefined}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@ebcdc06, appThread = android.app.IApplicationThread$Stub$Proxy@417b2c7, debugName = overlayBackTransition }}
+12-23 20:27:05.764 V/WindowManagerShell( 1092):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@379f0f4, appThread = android.app.IApplicationThread$Stub$Proxy@30e201d, debugName = LauncherToDream }}
+12-23 20:27:05.764 V/WindowManagerShell( 1092):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null windowingMode=undefined},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined},{NOT atype=undefined independent=true modes=[] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null customAnim=true windowingMode=undefined}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@e3ab292, appThread = android.app.IApplicationThread$Stub$Proxy@52b463, debugName = QuickstepLaunchHome }}
+12-23 20:27:05.818 I/FontLog ( 1426): Package io.github.aboalhussn.qaquo has no metadata [CONTEXT service_id=132 ]
+12-23 20:27:05.911 V/WindowManager(  670): Sent Transition (#16) createdAt=12-23 20:27:04.356 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=7 effectiveUid=10216 displayId=0 isRunning=false baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=io.github.aboalhussn.qaquo/.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} numActivities=0 lastActiveTime=185575 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{81f3823 Task{37c9b82 #7 type=standard A=10216:io.github.aboalhussn.qaquo}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=true lastNonFullscreenBounds=Rect(183, 420 - 537, 1140) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 0, 0) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=undefined}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 16 }
+12-23 20:27:05.911 V/WindowManager(  670):         {WCT{RemoteToken{aaaa36c Task{ce5c065 #8 type=standard A=10216:io.github.aboalhussn.qaquo}}} m=OPEN f=MOVE_TO_TOP leash=Surface(name=Task=8)/@0xb87b237 sb=Rect(0, 0 - 1560, 720) eb=Rect(0, 0 - 1560, 720) epz=Point(1560, 720) d=0 endFixedRotation=0 taskParent=-1},
+12-23 20:27:05.911 V/WindowManager(  670):         {WCT{RemoteToken{81f3823 Task{37c9b82 #7 type=standard A=10216:io.github.aboalhussn.qaquo}}} m=CLOSE f=NONE leash=Surface(name=Task=7)/@0x5cf7a87 sb=Rect(0, 0 - 1560, 720) eb=Rect(0, 0 - 1560, 720) epz=Point(1560, 720) d=0 taskParent=-1}
+12-23 20:27:05.928 I/boalhussn.qaquo( 5159): AssetManager2(0x74b52be0fb98) locale list changing from [] to [en-US]
+12-23 20:27:06.101 W/WindowManager(  670): Exception thrown during dispatchAppVisibility Window{9d68aeb u0 io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity EXITING}
+12-23 20:27:06.137 V/WindowManagerShell( 1092): Transition requested (#17): android.os.BinderProxy@f4358ce TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = null, displayChange = DisplayChange { displayId = 0, startAbsBounds = null, endAbsBounds = null, startRotation = 1, endRotation = 0, physicalDisplayChanged = false }, flags = 0, debugId = 17 }
+12-23 20:27:06.270 W/SQLiteLog( 1573): (28) double-quoted string literal: "io.github.aboalhussn.qaquo"
+12-23 20:27:06.518 V/WindowManager(  670): Sent Transition (#17) createdAt=12-23 20:27:06.105 via request=TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = null, displayChange = DisplayChange { displayId = 0, startAbsBounds = null, endAbsBounds = null, startRotation = 1, endRotation = 0, physicalDisplayChanged = false }, flags = 0, debugId = 17 }
+12-23 20:27:06.519 V/WindowManager(  670):         {WCT{RemoteToken{aaaa36c Task{ce5c065 #8 type=standard A=10216:io.github.aboalhussn.qaquo}}} m=CHANGE f=NONE p=WCT{RemoteToken{2cc232 DefaultTaskDisplayArea@134351396}} leash=Surface(name=Task=8)/@0xb87b237 sb=Rect(0, 0 - 1560, 720) eb=Rect(0, 0 - 720, 1560) epz=Point(720, 1560) d=0 r=1->0:-1 taskParent=-1},
+12-23 20:27:06.531 W/ActivityTaskManager(  670): Unable to send transaction to client proc io.github.aboalhussn.qaquo: no app thread
+12-23 20:27:06.978 I/GoogleInputMethodService( 1679): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.aboalhussn.qaquo, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+12-23 20:27:06.988 W/LocaleManagerService(  670): Unknown package io.github.aboalhussn.qaquo for user 0
+12-23 20:27:06.989 W/DynamicLanguageSetterModule( 1679): java.lang.IllegalArgumentException: Unknown package: io.github.aboalhussn.qaquo for user 0
+12-23 20:27:07.000 I/boalhussn.qaquo( 5159): AssetManager2(0x74b52be1b0d8) locale list changing from [] to [en-US]
+12-23 20:27:07.010 I/boalhussn.qaquo( 5159): AssetManager2(0x74b52be19af8) locale list changing from [] to [en-US]
+12-23 20:27:07.015 I/boalhussn.qaquo( 5159): AssetManager2(0x74b52be17578) locale list changing from [] to [en-US]
+12-23 20:27:07.020 I/boalhussn.qaquo( 5159): AssetManager2(0x74b52be17898) locale list changing from [] to [en-US]
+12-23 20:27:07.094 W/boalhussn.qaquo( 5159): Failed to find entry 'classes.dex': Entry not found
+12-23 20:27:07.161 I/cr_WVCFactoryProvider( 5159): version=133.0.6943.137 (694313738) minSdkVersion=29 isBundle=false multiprocess=true packageId=2
+12-23 20:27:07.232 D/nativeloader( 5159): Load /system/lib64/libwebviewchromium_plat_support.so using class loader ns clns-11 (caller=/data/app/~~NAaK0Ev5r5O2bXisDHnh5A==/com.google.android.webview-dIvjnLZVbpjtRHRQMUWjWg==/WebViewGoogle.apk): ok
+12-23 20:27:07.234 E/chromium( 5159): [1223/202707.233882:ERROR:variations_seed_loader.cc(39)] Seed missing signature.
+12-23 20:27:07.234 I/cr_VariationsUtils( 5159): Failed reading seed file "/data/user/0/io.github.aboalhussn.qaquo/app_webview/variations_seed_new"
+12-23 20:27:07.234 I/chromium( 5159): [1223/202707.234798:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
+12-23 20:27:07.234 I/cr_VariationsUtils( 5159): Failed reading seed file "/data/user/0/io.github.aboalhussn.qaquo/app_webview/variations_seed"
+12-23 20:27:07.246 I/cr_LibraryLoader( 5159): Successfully loaded native library
+12-23 20:27:07.246 I/cr_CachingUmaRecorder( 5159): Flushed 6 samples from 6 histograms, 0 samples were dropped.
+12-23 20:27:07.248 I/cr_CombinedPProvider( 5159): #registerProvider() provider:WV.C8@f126eaf isPolicyCacheEnabled:false policyProvidersSize:0
+12-23 20:27:07.249 I/cr_PolicyProvider( 5159): #setManagerAndSource() 0
+12-23 20:27:07.256 I/cr_CombinedPProvider( 5159): #linkNativeInternal() 1
+12-23 20:27:07.256 I/cr_AppResProvider( 5159): #getApplicationRestrictionsFromUserManager() Bundle[EMPTY_PARCEL]
+12-23 20:27:07.257 I/cr_PolicyProvider( 5159): #notifySettingsAvailable() 0
+12-23 20:27:07.257 I/cr_CombinedPProvider( 5159): #onSettingsAvailable() 0
+12-23 20:27:07.257 I/cr_CombinedPProvider( 5159): #flushPolicies()
+12-23 20:27:07.319 E/ocessService0:0( 5259): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:27:07.328 I/boalhussn.qaquo( 5159): AssetManager2(0x74b52be14cd8) locale list changing from [] to [en-US]
+12-23 20:27:07.330 I/ActivityManager(  670): Start proc 5259:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i2 for  {io.github.aboalhussn.qaquo/org.chromium.content.app.SandboxedProcessService0:0}
+12-23 20:27:07.332 I/boalhussn.qaquo( 5159): AssetManager2(0x74b52be0feb8) locale list changing from [] to [en-US]
+12-23 20:27:07.357 D/ActivityThread( 2645): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:07.382 D/ConnectivityService(  670): requestNetwork for uid/pid:10216/5159 activeRequest: null callbackRequest: 184 [NetworkRequest [ REQUEST id=185, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.aboalhussn.qaquo UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC|LP
+12-23 20:27:07.388 D/WifiNetworkFactory(  670): got request NetworkRequest [ REQUEST id=185, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.aboalhussn.qaquo UnderlyingNetworks: Null] ]
+12-23 20:27:07.388 V/WifiNetworkFactory(  670): Accepted network request NetworkRequest [ REQUEST id=185, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.aboalhussn.qaquo UnderlyingNetworks: Null] ]
+12-23 20:27:07.388 D/UntrustedWifiNetworkFactory(  670): got request NetworkRequest [ REQUEST id=185, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.aboalhussn.qaquo UnderlyingNetworks: Null] ]
+12-23 20:27:07.388 D/OemPaidWifiNetworkFactory(  670): got request NetworkRequest [ REQUEST id=185, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.aboalhussn.qaquo UnderlyingNetworks: Null] ]
+12-23 20:27:07.388 D/MultiInternetWifiNetworkFactory(  670): got request NetworkRequest [ REQUEST id=185, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.aboalhussn.qaquo UnderlyingNetworks: Null] ]
+12-23 20:27:07.417 I/cr_WebViewApkApp( 5259): version=133.0.6943.137 (694313738) minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-23 20:27:07.427 I/cr_ChildProcessService( 5259): Creating new ChildProcessService pid=5259
+12-23 20:27:07.439 D/AugmentedAutofillService( 1845): handleOnConnected(): debug=true, verbose=false
+12-23 20:27:07.480 I/cr_LibraryLoader( 5259): Successfully loaded native library
+12-23 20:27:07.480 I/cr_CachingUmaRecorder( 5259): Flushed 2 samples from 2 histograms, 0 samples were dropped.
+12-23 20:27:07.488 W/cr_media( 5159): BLUETOOTH_CONNECT permission is missing.
+12-23 20:27:07.496 W/cr_media( 5159): getBluetoothAdapter() requires BLUETOOTH permission
+12-23 20:27:07.496 W/cr_media( 5159): registerBluetoothIntentsIfNeeded: Requires BLUETOOTH permission
+12-23 20:27:07.506 D/CoreBackPreview(  670): Window{35c9ec7 u0 io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6f49914, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-23 20:27:07.541 W/chromium( 5259): [WARNING:runtime_features.cc(560)] Fenced frames cannot be enabled in this configuration. Use --enable-features=FencedFrames instead.
+12-23 20:27:07.541 W/chromium( 5259): [WARNING:runtime_features.cc(585)] Topics cannot be enabled in this configuration. Use --enable-features=BrowsingTopics in addition.
+12-23 20:27:07.541 W/chromium( 5259): [WARNING:runtime_features.cc(606)] SharedStorage cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI in addition.
+12-23 20:27:07.715 W/chromium( 5159): [WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
+12-23 20:27:07.805 I/ActivityTaskManager(  670): Displayed io.github.aboalhussn.qaquo/.MainActivity for user 0: +2s930ms
+12-23 20:27:07.976 I/GoogleInputMethodService( 1679): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.aboalhussn.qaquo, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-23 20:27:07.977 W/PackageConfigPersister(  670): App-specific configuration not found for packageName: io.github.aboalhussn.qaquo and userId: 0
+12-23 20:27:07.985 W/InteractionJankMonitor( 5159): Initializing without READ_DEVICE_CONFIG permission. enabled=true, interval=1, missedFrameThreshold=3, frameTimeThreshold=64, package=io.github.aboalhussn.qaquo
+12-23 20:27:09.182 I/AppsFilter(  670): interaction: PackageSetting{d2bfebc io.github.aboalhussn.qaquo/10216} -> PackageSetting{4de35d2 com.google.android.inputmethod.latin/10152} BLOCKED
+12-23 20:27:09.185 I/AppsFilter(  670): interaction: PackageSetting{d2bfebc io.github.aboalhussn.qaquo/10216} -> PackageSetting{4de35d2 com.google.android.inputmethod.latin/10152} BLOCKED
+12-23 20:27:09.349 D/ContentCapturePerUserService(  670): Notified activity assist data for activity: Token{18fe13a ActivityRecord{116302505 u0 io.github.aboalhussn.qaquo/.MainActivity t8}} without a session Id
+12-23 20:27:09.357 D/ContentCapturePerUserService(  670): Notified activity assist data for activity: Token{18fe13a ActivityRecord{116302505 u0 io.github.aboalhussn.qaquo/.MainActivity t8}} without a session Id
+12-23 20:27:10.562 I/boalhussn.qaquo( 5159): Compiler allocated 5042KB to compile void android.view.ViewRootImpl.performTraversals()
+12-23 20:27:16.535 I/boalhussn.qaquo( 5159): Background concurrent mark compact GC freed 3615KB AllocSpace bytes, 48(2812KB) LOS objects, 49% free, 2602KB/5204KB, paused 2.749ms,7.556ms total 65.291ms
+12-23 20:27:17.102 I/GmsDebugLogger( 1573): [73] 1801
+12-23 20:27:17.109 I/GmsDebugLogger( 1573): [30] [MlkitOcrCommon.optional:252635100800],[VisionOcr.optional:252635100000],[TfliteDynamiteDynamite.integ:264010405100800]
+12-23 20:27:17.119 I/GmsDebugLogger( 1573): [83] 1 [vision.ocr]
+12-23 20:27:19.793 I/AppsFilter(  670): interaction: PackageSetting{d2bfebc io.github.aboalhussn.qaquo/10216} -> PackageSetting{d7ab0e1 com.google.android.settings.intelligence/10135} BLOCKED
+12-23 20:27:19.797 D/HealthManager( 1092): register healthDebugReceiver
+12-23 20:27:19.832 D/HealthManager( 1092): unregister healthDebugReceiver
+12-23 20:27:19.929 E/gs.intelligence( 5370): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:27:20.130 D/PrefCtrlListHelper( 1342): Could not find Context-only controller for pref: com.google.android.settings.applications.specialaccess.DebuggingDataPreferenceController
+12-23 20:27:20.223 D/HealthManager( 1092): register healthDebugReceiver
+12-23 20:27:20.246 D/HealthManager( 1092): unregister healthDebugReceiver
+12-23 20:27:20.311 D/PrefCtrlListHelper( 1342): Could not find Context-only controller for pref: com.google.android.settings.applications.specialaccess.DebuggingDataPreferenceController
+12-23 20:27:20.393 D/ActivityThread( 1847): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:20.740 W/AllowlistedPackageIdentifiers( 5370): Is debuggable: false
+12-23 20:27:20.798 D/PrefCtrlListHelper( 1342): Could not find Context-only controller for pref: com.google.android.settings.applications.specialaccess.DebuggingDataPreferenceController
+12-23 20:27:20.923 D/PrefCtrlListHelper( 1342): Could not find Context-only controller for pref: com.google.android.settings.applications.specialaccess.DebuggingDataPreferenceController
+12-23 20:27:21.012 D/PrefCtrlListHelper( 1342): Could not find Context-only controller for pref: com.google.android.settings.applications.specialaccess.DebuggingDataPreferenceController
+12-23 20:27:21.270 D/PrefCtrlListHelper( 1342): Could not find Context-only controller for pref: com.google.android.settings.applications.specialaccess.DebuggingDataPreferenceController
+12-23 20:27:21.328 V/SettingsSearchProvider( 1342): com.android.settings.development.WirelessDebuggingFragment$2@ad47fd0 tried to add an empty non-indexable key
+12-23 20:27:21.482 D/ActivityThread( 2660): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:21.511 V/SettingsSearchProvider( 1342): com.android.settings.development.WirelessDebuggingFragment$2@ad47fd0 tried to add an empty non-indexable key
+12-23 20:27:21.686 D/ActivityThread( 3262): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:21.763 D/ActivityThread( 3686): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:21.806 D/ActivityThread( 3682): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:21.810 D/ActivityThread( 3701): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:21.830 D/ActivityThread( 1610): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:21.871 D/ActivityThread( 3739): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:21.876 D/ActivityThread( 3703): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:21.886 D/ActivityThread( 3688): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:22.378 W/PersonalSafety( 3701): Debug page in internal setting true, true, false  [CONTEXT service_id=310 ]
+12-23 20:27:22.433 W/PersonalSafety( 3701): Debug page in internal setting true, true, false  [CONTEXT service_id=310 ]
+12-23 20:27:23.842 D/ActivityThread( 2654): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:23.898 D/ActivityThread( 1294): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:24.204 W/IndexDataConverter( 5370): Skipping index for null-key item IndexData.Builder {title: Wireless debugging,package: com.android.settings}
+12-23 20:27:24.319 D/ActivityThread( 2714): Package [io.github.aboalhussn.qaquo] reported as REPLACED, but missing application info. Assuming REMOVED.
+12-23 20:27:24.332 E/ConnectivityPacketTracker.wlan0( 1174): android.system.ErrnoException: read failed: ENETDOWN (Network is down)
+12-23 20:27:24.423 E/DhcpClient( 1174): android.system.ErrnoException: read failed: ENETDOWN (Network is down)
+12-23 20:27:24.617 I/AndroidRuntime( 4127): VM exiting with result code 0, cleanup skipped.
+12-23 20:27:26.169 V/WindowManagerShell( 1092): Transition requested (#18): android.os.BinderProxy@47ae37c TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = null, displayChange = DisplayChange { displayId = 0, startAbsBounds = null, endAbsBounds = null, startRotation = 0, endRotation = 1, physicalDisplayChanged = false }, flags = 0, debugId = 18 }
+12-23 20:27:26.360 I/boalhussn.qaquo( 5159): AssetManager2(0x74b52bef5cd8) locale list changing from [] to [en-US]
+12-23 20:27:26.403 I/boalhussn.qaquo( 5159): AssetManager2(0x74b52be21e38) locale list changing from [] to [en-US]
+12-23 20:27:26.510 I/GoogleInputMethodService( 1679): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.aboalhussn.qaquo, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+12-23 20:27:26.511 W/PackageConfigPersister(  670): App-specific configuration not found for packageName: io.github.aboalhussn.qaquo and userId: 0
+12-23 20:27:26.940 I/WindowManager(  670): finishDrawing of orientation change: Window{35c9ec7 u0 io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} 627ms
+12-23 20:27:26.944 V/WindowManager(  670): Sent Transition (#18) createdAt=12-23 20:27:26.168 via request=TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = null, displayChange = DisplayChange { displayId = 0, startAbsBounds = null, endAbsBounds = null, startRotation = 0, endRotation = 1, physicalDisplayChanged = false }, flags = 0, debugId = 18 }
+12-23 20:27:26.945 V/WindowManager(  670):         {WCT{RemoteToken{aaaa36c Task{ce5c065 #8 type=standard A=10216:io.github.aboalhussn.qaquo}}} m=CHANGE f=NONE p=WCT{RemoteToken{2cc232 DefaultTaskDisplayArea@134351396}} leash=Surface(name=Task=8)/@0xb87b237 sb=Rect(0, 0 - 720, 1560) eb=Rect(0, 0 - 1560, 720) epz=Point(1560, 720) d=0 r=0->1:0 taskParent=-1},
+12-23 20:27:29.831 D/HealthManager( 1092): register healthDebugReceiver
+12-23 20:27:29.849 D/HealthManager( 1092): unregister healthDebugReceiver
+12-23 20:27:42.191 W/chromium( 5155): [1223/202742.191608:WARNING:url_request_context_config.cc(715)] Unrecognized Cronet experimental option "enable_telemetry" with params "true
+12-23 20:27:42.191 W/chromium( 5155): 
+12-23 20:27:42.194 W/chromium( 5155): [1223/202742.194218:WARNING:dns_config_service_android.cc(69)] Failed to read DnsConfig.
+12-23 20:27:48.946 I/chromium( 5259): [INFO:audio_latency.cc(180)] audioHardwareBufferSize = 4360
+12-23 20:27:49.083 D/boalhussn.qaquo( 5159): PlayerBase::PlayerBase()
+12-23 20:27:49.287 E/AppOps  (  670): attributionTag  not declared in manifest of io.github.aboalhussn.qaquo
+12-23 20:27:49.288 E/AppOps  (  670): attributionTag  not declared in manifest of io.github.aboalhussn.qaquo
+12-23 20:27:55.430 E/AppOps  (  670): attributionTag  not declared in manifest of io.github.aboalhussn.qaquo
+12-23 20:27:55.430 E/AppOps  (  670): attributionTag  not declared in manifest of io.github.aboalhussn.qaquo
+12-23 20:27:56.080 V/WindowManagerShell( 1092): Transition requested (#19): android.os.BinderProxy@8b74d8b TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = null, displayChange = DisplayChange { displayId = 0, startAbsBounds = null, endAbsBounds = null, startRotation = 1, endRotation = 0, physicalDisplayChanged = false }, flags = 0, debugId = 19 }
+12-23 20:27:56.511 I/GoogleInputMethodService( 1679): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.aboalhussn.qaquo, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+12-23 20:27:56.516 W/PackageConfigPersister(  670): App-specific configuration not found for packageName: io.github.aboalhussn.qaquo and userId: 0
+12-23 20:27:56.888 I/WindowManager(  670): finishDrawing of orientation change: Window{35c9ec7 u0 io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} 598ms
+12-23 20:27:56.907 V/WindowManager(  670): Sent Transition (#19) createdAt=12-23 20:27:56.078 via request=TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = null, displayChange = DisplayChange { displayId = 0, startAbsBounds = null, endAbsBounds = null, startRotation = 1, endRotation = 0, physicalDisplayChanged = false }, flags = 0, debugId = 19 }
+12-23 20:27:56.907 V/WindowManager(  670):         {WCT{RemoteToken{aaaa36c Task{ce5c065 #8 type=standard A=10216:io.github.aboalhussn.qaquo}}} m=CHANGE f=NONE p=WCT{RemoteToken{2cc232 DefaultTaskDisplayArea@134351396}} leash=Surface(name=Task=8)/@0xb87b237 sb=Rect(0, 0 - 1560, 720) eb=Rect(0, 0 - 720, 1560) epz=Point(720, 1560) d=0 r=1->0:0 taskParent=-1},
+12-23 20:27:57.066 I/boalhussn.qaquo( 5159): Background concurrent mark compact GC freed 1318KB AllocSpace bytes, 34(1320KB) LOS objects, 49% free, 2566KB/5133KB, paused 216us,4.880ms total 151.897ms
+12-23 20:27:58.125 V/WindowManagerShell( 1092): Transition requested (#20): android.os.BinderProxy@ef56776 TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = null, displayChange = DisplayChange { displayId = 0, startAbsBounds = null, endAbsBounds = null, startRotation = 0, endRotation = 1, physicalDisplayChanged = false }, flags = 0, debugId = 20 }
+12-23 20:27:58.412 I/boalhussn.qaquo( 5159): AssetManager2(0x74b52bf0ab38) locale list changing from [] to [en-US]
+12-23 20:27:58.416 I/boalhussn.qaquo( 5159): AssetManager2(0x74b52bf0a818) locale list changing from [] to [en-US]
+12-23 20:27:58.481 I/GoogleInputMethodService( 1679): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.aboalhussn.qaquo, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+12-23 20:27:58.482 W/PackageConfigPersister(  670): App-specific configuration not found for packageName: io.github.aboalhussn.qaquo and userId: 0
+12-23 20:27:59.455 I/WindowManager(  670): finishDrawing of orientation change: Window{35c9ec7 u0 io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} 1095ms
+12-23 20:27:59.458 V/WindowManager(  670): Sent Transition (#20) createdAt=12-23 20:27:58.105 via request=TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = null, displayChange = DisplayChange { displayId = 0, startAbsBounds = null, endAbsBounds = null, startRotation = 0, endRotation = 1, physicalDisplayChanged = false }, flags = 0, debugId = 20 }
+12-23 20:27:59.458 V/WindowManager(  670):         {WCT{RemoteToken{aaaa36c Task{ce5c065 #8 type=standard A=10216:io.github.aboalhussn.qaquo}}} m=CHANGE f=NONE p=WCT{RemoteToken{2cc232 DefaultTaskDisplayArea@134351396}} leash=Surface(name=Task=8)/@0xb87b237 sb=Rect(0, 0 - 720, 1560) eb=Rect(0, 0 - 1560, 720) epz=Point(1560, 720) d=0 r=0->1:0 taskParent=-1},
+12-23 20:28:17.019 I/AppsFilter(  670): interaction: PackageSetting{d2bfebc io.github.aboalhussn.qaquo/10216} -> PackageSetting{7e0ef85 com.google.android.apps.photos/10158} BLOCKED
+12-23 20:28:17.099 E/oid.apps.photos( 5750): Not starting debugger since process cannot load the jdwp agent.
+12-23 20:28:17.616 W/libc    ( 5750): Access denied finding property "ro.debuggable"
+12-23 20:28:17.612 W/binder:5750_3( 5750): type=1400 audit(0.0:33): avc:  denied  { read } for  name="u:object_r:userdebug_or_eng_prop:s0" dev="tmpfs" ino=375 scontext=u:r:untrusted_app:s0:c158,c256,c512,c768 tcontext=u:object_r:userdebug_or_eng_prop:s0 tclass=file permissive=0 app=com.google.android.apps.photos
+12-23 20:28:18.868 I/AppsFilter(  670): interaction: PackageSetting{d2bfebc io.github.aboalhussn.qaquo/10216} -> PackageSetting{a657eee com.google.android.apps.photos/10158} BLOCKED
+12-23 20:28:19.740 I/GmsDebugLogger( 1573): [73] 1801
+12-23 20:28:19.741 I/GmsDebugLogger( 1573): [30] [MlkitOcrCommon.optional:252635100800],[VisionOcr.optional:252635100000],[TfliteDynamiteDynamite.integ:264010405100800]
+12-23 20:28:19.766 I/GmsDebugLogger( 1573): [83] 1 [vision.ocr]
+12-23 20:28:34.914 I/chromium( 5259): [INFO:audio_latency.cc(180)] audioHardwareBufferSize = 4360
+12-23 20:28:34.927 D/boalhussn.qaquo( 5159): PlayerBase::PlayerBase()
+12-23 20:28:34.958 E/AppOps  (  670): attributionTag  not declared in manifest of io.github.aboalhussn.qaquo
+12-23 20:28:34.961 E/AppOps  (  670): attributionTag  not declared in manifest of io.github.aboalhussn.qaquo
+12-23 20:28:35.094 V/WindowManagerShell( 1092): Transition requested (#21): android.os.BinderProxy@f316de5 TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = null, displayChange = DisplayChange { displayId = 0, startAbsBounds = null, endAbsBounds = null, startRotation = 1, endRotation = 0, physicalDisplayChanged = false }, flags = 0, debugId = 21 }
+12-23 20:28:35.525 I/GoogleInputMethodService( 1679): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.aboalhussn.qaquo, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+12-23 20:28:35.543 W/PackageConfigPersister(  670): App-specific configuration not found for packageName: io.github.aboalhussn.qaquo and userId: 0
+12-23 20:28:36.030 I/WindowManager(  670): finishDrawing of orientation change: Window{35c9ec7 u0 io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} 687ms
+12-23 20:28:36.034 V/WindowManager(  670): Sent Transition (#21) createdAt=12-23 20:28:35.091 via request=TransitionRequestInfo { type = CHANGE, triggerTask = null, pipChange = null, remoteTransition = null, displayChange = DisplayChange { displayId = 0, startAbsBounds = null, endAbsBounds = null, startRotation = 1, endRotation = 0, physicalDisplayChanged = false }, flags = 0, debugId = 21 }
+12-23 20:28:36.034 V/WindowManager(  670):         {WCT{RemoteToken{aaaa36c Task{ce5c065 #8 type=standard A=10216:io.github.aboalhussn.qaquo}}} m=CHANGE f=NONE p=WCT{RemoteToken{2cc232 DefaultTaskDisplayArea@134351396}} leash=Surface(name=Task=8)/@0xb87b237 sb=Rect(0, 0 - 1560, 720) eb=Rect(0, 0 - 720, 1560) epz=Point(720, 1560) d=0 r=1->0:0 taskParent=-1},
+12-23 20:28:36.629 I/ActivityTaskManager(  670): moveTaskToBack: Task{ce5c065 #8 type=standard A=10216:io.github.aboalhussn.qaquo}
+12-23 20:28:36.630 V/WindowManagerShell( 1092): Transition requested (#22): android.os.BinderProxy@36a9c0a TransitionRequestInfo { type = TO_BACK, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=io.github.aboalhussn.qaquo/.MainActivity } baseActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} topActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} origActivity=null realActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} numActivities=1 lastActiveTime=191559 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@9abac7b} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=ActivityInfo{ec81a98 io.github.aboalhussn.qaquo.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(678, 102 - 883, 618) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-528 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 720, 1560) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 22 }
+12-23 20:28:36.883 I/ActivityTaskManager(  670): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 xflg=0x4 cmp=io.github.aboalhussn.qaquo/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=2
+12-23 20:28:36.892 D/WindowManagerShell( 1092): onActivityRestartAttempt: topActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity}, wasVisible=true
+12-23 20:28:37.056 I/ImeTracker(  670): io.github.aboalhussn.qaquo:bca53466: onRequestHide at ORIGIN_SERVER reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR fromUser false
+12-23 20:28:37.060 I/GoogleInputMethodService( 1679): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.aboalhussn.qaquo, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-23 20:28:37.063 W/PackageConfigPersister(  670): App-specific configuration not found for packageName: io.github.aboalhussn.qaquo and userId: 0
+12-23 20:28:37.089 V/WindowManager(  670): Sent Transition (#22) createdAt=12-23 20:28:36.629 via request=TransitionRequestInfo { type = TO_BACK, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=io.github.aboalhussn.qaquo/.MainActivity } baseActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} topActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} origActivity=null realActivity=ComponentInfo{io.github.aboalhussn.qaquo/io.github.aboalhussn.qaquo.MainActivity} numActivities=1 lastActiveTime=191559 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{aaaa36c Task{ce5c065 #8 type=standard A=10216:io.github.aboalhussn.qaquo}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=ActivityInfo{3f73337 io.github.aboalhussn.qaquo.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(183, 420 - 537, 1140) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-528 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 720, 1560) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 22 }
+12-23 20:28:37.504 I/ImeTracker( 5159): io.github.aboalhussn.qaquo:bca53466: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN

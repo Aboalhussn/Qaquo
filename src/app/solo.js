@@ -24,7 +24,7 @@ export function createSoloMenu({ onRace, onWar, onPaint, onBack }) {
   const tile = (cls, name, text, pic, go) => el('button', { type: 'button', className: 'tile ' + cls, onclick: go }, pic ? el('img', { src: pic, alt: '', draggable: false }) : el('i'), el('span', {}, el('b', { textContent: name }), el('small', { textContent: text })));
   const head = (title, back) => el('header', {}, el('h2', { textContent: title }), el('button', { type: 'button', className: 'small', textContent: 'رجوع', onclick: back }));
   const pick = el('section', { className: 'solo-pick', tabIndex: -1, 'aria-label': 'العب وحدك' }, head('شتريد تلعب؟', () => onBack()),
-    tile('t-race', 'سباق', 'ست سيارات تتسابق بالجزيرة', racePic, () => onRace()), tile('t-war', 'حرب', 'مشي ورمي بأسلحة كارتونية', warPic, () => show('war')),
+    tile('t-race', 'سباق', 'ست سيارات تتسابق بالجزيرة', racePic, () => onRace()), tile('t-war', 'حرب', 'مشي ورمي بعشرة أسلحة', warPic, () => show('war')),
     tile('t-paint', 'صبغ', 'فريقين، واللي يصبغ كاع أكثر يفوز', paintPic, () => show('paint')));
 
   // the war's choices

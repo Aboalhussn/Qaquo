@@ -55,8 +55,8 @@ export function makeSurf(k) {
   return { at, top, side, walled, slopeAt, base };
 }
 export function buildSurf(k, S) {
-  const { T, L } = k, F = new Facets(), low = k.quality === 'low', ds = low ? 4 : 2.3;
-  const D = low ? [12.6, 14, 15.5, 17.2, 19.5, 22.5, 26, 30, 35] : [12.6, 13.6, 14.5, 15.4, 16.4, 17.5, 18.8, 20.3, 22, 24, 26.3, 29, 32, 35.5];
+  const { T, L } = k, F = new Facets(), ds = 2.3; // the same rock in both qualities: people walk on it in the war mode
+  const D = [12.6, 13.6, 14.5, 15.4, 16.4, 17.5, 18.8, 20.3, 22, 24, 26.3, 29, 32, 35.5];
   const lim = (s, g) => { let c = 0; for (let j = -8; j <= 8; j += 2) c = Math.max(c, g * T.curv[(Math.round(s / T.ds) + j + T.N) % T.N]); return Math.min(35.5, 0.8 / Math.max(0.001, c)); };
   const rows = []; for (const [a, b] of [[S0 + 4, TUN[0] - 0.01], [TUN[0], TUN[1]], [TUN[1] + 0.01, S1]]) { const n = Math.round((b - a) / ds); for (let i = 0; i <= n; i++) rows.push([a + ((b - a) * i) / n, a === TUN[0]]); }
   const pt = (s, d, i, j, roof) => {
@@ -76,7 +76,7 @@ export function buildSurf(k, S) {
     if (roof && g > 0) { const X = [-12.6, -8.4, -4.2, 0, 4.2, 8.4, 12.6]; for (let j = 0; j < 6; j++) { const q = (ss, jj, i) => (jj % 6 === 0 ? pt(ss, X[jj], i, 0, true) : pt(ss, X[jj], i, jj + 40, true)); const a = q(s, j, r), b = q(e, j, r + 1), c = q(s, j + 1, r), d = q(e, j + 1, r + 1); F.rock(a, c, b); F.rock(b, c, d); } }
   }
   // everything else that is steep or high
-  const st = low ? 7 : 4, X0 = 84, Z0 = -325, nx = Math.ceil(320 / st), nz = Math.ceil(350 / st), V = [];
+  const st = 4, X0 = 84, Z0 = -325, nx = Math.ceil(320 / st), nz = Math.ceil(350 / st), V = [];
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const x = X0 + (i + (j & 1) * 0.5 + (h1(i, j, 1) - 0.5) * 0.5) * st, z = Z0 + (j + (h1(i, j, 2) - 0.5) * 0.5) * st, w = L.areaWeights(x, z).mountain, t = L.terrainY(x, z);
     if (w < 0.3 || t < 2) { V.push(null); continue; } const q = T.nearest(x, z), y = S.at(x, z, q);

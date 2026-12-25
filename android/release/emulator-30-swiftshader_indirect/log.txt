@@ -1,0 +1,10 @@
+[   0.2] android 30 Current WebView Update Service state
+[   3.5] ---- 0 installs
+[   4.6] PASS 0 installs (1.1 s) true
+[   4.6] ---- 1 old WebView: the update screen
+[  22.0]   picture 1-old
+[  23.6]    ["تلفونك يحتاج تحديث صغير","حتى تشتغل قاقو لازم تحدّث «Android System WebView» من المتجر. حدّثه وارجع افتح اللعبة.","افتح المتجر"]
+[  23.6] PASS 1 old WebView: the update screen (19.0 s) 
+[  23.7] ==== android 30
+[  23.7] PASS 0 installs
+[  23.7] PASS 1 old WebView: the update screen

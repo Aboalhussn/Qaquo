@@ -4,7 +4,7 @@
 //         arms { [weapon]: { clip, spare, reload } }, balloons, crates (ids lying there now, array or Set).
 //   others: [{ id, team, x, y, z, flags, hp? }], team -1 or null = everyone alone. dt in seconds; now is not needed.
 // The returned object is reused, so read it before the next think.
-import { BODY, WEAPONS, BALLOON, CRATES, WF, shotSpec } from './config.js';
+import { BODY, WEAPONS, BALLOON, CRATES, SHOP, WF, shotSpec } from './config.js';
 import { standAt, isFree, sees, rng, SHOT_GRAVITY } from './sim.js';
 
 // ---------- a map of square metres, worked out only where somebody walks ----------
@@ -66,7 +66,7 @@ export function findPath(arena, ax, ay, az, bx, bz, limit = 4000) { // -> [{ x, 
 
 // ---------- one bot ----------
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot;
-const LIKES = [[0, 16, 10], [14, 60, 26], [7, 32, 16], [0, 9, 5], [4, 22, 11]]; // from, to, favourite distance per weapon
+const LIKES = [[0, 34, 13], [15, 80, 32], [7, 32, 16], [0, 11, 5], [4, 24, 11], [0, 48, 20], [3, 32, 15], [3, 36, 14], [3, 19, 11], [0, 15, 7]]; // from, to, favourite distance per weapon
 export function createBot(id, arena, skill = 0.5, seed = 1) {
   const rnd = rng((seed * 7919 + id * 104729) | 0), s = Math.max(0, Math.min(1, skill)), input = { mx: 0, mz: 0, yaw: 0, pitch: 0, jump: false, sprint: false, aim: false }, out = { input, fire: false, balloon: false, reload: false, wantWeapon: 0 };
   const REACT = 0.62 - 0.42 * s, TURN = 3.5 + 6 * s, ERR = 0.085 - 0.068 * s, SIGHT = 34 + 16 * s;
@@ -74,6 +74,7 @@ export function createBot(id, arena, skill = 0.5, seed = 1) {
   let px = null, pz = 0, still = 0, sx = 0, sz = 0, stuck = 0, dodge = 0, da = 0, wasOut = false, jumpAt = 0; const map = mapOf(arena), track = new Map(), gone = new Map(), bad = new Map();
   const enemy = (a, b) => a.id !== b.id && !(a.team >= 0 && a.team === b.team && a.team !== null) && !(b.flags & WF.OUT);
   const lies = (self, c) => { const l = self.crates; if (l) return l.has ? l.has(c.id) : l.includes(c.id); return !(gone.get(c.id) > t); };
+  const short = self => { for (const w in self.arms) if (Number(w) && self.arms[w].spare < WEAPONS[w].clip) return true; return false; }; // a crate of ammunition would help
   const owned = (self, w) => { if (w === 0) return true; const a = self.arms && self.arms[w]; return a ? a.clip > 0 || a.spare > 0 : !self.arms && (self.item ?? self.weapon) === w; };
   const setGoal = (self, x, z, kind, ref) => { const p = findPath(arena, self.x, self.y, self.z, x, z); if (!p) return false; goal = { x, z, kind, ref }; path = p; step = 0; trimAt = 0; return true; };
   function best(self, list, value) { let b = null, v = -1e9; for (const c of list) { if (bad.get(c) > t) continue; const q = value(c); if (q !== null && q > v) { v = q; b = c; } } return b; }
@@ -84,7 +85,7 @@ export function createBot(id, arena, skill = 0.5, seed = 1) {
       c = best(self, arena.crates, c => (c.kind === 'health' && lies(self, c) ? 40 - far(c) + (danger ? hyp(c.x - danger.x, c.z - danger.z) * 0.6 : 0) : null));
       if (!c && danger) c = best(self, arena.covers, c => { const d = far(c); return d < 25 && !sees(arena, danger.x, danger.y + BODY.eye, danger.z, c.x, c.y + 1.1, c.z) ? 25 - d + hyp(c.x - danger.x, c.z - danger.z) * 0.5 : null; });
     }
-    if (!c && (!danger || !armed)) c = best(self, arena.crates, c => { if (!lies(self, c) || c.kind === 'health' && self.hp > 60 || c.kind === 'balloon' && self.balloons >= BALLOON.carry || c.kind === 'weapon' && owned(self, c.weapon)) return null; const d = far(c); return d > (armed ? 22 : 45) ? null : 30 - d + (c.kind === 'weapon' ? 10 : 0) + rnd() * 6; });
+    if (!c && (!danger || !armed)) c = best(self, arena.crates, c => { if (!lies(self, c) || c.kind === 'health' && self.hp > 60 || c.kind === 'balloon' && self.balloons >= BALLOON.carry || c.kind === 'ammo' && !short(self)) return null; const d = far(c); return d > (armed ? 22 : 45) ? null : 30 - d + (c.kind === 'ammo' ? 10 : 0) + rnd() * 6; });
     if (!c && (!danger || t - seenAt > 1)) { // go where the noise is, from cover to cover
       let e = null, d = 1e9; for (const o of others) if (enemy(self, o)) { const q = far(o) * (0.8 + rnd() * 0.5); if (q < d) { d = q; e = o; } }
       if (e) c = best(self, arena.covers, c => { const q = hyp(c.x - e.x, c.z - e.z); return 40 - Math.abs(q - 9) * 1.5 - far(c) * 0.25 + rnd() * 10; });
@@ -96,11 +97,11 @@ export function createBot(id, arena, skill = 0.5, seed = 1) {
   const A = { yaw: 0, pitch: 0 };
   function solve(self, o, spec, low) {
     const m = track.get(o.id), ox = self.x + Math.cos(self.yaw) * 0.28, oy = self.y + 1.42, oz = self.z - Math.sin(self.yaw) * 0.28, g = SHOT_GRAVITY * spec.drop; let T = 0, dx = 0, dz = 0, dy = 0;
-    for (let k = 0; k < 3; k++) { dx = o.x + (m ? m.vx : 0) * T * (0.4 + 0.6 * s) - ox; dz = o.z + (m ? m.vz : 0) * T * (0.4 + 0.6 * s) - oz; T = hyp(dx, dz) / spec.speed; }
+    for (let k = 0; k < 3; k++) { dx = o.x + (m ? m.vx : 0) * T * (0.4 + 0.6 * s) - ox; dz = o.z + (m ? m.vz : 0) * T * (0.4 + 0.6 * s) - oz; const d = hyp(dx, dz), v = spec.speed; T = spec.turn ? (v - Math.sqrt(Math.max(0, v * v - 2 * spec.turn * d))) / spec.turn : d / v; }
     const d = Math.max(0.1, hyp(dx, dz)), v = spec.speed; dy = o.y + low - oy; A.yaw = Math.atan2(-dx, -dz);
-    const q = v * v * v * v - g * (g * d * d + 2 * dy * v * v); A.pitch = g < 0.05 ? Math.atan2(dy, d) : q < 0 ? 0.75 : Math.atan2(v * v - Math.sqrt(q), g * d); return d;
+    const q = v * v * v * v - g * (g * d * d + 2 * dy * v * v); A.pitch = Math.abs(g) < 0.05 ? Math.atan2(dy, d) : q < 0 ? 0.75 : Math.atan((v * v - Math.sqrt(q)) / (g * d)); return d;
   }
-  function mateInWay(self, others, o) { const dx = o.x - self.x, dz = o.z - self.z, d = hyp(dx, dz) || 1; for (const m of others) { if (m.id === self.id || m.id === o.id || !(m.team >= 0) || m.team !== self.team || m.flags & WF.OUT) continue; const a = ((m.x - self.x) * dx + (m.z - self.z) * dz) / d; if (a > 0 && a < d && Math.abs(((m.x - self.x) * dz - (m.z - self.z) * dx) / d) < 0.9) return true; } return false; }
+  function mateInWay(self, others, o) { const ax = -Math.sin(input.yaw), az = -Math.cos(input.yaw), dx = o.x - self.x, dz = o.z - self.z, d = hyp(dx, dz) || 1; for (const m of others) { if (m.id === self.id || m.id === o.id || !(m.team >= 0) || m.team !== self.team || m.flags & WF.OUT) continue; const a = ((m.x - self.x) * dx + (m.z - self.z) * dz) / d; if (a > 0 && a < d && (Math.abs(((m.x - self.x) * dz - (m.z - self.z) * dx) / d) < 0.9 || Math.abs((m.x - self.x) * az - (m.z - self.z) * ax) < 0.9)) return true; } return false; }
 
   function think(self, others, dt) {
     t += dt; out.fire = out.balloon = out.reload = false; input.jump = input.sprint = input.aim = false; input.mx = input.mz = 0; input.yaw = self.yaw; input.pitch = self.pitch;
@@ -125,7 +126,7 @@ export function createBot(id, arena, skill = 0.5, seed = 1) {
     if (tgt) { let live = null; for (const o of others) if (o.id === tgt.id) live = o; if (!live || live.flags & WF.OUT) { tgt = null; goalAt = 0; } else if (t - seenAt < 0.3) { tgt = live; last.x = live.x; last.y = live.y; last.z = live.z; } }
     const see = tgt && t - seenAt < 0.3, dist = tgt ? hyp(tgt.x - self.x, tgt.z - self.z) : 99;
     // ---- hands
-    let w = self.item ?? self.weapon ?? 0; if (w > 4) w = 0;
+    let w = self.item ?? self.weapon ?? 0; if (!WEAPONS[w]) w = 0;
     let want = 0, wv = -1; for (let k = 0; k < WEAPONS.length; k++) if (owned(self, k)) { const L = LIKES[k], D = tgt ? dist : 15, a = self.arms && self.arms[k], v = (D >= L[0] && D <= L[1] ? 10 : 2) + (k ? 3 : 0) - Math.abs(D - L[2]) * 0.15 + (k === w ? 1.5 : 0) - (a && a.clip < 1 ? 4 : 0); if (v > wv) { wv = v; want = k; } }
     out.wantWeapon = want; const arm = self.arms && self.arms[w]; if (arm && !arm.reload && (arm.clip < 1 || !tgt && arm.clip < WEAPONS[w].clip * 0.5 && arm.spare > 0)) out.reload = true;
     // ---- where to go
@@ -158,7 +159,7 @@ export function createBot(id, arena, skill = 0.5, seed = 1) {
       const cy = Math.cos(self.yaw), sy = Math.sin(self.yaw), clear = sees(arena, self.x + cy * 0.28 - sy * 0.26, self.y + 1.42, self.z - sy * 0.28 - cy * 0.26, tgt.x, tgt.y + 1.2, tgt.z) && !mateInWay(self, others, tgt), safe = !(tgt.flags & WF.SAFE), near = spec.splash ? dist > spec.splash + 0.6 : true;
       if (clear && safe && near) {
         if (throwing) { out.balloon = true; throwTill = 0; }
-        else if (w === want && dist < Math.min(LIKES[w][1] * 1.15, spec.speed * spec.life * 0.9)) { if (!spec.auto) out.fire = true; else { if (t > rest) { burst = t + 0.5 + rnd() * (0.5 + s); rest = burst + 0.15 + rnd() * 0.5 * (1.3 - s); } out.fire = t < burst; } }
+        else if (w === want && dist < Math.min(LIKES[w][1] * 1.15, (spec.turn ? spec.speed * spec.speed / spec.turn / 2 : spec.speed * spec.life) * 0.9)) { if (!spec.auto) out.fire = true; else { if (t > rest) { burst = t + 0.5 + rnd() * (0.5 + s); rest = burst + 0.15 + rnd() * 0.5 * (1.3 - s); } out.fire = t < burst; } }
       }
     }
     // ---- feet
@@ -170,4 +171,10 @@ export function createBot(id, arena, skill = 0.5, seed = 1) {
     return out;
   }
   return { id, think, get goal() { return goal; } };
+}
+
+// What a computer player buys next with this money: the first time something it can pay, later the weapon it has its eye on. -> weapon id or -1
+export function botBuys(money, own, plan) {
+  if (plan.want === undefined || own.includes(plan.want)) { const l = WEAPONS.map(w => w.id).filter(w => w && !own.includes(w)), can = l.filter(w => SHOP.price[w] <= money), from = !own.length && can.length ? can : l; plan.want = from.length ? from[Math.floor(plan.rnd() * from.length)] : -1; }
+  if (plan.want < 0) return -1; return money >= SHOP.price[plan.want] ? plan.want : -1;
 }

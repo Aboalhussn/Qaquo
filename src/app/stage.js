@@ -25,15 +25,15 @@ export function createStage({ quality }) {
     }
   };
   let lost = false; renderer.domElement.addEventListener('webglcontextlost', () => { lost = true; }); renderer.domElement.addEventListener('webglcontextrestored', () => { lost = false; auto?.skip(); });
-  return { renderer, scene, camera, quality, auto, draw,
+  const stage = { renderer, scene, camera, quality, auto, draw, covered: false, // covered: something opaque is over the whole canvas
     // frame(dt) runs before every picture; it may return the views of a divided screen (race.views).
     run(frame) {
       let last = 0; const warmer = createWarmer(renderer, scene, camera), loop = now => {
         if (document.hidden) return; const ms = last ? Math.max(0, now - last) : 0; last = now; // time spent away does not count: the race clock online comes from the room
         const views = frame(Math.min(0.1, ms / 1000)) ?? null; window.frames_ = (window.frames_ || 0) + 1;
-        if (window.noRender || lost) return warmer.forget(); if (warmer.hold(now)) return auto?.skip(); auto?.tick(ms); draw(views);
+        if (window.noRender || lost || stage.covered) return warmer.forget(); if (warmer.hold(now)) return auto?.skip(); auto?.tick(ms); draw(views);
       };
       // A hidden page stops completely and starts again without a jump.
       const awake = () => { last = 0; auto?.skip(); renderer.setAnimationLoop(document.hidden ? null : loop); }; document.addEventListener('visibilitychange', awake); awake();
-    } };
+    } }; return stage;
 }

@@ -38,5 +38,5 @@ export function flash(e, ms, from = 'scale(.4)', to = 'translateY(-30%)') {
 
 export function touchDevice() {
   const m = q => matchMedia(q).matches;
-  return navigator.maxTouchPoints > 0 && (m('(pointer: coarse)') || (m('(any-pointer: coarse)') && !m('(hover: hover) and (pointer: fine)')));
+  return !!globalThis.window?.QaquoApp || navigator.maxTouchPoints > 0 && (m('(pointer: coarse)') || (m('(any-pointer: coarse)') && !m('(hover: hover) and (pointer: fine)')));
 }

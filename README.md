@@ -21,6 +21,14 @@
 
 ما يفتح عند صديقك؟ تأكد إنه على نفس الواي فاي مو على بيانات التلفون، وإن ويندوز مسموحله بالشبكة. واي فاي الضيوف أحياناً يمنع الأجهزة عن بعضها.
 
+## تطبيق الأندرويد
+
+نزّل [qaquo.apk](https://github.com/Aboalhussn/Qaquo/raw/android/android/download/qaquo.apk) على التلفون وافتحه. يحتاج أندرويد 8 أو أحدث.
+
+- **وحدك:** بدون إنترنت وبدون كمبيوتر.
+- **ويه أصدقائك:** واحد منكم يدوس **سوّي غرفة جديدة** والباقين يكتبون الرمز. كلكم على نفس الواي فاي، أو على نقطة اتصال تلفون واحد منكم.
+- **جوستك للحاسبة:** شغّل اللعبة على الحاسبة، ودوس **جوستك للحاسبة** بالتطبيق وصوّر الكود اللي على الشاشة، أو اكتب أرقامه الأربعة.
+
 ## التلفونات جوستك
 
 1. شغّل اللعبة على الحاسبة. الكود (QR) يطلع بأول شاشة.
@@ -53,15 +61,36 @@
 | ارمي وصوّب | كلك يسار وكلك يمين | ارمي، صوّب |
 | اقفز | `Space` | اقفز |
 | عبّي السلاح | `R` | عبّي |
-| بالونة ماي | `Q` أو `G` | بالونة |
+| رمانة | `Q` أو `G` | رمانة |
 | بدّل السلاح | `1` و `2` أو العجلة | بدّل السلاح |
 | النقاط والقائمة | `Tab` و `Esc` | الأزرار فوك |
+
+## أسلحة الحرب
+
+تبدي بمسدس **برق**، ذخيرته ما تخلص. الباقي بصناديق الساحة، وكل صندوق يرجع بسلاح غيره:
+
+| السلاح | شنو يسوي |
+|---|---|
+| برق | مسدس سريع |
+| صقر | قناص بعيد، ضربته قوية |
+| بركان | قاذف قنابل، ينفجر ويضرب اللي حواليه |
+| سبع | شوزن، قوي من قريب |
+| عاصفة | موجة هوا تدفع اللاعبين لورا |
+| ذيب | رشاش |
+| صقيع | شظية ثلج تبطّئ اللي تصيبه |
+| صدى | طلقته تنط من الحيطان 4 مرات |
+| هلال | شفرة تطير وترجعلك، وتضرب بالروحة والجية |
+| زنبور | رشاش صغير وكلش سريع |
+
+**الرمانة** تنرمي باليد وتنفجر. تلكاها بالساحة، وتشيل وياك ثنتين بس.
 
 </div>
 
 ## English
 
 Cartoon kart racing and a war mode on foot, in the browser, alone or with 2 to 6 friends in a room with a 4-digit code.
+
+War mode has ten stylised guns and a grenade. Everyone starts with the pistol (Barq); crates in the arena bring the others: sniper, launcher, shotgun, air-shock cannon, rifle, frost gun (slows), ricochet carbine (bounces 4 times), returning blade and SMG. Their numbers are in `shared/battle/config.js`, their models in `src/battle/arms/guns`.
 
 Install [Node.js](https://nodejs.org) LTS (20.19+, 22.12+ or newer), then double click `start.bat` (Windows) or `start.command` (Mac), or run `npm install` and `npm start`. Friends on the same wifi open the address it prints, or the link from the lobby. If Windows asks about the network, press Allow.
 
@@ -81,5 +110,7 @@ Install [Node.js](https://nodejs.org) LTS (20.19+, 22.12+ or newer), then double
 | `src/net`, `netlify/server` | rooms: the page's side and the server's side |
 | `shared` | rules and maths used by both sides |
 | `scripts` | `start.mjs` (npm start), `lan.mjs` (finds the wifi address) |
+
+The Android app is in `android/` ([how it works](android/CONTRACT.md)). GitHub builds it on the branch `android`; the APK in `android/download` is signed with a key that is not in this repo, and every update needs that same key.
 
 Units are metres, Y up, a car's forward is -Z.

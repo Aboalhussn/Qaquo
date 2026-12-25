@@ -10,8 +10,8 @@ import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { ARENAS, BODY } from '../shared/battle/config.js';
-import { newWalker, stepWalker, standAt, sees, rayHit, isFree } from '../shared/battle/sim.js';
-import { groundAt } from '../shared/layout.js';
+import { newWalker, stepWalker, standAt, sees, rayHit, isFree, floorY } from '../shared/battle/sim.js';
+import { readFloors, packFloor } from './floor.mjs';
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; }, root = fileURLToPath(new URL('..', import.meta.url));
 
 async function fromBrowser() {
@@ -22,7 +22,7 @@ async function fromBrowser() {
   const { createServer } = await import('vite'), v = await createServer({ root, logLevel: 'error', cacheDir: '/tmp/vite-arenas', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null } }); await v.listen();
   const b = await launcher.launch({ executablePath, args, headless: true }), p = await b.newPage({ viewport: { width: 200, height: 120 } });
   await p.goto(`http://127.0.0.1:${v.httpServer.address().port}/world-view.html?still=1&q=high&pr=1`); await p.waitForFunction('window.ready||window.failed', null, { timeout: 90000 });
-  const w = await p.evaluate(() => ({ walls: world.walls, spots: world.spots })); await b.close(); await v.close(); return w;
+  const w = await p.evaluate(() => ({ walls: world.walls, spots: world.spots })); w.floors = await p.evaluate(`(${readFloors})(${JSON.stringify(Object.keys(ARENAS))})`); await b.close(); await v.close(); return w;
 }
 const file = arg('--world'), world = file ? JSON.parse(readFileSync(file, 'utf8')) : await fromBrowser();
 if (arg('--save')) writeFileSync(arg('--save'), JSON.stringify(world));
@@ -50,11 +50,11 @@ function pick(id) {
   const A = ARENAS[id], walls = world.walls.filter(b => { // touching the circle
     const c = Math.cos(b.rot), s = Math.sin(b.rot), dx = A.x - b.x, dz = A.z - b.z, u = Math.max(0, Math.abs(c * dx - s * dz) - b.hx), q = Math.max(0, Math.abs(s * dx + c * dz) - b.hz); return Math.hypot(u, q) <= A.r;
   }).map(b => ({ x: r2(b.x), z: r2(b.z), hx: r2(Math.max(b.hx, 0.05)), hz: r2(Math.max(b.hz, 0.05)), rot: r4(b.rot), y0: r2(b.y0), y1: r2(b.y1) }));
-  const arena = { id, x: A.x, z: A.z, r: A.r, walls };
-  let start = null; for (let d = 0; d < 20 && !start; d++) for (let i = -d; i <= d && !start; i++) for (let j = -d; j <= d && !start; j++) { const g = groundAt(A.x + i, A.z + j).y, y = standAt(arena, A.x + i, A.z + j, g); if (y !== null && Math.abs(y - g) < 0.01) start = [i, j, y]; }
+  const floor = packFloor(world.floors[id]), arena = { id, x: A.x, z: A.z, r: A.r, walls, floor };
+  let start = null; for (let d = 0; d < 20 && !start; d++) for (let i = -d; i <= d && !start; i++) for (let j = -d; j <= d && !start; j++) { const g = floorY(arena, A.x + i, A.z + j), y = standAt(arena, A.x + i, A.z + j, g); if (y !== null && Math.abs(y - g) < 0.01) start = [i, j, y]; }
   const cells = flood(arena, start), key = new Map(cells.map(c => [c.i + ',' + c.j, c]));
   const flat = c => { let lo = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const n = key.get((c.i + a) + ',' + (c.j + b)); if (!n || Math.abs(n.y - c.y) > 0.4) return false; lo++; } return lo === 8; };
-  const open = cells.filter(c => Math.abs(c.y - groundAt(c.x, c.z).y) < 0.02 && flat(c)), eye = (a, b) => sees(arena, a.x, a.y + BODY.eye, a.z, b.x, b.y + 1.2, b.z) || sees(arena, a.x, a.y + BODY.eye, a.z, b.x, b.y + BODY.eye, b.z);
+  const open = cells.filter(c => Math.abs(c.y - floorY(arena, c.x, c.z)) < 0.02 && flat(c)), eye = (a, b) => sees(arena, a.x, a.y + BODY.eye, a.z, b.x, b.y + 1.2, b.z) || sees(arena, a.x, a.y + BODY.eye, a.z, b.x, b.y + BODY.eye, b.z);
   const mid = c => Math.hypot(c.x - A.x, c.z - A.z), len = (c, a) => { const h = rayHit(arena, c.x, c.y + 1.4, c.z, -Math.sin(a), 0, -Math.cos(a), 30); return h ? h.t : 30; };
   // Places to come back: apart, spread around, hidden from each other.
   const cand = open.filter(c => mid(c) > A.r * 0.35 && mid(c) < A.r - 3), spawns = [];
@@ -79,13 +79,13 @@ function pick(id) {
   for (const c of hid) if (covers.length < 36 && covers.every(o => hyp(o, c) > 6)) covers.push(c);
   let seen = 0; for (const a of spawns) for (const b of spawns) if (a !== b && eye(a, b)) seen++;
   console.log(id, 'solids', walls.length, 'reachable m2', cells.length, 'of', Math.round(Math.PI * A.r ** 2), 'spawns', spawns.length, 'pairs in sight', seen / 2, 'nearest pair', Math.min(...spawns.flatMap(a => spawns.filter(b => b !== a).map(b => hyp(a, b)))).toFixed(1), 'crates', crates.length, 'covers', covers.length);
-  return { walls: walls.map(b => [b.x, b.z, b.hx, b.hz, b.rot, b.y0, b.y1]), spawns: spawns.map(s => [r2(s.x), r2(s.y), r2(s.z), r2(s.yaw)]), crates: crates.map(c => [c.kind, c.weapon, r2(c.x), r2(c.y), r2(c.z)]), covers: covers.map(c => [r2(c.x), r2(c.y), r2(c.z)]) };
+  return { floor, walls: walls.map(b => [b.x, b.z, b.hx, b.hz, b.rot, b.y0, b.y1]), spawns: spawns.map(s => [r2(s.x), r2(s.y), r2(s.z), r2(s.yaw)]), crates: crates.map(c => [c.kind, c.weapon, r2(c.x), r2(c.y), r2(c.z)]), covers: covers.map(c => [r2(c.x), r2(c.y), r2(c.z)]) };
 }
 if (arg('--only')) { process.stdout.write('@@' + JSON.stringify(pick(arg('--only')))); }
 else { // one process per arena
   const tmp = join(mkdtempSync(join(tmpdir(), 'arenas-')), 'world.json'); writeFileSync(tmp, JSON.stringify(world));
   const runs = await Promise.all(Object.keys(ARENAS).map(id => new Promise((ok, no) => execFile(process.execPath, [fileURLToPath(import.meta.url), '--world', tmp, '--only', id], { maxBuffer: 1e8 }, (e, so) => { if (e) return no(e); const [log, json] = so.split('@@'); console.log(log.trim()); ok([id, JSON.parse(json)]); }))));
-  let out = '// Made by scripts/arenas.mjs from the real world. Do not edit by hand.\n// walls: x, z, half x, half z, rot, bottom, top\nexport const DATA = {\n';
-  for (const [id, d] of runs) out += `${id}: { walls: ${JSON.stringify(d.walls)},\n spawns: ${JSON.stringify(d.spawns)},\n crates: ${JSON.stringify(d.crates)},\n covers: ${JSON.stringify(d.covers)} },\n`;
+  let out = '// Made by scripts/arenas.mjs from the real world. Do not edit by hand.\n// walls: x, z, half x, half z, rot, bottom, top\n// floor: the drawn ground against groundAt() in centimetres, every half metre, as [value, how many, ...] row by row from the corner (see sim.js)\nexport const DATA = {\n';
+  for (const [id, d] of runs) out += `${id}: { floor: ${JSON.stringify(d.floor)},\n walls: ${JSON.stringify(d.walls)},\n spawns: ${JSON.stringify(d.spawns)},\n crates: ${JSON.stringify(d.crates)},\n covers: ${JSON.stringify(d.covers)} },\n`;
   writeFileSync(new URL('../shared/battle/arenas-data.js', import.meta.url), out + '};\n');
 }

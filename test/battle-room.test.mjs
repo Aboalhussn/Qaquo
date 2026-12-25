@@ -6,9 +6,9 @@ import { randomBytes } from 'node:crypto';
 import WebSocket from 'ws';
 import { Hub } from '../netlify/server/rooms.js';
 import { Battle } from '../netlify/server/battle.js';
-import { RULES, WEAPONS, BALLOON, ARENAS, WF, shotSpec } from '../shared/battle/config.js';
+import { RULES, WEAPONS, BALLOON, CRATES, SHOP, ARENAS, WF, shotSpec } from '../shared/battle/config.js';
 import { getArena } from '../shared/battle/arenas.js';
-import { newWalker, stepWalker, push, muzzle, aimDirs, stepShot, standAt, sees } from '../shared/battle/sim.js';
+import { newWalker, stepWalker, knock, muzzle, aimDirs, stepShot, standAt, sees } from '../shared/battle/sim.js';
 import { packUp, readSnap } from '../shared/protocol.js';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (f, what = '', ms = 8000) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw new Error('timeout ' + what); await sleep(5); } };
@@ -31,12 +31,12 @@ class Walker {
   }
   say(o) { if (this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); }
   begin(r) {
-    this.race = r; this.arena = r.kind === 'war' && getArena(r.arena); const s = r.states?.find(q => q.id === this.me); clearInterval(this.loop); if (!s) return; this.team = s.team; this.w = newWalker(s.spawn); this.out = !!s.back; this.crates = new Set(r.crates); this.clip = 30; this.next = 0; let t = this.now() - r.at;
+    this.race = r; this.arena = r.kind === 'war' && getArena(r.arena); const s = r.states?.find(q => q.id === this.me); clearInterval(this.loop); if (!s) return; this.team = s.team; this.w = newWalker(s.spawn); this.out = !!s.back; this.crates = new Set(r.crates); this.clip = WEAPONS[0].clip; this.next = 0; this.say({ t: 'war', k: 'ready' }); let t = this.now() - r.at;
     this.loop = setInterval(() => { const n = this.now() - r.at; while (t < n) { t += 50; if (t > 0) this.step(t); } }, 12);
   }
   heard(e) {
-    this.war.push(e); if (!this.w) return; if (e.id === this.me) { if (e.k === 'hurt') push(this.w, e.px, e.py, e.pz); if (e.k === 'out') this.out = true; if (e.k === 'spawn') { this.w = newWalker(e); this.out = false; this.clip = 30; } }
-    if (e.k === 'crate') this.crates.delete(e.c); if (e.k === 'crateBack') this.crates.add(e.c);
+    this.war.push(e); if (!this.w) return; if (e.id === this.me) { if (e.k === 'hurt') knock(this.w, e); if (e.k === 'out') this.out = true; if (e.k === 'spawn') { this.w = newWalker(e); this.out = false; this.clip = WEAPONS[0].clip; } }
+    if (e.k === 'go') this.race.at = e.at; if (e.k === 'crate') this.crates.delete(e.c); if (e.k === 'crateBack') this.crates.add(e.c);
   }
   step(t) {
     const others = (this.last?.cars || []).filter(c => c.id !== this.me).map(c => ({ id: c.id, x: c.x, y: c.y, z: c.z, flags: c.flags, team: this.room.players.find(p => p.id === c.id)?.team })); if (this.race.mode !== 'teams') for (const o of others) o.team = -1;
@@ -45,7 +45,7 @@ class Walker {
     if (this.play && foe) {
       const a = aimAt(w, foe), d = Math.hypot(foe.x - w.x, foe.z - w.z), clear = sees(this.arena, w.x, w.y + 1.4, w.z, foe.x, foe.y + 1, foe.z); if (this.stuck > 6) { this.turn = t + 900; this.side = Math.random() * 5 - 2.5; }
       const lost = t < (this.turn || 0); input = { mx: clear && d < 12 ? Math.sin(t / 700 + this.me) : 0, mz: d > 6 || !clear ? 1 : 0, yaw: a.yaw + (lost ? this.side : 0), pitch: a.pitch, jump: this.stuck > 3 || Math.random() < 0.03, sprint: !clear };
-      if (clear && d < 25 && !lost && t >= this.next) { if (!this.clip) { this.clip = 30; this.next = t + WEAPONS[0].reload + 50; this.say({ t: 'war', k: 'reload' }); } else { this.next = t + 125; this.clip--; w.yaw = a.yaw; w.pitch = a.pitch; this.shoot(0); } }
+      if (clear && d < 25 && !lost && t >= this.next) { if (!this.clip) { this.clip = WEAPONS[0].clip; this.next = t + WEAPONS[0].reload + 50; this.say({ t: 'war', k: 'reload' }); } else { this.next = t + 1000 / WEAPONS[0].rate + 5; this.clip--; w.yaw = a.yaw; w.pitch = a.pitch; this.shoot(0); } }
     }
     const x = w.x, z = w.z; stepWalker(w, input, 0.05, this.arena); this.stuck = input.mz && Math.hypot(w.x - x, w.z - z) < 0.1 ? (this.stuck || 0) + 1 : 0;
     if (this.ws.readyState === 1) this.ws.send(packUp(this.race.no, t, { x: w.x, y: w.y, z: w.z, h: w.yaw, v: w.pitch, steer: 0, item: 0, flags: w.flags }));
@@ -75,9 +75,10 @@ test('the host chooses the war; characters, teams and who may start', async t =>
   a.say({ t: 'cfg', kind: 'race' }); b.say({ t: 'set', team: 0 }); await sleep(50); assert.equal(room.kind, 'war'); assert.equal(room.players.get(b.me).team, 1, 'nobody changes team in the match');
 });
 for (const [mode, arena] of [['ffa', 'city'], ['teams', 'oldtown']]) test(`a whole match, ${mode}: real walking and shooting, no false corrections, results, rematch`, { timeout: 60000 }, async t => {
-  const s = await setup(t, 8), l = await s.group(4, { mode, arena }, { play: true, lag: 110 / 8 } /* 110 ms each way, uneven */); await s.go(l); await until(() => l.every(b => b.results), 'results', 45000); const r = l[1].results; assert.equal(r.kind, 'war'); assert.equal(r.list.length, 4);
+  const s = await setup(t, 8), l = await s.group(4, { mode, arena }, { play: true, lag: 110 / 8 } /* 110 ms each way, uneven */); await s.go(l); const B = s.roomOf.battle, hit = B.hit; let lost = 0; B.hit = (p, m) => { const q = B.players.get(m.target), live = q && !q.out && !p.out && !B.isSafe(q) && B.shots.has(m.shot), hp = q?.hp; hit.call(B, p, m); if (live && q.hp === hp) lost++; };
+  await until(() => l.every(b => b.results), 'results', 45000); const r = l[1].results; assert.equal(r.kind, 'war'); assert.equal(r.list.length, 4);
   const kinds = {}; for (const e of l[0].war) kinds[e.k] = (kinds[e.k] || 0) + 1; console.log(mode, JSON.stringify(kinds), JSON.stringify(r.list.map(p => [p.score, p.outs, p.pos, p.win])), 'fixes', l.map(b => b.fixes)); assert.ok(kinds.out > 2, 'people were splashed'); assert.ok(kinds.hurt > 20);
-  const claims = l.reduce((n, b) => n + (b.claims || 0), 0); console.log("hits accepted", kinds.hurt, "of", claims); assert.ok(kinds.hurt > claims * 0.65, 'true hits are lost') /* the rest: the target or the shooter was already out */; const reported = kinds.shot; assert.ok(!l.some(b => b.war.filter(e => e.k === 'arms').length > 3), 'normal shooting is not refused'); assert.ok(reported > 100); assert.ok(l.reduce((n, b) => n + b.fixes, 0) <= 2, 'corrections ' + l.map(b => b.fixes));
+  const claims = l.reduce((n, b) => n + (b.claims || 0), 0); console.log("hits accepted", kinds.hurt, "of", claims); assert.ok(lost <= claims * 0.02, 'true hits are lost: ' + lost); assert.ok(kinds.hurt > claims * 0.5) /* the rest: the target or the shooter was already out */; const reported = kinds.shot; assert.ok(!l.some(b => b.war.filter(e => e.k === 'arms').length > 3), 'normal shooting is not refused'); assert.ok(reported > 100); assert.ok(l.reduce((n, b) => n + b.fixes, 0) <= 2, 'corrections ' + l.map(b => b.fixes));
   assert.equal(r.list.reduce((n, p) => n + p.score, 0), kinds.out); assert.equal(r.list.reduce((n, p) => n + p.outs, 0), kinds.out); for (let k = 1; k < 4; k++) assert.ok(r.list[k - 1].score >= r.list[k].score);
   if (mode === 'teams') { assert.equal(r.teams[0] + r.teams[1], kinds.out); const top = Math.max(...r.teams); for (const p of r.list) assert.equal(p.win, r.teams[p.team] === top); } else assert.ok(r.list[0].win && r.list[0].pos === 1);
   await s.go(l); assert.equal(s.roomOf.raceNo, 2); s.roomOf.startAt = s.now() - 1000; l[0].say({ t: 'end' }); await until(() => l[2].results, 'the host stops it', 9000); l[0].say({ t: 'cfg', kind: 'race' }); l[0].say({ t: 'start' }); await until(() => s.roomOf.state === 'racing' && !s.roomOf.battle, 'racing after a war');
@@ -114,31 +115,96 @@ function field(mode = 'ffa', teams = [0, 1, 0]) { // three people in the open: b
   g.report = (id, sid, h) => b.ask(id, { k: 'hit', shot: sid, target: h.target, x: h.x, y: h.y, z: h.z, head: h.head }); return g;
 }
 test('a true hit counts once; false ones never', () => {
-  const g = field(), [a, b] = [g.P(0), g.P(1)]; let s = g.shoot(0, 0, b), h = g.land(s)[0]; assert.equal(h.target, 1); g.at(5200); g.report(0, s, h); assert.equal(b.hp, 91); g.report(0, s, h); assert.equal(b.hp, 91, 'twice');
-  g.at(6000); s = g.shoot(0, 0, b); g.report(1, s, h); g.report(0, s, { ...h, target: 2 }); g.report(0, s, { ...h, x: h.x + 30 }); g.report(0, 12345, h); g.report(0, s, { ...h, y: h.y + 4 }); assert.equal(b.hp, 91); assert.equal(g.P(2).hp, 100);
-  s = g.shoot(0, 0, { x: a.x - 8, y: a.y, z: a.z }); g.at(6300); g.report(0, s, h); assert.equal(b.hp, 91, 'shot the other way'); b.safeTill = 9e9; g.at(6500); s = g.shoot(0, 0, b); g.report(0, s, h); assert.equal(b.hp, 91, 'safe'); b.safeTill = 0; g.at(9000); g.report(0, s, h); assert.equal(b.hp, 91, 'too late');
-  b.hist = [[8900, b.x + 9, b.y, b.z]]; s = g.shoot(0, 0, b); g.at(9100); g.report(0, s, h); assert.equal(b.hp, 91, 'it was not there');
+  const g = field(), [a, b] = [g.P(0), g.P(1)]; let s = g.shoot(0, 0, b), h = g.land(s)[0]; assert.equal(h.target, 1); g.at(5200); g.report(0, s, h); assert.equal(b.hp, 100 - WEAPONS[0].dmg); g.report(0, s, h); assert.equal(b.hp, 100 - WEAPONS[0].dmg, 'twice');
+  g.at(6000); s = g.shoot(0, 0, b); g.report(1, s, h); g.report(0, s, { ...h, target: 2 }); g.report(0, s, { ...h, x: h.x + 30 }); g.report(0, 12345, h); g.report(0, s, { ...h, y: h.y + 4 }); assert.equal(b.hp, 100 - WEAPONS[0].dmg); assert.equal(g.P(2).hp, 100);
+  s = g.shoot(0, 0, { x: a.x - 8, y: a.y, z: a.z }); g.at(6300); g.report(0, s, h); assert.equal(b.hp, 100 - WEAPONS[0].dmg, 'shot the other way'); b.safeTill = 9e9; g.at(6500); s = g.shoot(0, 0, b); g.report(0, s, h); assert.equal(b.hp, 100 - WEAPONS[0].dmg, 'safe'); b.safeTill = 0; g.at(9000); g.report(0, s, h); assert.equal(b.hp, 100 - WEAPONS[0].dmg, 'too late');
+  b.hist = [[8900, b.x + 9, b.y, b.z]]; s = g.shoot(0, 0, b); g.at(9100); g.report(0, s, h); assert.equal(b.hp, 100 - WEAPONS[0].dmg, 'it was not there');
 });
 test('rate, clip, reload and the weapon really held', () => {
-  const g = field(), b = g.P(1), far = { x: b.x, y: b.y + 5, z: b.z }, count = () => g.ev.filter(e => e.k === 'shot').length; g.shoot(0, 1, far); g.shoot(0, 9, far); g.shoot(0, 'x', far); assert.equal(count(), 0); assert.ok(g.ev.some(e => e.k === 'arms' && e.only === 0));
-  for (let k = 0; k < 100; k++) { g.at(6000 + k * 10); g.shoot(0, 0, far); } assert.ok(count() >= 9 && count() <= 13, 'in one second ' + count()); for (let k = 0; k < 400; k++) { g.at(7000 + k * 10); g.shoot(0, 0, far); } assert.ok(count() <= 30 + 14, 'the clip and one reload ' + count()); assert.ok(count() > 30);
+  const W = WEAPONS[0], g = field(), b = g.P(1), far = { x: b.x, y: b.y + 5, z: b.z }, count = () => g.ev.filter(e => e.k === 'shot').length; g.shoot(0, 1, far); g.shoot(0, 9, far); g.shoot(0, BALLOON.id, far); g.shoot(0, 10, far); g.shoot(0, 'x', far); assert.equal(count(), 0); assert.ok(g.ev.some(e => e.k === 'arms' && e.only === 0));
+  for (let k = 0; k < 100; k++) { g.at(6000 + k * 10); g.shoot(0, 0, far); } assert.ok(count() >= Math.floor(W.rate) && count() <= Math.ceil(W.rate) + 2, 'in one second ' + count()); for (let k = 0; k < 400; k++) { g.at(7000 + k * 10); g.shoot(0, 0, far); } assert.ok(count() <= W.clip + Math.ceil(W.rate * 2), 'the clip and one reload ' + count()); assert.ok(count() > W.clip);
   g.at(20000); const n = count(); g.shoot(0, 0, far, 1, { x: g.P(0).x + 6 }); assert.equal(count(), n, 'from another place');
 });
 test('splash: falls off, halves for oneself, never a team mate', () => {
-  const g = field('teams', [0, 1, 0]), [a, b, c] = [0, 1, 2].map(g.P); a.balloons = 2; const s = g.shoot(0, 9, b, 2.6), h = g.land(s)[0]; assert.equal(h.target, 1); g.at(5000 + h.age * 1000); g.report(0, s, h); assert.equal(b.hp, 100 - BALLOON.dmg); assert.equal(c.hp, 100, 'team mate beside'); assert.equal(a.hp, 100);
-  g.at(8000); const f = g.shoot(0, 9, { x: a.x + 0.9, y: a.y, z: a.z }, 0), l = g.land(f)[0]; assert.equal(l.target, -1); g.at(8000 + l.age * 1000); g.report(0, f, l); assert.ok(a.hp < 100 && a.hp >= 100 - BALLOON.dmg / 2, 'own ' + a.hp); assert.equal(a.balloons, 0);
-  a.hp = 1; a.balloons = 1; g.at(11000); const z = g.shoot(0, 9, { x: a.x + 0.9, y: a.y, z: a.z }, 0), y = g.land(z)[0]; g.at(11000 + y.age * 1000); g.report(0, z, y); assert.ok(a.out); assert.equal(a.score, 0, 'no point for that'); assert.equal(a.outs, 1);
-  const F = field('ffa'); F.P(0).balloons = 1; const q = F.shoot(0, 9, F.P(1), 2.6), k = F.land(q)[0]; F.at(5000 + k.age * 1000); F.report(0, q, k); assert.ok(F.P(2).hp < 100 && F.P(2).hp > F.P(1).hp, 'beside');
+  const g = field('teams', [0, 1, 0]), [a, b, c] = [0, 1, 2].map(g.P); a.balloons = 2; const s = g.shoot(0, BALLOON.id, b, 2.6), h = g.land(s)[0]; assert.equal(h.target, 1); g.at(5000 + h.age * 1000); g.report(0, s, h); assert.equal(b.hp, 100 - BALLOON.dmg); assert.equal(c.hp, 100, 'team mate beside'); assert.equal(a.hp, 100);
+  g.at(8000); const f = g.shoot(0, BALLOON.id, { x: a.x + 0.9, y: a.y, z: a.z }, 0), l = g.land(f)[0]; assert.equal(l.target, -1); g.at(8000 + l.age * 1000); g.report(0, f, l); assert.ok(a.hp < 100 && a.hp >= 100 - BALLOON.dmg / 2, 'own ' + a.hp); assert.equal(a.balloons, 0);
+  a.hp = 1; a.balloons = 1; g.at(11000); const z = g.shoot(0, BALLOON.id, { x: a.x + 0.9, y: a.y, z: a.z }, 0), y = g.land(z)[0]; g.at(11000 + y.age * 1000); g.report(0, z, y); assert.ok(a.out); assert.equal(a.score, 0, 'no point for that'); assert.equal(a.outs, 1);
+  const F = field('ffa'); F.P(0).balloons = 1; const q = F.shoot(0, BALLOON.id, F.P(1), 2.6), k = F.land(q)[0]; F.at(5000 + k.age * 1000); F.report(0, q, k); assert.ok(F.P(2).hp < 100 && F.P(2).hp > F.P(1).hp, 'beside');
 });
 test('out, back far away and safe, recovery, crates, time, shared places', () => {
   const g = field(), [a, b] = [g.P(0), g.P(1)]; b.hp = 5; const s = g.shoot(0, 0, b), h = g.land(s)[0]; g.at(5300); g.report(0, s, h); assert.ok(b.out); assert.equal(a.score, 1); const o = g.ev.find(e => e.k === 'out'); assert.deepEqual([o.id, o.by, o.back], [1, 0, 8300]); assert.equal(g.b.move(1, { x: b.x + 1, y: b.y, z: b.z, t: 5400 }), null);
   g.at(8310); assert.ok(!b.out && b.hp === 100 && g.b.isSafe(b)); assert.ok(Math.hypot(b.x - a.x, b.z - a.z) > 20); g.at(8310 + RULES.safeMs + 1); assert.ok(!g.b.isSafe(b));
   a.hp = 50; a.hurtAt = 10000; for (let t = 10000; t <= 18000; t += 50) g.at(t); assert.ok(a.hp >= 64 && a.hp <= 70, 'recovery ' + a.hp);
   for (const c of g.b.arena.crates) { const n = g.b.taken.size; g.b.ask(0, { k: 'crate', c: c.id }); if (Math.hypot(c.x - a.x, c.z - a.z) > 3) assert.equal(g.b.taken.size, n); }
-  for (const kind of ['weapon', 'health', 'balloon']) { const c = g.b.arena.crates.find(c => c.kind === kind); if (!c) continue; a.hist = [[18000, c.x, c.y, c.z]]; g.b.ask(0, { k: 'crate', c: c.id }); assert.ok(g.b.taken.has(c.id), kind); const e = g.ev.findLast(e => e.k === 'gain'); if (kind === 'weapon') assert.equal(a.arms[c.weapon].spare, WEAPONS[c.weapon].clip * 3); if (kind === 'health') assert.equal(e.hp, 100); if (kind === 'balloon') assert.equal(a.balloons, 2); }
+  a.own.push(5); a.arms[5] = { clip: 3, spare: 0, next: -1e9, reload: 0 };
+  for (const kind of ['ammo', 'health', 'balloon']) { const c = g.b.arena.crates.find(c => c.kind === kind); a.hist = [[18000, c.x, c.y, c.z]]; g.b.ask(0, { k: 'crate', c: c.id }); assert.ok(g.b.taken.has(c.id), kind); const e = g.ev.findLast(e => e.k === 'gain'); if (kind === 'ammo') { assert.equal(e.ammo, true); assert.equal(a.arms[5].spare, WEAPONS[5].clip * SHOP.extraClips); } if (kind === 'health') assert.equal(e.hp, 100); if (kind === 'balloon') assert.equal(a.balloons, 2); }
   g.at(40000); assert.equal(g.b.taken.size, 0); assert.ok(g.ev.some(e => e.k === 'crateBack')); g.P(2).score = 1; g.at(g.b.endAt); assert.ok(g.b.over); const r = g.b.results(); assert.deepEqual(r.map(p => [p.pos, p.win]), [[1, true], [1, true], [3, false]]);
 });
+test('the shop: money, prices, kills, coming back, no cheating', () => {
+  const g = field(), a = g.P(0), b = g.P(1), last = (k, id) => g.ev.findLast(e => e.k === k && e.id === id), ask = (k, w) => g.b.ask(0, { k, w }); assert.equal(a.money, SHOP.start); assert.deepEqual(a.own, []);
+  for (const w of WEAPONS) assert.ok(w.start ? SHOP.price[w.id] === undefined : SHOP.price[w.id] > 0, w.key); assert.ok(WEAPONS.filter(w => SHOP.price[w.id] <= SHOP.start).length >= 2, 'a choice at the start');
+  for (const w of [0, -1, 99, 3.5, '3', null, undefined, NaN, 'constructor', {}, []]) ask('buy', w); assert.equal(a.money, SHOP.start); assert.deepEqual(a.own, []);
+  ask('buy', 1); assert.equal(a.money, SHOP.start); assert.ok(!a.arms[1], 'too dear'); ask('buy', 3); assert.equal(a.money, SHOP.start - SHOP.price[3]); assert.equal(a.arms[3].clip, WEAPONS[3].clip); assert.equal(last('wallet', 0).bought, 3); ask('buy', 3); assert.equal(a.money, SHOP.start - SHOP.price[3], 'only once'); ask('undo'); assert.equal(a.money, SHOP.start - SHOP.price[3], 'nothing goes back during the match');
+  const only = []; g.b.send = (e, id) => { g.ev.push(e); if (e.k === 'wallet' || e.k === 'cash') only.push([e.id, id]); };
+  b.hp = 1; const s = g.shoot(0, 0, b), h = g.land(s)[0]; g.at(5300); g.report(0, s, h); assert.ok(b.out); assert.equal(a.money, SHOP.start - SHOP.price[3] + SHOP.kill); assert.equal(last('cash', 0).add, SHOP.kill); assert.equal(b.money, SHOP.start, 'losing costs nothing');
+  b.money = 5000; g.b.ask(1, { k: 'buy', w: 5 }); assert.ok(b.out && !b.arms[5]); g.at(8400); assert.ok(!b.out); assert.equal(b.arms[5].clip, WEAPONS[5].clip, 'bought while out, there on return'); b.arms[5].spare = 0; b.balloons = 1; g.b.place(b); assert.equal(b.arms[5].spare, WEAPONS[5].clip * SHOP.extraClips); assert.equal(b.balloons, 1);
+  b.money = 5000; for (let k = 0; k < 5; k++) g.b.ask(1, { k: 'buy', w: BALLOON.id }); assert.equal(b.balloons, BALLOON.carry); assert.equal(b.money, 5000 - SHOP.price[15]); assert.ok(only.length && only.every(([x, y]) => x === y), 'nobody else hears of it');
+  a.money = SHOP.max; b.hp = 1; b.safeTill = 0; b.hist = [[8400, b.x, b.y, b.z]]; g.b.hurt(b, a, { w: 0 }, shotSpec(0), { x: b.x, y: b.y + 1, z: b.z, target: 1, dx: 1, dy: 0, dz: 0 }, { id: 1, x: b.x, y: b.y, z: b.z, flags: 0 }); assert.equal(a.money, SHOP.max);
+});
+test('before the match things go back, and a room starts when everybody is ready', () => {
+  const ev = [], b = new Battle({ mode: 'ffa', arena: 'city', send: e => ev.push(e) }); b.addAll([{ id: 0 }, { id: 1 }]); b.now = -9000; const p = b.players.get(0), q = b.players.get(1);
+  b.ask(0, { k: 'buy', w: 9 }); b.ask(0, { k: 'buy', w: 15 }); assert.equal(p.money, SHOP.start - SHOP.price[9] - SHOP.price[15]); b.ask(0, { k: 'undo' }); assert.equal(p.balloons, 0); b.ask(0, { k: 'undo' }); assert.deepEqual([p.money, p.own.length, p.arms[9]], [SHOP.start, 0, undefined]); b.ask(0, { k: 'undo' }); assert.equal(p.money, SHOP.start);
+  b.ask(0, { k: 'shoot', w: 0, x: p.x, y: p.y + 1, z: p.z, yaw: 0, pitch: 0, n: 1 }); assert.equal(b.shots.size, 0, 'no shooting yet'); b.ask(0, { k: 'ready' }); assert.ok(!b.allReady()); b.ask(1, { k: 'ready' }); assert.ok(b.allReady()); q.ready = false; q.online = false; assert.ok(b.allReady(), 'nobody waits for who is gone');
+});
+test('slow in the hurt event', () => {
+  const g = field(), [a, b, c] = [0, 1, 2].map(g.P), give = w => { a.arms[w] = { clip: 9, spare: 9, next: -1e9, reload: 0 }; }, last = id => g.ev.findLast(e => e.k === 'hurt' && e.id === id); give(6); give(9); give(1); assert.equal(b.slowTill, 0);
+  let s = g.shoot(0, 6, b), h = g.land(s)[0], t = 5000 + h.age * 1000; g.at(t); g.report(0, s, h); assert.equal(last(1).slow, WEAPONS[6].slow); assert.equal(b.slowTill, t + WEAPONS[6].slow); assert.equal(last(2).slow, WEAPONS[6].slow, 'the splash is cold too'); assert.ok(c.hp < 100 && c.hp > b.hp);
+  g.at(6500); s = g.shoot(0, 9, b); h = g.land(s)[0]; assert.equal(h.target, 1); g.at(6500 + h.age * 1000); g.report(0, s, h); assert.equal(last(1).w, 9); assert.ok(!('slow' in last(1))); assert.equal(b.slowTill, t + WEAPONS[6].slow, 'another weapon changes nothing');
+  b.hp = 1; g.at(9000); s = g.shoot(0, 1, b); h = g.land(s)[0]; g.at(9100); g.report(0, s, h); assert.ok(b.out); g.at(13000); assert.ok(!b.out && b.slowTill === 0, 'clean again');
+});
+test('the blast: every pellet that lands counts once, and never more than it has', () => {
+  const g = field(), a = g.P(0), b = g.P(1), W = WEAPONS[3]; a.arms[3] = { clip: 6, spare: 0, next: -1e9, reload: 0 }; b.x = a.x + 4; b.hist = [[5000, b.x, b.y, b.z]]; const s = g.shoot(0, 3, b), l = g.land(s).filter(h => h.target === 1); assert.ok(l.length >= 6, l.length + ' pellets'); g.at(5000 + l[0].age * 1000); for (const h of l) g.report(0, s, h);
+  assert.equal(b.hp, Math.max(0, 100 - l.reduce((n, h) => n + Math.round(W.dmg * (h.head ? W.head : 1)), 0))); assert.ok(b.hp > 0, 'not in one blast'); b.hp = 100; for (let k = 0; k < 9; k++) g.report(0, s, l[0]); assert.ok(100 - b.hp <= (W.pellets - l.length) * W.dmg * W.head, 'eight at the most');
+});
+for (const w of [9, 5]) test(`${WEAPONS[w].key} on an uneven line: nothing fired in time is refused, no true hit is lost`, () => {
+  const W = WEAPONS[w], g = field(), a = g.P(0), b = g.P(1); let seed = 11, shots = 0, hits = 0, at = 6000, line = 0; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), mail = [], send = (t, f) => { line = Math.max(line, t + 40 + rnd() ** 3 * 250); mail.push([line, f]); }; // in order, sometimes held up and then all at once
+  a.arms[w] = { clip: W.clip, spare: W.clip * 3, next: -1e9, reload: 0 }; const flown = []; g.b.endAt = 1e12; b.hp = 1e6; const hp = b.hp;
+  for (let c = 0; c < 4; c++) { for (let k = 0; k < W.clip; k++) { const id = ++shots, t = at + k * 1000 / W.rate, aim = aimAt(a, b, 1), m = muzzle({ ...a, yaw: aim.yaw }), sd = Math.floor(rnd() * 1e9); flown.push({ t, id, m, aim, sd }); } at += (W.clip - 1) * 1000 / W.rate + W.reload + 20; }
+  const todo = []; for (const f of flown) { const d = aimDirs(w, f.aim.yaw, f.aim.pitch, f.sd)[0], q = { w, ...f.m, vx: d.x * W.speed, vy: d.y * W.speed, vz: d.z * W.speed, age: 0, from: 0, team: -1 }; let h = null; while (!h) h = stepShot(q, 1 / 60, g.b.arena, [{ id: 1, x: b.x, y: b.y, z: b.z, team: -1, flags: 0 }]); todo.push([f.t, () => g.b.ask(0, { k: 'shoot', w, ...f.m, ...f.aim, seed: f.sd, n: f.id })]); if (h.target === 1) { hits++; todo.push([f.t + q.age * 1000, () => g.report(0, f.id, h)]); } }
+  todo.sort((x, y) => x[0] - y[0]); for (const [t, f] of todo) send(t, f); for (const [t, f] of mail) { for (let u = g.b.now + 50; u < t; u += 50) g.at(u); g.at(t); b.hurtAt = t; f(); }
+  assert.equal(g.ev.filter(e => e.k === 'shot').length, shots, 'refused'); assert.ok(hits > shots * 0.7, hits + ' of ' + shots); assert.equal(g.ev.filter(e => e.k === 'hurt').length, hits, 'lost'); assert.ok(b.hp <= hp - hits * W.dmg);
+});
+// People at random places, shots at random: what the shooter's screen calls a hit must count here, at any frame rate, with an uneven line.
+for (const id in ARENAS) test('every honest hit of the new weapons counts, false ones do not: ' + id, () => {
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), ev = [], B = new Battle({ arena: id, minutes: 3, random: rnd, send: e => ev.push(e) }), A = B.arena, tally = {}; B.addAll([0, 1, 2, 3, 4, 5].map(k => ({ id: k, char: k }))); B.endAt = 1e12; let now = 5000, n = 0; B.tick(now);
+  const put = (p, x, y, z) => { Object.assign(p, { x, y, z, hp: 100, out: false, safeTill: 0, airAt: 0, hist: [[now, x, y, z]] }); }, me = B.players.get(0);
+  for (const w of [5, 6, 7, 8, 9]) {
+    const S = WEAPONS[w], T = tally[S.key] = { hits: 0, bounced: 0, back: 0, lies: 0 };
+    for (let k = 0; k < 220 || (k < 1500 && ((w === 7 && T.bounced < 12) || (w === 8 && T.back < 6) || T.hits < 25)); k++) {
+      now += 10000; B.tick(now); const s0 = A.spawns[Math.floor(rnd() * A.spawns.length)]; put(me, s0.x, s0.y, s0.z); me.arms[w] = { clip: 9, spare: 9, next: -1e9, reload: 0 };
+      for (let q = 1; q < 6; q++) { let f = null, x, z; for (let u = 0; u < 40 && f === null; u++) { const an = rnd() * 6.28, d = 2 + rnd() * 14; x = s0.x + Math.cos(an) * d; z = s0.z + Math.sin(an) * d; f = standAt(A, x, z, s0.y + 0.3); } if (f === null) { x = s0.x + 1.5; z = s0.z; f = s0.y; } put(B.players.get(q), x, f, z); }
+      const ts = [...B.players.values()].map(p => ({ id: p.id, x: p.x, y: p.y, z: p.z, team: -1, flags: 0 })), o = ts[1 + Math.floor(rnd() * 5)], late = w === 8 && k % 2, g = late ? { yaw: rnd() * 6.28, pitch: 0.02 } : aimAt(me, o, 1), yaw = g.yaw + (rnd() - 0.5) * 0.3, pitch = g.pitch + (rnd() - 0.3) * 0.2, m = muzzle({ ...me, yaw }), sd = Math.floor(rnd() * 1e9), sid = ++n;
+      const from = now + rnd() * 120; B.tick(from); ev.length = 0; B.ask(0, { k: 'shoot', w, ...m, yaw, pitch, seed: sd, n: sid }); assert.ok(ev.some(e => e.k === 'shot'), 'refused ' + S.key);
+      const d = aimDirs(w, yaw, pitch, sd)[0], q = { w, ...m, vx: d.x * S.speed, vy: d.y * S.speed, vz: d.z * S.speed, age: 0, from: 0, team: -1 }, dt = [1 / 144, 1 / 60, 1 / 30, 0.1][k % 4]; let h = null; // for a blade on its way home the people only step in once it has turned
+      const turned = S.turn ? S.speed / S.turn : 0; if (late) { while (!h && q.age < turned) h = stepShot(q, dt, A, []); if (h) continue; const u = 0.2 + rnd() * 0.7, z = ts[1], bx = m.x + (q.x - m.x) * u, bz = m.z + (q.z - m.z) * u, by = m.y + (q.y - m.y) * u - 1.1; Object.assign(z, { x: bx, y: by, z: bz }); put(B.players.get(1), bx, by, bz); }
+      while (!h) h = stepShot(q, dt, A, ts); const at = from + q.age * 1000 + (rnd() * 240 - 120), say = (x, tar = x.target) => B.ask(0, { k: 'hit', shot: sid, target: tar, x: x.x, y: x.y, z: x.z, head: h.head }), hurt = () => ev.filter(e => e.k === 'hurt');
+      B.tick(Math.max(from, at)); ev.length = 0;
+      if (h.target < 0) { // a lie: somebody well away from all of its way
+        const far = ts.slice(1).find(p => { const c = { w, ...m, vx: d.x * S.speed, vy: d.y * S.speed, vz: d.z * S.speed, age: 0, from: 0 }; for (let e = null; !e;) { e = stepShot(c, 0.02, A, []); if (Math.hypot(p.x - c.x, p.y + 1 - c.y, p.z - c.z) < 3.2) return false; } return true; }); if (far) { say({ x: far.x, y: far.y + 1, z: far.z }, far.id); assert.equal(hurt().filter(e => e.id === far.id && !S.splash).length, 0, 'a lie counted'); T.lies++; } continue;
+      }
+      say(h); const e = hurt().find(e => e.id === h.target); assert.ok(e, `${S.key}: a true hit was refused after ${q.age.toFixed(2)} s, ${q.bounced} bounces`); assert.ok(e.dmg >= S.dmg); T.hits++; if (q.bounced) T.bounced++;
+      if (q.age > 0.4 && Math.hypot(e.px, e.pz) > 0.3 && Math.hypot(h.dx, h.dz) > 0.5) { const c = (e.px * h.dx + e.pz * h.dz) / Math.hypot(e.px, e.pz) / Math.hypot(h.dx, h.dz); if (S.turn) { assert.ok(c > 0.9, 'knocked the wrong way'); } } if (S.turn && q.age > turned) T.back++;
+      ev.length = 0; say(h); assert.equal(hurt().length, 0, 'twice');
+    }
+    assert.ok(T.hits >= 25, `${S.key} hit ${T.hits}`); if (S.bounce) assert.ok(T.bounced > 5, 'after bounces ' + T.bounced); if (S.turn) assert.ok(T.back > 3, 'on the way back ' + T.back);
+  }
+  console.log(id, JSON.stringify(tally));
+});
+test('a shot cannot hit before it can have got there', () => {
+  const g = field(), a = g.P(0), b = g.P(1); a.arms[8] = { clip: 9, spare: 9, next: -1e9, reload: 0 }; const far = { x: a.x + 18, y: b.y, z: a.z }; b.hist = [[5000, far.x, far.y, far.z]]; const s = g.shoot(0, 8, b, 1.2), sh = g.b.shots.get(s), d = aimDirs(8, sh.yaw, sh.pitch, 5)[0]; const say = () => g.b.ask(0, { k: 'hit', shot: s, target: 1, x: sh.x + d.x * 17.6, y: sh.y + d.y * 17.6, z: sh.z + d.z * 17.6, head: false });
+  Object.assign(b, { x: far.x, z: far.z }); b.hist = [[5000, far.x, sh.y + d.y * 17.6 - 1, far.z]]; say(); assert.equal(b.hp, 100, 'at once'); g.at(5800); b.hist = [[5800, far.x, sh.y + d.y * 17.6 - 1, far.z]]; say(); assert.ok(b.hp < 100, 'in time');
+});
 for (const id in ARENAS) test('alone with bots: ' + id, async () => {
-  const { createSolo } = await import('../src/battle/solo.js'); let T = 0; const s = createSolo({ name: 'me', arena: id, minutes: 3, bots: 3, mode: id === 'forest' ? 'teams' : 'ffa', skill: 0.6, clock: () => T, manual: true }), k = {}; let list = null; s.on('war', e => { k[e.k] = (k[e.k] || 0) + 1; if (e.k === 'shot') assert.ok(s.race.states.length === 4); }); s.on('results', l => { list = l; }); s.start(); assert.ok(s.raceTime() < 0 && s.race.spawn);
-  const w = newWalker(s.race.spawn), f0 = Date.now(); while (!list && T < 220000) { T += 50; s.tick(); s.send({ ...w, h: 0, v: 0, item: 0 }); if (T % 5000 === 0) await null; } console.log(id, JSON.stringify(k), JSON.stringify(list?.map(p => [p.score, p.outs])), Date.now() - f0 + ' ms'); assert.ok(list, 'ends'); assert.ok(k.out > 0, 'bots splash someone'); assert.equal(s.room.state, 'results');
+  const { createSolo } = await import('../src/battle/solo.js'); let T = 0; const guns = new Set(), s = createSolo({ name: 'me', arena: id, minutes: 3, bots: 3, mode: id === 'forest' ? 'teams' : 'ffa', skill: 0.6, clock: () => T, manual: true }), k = {}; let list = null; s.on('war', e => { k[e.k] = (k[e.k] || 0) + 1; if (e.k === 'shot') guns.add(e.w); if (e.k === 'shot') assert.ok(s.race.states.length === 4); }); s.on('results', l => { list = l; }); s.start(); assert.ok(s.raceTime() < 0 && s.race.spawn);
+  const w = newWalker(s.race.spawn), f0 = Date.now(); while (!list && T < 220000) { T += 50; s.tick(); s.send({ ...w, h: 0, v: 0, item: 0 }); if (T % 5000 === 0) await null; } console.log(id, JSON.stringify(k), 'weapons', [...guns].join(), JSON.stringify(list?.map(p => [p.score, p.outs])), Date.now() - f0 + ' ms'); assert.ok(list, 'ends'); assert.ok(k.out > 0, 'bots splash someone'); assert.ok([...guns].some(w => w && w < 10), 'they went shopping'); assert.equal(s.room.state, 'results');
 });

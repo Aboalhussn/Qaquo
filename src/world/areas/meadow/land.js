@@ -41,7 +41,7 @@ export function barrier(k, bag, addFlower) {
 
 // Crop rows on a tilted patch. cb(u, v, x, z, rowIndex) can add plants along each row.
 export function field(k, bag, f, { gap, w, h, color, low, soil = f.soil, step = 2.5, skip = 5, jitter = 0.06, plant, every = 1 }) {
-  if (k.quality === 'low') { step *= 2.5; if (w && gap < 1.4) { gap *= 2; w *= 2; } }
+  if (k.quality === 'low') { step *= 1.5; if (w && gap < 1.4) { gap *= 2; w *= 2; } }
   const c = Math.cos(f.rot), s = Math.sin(f.rot), W = (u, v) => [f.x + u * c + v * s, f.z - u * s + v * c], ok = (x, z) => k.free(x, z, skip);
   const nu = Math.round(f.w / step), nv = Math.round(f.l / step), id = [], pos = [], col = [], C = new THREE.Color(soil), key = [];
   for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const [x, z] = W(-f.w / 2 + f.w * i / nu, -f.l / 2 + f.l * j / nv); pos.push(x, k.y(x, z) + 0.1, z); key.push(ok(x, z)); C.set(shade(soil, ((i * 7 + j * 3) % 5 - 2) * 0.018)); col.push(C.r, C.g, C.b); }
