@@ -2,7 +2,8 @@ import { WebSocketServer } from 'ws';
 import { CFG, COLORS, FLAG } from '../../shared/config.js';
 import { TRACK, groundAt } from '../../shared/layout.js';
 import { readUp, packSnap } from '../../shared/protocol.js';
-import { RULES, TEAMS, ARENAS, CHARACTERS } from '../../shared/battle/config.js';
+import { RULES, TEAMS, CHARACTERS } from '../../shared/battle/config.js';
+import { PLACES, isPlace } from '../../shared/places/index.js';
 import { RULES as PAINT, PAINTERS } from '../../shared/paint/config.js';
 import { Battle, smallTeam, okChar } from './battle.js';
 import { PaintMatch, okWeapon, okPainter } from './paint.js';
@@ -99,9 +100,9 @@ export class Hub {
 class Room {
   constructor(hub, code) {
     this.hub = hub; this.code = code; this.players = new Map(); this.state = 'lobby'; this.host = -1; this.raceNo = 0;
-    this.laps = CFG.laps; this.emptySince = 0; this.startAt = 0;
-    this.kind = 'race'; this.mode = RULES.modes[0]; this.arena = Object.keys(ARENAS)[0]; this.minutes = RULES.defaultMinutes; this.battle = null; // war, or the paint match
-    this.pminutes = PAINT.defaultMinutes; this.size = PAINT.defaultSize; this.skill = 0.5; // paint
+    this.laps = CFG.laps; this.track = PLACES.race[0].id; this.emptySince = 0; this.startAt = 0;
+    this.kind = 'race'; this.mode = RULES.modes[0]; this.arena = PLACES.war[0].id; this.minutes = RULES.defaultMinutes; this.battle = null; // war, or the paint match
+    this.map = PLACES.paint[0].id; this.pminutes = PAINT.defaultMinutes; this.size = PAINT.defaultSize; this.skill = 0.5; // paint
   }
   now() { return this.hub.now(); }
   seat(token) { return [...this.players.values()].find(q => q.token === token); }
@@ -145,7 +146,7 @@ class Room {
   }
   startPaint(here) {
     if (!this.size && [0, 1].some(k => !here.some(p => p.team === k))) return;
-    let match = null; match = new PaintMatch({ minutes: this.pminutes, size: this.size, skill: this.skill, send: (e, only) => { if (this.battle === match) this.told('paint', e, only); }, ink: d => { if (this.battle === match) { const b = this.packet(3, d); for (const p of this.players.values()) this.bin(p, b); } } }); this.begin(match, here, PAINT.countdownMs);
+    let match = null; match = new PaintMatch({ map: this.map, minutes: this.pminutes, size: this.size, skill: this.skill, send: (e, only) => { if (this.battle === match) this.told('paint', e, only); }, ink: d => { if (this.battle === match) { const b = this.packet(3, d); for (const p of this.players.values()) this.bin(p, b); } } }); this.begin(match, here, PAINT.countdownMs);
   }
   told(t, e, only) { const o = JSON.stringify({ t, e }); if (only === undefined) this.all(o); else { const p = this.players.get(only); if (p) this.to(p, o); } }
   // Paint: 3 = new drops [3, race, count16, drops], 4 = the whole sheet [4, race, packed]
@@ -172,15 +173,15 @@ class Room {
     this.all({ t: 'results', ...this.lastWar, list, room: this.info() });
   }
   info() {
-    return { code: this.code, state: this.state, host: this.host, laps: this.laps, max: CFG.maxPlayers, kind: this.kind, mode: this.mode, arena: this.arena, minutes: this.minutes, pminutes: this.pminutes, size: this.size, skill: this.skill,
+    return { code: this.code, state: this.state, host: this.host, laps: this.laps, track: this.track, map: this.map, max: CFG.maxPlayers, kind: this.kind, mode: this.mode, arena: this.arena, minutes: this.minutes, pminutes: this.pminutes, size: this.size, skill: this.skill,
       players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, color: p.color, on: !!p.client, racing: p.racing, team: p.team, char: this.kind === 'paint' ? p.pchar : p.char, weapon: p.weapon })) };
   }
   raceInfo(p) {
     if (this.state !== 'racing') return null;
-    if (this.paint) return { kind: 'paint', no: this.raceNo, at: this.startAt, ...this.battle.info(), me: p ? this.battle.mine(p.id) : null };
+    if (this.paint) return { kind: 'paint', no: this.raceNo, at: this.startAt, map: this.map, ...this.battle.info(), me: p ? this.battle.mine(p.id) : null };
     if (this.battle) { const q = p && this.battle.players.get(p.id); return { kind: 'war', no: this.raceNo, at: this.startAt, ...this.battle.info(), me: q ? { x: q.x, y: q.y, z: q.z, h: q.yaw, hp: q.hp, ...this.battle.arms(q) } : null }; }
     const me = p && p.racing && !p.fin ? { x: p.x, y: p.y, z: p.z, h: p.h, prog: p.prog, laps: p.lapTimes } : null;
-    return { no: this.raceNo, at: this.startAt, laps: this.laps, me, grid: this.grid, fin: this.finishers() };
+    return { no: this.raceNo, at: this.startAt, track: this.track, laps: this.laps, me, grid: this.grid, fin: this.finishers() };
   }
   to(p, o) { const w = p.client?.ws; if (w && w.readyState === 1) w.send(typeof o === 'string' ? o : JSON.stringify(o)); }
   all(o) { const s = typeof o === 'string' ? o : JSON.stringify(o); for (const p of this.players.values()) this.to(p, s); }
@@ -194,7 +195,7 @@ class Room {
       this.war.now = this.clock(); this.war.ask(p.id, m); if (m.t === 'war' && m.k === 'ready') this.hurry(); } return; }
     if (m.t === 'set') { if (this.state !== 'racing' && Number.isInteger(m.color)) this.setColor(p, m.color); if (this.state !== 'racing') { this.setWar(p, m); this.balance(); } const n = m.name && cleanName(m.name); if (n) p.name = n; return this.sync(); }
     if (m.t === 'cfg' && host && this.state !== 'racing') { if (CFG.lapChoices.includes(m.laps)) this.laps = m.laps;
-      if (m.kind === 'race' || m.kind === 'war' || m.kind === 'paint') this.kind = m.kind; if (RULES.modes.includes(m.mode)) this.mode = m.mode; if (typeof m.arena === 'string' && Object.hasOwn(ARENAS, m.arena)) this.arena = m.arena; if (RULES.minutes.includes(m.minutes)) this.minutes = m.minutes;
+      if (m.kind === 'race' || m.kind === 'war' || m.kind === 'paint') this.kind = m.kind; if (RULES.modes.includes(m.mode)) this.mode = m.mode; if (isPlace('race', m.track)) this.track = m.track; if (isPlace('war', m.arena)) this.arena = m.arena; if (isPlace('paint', m.map)) this.map = m.map; if (RULES.minutes.includes(m.minutes)) this.minutes = m.minutes;
       if (PAINT.minutes.includes(m.pminutes)) this.pminutes = m.pminutes; if (m.size === 0 || PAINT.sizes.includes(m.size)) this.size = m.size; if (typeof m.skill === 'number' && m.skill >= 0 && m.skill <= 1) this.skill = m.skill; return this.sync(); }
     if (m.t === 'start' && host && this.state !== 'racing') return this.start();
     if (m.t === 'end' && host && this.state === 'racing' && this.now() > this.startAt) { if (this.paint) { this.paint.now = this.clock(); this.paint.whistle(); } else this.endAt = this.now(); return; } // the host may stop a race
