@@ -14,6 +14,7 @@ function reach(A, B, C, joint, target, polev, l1, l2, sg, qEnd) {
 }
 // a spring in small steps, so it stays calm on a slow phone. o[v] is the speed of o[k]
 export function spring(o, k, v, stiff, damp, dt, lo, hi, push = 0) { for (let n = Math.ceil(dt * 70), h = dt / n; n > 0; n--) { o[v] += (push - o[k] * stiff - o[v] * damp) * h; o[k] += o[v] * h; } if (o[k] < lo) { o[k] = lo; o[v] = Math.max(0, o[v]); } else if (o[k] > hi) { o[k] = hi; o[v] = Math.min(0, o[v]); } }
+const SIGHT = { sprayer: 0.045, charger: 0.05, blaster: 0.085 }; // how far under the chin each one is held, so its sight never hides the mouth
 export const HOLD = { sprayer: 0, charger: 0, blaster: 0, roller: 1, brush: 1, bucket: 2 };
 export class Mover {
   constructor(b, parts, seed, R, sway = {}) {
@@ -31,7 +32,7 @@ export class Mover {
   }
   toss() { this.tossT = 0; } // the free hand throws a bomb over the shoulder
   update(dt, s) {
-    dt = clamp(dt || 0, 0, 0.1); const { b, p, R, leg: g } = this, k = r => 1 - Math.exp(-r * dt), H0 = R.HIP[1], SY = R.SH[1]; this.t += dt; const t = this.t; let gun = null; for (const o of p.hand.children) if (o.visible) { gun = o; break; } const armed = !!gun, style = gun ? HOLD[gun.name.slice(9)] ?? 0 : 0;
+    dt = clamp(dt || 0, 0, 0.1); const { b, p, R, leg: g } = this, k = r => 1 - Math.exp(-r * dt), H0 = R.HIP[1], SY = R.SH[1], wide = R.wide || 0; this.t += dt; const t = this.t; let gun = null; for (const o of p.hand.children) if (o.visible) { gun = o; break; } const drop = gun ? SIGHT[gun.name.slice(9)] || 0 : 0, armed = !!gun, style = gun ? HOLD[gun.name.slice(9)] ?? 0 : 0;
     // what is happening
     const isOut = !!s.out, air = !!s.air && !isOut; if (isOut) { this.outT += dt; this.out = Math.min(1, this.out + dt * 8); } else { this.out = Math.max(0, this.out - dt * 5); if (!this.out) this.outT = 0; }
     this.sp += ((isOut ? 0 : Math.abs(s.speed || 0)) - this.sp) * k(14); const sp = this.sp, f = s.forward || 0, r = s.side || 0, ml = Math.hypot(f, r); if (ml > 0.05) { this.mx += (r / ml - this.mx) * k(14); this.mz += (f / ml - this.mz) * k(14); } const mx = this.mx, mz = this.mz;
@@ -69,12 +70,12 @@ export class Mover {
     }
     // the weapon: low and relaxed, or up along the aim. Measured from the shoulders
     const G = mix(R.gun, 0.92, po), sw = run * ac * sw0, bump = run * ac * bobF; p.hand.scale.setScalar(G); t1.set(0.12 + sw * 0.03 + 0.03 * fast, SY - 0.19 - 0.012 * bump + 0.004 * breath + 0.04 * this.air + this.land * 0.8, -0.225 + fast * 0.02 - this.lean * 0.22);
-    let wp = pit * 0.55 - 0.22 + 0.42 * fast + 0.3 * this.air + 0.05 * bump, wy = 0.4 + 0.3 * fast + sw * 0.1, wr = 0.12; t2.set(0.12, SY - 0.06 + this.land * 0.8 - 0.006 * bump, -0.055 - this.lean * 0.2); t3.set(0, -0.01, -0.21 + this.kick * 0.07).applyQuaternion(eul(qT, pit, 0, 0)); t2.add(t3); gp.copy(t1).lerp(t2, ra); wp = mix(wp, pit + this.kick * 0.16, ra); wy *= 1 - ra; wr *= 1 - ra;
+    let wp = pit * 0.55 - 0.22 + 0.42 * fast + 0.3 * this.air + 0.05 * bump, wy = 0.4 + 0.3 * fast + sw * 0.1, wr = 0.12; t2.set(0.12, SY - 0.06 - drop + this.land * 0.8 - 0.006 * bump, -0.055 - this.lean * 0.2); t3.set(0, -0.01, -0.21 + this.kick * 0.07).applyQuaternion(eul(qT, pit, 0, 0)); t2.add(t3); gp.copy(t1).lerp(t2, ra); wp = mix(wp, pit + this.kick * 0.16, ra); wy *= 1 - ra; wr *= 1 - ra;
     if (swag > 0.001) { t2.set(0.235, SY - 0.155 + 0.006 * breath, -0.155); gp.lerp(t2, swag); wp = mix(wp, 0.95 + 0.03 * breath, swag); wy = mix(wy, 0.12, swag); wr = mix(wr, -0.32, swag); }
     if (po) { t1.set(0.16 + sw * 0.03, SY - 0.17 + 0.004 * breath - 0.012 * bump + 0.05 * this.air + this.land * 0.7, -0.19 - this.lean * 0.25); t2.set(0.1 + sw * 0.012, SY - 0.2, -0.24 - this.lean * 0.2); t1.lerp(t2, lo); t2.set(0.2, SY + 0.04, -0.15); t1.lerp(t2, clamp(wd * 1.3, 0, 1)); t2.set(0.08, SY - 0.17, -0.3); t1.lerp(t2, fling); gp.lerp(t1, po); wp = mix(wp, pit * 0.25 * (1 - lo), po); wy = mix(wy, 0.1 * (1 - lo) * (1 - ra), po); wr = mix(wr, 0.06, po); } // the shaft turns in its own joint, so the grip stays level
     if (pa) { // a bucket: carried low in front, back to the hip, then a throw forward and up
       const z = this.swing, th = z < 0.5 ? sm(0, 0.15, z) * sm(0.5, 0.26, z) : 0; t1.set(0.135 + sw * 0.03, SY - 0.21 - 0.02 * bump + this.land * 0.7 + 0.05 * this.air, -0.215 - this.lean * 0.2); t2.set(0.17, SY - 0.22, -0.1); t1.lerp(t2, clamp(wd * 1.3, 0, 1)); t2.set(0.03, SY - 0.06 + pit * 0.2, -0.32); t1.lerp(t2, th); gp.lerp(t1, pa); wp = mix(wp, 0.1 - 0.25 * wd + th * (0.35 + pit * 0.7) + 0.06 * bump, pa); wy = mix(wy, 0.18 - 0.5 * wd - th * 0.18, pa); wr = mix(wr, 0.05, pa); }
-    if (ch) { gp.lerp(t1.set(mix(0.33, 0.27, po), SY + mix(0.2, -0.02, po) + Math.sin(t * 7) * 0.05, mix(-0.12, -0.17, po)), ch); wp = mix(wp, mix(1.0, 0.1, po), ch); wy = mix(wy, -0.45, ch); wr = mix(wr, 0, ch); } gp.x += fl * 0.03; gp.z += fl * 0.05; wp += fl * 0.3; gp.y += hop;
+    if (ch) { gp.lerp(t1.set(mix(0.33, 0.27, po) + wide, SY + mix(0.2, -0.02, po) + Math.sin(t * 7) * 0.05, mix(-0.12, -0.17, po)), ch); wp = mix(wp, mix(1.0, 0.1, po), ch); wy = mix(wy, -0.45, ch); wr = mix(wr, 0, ch); } gp.x += fl * 0.03; gp.z += fl * 0.05; wp += fl * 0.3; gp.y += hop;
     eul(qW, wp, wy, wr); p.hand.quaternion.copy(qW); p.hand.visible = dz < 0.5;
     const K = p.fist, fr = armed ? 0 : 1, m = (R.ELB + R.WR) * 0.985; qR.copy(qW).multiply(RH); hR.set(-GRIP[0] * K, GRIP[1] * K, 0).applyQuaternion(qR).negate().add(gp); qL.copy(qW).multiply(LH);
     if (armed) { t1.copy(this.JA[0]).applyQuaternion(qC).add(cp).sub(hR); const L = t1.length(); if (L > m) { t1.multiplyScalar((L - m) / L); gp.add(t1); hR.add(t1); } ja.copy(this.JA[1]).applyQuaternion(qC).add(cp); const fo = p.hand.userData.fore || FORE; this.hold2(fo, G, hL, gp, qW, qL, ja); if (!thr && swag < 0.5) { t1.copy(ja).sub(hL); const l = t1.length(); if (l > m) { t1.multiplyScalar((l - m) / l * (1 - swag * 2)); gp.add(t1); hR.add(t1); hL.add(t1); } } } else hL.copy(gp);
@@ -82,8 +83,8 @@ export class Mover {
     const end = armed ? 1 : 0; let endL = end; const hipL = swag + fr * cool;
     // free arms: a loose swing, or the left hand on the hip
     if (fr) for (let i = 0; i < 2; i++) { const sd = i ? -1 : 1, c = -sd * Math.sin(this.ph * TAU + 0.25) * run * ac, v = i ? hL : hR; v.set(sd * mix(0.25, 0.23 - 0.05 * Math.max(0, c), run), mix(R.wrist + 0.03, SY - 0.2 + 0.11 * Math.max(0, c) - 0.02 * c, rn * run) + 0.005 * breath + 0.22 * this.air, -0.05 - c * mix(0.12, 0.23, rn) - this.lean * 0.2 - 0.03 * run); if (this.air) v.x += sd * 0.1 * this.air; v.x += hp.x; }
-    if (hipL > 0.001) { t2.set(-0.232 + hp.x, H0 + 0.1, 0.02); hL.lerp(t2, Math.min(1, hipL)); qL.slerp(eul(qT, 0.2, 0.15, 0.95), Math.min(1, hipL)); if (hipL > 0.5) endL = 1; }
-    if (ch) { hL.lerp(t1.set(-0.26, SY + 0.22 + Math.sin(t * 7 + 0.6) * 0.07 + hop, -0.1), ch); qL.slerp(LFIST, ch); endL = mix(endL, 1, ch); if (fr) hR.lerp(t1.set(0.26, SY + 0.22 + Math.sin(t * 7) * 0.07 + hop, -0.1), ch); }
+    if (hipL > 0.001) { t2.set(-0.232 - wide * 0.3 + hp.x, H0 + 0.1, 0.02); hL.lerp(t2, Math.min(1, hipL)); qL.slerp(eul(qT, 0.2, 0.15, 0.95), Math.min(1, hipL)); if (hipL > 0.5) endL = 1; }
+    if (ch) { hL.lerp(t1.set(-0.26 - wide, SY + 0.22 + Math.sin(t * 7 + 0.6) * 0.07 + hop, -0.1), ch); qL.slerp(LFIST, ch); endL = mix(endL, 1, ch); if (fr) hR.lerp(t1.set(0.26 + wide, SY + 0.22 + Math.sin(t * 7) * 0.07 + hop, -0.1), ch); }
     if (thr) { const a = 1 - tu; t2.set(-0.27, SY + 0.14, 0.12).multiplyScalar(a * a).addScaledVector(t3.set(-0.3, SY + 0.42, -0.1), 2 * a * tu).addScaledVector(t3.set(-0.08, SY - 0.03, -0.36), tu * tu); hL.lerp(t2, thr); qL.slerp(eul(qT, mix(2.9, 1.2, tu), 0, 0), thr); }
     if (dz) { const a = t * 9; hR.lerp(t1.set(0.36, SY + Math.sin(a) * 0.1, -0.1 + Math.cos(a) * 0.1), dz); hL.lerp(t1.set(-0.36, SY + Math.cos(a) * 0.1, -0.1 + Math.sin(a) * 0.1), dz); }
     qi.copy(qC).invert();

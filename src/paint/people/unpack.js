@@ -16,7 +16,7 @@ export function unpack(D, [H, b64], head) {
     const U = new Int8Array(N * 2); for (let k = u16(); k > 0; k--) { const i = u16(); U[i * 2] = s8(b[o++]) * 127; U[i * 2 + 1] = s8(b[o++]) * 127; } g.setAttribute('uvA', new THREE.BufferAttribute(U, 2, true));
     // the left side: the right one turned round
     const names = D.rig.bones.map(q => q[0]), swap = names.map(q => /[RL]$/.test(q) ? names.indexOf(q.slice(0, -1) + (q.endsWith('R') ? 'L' : 'R')) : names.indexOf(q));
-    for (let i = 0; i < m; i++) { const j = n + i; P[j * 3] = -P[i * 3]; P[j * 3 + 1] = P[i * 3 + 1]; P[j * 3 + 2] = P[i * 3 + 2]; Q[j * 3] = -Q[i * 3]; Q[j * 3 + 1] = Q[i * 3 + 1]; Q[j * 3 + 2] = Q[i * 3 + 2]; for (let k = 0; k < 4; k++) { C[j * 4 + k] = C[i * 4 + k]; X[j * 4 + k] = X[i * 4 + k]; J[j * 4 + k] = swap[J[i * 4 + k]]; Wt[j * 4 + k] = Wt[i * 4 + k]; } }
+    for (let i = 0; i < m; i++) { const j = n + i; P[j * 3] = -P[i * 3]; P[j * 3 + 1] = P[i * 3 + 1]; P[j * 3 + 2] = P[i * 3 + 2]; Q[j * 3] = -Q[i * 3]; Q[j * 3 + 1] = Q[i * 3 + 1]; Q[j * 3 + 2] = Q[i * 3 + 2]; U[j * 2] = U[i * 2]; U[j * 2 + 1] = U[i * 2 + 1]; for (let k = 0; k < 4; k++) { C[j * 4 + k] = C[i * 4 + k]; X[j * 4 + k] = X[i * 4 + k]; J[j * 4 + k] = swap[J[i * 4 + k]]; Wt[j * 4 + k] = Wt[i * 4 + k]; } }
     for (let i = 0; i < H.mt; i++) { const a = H.t * 3 + i * 3; I[a] = I[i * 3] + n; I[a + 1] = I[i * 3 + 2] + n; I[a + 2] = I[i * 3 + 1] + n; }
     g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(Wt, 4, true));
   } else {
