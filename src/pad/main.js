@@ -177,7 +177,7 @@ function leave() { controls.clear(); link?.leave(); link = null; state = null; a
 
 // ---- the phone itself ----
 let lit = null, lock = null;
-function awake(on) { if (on === lit) return; lit = on; try { app?.play?.(on); } catch { /* old app */ } if (on) wake(); else lock?.release?.().catch(() => {}), lock = null; }
+function awake(on) { if (on === lit) return; lit = on; try { if (on) app?.play?.(true); } catch { /* old app */ } /* the app holds this page sideways from its start and lets go on the next page */ if (on) wake(); else lock?.release?.().catch(() => {}), lock = null; }
 const wake = () => navigator.wakeLock?.request('screen').then(l => { lock = l; }, () => {}); // only where the page is safe (https); harmless elsewhere
 document.addEventListener('visibilitychange', () => { if (!document.hidden && lit) wake(); });
 // Whole screen and sideways on Android's browser. Needs a tap, so it is tried again on later ones, but never under a driving thumb.
