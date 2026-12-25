@@ -5,5 +5,5 @@ import jad from './jad.data.js';
 import dima from './dima.data.js';
 export const CAST = {
   zain: { data: zain, accent: 0xffa114 }, sama: { data: sama, accent: 0x5b36ff },
-  jad: { data: jad, accent: 0x5b36ff }, dima: { data: dima, accent: 0xffa114 },
+  jad: { data: jad, accent: 0xffa114 }, dima: { data: dima, accent: 0x5b36ff },
 };
