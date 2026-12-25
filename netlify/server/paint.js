@@ -61,7 +61,7 @@ export class PaintMatch {
     const t = this.now, near = s => { let n = this.random() * 0.1; for (const q of this.players.values()) if (q !== p && !q.out && Math.hypot(q.x - s.x, q.z - s.z) < 1.2) n++; return n; }; let s = null, low = 1e9; for (const o of this.map.spawns) if (o.team === p.team) { const n = near(o); if (n < low) { low = n; s = o; } }
     p.spawn = { x: s.x, y: s.y, z: s.z, yaw: s.yaw }; p.weapon = p.want;
     Object.assign(p, { ...p.spawn, pitch: 0, hp: RULES.hp, out: false, back: 0, ink: RULES.tank, flags: 0, charge: 0, busy: null, t: t - 1, hold: t, fixAt: -1e9, slack: 1.5, lift: 3, /* the browser lets them drop in from 2.6 m */ lim: BODY.run, limAt: t, airAt: 0, solid: { x: s.x, y: s.y, z: s.z }, hist: [[t, s.x, s.y, s.z]],
-      hurtAt: -1e9, hurtBy: null, healAt: 0, wetHurtAt: 0, safeTill: t + RULES.safeMs, next: -1e9, bombAt: -1e9, usedAt: -1e9, shotAt: t, tankAt: -1e9, rolled: 0 });
+      hurtAt: -1e9, hurtBy: null, healAt: 0, wetHurtAt: 0, wetAt: -1e9, spinTill: -1e9, restTill: -1e9, rollT: 0, safeTill: t + RULES.safeMs, next: -1e9, bombAt: -1e9, usedAt: -1e9, shotAt: t, tankAt: -1e9, rolled: 0 });
     if (p.bot) { p.w = newWalker(p.spawn, p.team); p.w.yaw = s.yaw; }
   }
   isSafe(p) { return !p.online || this.now < p.safeTill || this.now < p.shieldTill || (p.busy !== null && (p.busy.k === 'slam' || this.now > p.busy.at + RULES.leap.readyMs)); }
@@ -76,7 +76,7 @@ export class PaintMatch {
   // How fast somebody may be here, in this shape
   limit(p, x, y, z, flags, climb) {
     if (climb) return BODY.dive; const c = this.colour(p, x, y, z); if (flags & PF.DIVE) return c === p.team + 1 ? BODY.dive : BODY.crawl;
-    return c === 2 - p.team ? BODY.foePaint : flags & PF.ROLL && WEAPONS[p.weapon].kind === 'roll' ? WEAPONS[p.weapon].rollSpeed : BODY.run;
+    return c === 2 - p.team ? BODY.foePaint : flags & PF.ROLL && WEAPONS[p.weapon].kind === 'roll' ? WEAPONS[p.weapon].rollFast || WEAPONS[p.weapon].rollSpeed : BODY.run;
   }
   move(id, u) {
     const p = this.players.get(id), t = this.now; if (!p || p.bot || this.over) return null;
@@ -91,13 +91,18 @@ export class PaintMatch {
     const dt = Math.min(1500, at - p.t) / 1000, f = this.floorAt(u.x, u.y, u.z), stands = u.y - f < 0.4, climb = !!(u.flags & PF.CLIMB) && this.climbs(p, u.x, u.y, u.z);
     if (stands || climb) { const lim = Math.max(this.limit(p, u.x, u.y, u.z, u.flags, climb), this.limit(p, p.x, p.y, p.z, u.flags, false), u.flags & PF.AIR ? BODY.run : 0); if (lim >= p.lim || t - p.limAt > KEEP) { p.lim = lim; p.limAt = t; } }
     const allow = p.slack + dt * p.lim * EASE, rise = p.lift + dt * 11; if (d > allow || up > rise) return this.fix(p);
-    const b = this.map.box; if (u.x < b.x0 - 6 || u.x > b.x1 + 6 || u.z < b.z0 - 6 || u.z > b.z1 + 6) return this.fix(p);
+    const b = this.map.box; if (u.x < b.x0 - 12 || u.x > b.x1 + 12 || u.z < b.z0 - 12 || u.z > b.z1 + 12) return this.fix(p);
     for (const g of this.gates) if (g.team !== p.team && inside(g, u.x, u.y + 0.5, u.z)) return this.fix(p); // the others' deck
     for (const s of this.floors) if (inside(s, u.x, u.y + 0.7, u.z, 0.25)) return this.fix(p); // in the middle of something
     if (d > 0.05 && (d < 2 || dt < 0.25)) { const h = rayHit(this.map, p.x, Math.max(p.y, u.y) + 0.9, p.z, (u.x - p.x) / d, 0, (u.z - p.z) / d, d, p.team, true); if (h && Math.abs(h.ny) < 0.3) return this.fix(p); } // through a wall
     if (stands || climb || u.y < p.y - 0.25 || !p.airAt) { p.airAt = stands || climb ? 0 : p.airAt && u.y >= p.y - 0.25 ? p.airAt : t || 1; if (stands) place(p.solid, u.x, u.y, u.z); }
     else if (t - p.airAt > 2000) { place(p, p.solid.x, p.solid.y, p.solid.z); p.airAt = 0; return this.fix(p); } // nobody hangs in the air
-    p.slack = clamp(allow - d, 0, 2.5); p.lift = clamp(rise - Math.max(0, up), 0, 1.2); p.yaw = u.h || 0; p.pitch = u.v || 0; p.t = at; p.flags = u.flags & 255; p.charge = clamp(u.steer || 0, 0, 1); this.went(p, u.x, u.y, u.z, stands); return null;
+    p.slack = clamp(allow - d, 0, 2.5); p.lift = clamp(rise - Math.max(0, up), 0, 1.2); this.spun(p, u, t); p.yaw = u.h || 0; p.pitch = u.v || 0; p.t = at; p.flags = u.flags & 255; p.charge = clamp(u.steer || 0, 0, 1); this.went(p, u.x, u.y, u.z, stands); return null;
+  }
+  // Has somebody just jumped out of a fast swim into another direction? Read from the steps alone. It takes a little off the next hit.
+  spun(p, u, t) {
+    if (!(u.flags & PF.AIR) || p.flags & PF.AIR || t - p.wetAt > 300 || t < p.spinTill + 300) return; const dx = u.x - p.x, dz = u.z - p.z, d = Math.hypot(dx, dz); if (d < 0.2) return;
+    for (let k = p.hist.length - 1; k > 0 && p.hist[k][0] > t - 380; k--) { const a = p.hist[k - 1], b = p.hist[k], x = b[1] - a[1], z = b[3] - a[3], l = Math.hypot(x, z); if (l > 0.3 && dx * x + dz * z < -0.2 * l * d) { p.spinTill = t + BODY.spinSafeMs; this.send({ k: 'spin', id: p.id }); return; } }
   }
   // A step that is all right: the drum paints, the place is remembered
   went(p, x, y, z, stands) {
@@ -140,7 +145,7 @@ export class PaintMatch {
     let charge = 1; if (W.kind === 'charge') { charge = num(m.charge) ? clamp(m.charge, 0, 1) : 0; charge = r2(Math.min(charge, (t - p.shotAt + LAG) / W.chargeMs)); }
     const rush = bomb && t < p.rushTill + LAG, cost = rush ? 0 : W.kind === 'charge' ? W.inkMin + (W.ink - W.inkMin) * charge : W.ink, slow = 1000 / W.rate;
     if (p.ink + 2 < cost || t < (bomb ? p.bombAt : p.next) - LAG || !(p.bot || this.beside(p, m))) return this.refuse(p); // 2 percent: the two tanks never agree exactly
-    p.ink = Math.max(0, p.ink - cost); p.usedAt = t; p.safeTill = Math.min(p.safeTill, t); if (bomb) p.bombAt = Math.max(t, p.bombAt) + (rush ? RUSH.gapMs : BOMB.cooldownMs); else { p.next = Math.max(t, p.next) + slow; p.shotAt = t; }
+    p.ink = Math.max(0, p.ink - cost); p.usedAt = t; p.safeTill = Math.min(p.safeTill, t); if (bomb && !rush) p.restTill = t + BOMB.restMs; if (bomb) p.bombAt = Math.max(t, p.bombAt) + (rush ? RUSH.gapMs : BOMB.cooldownMs); else { p.next = Math.max(t, p.next) + slow; p.shotAt = t; }
     // everybody works the way out from these rounded numbers
     const s = { id: sid, from: p.id, w, x: r2(m.x), y: r2(m.y), z: r2(m.z), yaw: r4(m.yaw % (Math.PI * 2)), pitch: r4(clamp(m.pitch, -1.55, 1.55)), charge, air: m.air === true || m.air === 1 ? 1 : 0, seed: Number.isSafeInteger(m.seed) ? m.seed >>> 0 : 0, at: Math.round(t) };
     const ways = (aimDirs(w, s.yaw, s.pitch, s.seed, s.air) || []).map(d => flight(this.map, w, s.x, s.y, s.z, d, p.team, charge)); let end = 0;
@@ -164,16 +169,16 @@ export class PaintMatch {
     if (by && best.y - fl < 3) this.paint(this.now, best.x, fl + 0.1, best.z, BOMB.r, by); this.hurt(who, by, BOMB.id, BOMB.dmg, best.x, best.y, best.z); this.blast(s, BOMB, best.x, best.y, best.z, who);
   }
   strike(s, way, when, q, x, y, z) {
-    const W = WEAPONS[s.w], by = this.players.get(s.from); s.spent[way] = true; this.rain = this.rain.filter(d => d.shot !== s.id || d.way !== way || d.at <= s.t0 + when * 1000);
-    const dmg = W.kind === 'charge' ? (s.charge > 0.96 ? W.dmg : Math.min(95, W.dmgMin + (W.dmg - W.dmgMin) * s.charge)) : W.dmg, had = s.given?.get(q.id) || 0;
-    if (W.once) { s.took ||= new Set(); if (s.took.has(q.id)) return; s.took.add(q.id); } // one wave or one cut counts once for each person, however many of its drops meet them
+    const W = WEAPONS[s.w], by = this.players.get(s.from), through = W.kind === 'charge' && s.charge > 0.96; if (!through) { s.spent[way] = true; this.rain = this.rain.filter(d => d.shot !== s.id || d.way !== way || d.at <= s.t0 + when * 1000); } // a full charge goes on through people
+    const dmg = W.kind === 'charge' ? (through ? W.dmg : W.dmgMin + (W.dmgPart - W.dmgMin) * s.charge) : W.far ? W.dmg + (W.far[2] - W.dmg) * clamp((Math.hypot(x - s.x, z - s.z) - W.far[0]) / (W.far[1] - W.far[0]), 0, 1) : W.dmg, had = s.given?.get(q.id) || 0;
+    if (W.once || through) { s.took ||= new Set(); if (s.took.has(q.id)) return; s.took.add(q.id); } // one wave or one cut counts once for each person, however many of its drops meet them
     this.hurt(q, by, s.w, dmg - had, x, y, z);
     if (W.splash && !s.blown) { s.blown = true; const f = this.floorAt(x, y, z, 0); if (by && y - f < 3) this.paint(this.now, x, f + 0.1, z, W.r, by); this.blast(s, W, x, y, z, q); }
   }
   // A bomb or a burst goes off
   blast(s, W, x, y, z, not = null) {
-    this.send({ k: 'boom', shot: s.id, x: r2(x), y: r2(y), z: r2(z) }); const by = this.players.get(s.from), top = W === BOMB ? W.dmg : W.splashDmg, edge = W === BOMB ? W.splashDmg : W.splashDmg / 2; s.given = new Map();
-    for (const q of [...this.players.values()]) { if (q === not || q.team === s.team || q.out || this.isSafe(q)) continue; const d = this.reach(q, x, y, z, W.splash, s.team); if (d < 0) continue; const dmg = Math.round(top + (edge - top) * d / W.splash); s.given.set(q.id, dmg); this.hurt(q, by, s.w, dmg, q.x, q.y + 0.9, q.z); }
+    this.send({ k: 'boom', shot: s.id, x: r2(x), y: r2(y), z: r2(z) }); const by = this.players.get(s.from), top = W.splashDmg, edge = W.splashEdge ?? top; s.given = new Map();
+    for (const q of [...this.players.values()]) { if (q === not || q.team === s.team || q.out || this.isSafe(q)) continue; const d = this.reach(q, x, y, z, W.splash, s.team); if (d < 0) continue; const dmg = W.kill && d <= W.kill ? W.dmg : Math.round(top + (edge - top) * d / W.splash); s.given.set(q.id, dmg); this.hurt(q, by, s.w, dmg, q.x, q.y + 0.9, q.z); }
   }
   // Distance from a place to a body, -1 when too far or behind something
   reach(q, x, y, z, r, team) {
@@ -181,7 +186,7 @@ export class PaintMatch {
     const a = y + 0.35, b = Math.max(cy, q.y + 0.4) - a, l = Math.hypot(dx, b, dz); if (l < 0.5) return d; const w = rayHit(this.map, x, a, z, dx / l, b / l, dz / l, l - 0.3, team); return w ? -1 : d;
   }
   hurt(q, by, w, dmg, x, y, z) {
-    dmg = Math.round(dmg); if (q.out || !(dmg > 0)) return; const t = this.now; q.hp = Math.max(0, q.hp - dmg); q.hurtAt = t; if (by) { q.hurtBy = by.id; q.slack = Math.min(2.5, q.slack + 1.2); q.lift = Math.min(1.8, q.lift + 0.8); } /* the push of a hit moves them */ this.send({ k: 'hurt', id: q.id, from: by ? by.id : -1, w, hp: Math.ceil(q.hp), dmg, x: r2(x), y: r2(y), z: r2(z) }); if (q.hp <= 0) this.out(q, by, w);
+    dmg = Math.round(dmg); if (q.out || !(dmg > 0)) return; const t = this.now; if (by && t < q.spinTill) { q.spinTill = -1e9; dmg -= BODY.spinArmour; if (dmg <= 0) return; } q.hp = Math.max(0, q.hp - dmg); q.hurtAt = t; if (by) { q.hurtBy = by.id; q.slack = Math.min(2.5, q.slack + 1.2); q.lift = Math.min(1.8, q.lift + 0.8); } /* the push of a hit moves them */ this.send({ k: 'hurt', id: q.id, from: by ? by.id : -1, w, hp: Math.ceil(q.hp), dmg, x: r2(x), y: r2(y), z: r2(z) }); if (q.hp <= 0) this.out(q, by, w);
   }
   out(p, by, w) {
     const t = this.now; if (p.out) return; if (!by && t - p.hurtAt < 4000) by = this.players.get(p.hurtBy) || null; // pushed into the river
@@ -219,11 +224,11 @@ export class PaintMatch {
   }
   // ---- computer players
   think(dt, t) {
-    const all = [...this.players.values()], bodies = all.map(p => ({ id: p.id, x: p.x, y: p.y, z: p.z, yaw: p.yaw, team: p.team, hp: p.hp, weapon: p.weapon, flags: this.flags(p), dive: !!(p.flags & PF.DIVE), hidden: p.bot ? !!p.w.hidden : !!(p.flags & PF.DIVE) && this.grid.under(p.x, p.y, p.z, 0.6) === p.team + 1, out: p.out, safe: this.isSafe(p), vx: p.w?.vx || 0, vz: p.w?.vz || 0 })), extra = { endAt: this.endAt, storms: this.storms.map(s => s.e), share: [this.grid.share(0), this.grid.share(1)] };
+    const all = [...this.players.values()], bodies = all.map(p => ({ id: p.id, x: p.x, y: p.y, z: p.z, yaw: p.yaw, team: p.team, hp: p.hp, weapon: p.weapon, flags: this.flags(p), dive: !!(p.flags & PF.DIVE), hidden: p.bot ? !!p.w.hidden : !!(p.flags & PF.DIVE) && this.grid.under(p.x, p.y, p.z, 0.6) === p.team + 1, out: p.out, safe: this.isSafe(p), vx: p.w?.vx || 0, vz: p.w?.vz || 0 })), extra = { endAt: this.endAt, storms: this.storms.map(s => s.e), bombs: [...this.shots.values()].filter(s => s.w === BOMB.id && !s.blown && !s.ways[0].end.faded).map(s => ({ id: s.id, team: s.team, x: s.ways[0].end.x, y: s.ways[0].end.y, z: s.ways[0].end.z, at: s.end })), share: [this.grid.share(0), this.grid.share(1)] };
     for (const p of all) {
       if (!p.bot || p.out || p.busy) continue; const w = p.w, W = WEAPONS[p.weapon]; Object.assign(w, { id: p.id, team: p.team, hp: p.hp, ink: p.ink, special: p.special / 100, weapon: p.weapon });
-      const o = p.brain.think(w, bodies.filter(q => q.id !== p.id), dt, t, this.grid, extra) || {}, fire = !!o.fire && !w.dive, roll = fire && W.kind === 'roll';
-      stepWalker(w, o.input || {}, dt, this.grid, { speed: roll ? (p.ink > 0 ? W.rollSpeed : W.walk) : fire || o.charge > 0 ? W.walk : null }); if (w.fell || w.y < this.map.water) { this.out(p, null, 'river'); continue; }
+      const o = p.brain.think(w, bodies.filter(q => q.id !== p.id), dt, t, this.grid, extra) || {}, fire = !!o.fire && !w.dive, roll = fire && W.kind === 'roll'; p.rollT = roll && p.ink > 0 ? p.rollT + dt * 1000 : 0;
+      stepWalker(w, o.input || {}, dt, this.grid, { speed: roll ? (p.ink > 0 ? (W.rollFast && p.rollT > W.rollFastMs ? W.rollFast : W.rollSpeed) : W.walk) : fire || o.charge > 0 ? W.walk : null }); if (w.fell || w.y < this.map.water) { this.out(p, null, 'river'); continue; }
       p.yaw = w.yaw; p.pitch = w.pitch; p.t = t; p.flags = (w.flags & 255) | (fire ? PF.FIRE : 0) | (roll ? PF.ROLL : 0); p.charge = W.kind === 'charge' ? clamp(+o.charge || 0, 0, 1) : 0; if (w.ground) place(p.solid, w.x, w.y, w.z); this.went(p, w.x, w.y, w.z, w.ground);
       this.act(p, o, W, fire, t);
     }
@@ -241,16 +246,16 @@ export class PaintMatch {
       if (p.out) { if (t >= p.back) { this.place(p); this.tell(p); } continue; } if (p.busy) this.busy(p, t); if (p.busy || p.out) continue;
       if (t < p.shieldTill && t >= p.shieldAt) { p.shieldAt = t + SHIELD.dropEveryMs; const f = this.floorAt(p.x, p.y, p.z); if (p.y - f < 1.5) this.paint(t, p.x, f + 0.1, p.z, SHIELD.dropR, p, false); }
       const c = this.colour(p, p.x, p.y, p.z), dive = !!(p.flags & PF.DIVE), wet = dive && (c === p.team + 1 || (p.flags & PF.CLIMB && this.climbs(p, p.x, p.y, p.z)));
-      if (wet && t - p.usedAt > 100) p.ink = Math.min(RULES.tank, p.ink + RULES.refillDive * dt); else if (t - p.usedAt > REFILL_WAIT) p.ink = Math.min(RULES.tank, p.ink + RULES.refillStand * dt);
-      if (c === 2 - p.team && p.y - this.floorAt(p.x, p.y, p.z) < 0.25 && !this.isSafe(p) && p.hp > RULES.foePaintFloor) { p.hurtAt = t; if (t >= p.wetHurtAt) { p.wetHurtAt = t + 500; const by = p.hurtBy; this.hurt(p, null, 'paint', Math.min(RULES.foePaintDps / 2, p.hp - RULES.foePaintFloor), p.x, p.y, p.z); p.hurtBy = by; } }
-      else if (p.hp < RULES.hp && t - p.hurtAt >= RULES.regenAfterMs && t - p.healAt >= 500) { p.healAt = t; p.hp = Math.min(RULES.hp, Math.round(p.hp + RULES.regenPerSec / 2)); this.send({ k: 'heal', id: p.id, hp: Math.ceil(p.hp) }); }
+      if (wet) p.wetAt = t; if (t < p.restTill) { /* nothing comes in right after a bomb */ } else if (wet && t - p.usedAt > 100) p.ink = Math.min(RULES.tank, p.ink + RULES.refillDive * dt); else if (t - p.usedAt > REFILL_WAIT) p.ink = Math.min(RULES.tank, p.ink + RULES.refillStand * dt);
+      if (c === 2 - p.team && p.y - this.floorAt(p.x, p.y, p.z) < 0.25 && !this.isSafe(p) && p.hp > RULES.foePaintFloor) { p.hurtAt = t; if (t >= p.wetHurtAt) { p.wetHurtAt = t + 500; const by = p.hurtBy; this.hurt(p, null, 'paint', Math.min(RULES.foePaintDps / 2, p.hp - RULES.foePaintFloor), p.x, p.y, p.z); p.hp = Math.max(p.hp, RULES.foePaintFloor); p.hurtBy = by; } }
+      else if (p.hp < RULES.hp && t - p.hurtAt >= RULES.regenAfterMs && t - p.healAt >= 200) { p.healAt = t; p.hp = Math.min(RULES.hp, p.hp + (wet ? RULES.regenDive : RULES.regenStand) / 5); this.send({ k: 'heal', id: p.id, hp: Math.ceil(p.hp) }); }
     }
     this.think(Math.min(dt, 0.1), t);
     // the drum runs people over; a person's screen shows the others a little late, so a moment ago counts too
     for (const p of this.players.values()) if (p.rolling && !p.out) { const W = WEAPONS[p.weapon], fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); for (const q of all) { if (q.team === p.team || q.out || this.isSafe(q) || !this.players.has(q.id)) continue; const old = q.hist.find(h => h[0] >= t - 220); if (![[t, q.x, q.y, q.z], ...(p.bot || !old ? [] : [old])].some(h => { const dx = h[1] - p.x, dz = h[3] - p.z, a = dx * fx + dz * fz, b = dx * fz - dz * fx; return a > -0.2 && a < 1.35 && Math.abs(b) < W.rollWidth / 2 + 0.3 && Math.abs(h[2] - p.y) < 1.1; })) continue; if (t - (p.ranOver || -1e9) < 350) continue; p.ranOver = t; this.hurt(q, p, p.weapon, W.rollDmg, q.x, q.y + 0.8, q.z); } }
     for (const [k, s] of this.shots) {
       if (s.w === BOMB.id && !s.blown) { const a = s.upTo; s.upTo = (t - s.t0) / 1000; this.bump(s, a, s.upTo); }
-      if (s.bot && s.w !== BOMB.id) { const a = s.upTo, b = (t - s.t0) / 1000; s.upTo = b; s.ways.forEach((f, i) => { if (s.spent[i] || a > f.end.t) return; let best = null, who = null; for (const q of this.players.values()) { if (q.team === s.team || q.out || this.isSafe(q)) continue; const h = bodyHit(f, a, b, { id: q.id, x: q.x, y: q.y, z: q.z, dive: !!(q.flags & PF.DIVE) }); if (h && (!best || h.t < best.t)) { best = h; who = q; } } if (best) this.strike(s, i, best.t, who, best.x, best.y, best.z); }); }
+      if (s.bot && s.w !== BOMB.id) { const a = s.upTo, b = (t - s.t0) / 1000; s.upTo = b; s.ways.forEach((f, i) => { if (s.spent[i] || a > f.end.t) return; let best = null, who = null; for (const q of this.players.values()) { if (q.team === s.team || q.out || this.isSafe(q) || s.took?.has(q.id)) continue; const h = bodyHit(f, a, b, { id: q.id, x: q.x, y: q.y, z: q.z, dive: !!(q.flags & PF.DIVE) }); if (h && (!best || h.t < best.t)) { best = h; who = q; } } if (best) this.strike(s, i, best.t, who, best.x, best.y, best.z); }); }
       if (t >= s.end && !s.blown) { s.blown = true; const W = s.w === BOMB.id ? BOMB : WEAPONS[s.w], e = s.ways[0]?.end; if (W.splash && e && !e.faded && !s.spent[0]) this.blast(s, W, e.x, e.y, e.z); }
       if (t > s.end + LAG * 2) this.shots.delete(k);
     }
