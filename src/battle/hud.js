@@ -11,8 +11,12 @@ const RING = 2 * Math.PI * 27, nth = ['', 'الأول', 'الثاني', 'الث�
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21S3 15 3 8.800A4.800 4.800 0 0 1 12 6.500 4.800 4.800 0 0 1 21 8.800C21 15 12 21 12 21z"/></svg>';
 const ICE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M9.500 3.800L12 6.300l2.500-2.500M9.500 20.200l2.500-2.500 2.500 2.500M3.200 10.600l3.400-.9-.9-3.400M20.800 13.400l-3.400.9.9 3.400M20.800 10.600l-3.400-.9.9-3.400M3.200 13.400l3.400.9-.9 3.400"/></svg>';
 
-// Looking through the sniper: our own mark, four short rails and a gold chevron that points at the middle.
-const SCOPE = '<i></i><svg viewBox="-100 -100 200 200" fill="none" stroke-linecap="butt"><circle r="97" stroke="#0b0e18" stroke-width="7"/><circle r="92.500" stroke="#ffc531" stroke-width=".7" opacity=".7"/><path d="M-92 0H-14M92 0H14M0 92V14M0-92V-40" stroke="#10131f" stroke-width="1"/><path d="M-92 0H-52M92 0H52M0 92V52" stroke="#10131f" stroke-width="3.200"/><path d="M-6 7L0 1l6 6" stroke="#ffc531" stroke-width="1.500"/><path d="M-3 20h6M-2 28h4M-3 36h6" stroke="#10131f" stroke-width="1"/></svg>';
+// Looking through the falcon rifle: our own mark. A gold beak points at the middle, two wings carry it, short steps below for the distance.
+const tick = (x, y, l, up) => (up ? `M${x} ${y - l / 2}v${l}` : `M${x - l / 2} ${y}h${l}`), both = d => `<path d="${d}"/><path d="${d}" transform="scale(-1 1)"/>`;
+const SCOPE = `<i></i><svg viewBox="-100 -100 200 200" fill="none" stroke-linecap="butt"><circle r="96" stroke="#05070d" stroke-width="3"/><circle r="93.600" stroke="#ffc531" stroke-width=".55" opacity=".75"/><g stroke="#ffc531" stroke-width="1.600">${both('M91 0H86M64.700 64.700l-3.500-3.500M64.700-64.700l-3.500 3.500')}</g>
+<g stroke="#fff" stroke-opacity=".5" stroke-width="1.500">${both('M84 0H46M44 0L34 3.500H17')}<path d="M0 84V48M0-84V-48"/></g><g stroke="#0d1120" stroke-width=".8">${both('M84 0H46M44 0L34 3.500H17')}<path d="M0 84V48M0-84V-48"/></g>
+<g stroke="#0d1120" stroke-width="3">${both('M84 0H60')}<path d="M0 84V60"/></g><path stroke="#0d1120" stroke-width=".7" d="${[24, 30].map(x => tick(x, 3.5, 4, 1) + tick(-x, 3.5, 4, 1)).join('')}${[[14, 9], [22, 7], [30, 5], [38, 3.500]].map(([y, l]) => tick(0, y, l)).join('')}"/>
+<path d="M-7 8.500L0 .8 7 8.500 4.800 9.600 0 4.600-4.800 9.600z" fill="#ffc531" stroke="#0d1120" stroke-width=".5" stroke-linejoin="round"/><circle r=".75" fill="#ff4a36"/></svg>`;
 export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onMute, onMusic, onView }) {
   const root = el('div', { className: 'wb', hidden: true, dir: 'rtl' }), touch = el('div', { className: 'wb-touch' });
   // top
@@ -55,8 +59,9 @@ export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onM
     health(v, safe) { v = Math.max(0, Math.round(v)); if (hp._v !== v) { hp._v = v; hp.setAttribute('aria-label', `الصحة ${v}`); text(hpNum, v); css(hpFill, 'scale', `${v / 100} 1`); if (v >= hpWas) css(hpLate, 'scale', `${v / 100} 1`); else lateT = 0.35; hpWas = v; } cls(hp, 'low', v <= 30); cls(low, 'on', v <= 30 && v > 0); cls(hp, 'safe', safe); },
     weapon({ icon, name, clip: c, spare: s, otherIcon, balloons, btn }) { html(gunIcon, icon); text(gunName, name); text(clip, c); text(spare, s === Infinity ? ' / ∞' : ` / ${s}`); cls(clip, 'no', c === 0); html(other, otherIcon || ''); hide(other, !otherIcon); text(ballN, balloons); cls(ball, 'no', !balloons);
       if (btn) { text(btn.reload.lastChild, c); html(btn.swap.firstChild.nodeType === 1 && btn.swap.firstChild.tagName !== 'B' ? btn.swap.firstChild : btn.swap.insertBefore(el('span'), btn.swap.firstChild), otherIcon || ''); cls(btn.swap, 'no', !otherIcon); text(btn.balloon.lastChild, balloons); cls(btn.balloon, 'no', !balloons); cls(btn.reload, 'want', c === 0); } },
-    scope(on) { if (scope.hidden === on) { scope.hidden = !on; cls(root, 'scoped', on); } }, view(v) { if (viewB.dataset.v !== v) { viewB.dataset.v = v; viewB.setAttribute('aria-label', VIEW_LABEL[v]); cls(viewB, 'on', v === 'first'); } },
-    cross(gap, onEnemy, aim, shown, far) { cls(cross, 'far', far); css(cross, '--g', `${gap.toFixed(1)}px`); cls(cross, 'enemy', onEnemy); cls(cross, 'ads', aim); hide(cross, !shown); },
+    scope(v) { if (scope._v === v) return; scope._v = v; hide(scope, !v); css(scope, 'opacity', v.toFixed(2)); cls(root, 'scoped', v > 0.5); }, // 0..1: it comes up as the eye reaches the glass
+    view(v) { if (viewB.dataset.v !== v) { viewB.dataset.v = v; viewB.setAttribute('aria-label', VIEW_LABEL[v]); cls(viewB, 'on', v === 'first'); } },
+    cross(gap, onEnemy, aim, shown, far, sights) { cls(cross, 'iron', sights && aim); /* the weapon's own sights do the work */ cls(cross, 'far', far); css(cross, '--g', `${gap.toFixed(1)}px`); cls(cross, 'enemy', onEnemy); cls(cross, 'ads', aim); hide(cross, !shown); },
     blocked(x, y) { hide(block, x === null); if (x !== null) block.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`; },
     reload(p) { hide(ring, p === null); if (p !== null) ringF.style.strokeDashoffset = RING * (1 - p); },
     hit(kind) { hit.className = 'wb-hit ' + kind; replay(hit, 'go'); hitT = 0.4; },

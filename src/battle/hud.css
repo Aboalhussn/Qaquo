@@ -106,7 +106,7 @@
 @media (orientation:portrait){.wb-b-fire{--y:74px}.wb-b-jump{--y:40px}.wb-b-aim{--y:114px}.wb-b-balloon,.wb-b-swap{--y:180px}.wb-b-reload{--x:126px;--y:180px}
  .wb-stick{translate:calc(var(--sl) + 78px) calc(100dvh - 130px - var(--sb))}
  .wb.touch .wb-frozen{top:calc(var(--st) + 114px)}
- .wb.touch .wb-top{top:calc(var(--st) + 58px)}.wb.touch .wb-feed{top:calc(var(--st) + 112px)}.wb-edge p{top:calc(var(--st) + 116px)}.wb-table{top:calc(var(--st) + 116px);max-height:calc(100% - 140px)}.wb.touch .wb-hp>div{width:130px}}
+ .wb.touch .wb-top{top:calc(var(--st) + 58px)}.wb.touch .wb-feed{top:calc(var(--st) + 112px)}.wb-edge p{top:calc(var(--st) + 116px)}.wb-table{top:calc(var(--st) + 116px);max-height:calc(100% - 140px)}.wb.touch .wb-hp>div{width:clamp(48px,100vw - 306px,130px)}}
 @media (orientation:landscape) and (max-height:480px){.wb.touch .wb-feed{right:calc(var(--sr) + 128px)}.wb.touch .wb-feed li:nth-last-child(n+3){display:none}.wb.touch .wb-time{font-size:20px;padding:8px 11px;min-width:70px}.wb.touch .wb-side{min-width:74px;font-size:14px;padding:0 9px}.wb.touch .wb-hp>div{width:86px}.wb-pop{top:70%;font-size:16px}.wb-out{top:20%;padding:7px 18px}.wb-menu .card{width:min(100%,560px)}.wb-boxes{display:flex;flex-wrap:wrap;gap:0 20px}.wb-menu .wb-sw{gap:8px;font-size:15px}}
 @keyframes wb-in{from{translate:12px 0;opacity:0}}@keyframes wb-frozen{from{translate:0 -8px;opacity:0}}@keyframes wb-hit{0%{opacity:1;scale:1.35}60%{opacity:1;scale:1}100%{opacity:0}}@keyframes wb-pop{0%{opacity:0;translate:0 10px}10%,75%{opacity:1;translate:0 0}100%{opacity:0}}@keyframes wb-count{from{scale:1.6;opacity:.2}}@keyframes wb-end{from{scale:1 .2;opacity:0}}@keyframes wb-low{50%{opacity:.15}}
 @media (prefers-reduced-motion:reduce){.wb *{animation-duration:.01s!important;transition:none!important}.wb-pop.go{animation:wb-pop 1.8s!important}.wb-hit.go{animation:wb-hit .34s!important}.wb-low.on{animation:none!important}}
@@ -115,7 +115,9 @@
 
 /* first person: the button and the sniper's scope */
 .wb-view.on{background:var(--yellow)}
-.wb-scope{position:absolute;inset:0;display:grid;place-items:center}.wb-scope[hidden]{display:none}
-.wb-scope i{position:absolute;inset:0;background:radial-gradient(circle at center,transparent calc(46vmin - 1px),rgba(6,8,15,.97) 46vmin)}
-.wb-scope svg{position:relative;width:95vmin;height:95vmin}
+.wb-scope{position:absolute;inset:0;display:grid;place-items:center;--r:46vmin}.wb-scope[hidden]{display:none}
+/* the glass: clear in the middle, a soft blurred rim, a warm glint on the edge, dark outside */
+.wb-scope i{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,transparent calc(var(--r)*.80),rgba(8,11,24,.16) calc(var(--r)*.88),rgba(8,11,24,.55) calc(var(--r)*.95),rgba(7,9,18,.93) calc(var(--r)*.995),#06080f calc(var(--r)*1.03)),radial-gradient(circle at calc(50% - var(--r)*.52) calc(50% - var(--r)*.62),rgba(190,220,255,.16),transparent calc(var(--r)*.55)),radial-gradient(circle at calc(50% + var(--r)*.62) calc(50% + var(--r)*.6),rgba(255,197,49,.10),transparent calc(var(--r)*.4))}
+.wb-scope svg{position:relative;width:calc(var(--r)*2.08);height:calc(var(--r)*2.08);max-width:none}
 .wb.scoped .wb-cross{visibility:hidden}
+.wb-cross>i{transition:opacity .12s}.wb-cross.iron>i{opacity:0}

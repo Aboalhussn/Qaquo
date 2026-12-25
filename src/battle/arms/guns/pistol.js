@@ -51,7 +51,7 @@ export default function pistol() {
       const open = re < 1 ? (re < 0.84 ? 1 : 1 - Math.min(1, (re - 0.84) / 0.05)) : left <= 0.001 ? 1 : 0; // stays open while empty and while reloading
       const snap = shot < 0.018 ? shot / 0.018 : shot < 0.04 ? 1 : 1 - ease(Math.min(1, (shot - 0.04) / 0.09)), z = SLIDE * Math.max(open, snap);
       mv[0].position.z = z;
-      let d = 0; if (re < 0.5) d = 0.42 * (Math.max(0, re - 0.08) / 0.3) ** 2; else if (re < 0.72) d = 0.26 * (1 - ease((re - 0.5) / 0.22)) + 0.02; else if (re < 0.76) d = 0.02 * (1 - (re - 0.72) / 0.04);
+      let d = 0; if (re < 0.36) d = 0.42 * (Math.max(0, re - 0.08) / 0.3) ** 2; else if (re < 0.5) d = 0.366 - 0.086 * ease((re - 0.36) / 0.14); else if (re < 0.72) d = 0.26 * (1 - ease((re - 0.5) / 0.22)) + 0.02; else if (re < 0.76) d = 0.02 * (1 - (re - 0.72) / 0.04);
       mv[1].visible = !(re > 0.36 && re < 0.5); mv[1].position.set(0, at[1] + dn[0] * d, at[2] + dn[1] * d);
       const q = re < 1 ? (re < 0.76 ? 0 : 1) : left; mv[2].visible = q > 0.001; mv[2].scale.x = Math.max(0.05, q); mv[2].position.z = tail[2] + z; // charge bar faces the shooter, shrinks with the clip
     },

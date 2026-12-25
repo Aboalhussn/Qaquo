@@ -54,8 +54,8 @@ export default function () {
       else { u.open = left <= 0.001; k = ease(part(shot, 0.15, 0.29)) - (u.open ? 0 : ease(part(shot, 0.36, 0.54))); }
       p.position.z = 0.075 * k - PUMP; b.position.z = 0.055 * k - 0.08;
       // reload: four shells go up into the belly one after the other
-      const q = part(re, 0.1, 0.72) * 4, f = q % 1; r.visible = re < 0.72 && re > 0.1;
-      const up = ease(Math.min(1, f / 0.7)); r.position.set(0, -0.12 + 0.15 * up, -0.1 - 0.05 * up); r.rotation.x = 0.5 * (1 - up);
+      const q = part(re, 0.1, 0.72) * 4, f = q % 1; r.visible = re < 0.72 && re > 0.1 && f < 0.72; // once in, the hand fetches the next one
+      const up = re >= 0.72 ? 1 : f < 0.6 ? ease(f / 0.6) : q > 3.5 ? 1 : 1 - part(f, 0.72, 1) ** 2; r.position.set(0, -0.12 + 0.15 * up, -0.1 - 0.05 * up); r.rotation.x = 0.5 * (1 - up);
     },
   };
 }
