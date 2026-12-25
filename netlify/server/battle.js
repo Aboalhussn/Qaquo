@@ -2,8 +2,7 @@
 // room server and src/battle/solo.js run the same code. Every time is in ms after the green light.
 import { RULES, TEAMS, BODY, WEAPONS, BALLOON, CRATES, SHOP, priceOf, CHARACTERS, WF, shotSpec } from '../../shared/battle/config.js';
 import { getArena } from '../../shared/battle/arenas.js';
-import { rayHit, standAt, aimDirs, stepShot, damageAt } from '../../shared/battle/sim.js';
-import { groundAt } from '../../shared/layout.js';
+import { rayHit, standAt, floorY, aimDirs, stepShot, damageAt } from '../../shared/battle/sim.js';
 
 const LAG = 300;                 // what a normal connection may add between the shooter's screen and here
 const SEEN = 750;                // a target may be hit where it stood this long ago: lag plus the smoothing on the shooter's screen
@@ -68,9 +67,9 @@ export class Battle {
     }
     const dt = Math.min(1500, at - p.t) / 1000, allow = p.slack + dt * RUN; if (t - p.knockAt > 2500) p.knock = 0;
     if (d > allow + p.knock || up > dt * 11 + 1.2 + p.knock) return this.fix(p);
-    const a = this.arena; if (Math.hypot(u.x - a.x, u.z - a.z) > a.r + 1.5 || u.y < groundAt(u.x, u.z).y - 1.5) return this.fix(p);
+    const a = this.arena; if (Math.hypot(u.x - a.x, u.z - a.z) > a.r + 1.5 || u.y < floorY(a, u.x, u.z) - 1.5) return this.fix(p);
     if (d > 0.05 && d < 2) { const h = rayHit(a, p.x, p.y + 1, p.z, (u.x - p.x) / d, 0, (u.z - p.z) / d, d); if (h && Math.abs(h.ny) < 0.3 && Math.abs(up) < 0.6) return this.fix(p); } // through a wall
-    const f = standAt(a, u.x, u.z, u.y), h = f === null ? u.y - groundAt(u.x, u.z).y < 0.4 : u.y - f < 0.4; // nobody hangs in the air
+    const f = standAt(a, u.x, u.z, u.y), h = f === null ? u.y - floorY(a, u.x, u.z) < 0.4 : u.y - f < 0.4; // nobody hangs in the air
     if (h || u.y < p.y - 0.25 || !p.airAt) { p.airAt = h ? 0 : p.airAt && u.y >= p.y - 0.25 ? p.airAt : t || 1; if (h) { p.solid.x = u.x; p.solid.y = u.y; p.solid.z = u.z; } }
     else if (t - p.airAt > (t - p.knockAt < 4000 ? 3500 : 1800)) { p.x = p.solid.x; p.y = p.solid.y; p.z = p.solid.z; p.airAt = 0; return this.fix(p); }
     if (d > allow) p.knock -= d - allow; p.slack = Math.max(0, Math.min(2.5, allow - d));

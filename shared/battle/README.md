@@ -10,7 +10,7 @@ All code is plain ES modules. `shared/battle` runs in Node and the browser (no t
 - `fat`: extra reach of a hit in metres.
 
 ## shared/battle/arenas.js  (sim agent)
-`getArena(id)` -> `{ id, name, x, z, r, walls, spawns: [{x,y,z,yaw}], crates: [{ id, kind: 'weapon'|'health'|'balloon', weapon?, x, y, z }], covers: [{x,y,z}] }`. Data comes from a generated file `arenas-data.js` (made by `scripts/arenas.mjs` from the real world), so the server knows the same solids as the browser. `walls` = `{ x, z, hx, hz, rot, y0, y1 }`. The `weapon` of a crate is only a fallback: what lies in it now is `crateArms`.
+`getArena(id)` -> `{ id, name, x, z, r, walls, spawns: [{x,y,z,yaw}], crates: [{ id, kind: 'ammo'|'health'|'balloon', x, y, z }], covers: [{x,y,z}] }`. Data comes from a generated file `arenas-data.js` (made by `scripts/arenas.mjs` from the real world), so the server knows the same solids as the browser. `walls` = `{ x, z, hx, hz, rot, y0, y1 }`.
 
 ## shared/battle/sim.js  (sim agent)
 - `newWalker(spawn)` -> `{ x, y, z, vx, vy, vz, yaw, pitch, ground: true, flags: 0 }`
@@ -24,14 +24,14 @@ All code is plain ES modules. `shared/battle` runs in Node and the browser (no t
 - `damageAt(spec, hit, target)` -> `{ dmg, px, py, pz }` for direct hit plus splash falloff, blocked by solids.
 
 ## shared/battle/bots.js  (sim agent)
-`createBot(id, arena, skill 0..1, seed)` -> `{ think(self, others, dt, now) -> { input, fire, balloon, reload, wantWeapon } }`. Used for playing alone. `self.crateArms` tells what lies in the weapon crates.
+`createBot(id, arena, skill 0..1, seed)` -> `{ think(self, others, dt, now) -> { input, fire, balloon, reload, wantWeapon } }`. Used for playing alone. `botBuys(money, own, plan)` says what it buys next.
 
 ## netlify/server/battle.js + rooms.js + src/net/net.js + lobby.js + src/battle/solo.js  (server agent)
 The room gets `kind: 'race' | 'war'`, and for war `mode`, `arena`, `minutes`, and each player `team`, `char`. The host sets them with `net.config({ kind, mode, arena, minutes })`, a player with `net.set({ team, char })`.
 Movement uses the existing binary packets with the walker in the car's fields: h = yaw, v = pitch, steer = 0, item = weapon id, flags = WF bits. Everything else is an event. The server decides hits' effects, lives, score and crates:
-- `net.on('start', race)` also fires for war, with `race.kind === 'war'`, `race.mode`, `race.arena`, `race.endAt` (ms after the start), `race.spawn` (own), `race.states: [{ id, team, char, hp, score, outs, spawn }]`, `race.crates: [ids present]`, `race.crateArms: { [crate id]: weapon }` for the five weapon crates, all different. `race.at`, `net.raceTime()`, countdown as in racing. On return mid-match `joined` carries the same.
+- `net.on('start', race)` also fires for war, with `race.kind === 'war'`, `race.mode`, `race.arena`, `race.endAt` (ms after the start), `race.spawn` (own), `race.states: [{ id, team, char, hp, score, outs, spawn }]`, `race.crates: [ids present]`. `race.at`, `net.raceTime()`, countdown as in racing. On return mid-match `joined` carries the same.
 - client -> server: `net.war.shoot({ w, x, y, z, yaw, pitch, seed })`, `net.war.hit({ shot, target, x, y, z, head })` (sent by the shooter, also after bounces and on the blade's way back; the place must lie on the shot's real way and not before it can be there; `target` -1 for a splash on the ground; the server works out splash itself), `net.war.crate(id)`, `net.war.reload()`.
-- server -> all, through `net.on('war', e)`: `{ k: 'shot', id, from, w, x, y, z, yaw, pitch, seed, at }` · `{ k: 'hurt', id, from, w, hp, dmg, px, py, pz, x, y, z, head, slow? }` (slow = ms, only from a weapon that slows) · `{ k: 'out', id, by, w, back }` (back = when they return) · `{ k: 'spawn', id, x, y, z, yaw }` · `{ k: 'crate', c, by }` / `{ k: 'crateBack', c, weapon? }` (a weapon crate brings another weapon each time) · `{ k: 'gain', id, weapon?, hp?, balloon? }` · `{ k: 'heal', id, hp }` · `{ k: 'score', teams?: [a, b], players: [[id, score, outs]] }`.
+- server -> all, through `net.on('war', e)`: `{ k: 'shot', id, from, w, x, y, z, yaw, pitch, seed, at }` · `{ k: 'hurt', id, from, w, hp, dmg, px, py, pz, x, y, z, head, slow? }` (slow = ms, only from a weapon that slows) · `{ k: 'out', id, by, w, back }` (back = when they return) · `{ k: 'spawn', id, x, y, z, yaw }` · `{ k: 'crate', c, by }` / `{ k: 'crateBack', c }` · `{ k: 'gain', id, ammo?, hp?, balloon? }` · `{ k: 'heal', id, hp }` · `{ k: 'score', teams?: [a, b], players: [[id, score, outs]] }`.
 - `net.on('results', list)` for war: `{ id, name, color, team, char, pos, score, outs, win }` and `net.lastKind === 'war'`.
 - `src/battle/solo.js`: `createSolo({ name, char, mode, arena, minutes, bots, skill })` -> an object with the same members the war client uses from net (`on, war, send, cars, raceTime, now, me, room, race, leave, start, isHost, standings`), running the same `battle.js` rules in the browser with bots.
 
@@ -44,3 +44,6 @@ Movement uses the existing binary packets with the walker in the car's fields: h
 
 ## src/battle/index.js, input.js, hud.js, hud.css  (client agent)
 `createBattle({ scene, camera, renderer, world, net, quality })` -> `{ update(dt), dispose() }`. Camera over the shoulder, controls, prediction, shots, HUD.
+
+## The shop
+`SHOP` in config.js: money at the start and for putting somebody out, prices by weapon id, spare clips. `net.war.buy(id)`, `undo()` (before the green light), `ready()`. The match answers only that player: `{ k: 'wallet', money, own, arms, balloons, bought?, back? }` and `{ k: 'cash', money, add }`. A room waits `RULES.buyMs`; `{ k: 'go', at }` moves the start forward once everybody is ready. Ammo crates fill up what one has bought. Alone, the clock stands still while the shop is open. Screen: `src/battle/shop.js`.

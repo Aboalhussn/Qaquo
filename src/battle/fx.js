@@ -47,7 +47,7 @@ export function createFx(scene, { quality = 'high', groundAt = null } = {}) {
       mat3 rot(vec3 a,float g){float s=sin(g),q=cos(g),o=1.-q;return mat3(o*a.x*a.x+q,o*a.x*a.y+a.z*s,o*a.x*a.z-a.y*s,o*a.x*a.y-a.z*s,o*a.y*a.y+q,o*a.y*a.z+a.x*s,o*a.x*a.z+a.y*s,o*a.y*a.z-a.x*s,o*a.z*a.z+q);}
       void main(){ float age=t-aPos.w, life=aVel.w, f=age/life; if(age<0.||f>=1.||life<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
       float g=aPhy.x,d=aPhy.y,e=exp(-d*age),h=(1.-e)/d; vec3 p=aPos.xyz+aVel.xyz*h; p.y-=g/d*(age-h);
-      float s=aCol.w*min(1.,age*14.)*(1.-smoothstep(.75,1.,f)),fl=aPhy.w+.03; bool land=p.y<fl; if(land) p.y=fl; vec3 ax=normalize(vec3(sin(aPhy.z*3.1),cos(aPhy.z*5.3),sin(aPhy.z*7.7+1.)));
+      float s=aCol.w*min(1.,age*14.)*(1.-smoothstep(.75,1.,f)),fl=aPhy.w+.03; bool land=p.y<fl; if(land) p.y=fl; s*=smoothstep(.5,2.2,distance(p,cameraPosition)); vec3 ax=normalize(vec3(sin(aPhy.z*3.1),cos(aPhy.z*5.3),sin(aPhy.z*7.7+1.)));
       vec3 l=position*s,nn; if(land){ float w=aPhy.z; l=vec3(l.x*cos(w)-l.y*sin(w),0.,l.x*sin(w)+l.y*cos(w)); nn=vec3(0.,1.,0.);} else { float an=aPhy.z+age*(aCell.y+3.)*(mod(aPhy.z,2.)>1.?1.:-1.); mat3 M=rot(ax,an); l=M*l; nn=M*vec3(0.,0.,1.); }
       float i=aCell.x,k=abs(dot(nn,sun)); c=aCol.rgb*(i<.5?1.05+.55*k:.72+.45*k); u=(vec2(mod(i,2.),1.-floor(i/2.))+position.xy*.47+.5)/2.; gl_Position=projectionMatrix*modelViewMatrix*vec4(p+l,1.); }`,
     fragmentShader: `uniform sampler2D map; varying vec2 u; varying vec3 c; void main(){ vec4 m=texture2D(map,u); if(m.a<.5) discard; gl_FragColor=vec4(m.rgb*c,1.);

@@ -21,13 +21,24 @@ function ctxOf(arena) {
   }
   const m = Math.ceil((arena.r + PAD) * 2 / HS) + 1;
   c = { n, x0, z0, cells, boxes, m, hx0: arena.x - arena.r - PAD, hz0: arena.z - arena.r - PAD, h: new Float32Array(m * m).fill(NaN) };
-  ctxs.set(arena, c); return c;
+  if (arena.floor) { c.fn = Math.ceil(arena.r / FS) + 1; c.fw = 2 * c.fn + 1; c.fl = new Int16Array(c.fw * c.fw); let o = 0; for (let k = 0; k < arena.floor.length; k += 2) { c.fl.fill(arena.floor[k], o, o + arena.floor[k + 1]); o += arena.floor[k + 1]; } }
+  c.x = arena.x; c.z = arena.z; ctxs.set(arena, c); return c;
 }
+// The ground people see: paving, lawns, kerbs and rock lie on top of the plain terrain of groundAt(). Even places run smoothly, an edge stays an edge.
+const FS = 0.5;
+function lift(c, x, z) {
+  if (!c.fl) return 0; const u = (x - c.x) / FS + c.fn, v = (z - c.z) / FS + c.fn, i = Math.floor(u), j = Math.floor(v); if (!(i >= 0 && j >= 0 && i < c.fw - 1 && j < c.fw - 1)) return 0;
+  const o = j * c.fw + i, a = c.fl[o], b = c.fl[o + 1], d = c.fl[o + c.fw], e = c.fl[o + c.fw + 1], p = u - i, q = v - j; if (a === b && a === d && a === e) return a / 100;
+  const lo = Math.min(a, b, d, e), hi = Math.max(a, b, d, e), two = y => y - lo < 5 || hi - y < 5; if (hi - lo > 11 && hi - lo < 46 && two(a) && two(b) && two(d) && two(e)) return (q < 0.5 ? (p < 0.5 ? a : b) : p < 0.5 ? d : e) / 100;
+  return ((a * (1 - p) + b * p) * (1 - q) + (d * (1 - p) + e * p) * q) / 100;
+}
+const yAt = (c, x, z) => groundAt(x, z).y + lift(c, x, z);
+export const floorY = (arena, x, z) => yAt(ctxOf(arena), x, z);
 const NONE = [];
 const near = (c, x, z) => { const i = Math.floor((x - c.x0) / CELL), j = Math.floor((z - c.z0) / CELL); return i < 0 || j < 0 || i >= c.n || j >= c.n ? NONE : c.cells[j * c.n + i]; };
 const roughY = (c, x, z) => { // height at the nearest half metre, worked out once
-  const i = Math.round((x - c.hx0) / HS), j = Math.round((z - c.hz0) / HS); if (!(i >= 0 && j >= 0 && i < c.m && j < c.m)) return groundAt(x, z).y;
-  const k = j * c.m + i, v = c.h[k]; return v === v ? v : (c.h[k] = groundAt(c.hx0 + i * HS, c.hz0 + j * HS).y);
+  const i = Math.round((x - c.hx0) / HS), j = Math.round((z - c.hz0) / HS); if (!(i >= 0 && j >= 0 && i < c.m && j < c.m)) return yAt(c, x, z);
+  const k = j * c.m + i, v = c.h[k]; return v === v ? v : (c.h[k] = yAt(c, c.hx0 + i * HS, c.hz0 + j * HS));
 };
 // Distance from a point to a box seen from above; 0 inside.
 const boxDist = (b, x, z) => { const dx = x - b.x, dz = z - b.z, u = Math.max(0, Math.abs(b.c * dx - b.s * dz) - b.hx), q = Math.max(0, Math.abs(b.s * dx + b.c * dz) - b.hz); return Math.sqrt(u * u + q * q); };
@@ -41,7 +52,7 @@ export function push(w, x, y, z) {
 const fl = { y: 0, terrain: 0, wet: false, solid: false };
 // Highest thing to stand on that feet at height y can reach.
 function floorAt(c, x, z, y) {
-  const g = groundAt(x, z); fl.y = fl.terrain = g.y; fl.wet = g.surface === 'water'; fl.solid = false;
+  const g = groundAt(x, z); fl.y = fl.terrain = g.y + lift(c, x, z); fl.wet = g.surface === 'water'; fl.solid = false;
   const list = near(c, x, z);
   for (let k = 0; k < list.length; k++) { const b = list[k]; if (b.y1 > fl.y && b.y1 <= y + LIFT && boxDist(b, x, z) < FOOT) { fl.y = b.y1; fl.solid = true; fl.wet = false; } }
   return fl.y;
@@ -93,9 +104,9 @@ function place(w, c, arena, x, z, h) {
 }
 const S = { x: 0, z: 0, m: 0 };
 const least = (a, b) => (a * b <= 0 ? 0 : Math.abs(a) < Math.abs(b) ? a : b);
-function slopeAt(x, z) { // a real slope rises on both sides of a point; a kerb does not
-  const g = groundAt(x, z).y, e = 0.4;
-  S.x = least(groundAt(x + e, z).y - g, g - groundAt(x - e, z).y) / e; S.z = least(groundAt(x, z + e).y - g, g - groundAt(x, z - e).y) / e; S.m = Math.hypot(S.x, S.z); return g;
+function slopeAt(c, x, z) { // a real slope rises on both sides of a point; a kerb does not
+  const g = yAt(c, x, z), e = 0.4;
+  S.x = least(yAt(c, x + e, z) - g, g - yAt(c, x - e, z)) / e; S.z = least(yAt(c, x, z + e) - g, g - yAt(c, x, z - e)) / e; S.m = Math.hypot(S.x, S.z); return g;
 }
 export function stepWalker(w, input, dt, arena) {
   dt = Math.min(num(dt), 0.3); if (dt <= 0) return w;
@@ -104,7 +115,7 @@ export function stepWalker(w, input, dt, arena) {
   const aim = !!input.aim, sprint = !!input.sprint && !aim && mz > 0.4, sy = Math.sin(w.yaw), cy = Math.cos(w.yaw), top = aim ? BODY.aimSpeed : sprint ? BODY.sprint : BODY.speed;
   const ux = -sy * mz + cy * mx, uz = -cy * mz - sy * mx, moving = l > 0.02;
   let steep = false;
-  if (w.ground && w.y - slopeAt(w.x, w.z) < 0.05 && S.m > BODY.maxSlope * 1.12) { steep = true; }
+  if (w.ground && w.y - slopeAt(c, w.x, w.z) < 0.05 && S.m > BODY.maxSlope * 1.12) { steep = true; }
   const v0 = Math.max(Math.hypot(w.vx, w.vz), top), n = Math.ceil(Math.max(dt / 0.02, v0 * dt / 0.2) - 1e-9), h = dt / n;
   for (let k = 0; k < n; k++) {
     if (steep) { // too steep to stand: slide down, no jumping back up
@@ -118,9 +129,9 @@ export function stepWalker(w, input, dt, arena) {
     if (!w.ground) w.vy = Math.max(-MAXV, w.vy - BODY.gravity * h);
     const ox = w.x, oz = w.z, sp = Math.sqrt(w.vx * w.vx + w.vz * w.vz);
     if (sp > 0.05) { // hills too steep to climb
-      const qx = w.vx / sp, qz = w.vz / sp, g0 = groundAt(ox, oz).y;
-      if (w.y - g0 < 0.6 && groundAt(ox + qx * PROBE, oz + qz * PROBE).y - Math.max(g0, w.y) > RISE) {
-        const keep = S.m, kx = S.x, kz = S.z; slopeAt(ox + qx * 0.3, oz + qz * 0.3);
+      const qx = w.vx / sp, qz = w.vz / sp, g0 = yAt(c, ox, oz);
+      if (w.y - g0 < 0.6 && yAt(c, ox + qx * PROBE, oz + qz * PROBE) - Math.max(g0, w.y) > RISE) {
+        const keep = S.m, kx = S.x, kz = S.z; slopeAt(c, ox + qx * 0.3, oz + qz * 0.3);
         if (S.m > 0.3) { const gx = S.x / S.m, gz = S.z / S.m, up = w.vx * gx + w.vz * gz; if (up > 0) { w.vx -= gx * up; w.vz -= gz * up; } }
         S.m = keep; S.x = kx; S.z = kz;
       }
@@ -164,10 +175,10 @@ export function rayHit(arena, ox, oy, oz, dx, dy, dz, max = 200) {
   const c = ctxOf(arena), solid = rayBoxes(c, ox, oy, oz, dx, dy, dz, max), end = solid ? hitB.t : max;
   for (let t = 0, last = 0; ;) { // ground: half metre steps, exact only close to it
     const x = ox + dx * t, y = oy + dy * t, z = oz + dz * t;
-    if (y - roughY(c, x, z) < 1 && y < groundAt(x, z).y) {
-      let a = last, b = t; for (let k = 0; k < 10 && t > 0; k++) { const m = (a + b) / 2; if (oy + dy * m < groundAt(ox + dx * m, oz + dz * m).y) b = m; else a = m; }
-      const gx = ox + dx * a, gz = oz + dz * a; slopeAt(gx, gz); const l = Math.hypot(S.x, 1, S.z);
-      return { t: a, x: gx, y: Math.max(oy + dy * a, groundAt(gx, gz).y), z: gz, nx: -S.x / l, ny: 1 / l, nz: -S.z / l };
+    if (y - roughY(c, x, z) < 1 && y < yAt(c, x, z)) {
+      let a = last, b = t; for (let k = 0; k < 10 && t > 0; k++) { const m = (a + b) / 2; if (oy + dy * m < yAt(c, ox + dx * m, oz + dz * m)) b = m; else a = m; }
+      const gx = ox + dx * a, gz = oz + dz * a; slopeAt(c, gx, gz); const l = Math.hypot(S.x, 1, S.z);
+      return { t: a, x: gx, y: Math.max(oy + dy * a, yAt(c, gx, gz)), z: gz, nx: -S.x / l, ny: 1 / l, nz: -S.z / l };
     }
     if (t >= end) break; last = t; t = Math.min(end, t + 0.5);
   }

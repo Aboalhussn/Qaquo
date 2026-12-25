@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ARENA_IDS, getArena } from '../shared/battle/arenas.js';
 import { RULES, BODY, WEAPONS, BALLOON, CRATES, WF, SLOWED, shotSpec } from '../shared/battle/config.js';
-import { newWalker, stepWalker, push, knock, rayHit, aimDirs, muzzle, stepShot, damageAt, standAt, isFree, sees, rng } from '../shared/battle/sim.js';
+import { floorY, newWalker, stepWalker, push, knock, rayHit, aimDirs, muzzle, stepShot, damageAt, standAt, isFree, sees, rng } from '../shared/battle/sim.js';
 import { createBot, findPath } from '../shared/battle/bots.js';
 import { groundAt } from '../shared/layout.js';
 
@@ -15,7 +15,7 @@ function trouble(a, w) {
     if (u < 0 && q < 0) return `middle inside a solid, top ${(b.y1 - w.y).toFixed(2)} above the feet`;
     if (b.y1 > w.y + BODY.step + 0.01 && Math.hypot(Math.max(u, 0), Math.max(q, 0)) < BODY.radius - 0.02) return 'body in a solid';
   }
-  const g = groundAt(w.x, w.z).y; if (w.y < g - 0.01) return 'below ground ' + (g - w.y).toFixed(2);
+  const g = floorY(a, w.x, w.z); if (w.y < g - 0.01) return 'below ground ' + (g - w.y).toFixed(2);
   if (Math.hypot(w.x - a.x, w.z - a.z) > a.r) return 'outside'; if (![w.x, w.y, w.z, w.vx, w.vy, w.vz].every(Number.isFinite)) return 'not a number'; return null;
 }
 const inBox = (a, x, y, z) => a.walls.some(b => { const c = Math.cos(b.rot), s = Math.sin(b.rot), dx = x - b.x, dz = z - b.z; return Math.abs(c * dx - s * dz) < b.hx - 0.01 && Math.abs(s * dx + c * dz) < b.hz - 0.01 && y > b.y0 + 0.01 && y < b.y1 - 0.01; });

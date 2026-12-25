@@ -34,7 +34,7 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   let P = null, fx, sound, match = null, S = null, gone = false; // S = the running match
   const people = new Map(), shots = [], v3 = new THREE.Vector3(), fwd = new THREE.Vector3(), right = new THREE.Vector3(), head = new THREE.Vector3(), shoulder = new THREE.Vector3(), aimAt = new THREE.Vector3(), camPos = new THREE.Vector3();
   const unlock = () => sound?.unlock(); addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
-  const ready = loadParts().then(p => { if (gone) return; P = p; fx = p.createFx(group, { quality, groundAt: world.groundAt }); sound = p.createSound(); sound.mute(settings.mute); if (match) begin(match); });
+  const ready = loadParts().then(p => { if (gone) return; P = p; fx = p.createFx(group, { quality, groundAt: (x, z) => (S ? sim.floorY(S.arena, x, z) : world.groundAt(x, z)) }); sound = p.createSound(); sound.mute(settings.mute); if (match) begin(match); });
   const say = (n, x, y, z, vol = 1) => sound.play(n, x === undefined ? { vol } : { x, y, z, vol });
 
   // ---- people
@@ -163,7 +163,7 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
     let side = CAM.side + (CAM.aimSide - CAM.side) * S.zoom; for (let k = -1; k < 2; k++) { camPos.copy(head); camPos.x -= Math.sin(S.yaw) * 0.2 * k; camPos.z -= Math.cos(S.yaw) * 0.2 * k; const h = ray(camPos, right, side + 0.25); if (h) side = Math.max(0, h.t - 0.25); } S.camSide = side < S.camSide ? side : damp(S.camSide, side, 8, dt);
     shoulder.copy(head).addScaledVector(right, S.camSide); shoulder.y += CAM.up; let back = (S.back ? CAM.outBack : CAM.back + (CAM.aimBack - CAM.back) * S.zoom); v3.copy(fwd).negate(); const want = back;
     for (let k = 0; k < 5; k++) { camPos.copy(shoulder); if (k) { camPos.addScaledVector(right, k & 1 ? 0.2 : -0.2); camPos.y += k > 2 ? 0.16 : -0.16; } const h = ray(camPos, v3, want + 0.25); if (h) back = Math.min(back, Math.max(0.05, h.t - 0.25)); }
-    S.camBack = back < S.camBack ? back : damp(S.camBack, back, 7, dt); camera.position.copy(shoulder).addScaledVector(fwd, -S.camBack); const gy = world.groundAt(camera.position.x, camera.position.z).y + 0.22; if (camera.position.y < gy) camera.position.y = gy;
+    S.camBack = back < S.camBack ? back : damp(S.camBack, back, 7, dt); camera.position.copy(shoulder).addScaledVector(fwd, -S.camBack); const gy = sim.floorY(S.arena, camera.position.x, camera.position.z) + 0.22; if (camera.position.y < gy) camera.position.y = gy;
     look();
     S.me.ch.root.visible = S.camBack + S.camSide * 0.4 > 1.15 && (!S.me.out || S.me.outT < 2.4); S.me.x = x; S.me.y = y; S.me.z = z;
     under(S.camBack);
@@ -226,7 +226,7 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   }
   const tagList = Array.from({ length: 8 }, () => ({ id: 0, name: '', css: '', x: 0, y: 0, hp: 0, foe: false }));
   function tags(dt) { let n = 0; for (const p of people.values()) { if (p === S.me || p.out || !p.seen) { p.tag = 0; continue; } const friend = mate(p); p.tag = p === S.enemy ? 0.35 : p.tag - dt; if (!friend && p.tag <= 0) continue; v3.set(p.x, p.y + BODY.height + 0.42, p.z).project(camera); if (v3.z > 1 || Math.abs(v3.x) > 1 || Math.abs(v3.y) > 1 || n >= 8) continue; const t = tagList[n++]; t.id = p.id; t.name = p.name; t.css = p.css; t.x = (v3.x + 1) / 2 * innerWidth; t.y = (1 - v3.y) / 2 * innerHeight; if (!friend) t.y = Math.min(t.y, innerHeight / 2 - 30); t.hp = p.hp; t.foe = !friend; } hud.tags(tagList, n); }
-  function watch(dt) { S.spin = (S.spin || 0) + dt * 0.08; const a = S.arena, y = world.groundAt(a.x, a.z).y; camera.position.set(a.x + Math.sin(S.spin) * a.r * 0.8, y + 26, a.z + Math.cos(S.spin) * a.r * 0.8); camera.lookAt(a.x, y + 1, a.z); camera.updateMatrixWorld(); hud.blocked(null); hud.cross(0, false, false, false); }
+  function watch(dt) { S.spin = (S.spin || 0) + dt * 0.08; const a = S.arena, y = sim.floorY(a, a.x, a.z); camera.position.set(a.x + Math.sin(S.spin) * a.r * 0.8, y + 26, a.z + Math.cos(S.spin) * a.r * 0.8); camera.lookAt(a.x, y + 1, a.z); camera.updateMatrixWorld(); hud.blocked(null); hud.cross(0, false, false, false); }
 
   return {
     ready, camera, people, input, eyes: mine, aim: aimAt, get state() { return S; },

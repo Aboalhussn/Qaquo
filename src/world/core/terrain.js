@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import * as L from '../../../shared/layout.js';
 import { PAL } from './palette.js';
 import { flatter } from './lod.js';
+import { ARENAS } from '../../../shared/battle/config.js';
+const FOOT = Object.values(ARENAS); // on foot one sees whether the shoes touch the ground
 const C = h => new THREE.Color(h);
 const base = { city: [PAL.grass, PAL.grassLight], oldtown: [PAL.path, PAL.dirt], meadow: [PAL.grassLight, PAL.grass], mountain: [PAL.moss, PAL.rockWarm], forest: [PAL.grassDeep, PAL.grass] };
 export function buildTerrain(mats, group, quality = 'high') {
@@ -33,7 +35,7 @@ export function buildTerrain(mats, group, quality = 'high') {
     for (let j = 0; j < d - 1; j++) for (let i = 0; i < w - 1; i++) { const a = j * w + i, b = a + 1, e = a + w, f = e + 1; id.push(a, e, b, b, e, f); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('color', new THREE.BufferAttribute(cc, 3)); g.setIndex(id);
     const y = i => p[i * 3 + 1], lighter = far => far.map(([from, tol, tint]) => { const q = g.clone(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(flatter(w, d, y, cc, tol, tint)); return [from, q]; }), FAR = [[120, 0.5, 0.2], [260, 1.3, 0.5]];
-    let lod = null; if (quality === 'low') { g.setIndex(flatter(w, d, y, cc, 0.1, 0.08)); lod = lighter(FAR); }
+    let lod = null; if (quality === 'low') { g.setIndex(flatter(w, d, y, cc, 0.1, 0.08, m => FOOT.some(a => Math.hypot(p[m * 3] - a.x, p[m * 3 + 2] - a.z) < a.r + 8))); lod = lighter(FAR); }
     const m = new THREE.Mesh(g, mats.ground); m.receiveShadow = true; m.castShadow = top > 14; m.name = 'terrain'; m.userData.lod = lod; if (!lod) m.userData.lighter = () => lighter([[30, 0.1, 0.08], ...FAR]); m.matrixAutoUpdate = false; group.add(m);
   }
 }

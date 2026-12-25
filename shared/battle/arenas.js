@@ -7,7 +7,7 @@ export function getArena(id) {
   if (cache.has(id)) return cache.get(id);
   const A = ARENAS[id], D = DATA[id]; if (!A || !D) return null;
   const arena = {
-    id, name: A.name, x: A.x, z: A.z, r: A.r,
+    id, name: A.name, x: A.x, z: A.z, r: A.r, floor: D.floor,
     walls: D.walls.map(([x, z, hx, hz, rot, y0, y1]) => ({ x, z, hx, hz, rot, y0, y1 })),
     spawns: D.spawns.map(([x, y, z, yaw]) => ({ x, y, z, yaw })),
     crates: D.crates.map(([kind, , x, y, z], i) => ({ id: i, kind: kind === 'weapon' ? 'ammo' : kind, x, y, z }) /* weapons come from the shop, their places hold ammunition */),

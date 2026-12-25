@@ -7,7 +7,7 @@ export function buildFall(k) {
   const { L, PAL: P } = k, low = k.quality === 'low', F = new Facets();
   const at = (r, lat) => [CX + UX * r - UZ * lat, CZ + UZ * r + UX * lat]; // r metres upstream, lat sideways
   // horseshoe cliff in polar form
-  const nA = low ? 22 : 40, Rs = low ? [9.6, 11.2, 13, 15.4, 18.5, 23, 30, 37] : [9.4, 10.4, 11.4, 12.4, 13.6, 15, 16.6, 18.6, 21, 24.5, 29, 34, 39], A = 2.05, V = [];
+  const nA = 40, Rs = [9.4, 10.4, 11.4, 12.4, 13.6, 15, 16.6, 18.6, 21, 24.5, 29, 34, 39], A = 2.05, V = [];
   const steps = v => { if (v <= 0) return v; const f = v / 5.5, i = Math.floor(f), t = f - i; return 5.5 * (i + sm(0, 0.45, t) * 0.82 + t * 0.18); };
   for (let i = 0; i <= nA; i++) for (let j = 0; j < Rs.length; j++) {
     const a = -A + (2 * A * i) / nA + (h1(i, j, 4) - 0.5) * 0.05, r = Rs[j] + (j ? (h1(i, j, 6) - 0.5) * 0.7 : 0), lat = Math.sin(a) * r, up = Math.cos(a) * r, [x, z] = at(up, lat), t = L.terrainY(x, z);
