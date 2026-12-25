@@ -17,9 +17,9 @@ JSON, max 2048 bytes a message:
 - phone `{t:'leave'}`; screen `{t:'kick',seat}`; both `{t:'ping',c}` -> `{t:'pong',c}`.
 - phone input is binary, sent at every change and again every beatMs while anything is held, every idleMs otherwise. When a phone drops, the server sends the screen a packet with everything released.
 
-m from phones: `{k:'name',name}` `{k:'kart',kart}` `{k:'laps',laps}` `{k:'cpu',on}` `{k:'start'}` `{k:'pause'}` `{k:'resume'}` `{k:'again'}` `{k:'lobby'}` (back to choosing karts; from pause or results). Anyone may send any of them.
+m from phones: `{k:'name',name}` `{k:'kart',kart}` `{k:'laps',laps}` `{k:'track',track}` `{k:'cpu',on}` `{k:'start'}` `{k:'pause'}` `{k:'resume'}` `{k:'again'}` `{k:'lobby'}` (back to choosing karts; from pause or results). Anyone may send any of them.
 m to phones:
-- `{k:'state',phase:'lobby'|'race'|'paused'|'results',you:{seat,name,kart,late},players:[{seat,name,kart,on}],laps,cpu,results}` at every change and when a phone (re)joins. late = joined during a race, plays the next one. results = `[{place,name,kart,time,seat|null}]` in phase results, time in seconds or null.
+- `{k:'state',phase:'lobby'|'race'|'paused'|'results',you:{seat,name,kart,late},players:[{seat,name,kart,on}],laps,track,cpu,results}` at every change and when a phone (re)joins. late = joined during a race, plays the next one. results = `[{place,name,kart,time,seat|null}]` in phase results, time in seconds or null.
 - `{k:'hud',count,place,of,lap,laps,item,roll,wrong,done}` in a race, only when something changed, at most 8 a second. count 3..0 in the countdown else null; item 'boost'|'bomb'|'shield'|'slow'|null; roll = the item wheel is turning; done = this player finished.
 - `{k:'buzz',ms:[..]}` for navigator.vibrate.
 
@@ -34,6 +34,6 @@ m to phones:
 
 ## session.js
 `createSession({ link, karts:[ids] }) ->`
-`{ on('change'|'start'|'pause'|'stop',f), phase, players:[{seat,name,kart,on,late}], laps, cpu, results, open(), close(), setLaps(n), setCpu(bool), setKart(seat,id), kick(seat), start(), pause(), resume(), again(), lobby(), read(id) }`. Player ids in the race are `'s'+seat`. `canStart` = at least one connected phone.
+`{ on('change'|'start'|'pause'|'stop',f), phase, players:[{seat,name,kart,on,late}], laps, track, cpu, results, open(), close(), setLaps(n), setTrack(id), setCpu(bool), setKart(seat,id), kick(seat), start(), pause(), resume(), again(), lobby(), read(id) }`. Player ids in the race are `'s'+seat`. `canStart` = at least one connected phone.
 
 Words people read are Iraqi Arabic, short and plain. Code style like the rest of the repo: compact, few comments that say why. No new npm packages in the game.

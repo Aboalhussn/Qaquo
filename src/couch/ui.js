@@ -6,6 +6,9 @@ import './ui.css';
 import { PADS } from '../../shared/pads.js';
 import { COLORS } from '../../shared/config.js';
 import { CARS } from '../net/cars.js';
+import { placeOf } from '../../shared/places/index.js';
+import { placePic } from '../app/places.js';
+import { createPages, placePicker, radios, row } from '../app/pages.js';
 import { LAP_CHOICES } from '../race/sim/config.js';
 import { time } from '../race/ui/i18n.js';
 const PICS = import.meta.glob('../race/karts/pics/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -44,11 +47,17 @@ export function createCouchUi({ session, link, qrSvg, lan = null, onOpen = () =>
       if (p) { const src = pic(p.kart); if (img.getAttribute('src') !== src) img.src = src; li.style.setProperty('--p', hue(p.kart)); out.setAttribute('aria-label', `طلّع ${p.name}`); out.title = 'طلّعه'; }
     }, li };
   });
-  const lapB = LAP_CHOICES.map(n => btn('', n, () => session.setLaps(n), { 'aria-label': `${n} لفات` })), cpuB = btn('cc-switch', '', () => session.setCpu(!session.cpu), { role: 'switch', 'aria-label': 'سيارات الكمبيوتر' }), startB = btn('cc-big cc-go', '', () => session.start()), startT = el('span', { textContent: 'ابدي السباق' }), startWhy = el('small'); startB.append(startT, startWhy);
+  // The rules come first, on a page like everywhere else (src/app/pages.js); a phone that joins from the front page skips it.
+  const lapText = n => (n === 2 ? 'لفتين' : `${n} لفات`), placeR = placePicker('race', { get: () => session.track, set: id => session.setTrack(id) }), lapR = radios({ label: 'كم لفة', items: LAP_CHOICES, get: () => session.laps, set: n => session.setLaps(n), fill(b, n) { b.textContent = n; b.setAttribute('aria-label', lapText(n)); } }), cpuR = radios({ label: 'سيارات الكمبيوتر', items: [true, false], get: () => session.cpu, set: on => session.setCpu(on), fill(b, on) { b.textContent = on ? 'اي' : 'لا'; } });
+  const rules = createPages({ label: 'قواعد السباق', title: 'سباق', goText: 'التالي', onExit: () => onClose(), onGo: () => {}, onStep: i => { if (i) openRules(false); }, pages: [{ name: 'القواعد', focus: placeR.focus, body: el('div', { className: 'p-rules' }, placeR.box, el('div', { className: 'card rules' }, row('اللفات', lapR.box), row('سيارات الكمبيوتر تكمّل الأماكن الفارغة', cpuR.box))) }, { name: 'اللاعبين', body: el('div') }] });
+  const rulesPage = el('div', { className: 'qq cc-rules', hidden: true }, rules.root); rulesPage.dataset.wash = 'race'; let ruling = false;
+  function openRules(on) { if (ruling === on) return; ruling = on; if (on) rules.show(0); draw(); if (!on) root.focus({ preventScroll: true }); }
+  const briefPic = el('img', { alt: '', draggable: false }), briefT = el('b'), briefS = el('small'), briefB = el('button', { type: 'button', className: 'cc-card cc-brief', onclick: () => openRules(true) }, briefPic, el('span', {}, briefT, briefS), el('em', { textContent: 'غيّر القواعد' }));
+  const startB = btn('cc-big cc-go', '', () => session.start()), startT = el('span', { textContent: 'ابدي السباق' }), startWhy = el('small'); startB.append(startT, startWhy);
   const lobby = el('section', { className: 'cc-lobby', 'aria-label': 'التلفونات جوستك' },
     el('div', { className: 'cc-card cc-scan' }, el('h2', { textContent: 'صوّروا الكود بالتلفون' }), qr('cc-large'), noWifi, byHand, tips, tipBtn),
     el('div', { className: 'cc-side' }, el('header', {}, el('h2', { textContent: 'كل تلفون جوستك' }), btn('cc-small cc-back', 'رجوع', () => onClose())), el('ul', { className: 'cc-seats' }, ...seats.map(s => s.li)),
-      el('div', { className: 'cc-card cc-set' }, el('div', { className: 'cc-row' }, 'اللفات', el('div', { className: 'cc-pick', role: 'group', 'aria-label': 'اللفات' }, ...lapB)), el('div', { className: 'cc-row' }, 'سيارات الكمبيوتر', cpuB)), startB));
+      briefB, startB));
 
   // pause
   const onB = btn('cc-big cc-go', 'كمّل', () => session.resume()), alone = el('p', { role: 'status' }), pausedQr = el('div', { className: 'cc-card cc-again' }, qr('cc-small-qr'), el('div', {}, alone, el('span', { className: 'cc-line' }, 'الرمز', keyB())));
@@ -67,33 +76,35 @@ export function createCouchUi({ session, link, qrSvg, lan = null, onOpen = () =>
   }
 
   const toasts = el('div', { className: 'cc cc-toasts', role: 'status' }), toast = (text, bad) => { const e = el('p', { className: bad ? 'cc-bad' : '', textContent: text }); toasts.append(e); while (toasts.children.length > 3) toasts.firstChild.remove(); setTimeout(() => e.remove(), 3500); };
-  const root = el('div', { className: 'cc cc-page', hidden: true, tabIndex: -1 }, lobby, paused, results), pages = { lobby, paused, results }; parent.append(frontCard, root, toasts);
+  const root = el('div', { className: 'cc cc-page', hidden: true, tabIndex: -1 }, lobby, paused, results), pages = { lobby, paused, results }; parent.append(frontCard, root, rulesPage, toasts);
   // A mouse press must not leave its button holding the Enter key: Enter means start.
   root.addEventListener('click', e => { if (e.detail && e.target.closest('button')) root.focus({ preventScroll: true }); });
 
   function draw() {
-    const { phase, players, laps, cpu, canStart } = session; if (phase !== 'race') toasts.replaceChildren(); drawCodes(); root.hidden = !shown || phase === 'race';
+    const { phase, players, laps, cpu, canStart } = session; if (phase !== 'race') toasts.replaceChildren(); drawCodes(); root.hidden = !shown || phase === 'race'; if (ruling && (!shown || phase !== 'lobby')) ruling = false; rulesPage.hidden = !ruling;
     for (const [k, e] of Object.entries(pages)) e.hidden = k !== phase; root.classList.toggle('cc-dim', phase === 'paused');
     if (phase === 'lobby') {
-      seats.forEach((s, i) => s.draw(players.find(p => p.seat === i))); lapB.forEach((b, i) => b.setAttribute('aria-pressed', String(LAP_CHOICES[i] === laps))); cpuB.setAttribute('aria-checked', String(cpu));
+      seats.forEach((s, i) => s.draw(players.find(p => p.seat === i))); for (const r of [placeR, lapR, cpuR]) r.draw();
+      const p = placeOf('race', session.track), src = placePic('race', p.id); if (briefPic.getAttribute('src') !== src) briefPic.src = src; set(briefT, 'textContent', p.name); set(briefS, 'textContent', `${lapText(laps)}، ${cpu ? 'ويه' : 'بدون'} سيارات كمبيوتر`);
       startB.disabled = !canStart; startWhy.hidden = canStart; set(startWhy, 'textContent', players.length ? 'كل التلفونات منقطعة' : 'ننتظر أول تلفون');
     } else if (phase === 'paused') {
       const off = players.filter(p => !p.on); onB.disabled = !canStart; pausedQr.hidden = canStart && !off.length; set(alone, 'textContent', !canStart ? 'ماكو ولا تلفون مربوط. صوّروا الكود وارجعوا.' : off.length === 1 ? `انقطع تلفون ${off[0].name}. يصوّر الكود ويرجع.` : 'اكو تلفونات انقطعت. يصوّرون الكود ويرجعون.');
     } else if (phase === 'results') drawResults();
-    const now = root.hidden ? null : phase; if (now !== drawn) { drawn = now; if (now) { root.scrollTop = 0; root.focus({ preventScroll: true }); } } // only a new screen takes the focus
+    const now = root.hidden ? null : phase; if (now !== drawn) { drawn = now; if (now && !ruling) { root.scrollTop = 0; root.focus({ preventScroll: true }); } } // only a new screen takes the focus
   }
   function changed() {
     const { players, phase } = session, fresh = players.some(p => p.on && !seen.get(p.seat)?.on);
     if (shown && phase === 'race') { for (const p of players) { const was = seen.get(p.seat); if (!was) toast(`دخل ${p.name}، يلعب بالسباق الجاي`); else if (was.on !== p.on) toast(p.on ? `رجع ${p.name}` : `انقطع تلفون ${p.name}`, !p.on); } for (const [seat, p] of seen) if (!players.some(q => q.seat === seat)) toast(`طلع ${p.name}`, true); }
-    seen = new Map(players.map(p => [p.seat, { name: p.name, on: p.on }])); draw(); if (fresh && !shown && frontCard.getClientRects().length) onOpen();
+    seen = new Map(players.map(p => [p.seat, { name: p.name, on: p.on }])); draw(); if (fresh && !shown && frontCard.getClientRects().length) onOpen(true);
   }
   session.on('change', changed); link.on('party', p => { key = p?.key ?? link.key ?? key; state = 'on'; drawCodes(); }); link.on('status', s => { state = s; key = link.key ?? key; drawCodes(); });
   addEventListener('keydown', e => { // before the other screens' own Escape
     if (!shown || e.repeat || e.isComposing || !['Escape', 'Enter', 'NumpadEnter'].includes(e.code)) return; const { phase } = session;
+    if (ruling) { if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); onClose(); } return; } // Enter belongs to the page
     if (e.code === 'Escape') { if (phase === 'lobby') onClose(); else if (phase === 'race') session.pause(); else if (phase === 'paused') session.resume(); else session.lobby(); }
     else { if (phase === 'race' || e.target.closest?.('button')) return; if (phase === 'lobby') session.start(); else if (phase === 'paused') session.resume(); else session.again(); }
     e.preventDefault(); e.stopImmediatePropagation();
   }, true);
   draw();
-  return { root, front(on) { frontCard.hidden = !on; drawCodes(); }, show(on) { shown = !!on; if (!on) { help = false; toasts.replaceChildren(); } draw(); }, setLan(v) { lan = v; at = 0; help = false; drawCodes(); } };
+  return { root, front(on) { frontCard.hidden = !on; drawCodes(); }, show(on, joined = false) { shown = !!on; if (on && session.phase === 'lobby' && !joined && !session.players.some(p => p.on)) { ruling = true; rules.show(0); } if (!on) { ruling = false; help = false; toasts.replaceChildren(); } draw(); }, setLan(v) { lan = v; at = 0; help = false; drawCodes(); } };
 }

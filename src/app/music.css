@@ -10,5 +10,5 @@
 .mu-ask li b,.mu-ask li span,.mu-ask li a{text-align:start;white-space:normal;overflow-wrap:anywhere}.mu-ask li b{font-size:16px;color:var(--navy)}
 .mu-ask li a{color:#4b2fd0;-webkit-user-select:text;user-select:text}
 @media (orientation:landscape) and (max-height:560px){.qq.mu-ask .card{width:min(100%,720px)}.mu-ask ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.mu-ask li{padding:6px 11px;align-content:start}}
-/* A room held sideways keeps that corner for its three modes */
-@media (max-height:560px){.qq:has(>.room:not([hidden]))>.mu{display:none}}
+/* In a room the button sits in the head of its pages, and a phone held sideways has no space for it */
+.qq:has(>.room:not([hidden]))>.mu{display:none}@media (max-height:560px){.qq .room .mu-b{display:none}}

@@ -37,5 +37,5 @@ export async function createCouch({ race, onOpen, onClose }) {
   // Browsers keep the sound off until somebody touches this computer once, and here the phones do everything.
   const hush = document.createElement('p'); hush.className = 'cc cc-hush'; hush.textContent = 'حتى يطلع الصوت، دوس أي زر بالحاسبة'; hush.hidden = true; document.body.append(hush);
   const quiet = () => { hush.hidden = !shown || !!navigator.userActivation?.hasBeenActive; }; for (const n of ['pointerup', 'keyup']) addEventListener(n, quiet, true);
-  return { session, link, ui, front: ui.front, show(on) { shown = on; on ? session.open() : session.close(); ui.show(on); quiet(); } };
+  return { session, link, ui, front: ui.front, show(on, joined) { shown = on; on ? session.open() : session.close(); ui.show(on, joined); quiet(); } };
 }

@@ -1,7 +1,7 @@
 // Racing mode, joined. The page (or the online rooms) only needs this file.
 //
 //   const race = await createRaceMode({ renderer, scene, camera, world, root, quality, net });
-//   race.menu();                   // the solo menu; or race.solo('fil', 3) to start at once against the CPU
+//   race.solo('fil', 3, 'island', 5); // against the CPU: kart, laps, track, how many others. race.menu() is the test page's own menu
 //   race.frame(dt);                // every drawn frame; it moves the camera and draws nothing itself
 //   world.update(dt, race.focus);  // the place the sharp shadows should follow
 //
@@ -45,7 +45,7 @@ export async function createRaceMode({ renderer, scene, camera, world, root = do
   const hud = createHud({
     root, track: env.track, karts: kartInfo, thumbs,
     on: {
-      start: ({ kart, laps, track }) => solo(kart, laps, track),
+      start: ({ kart, laps }) => solo(kart, laps),
       rematch: () => setup && !setup.online && mode.start({ ...setup, seed: (setup.seed ?? 1) + 7 }),
       quit: () => { if (online?.active) { online.leave(); onQuit?.(); return; } mode.stop(); hud.show(onQuit ? 'none' : 'menu', {}); onQuit?.(); },
       pause: on => { paused = on; },
@@ -54,8 +54,8 @@ export async function createRaceMode({ renderer, scene, camera, world, root = do
     },
   });
 
-  function solo(kart, laps = DEFAULT_LAPS, track = PLACES.race[0].id) {
-    const others = KARTS.filter(k => k.meta.id !== kart).slice(0, MAX_KARTS - 1);
+  function solo(kart, laps = DEFAULT_LAPS, track = PLACES.race[0].id, bots = MAX_KARTS - 1) {
+    const others = KARTS.filter(k => k.meta.id !== kart).slice(0, Math.max(1, Math.min(MAX_KARTS - 1, bots)));
     mode.start({ track, laps, localId: 'me', seed: (Math.random() * 1e9) | 0, players: [...others.map(k => ({ id: 'cpu-' + k.meta.id, kart: k.meta.id, cpu: true })), { id: 'me', kart }] });
   }
 

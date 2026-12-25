@@ -14,24 +14,24 @@ import { createCouch } from './couch/index.js';
 import { keepInk } from './paint/backlog.js';
 
 const Q = new URLSearchParams(location.search), quality = Q.get('q') || (phone || matchMedia('(pointer:coarse)').matches ? 'low' : 'high');
-const net = createNet(), lobby = createLobby(net, { phone, onSolo: (name, mode) => { myName = name; mode === 'race' ? go('race') : go('solo', mode); }, onPad: () => openScan() }); createResults(net); keepInk(net); lobby.visible(false);
-const menu = createSoloMenu({ onWar: o => soloWar(o), onPaint: o => soloWar(o, 'paint'), onBack: () => go('front') });
+const net = createNet(), lobby = createLobby(net, { phone, onSolo: (name, mode) => { myName = name; go('solo', mode); }, onPad: () => openScan() }); createResults(net); keepInk(net); lobby.visible(false);
+const menu = createSoloMenu({ onRace: o => { go('race'); race.solo(o.kart, o.laps, o.track, o.bots); }, onWar: o => soloWar(o), onPaint: o => soloWar(o, 'paint'), onBack: () => go('front') });
 const music = createMusic({ front: lobby.root, solo: menu.root });
-let stage = null, myName = '', where = 'front', world = null, race = null, raced = false, war = null, warNet = null, warKind = '', warNo = 0, warResults = null, up = false, couch = null;
+let stage = null, myName = '', where = 'front', world = null, race = null, raceDone = false, war = null, warNet = null, warKind = '', warNo = 0, warResults = null, up = false, couch = null;
 
 // Only in the app: this phone as a joystick for the race on the computer. Its code comes when the button is pressed.
 let scan = null; const openScan = async () => { try { scan ||= (await import('./app/scan.js')).createScan({ phone, onChange: on => { if (stage) stage.covered = on; } }); if (where === 'front' && !net.room) scan.open(); } catch (e) { console.warn(e); lobby.error('صار خطأ. سد اللعبة وافتحها وجرّب مرة ثانية.'); } };
 
-// where: front (name, mode, friends, room) | solo (the choices for a war or a paint match alone) | race (alone) | war (a war or a paint match alone) | couch (phones are the joysticks). Online matches start on top of 'front' by themselves.
-function go(to, page) {
+// where: front (name, mode, friends, room) | solo (the pages with the choices for playing alone) | race (alone) | war (a war or a paint match alone) | couch (phones are the joysticks). Online matches start on top of 'front' by themselves.
+function go(to, mode, page) {
   const was = where; where = to; if (was === 'couch' && to !== 'couch') couch.show(false); if (to !== 'war') endSoloWar(); if (to !== 'race') { race?.stop(); race?.hud.show('none', {}); }
-  if (to === 'solo') menu.show(page); else menu.hide(); if (to === 'race') race.menu(); if (to === 'couch') couch.show(true); curtain();
+  if (to === 'solo') menu.show(mode, page); else menu.hide(); if (to === 'couch') couch.show(true, mode); curtain();
 }
 const onFoot = k => k === 'war' || k === 'paint'; // these two share one place: `war` is the client of either
 const online = () => (net.race && net.room?.state === 'racing' ? net.race.kind || 'race' : null);
 const curtain = () => { couch?.front(up && where === 'front' && !net.room); lobby.visible(up && where === 'front' && !(online() && (onFoot(net.race.kind) || race?.online)) && net.room?.state !== 'results'); };
-// Leaving a race alone goes back to its menu, and leaving that menu goes back to the first screen.
-const quitRace = () => (lobby.asking ? 0 /* 'stay' must find the race still on */ : where !== 'race' ? go('front') : go(raced ? 'race' : 'front'));
+// Leaving a race alone goes back to its choices: to the rules, or to the cars when it was over.
+const quitRace = () => (lobby.asking ? 0 /* 'stay' must find the race still on */ : where !== 'race' ? go('front') : go('solo', 'race', raceDone ? 1 : 0));
 
 // The war or paint client for this net: the room's, or a match alone. True when it is ready and still wanted.
 async function startWar(n, kind = 'war') {
@@ -57,18 +57,18 @@ async function build() {
   await loading.step(0.75, 'نبني الجزيرة', 6000); world = await createWorld(scene, { quality, renderer });
   await loading.step(0.95, 'نجهّز السيارات', 2500); const { createRaceMode } = await import('./race/index.js');
   race = await createRaceMode({ renderer, scene, camera, world, quality, net, onQuit: quitRace });
-  couch = await createCouch({ race, onOpen: () => up && where === 'front' && !net.room && go('couch'), onClose: () => go('front') });
+  couch = await createCouch({ race, onOpen: joined => up && where === 'front' && !net.room && go('couch', joined), onClose: () => go('front') });
 }
 // After a page reload inside a room: wait a little for the room, so the first screen is the right one.
 const back = () => new Promise(r => { if (!net.resume(phone?.local)) return r(); loading.step(0.98, 'نرجعك للغرفة', 1500); for (const e of ['joined', 'error', 'left']) net.on(e, r); setTimeout(r, 4000); });
 
-if (phone) createBack({ net, lobby, scan: () => scan, quitRace: () => { if (raced) race.stop(); race.hud.show('none', {}); quitRace(); }, quitWar: () => go('solo', warKind || 'war'), state: () => ({ up, where, race, war, warOn: where === 'war' || onFoot(online()) }) });
+if (phone) createBack({ net, lobby, scan: () => scan, quitRace, quitWar: () => go('solo', warKind || 'war'), state: () => ({ up, where, race, war, warOn: where === 'war' || onFoot(online()) }) });
 let playing = null; const tellPhone = () => { const on = !!(war?.state || (race.sim && race.sim.state.phase !== 'finished')); if (on !== playing) phone.play(playing = on); }; // sideways and awake during a match
 
 function run() {
   let tour = 0; const eye = { x: 0, y: 0, z: 0 }, T = world.track.data, { camera } = stage;
   stage.run(dt => {
-    race.frame(dt); war?.update(dt); raced = !!race.sim; music.follow({ race, war, warNet }); if (phone) tellPhone(); let focus;
+    race.frame(dt); war?.update(dt); raceDone = race.sim?.state.phase === 'finished'; music.follow({ race, war, warNet }); if (phone) tellPhone(); let focus;
     if (war?.state) focus = war.state.w || camera.position; else if (race.sim) focus = race.focus;
     else { tour += dt * 9; const a = T.at(tour), b = T.at(tour + 30); camera.fov = 62; camera.updateProjectionMatrix(); camera.position.set(a.x, a.y + 11, a.z); camera.lookAt(b.x, b.y + 4, b.z); Object.assign(eye, { x: a.x, y: a.y, z: a.z }); focus = eye; }
     if (!(war?.hidesWorld && war.state)) world.update(dt, focus); return race.views; // the paint arena is a place of its own

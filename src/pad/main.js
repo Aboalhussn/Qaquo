@@ -4,6 +4,8 @@ import './pad.css';
 import { isKey, PADS } from '../../shared/pads.js';
 import { CFG, COLORS } from '../../shared/config.js';
 import { CARS as NAMES } from '../net/cars.js';
+import { PLACES, placeOf } from '../../shared/places/index.js';
+import { placePic } from '../app/places.js';
 import { css, el, inkOn, setClass, setText } from '../race/ui/dom.js';
 import { UI } from '../race/ui/icons.js';
 import { createControls } from './controls.js';
@@ -71,13 +73,17 @@ function first(e) {
 
 // ---- choosing ----
 const lobby = el('div', 'view lobby', '', stage), head = el('header', '', '', lobby);
-const outB = btn('small', 'اطلع', head, () => leave()), title = el('b', 'title', '', head), nameB = btn('small', 'غيّر اسمك', head, () => { editing = true; reIn.value = name; draw(); reIn.focus(); });
+const outB = btn('small', 'اطلع', head, () => (page === 'car' && state?.phase === 'lobby' ? turn('rules') : leave())), title = el('b', 'title', '', head), nameB = btn('small', 'غيّر اسمك', head, () => { editing = true; reIn.value = name; draw(); reIn.focus(); });
 const late = el('p', 'late', '', lobby), grid = el('div', 'karts', '', lobby); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', 'اختار سيارتك');
 const tiles = CARS.map(c => { const b = btn('kart', '', grid, () => up({ k: 'kart', kart: c.id })); b.style.setProperty('--p', c.color); b.append(pic(c)); el('span', '', c.name, b); b.who = el('small', '', '', b); b.car = c; return b; });
-const side = el('div', 'side', '', lobby), people = el('ul', 'people', '', side), opts = el('div', 'opts', '', side);
+const side = el('div', 'side', '', lobby), people = el('ul', 'people', '', side), brief = btn('brief', '<img alt=""><span><b></b><small></small></span><em>غيّر</em>', side, () => turn('rules'));
+// The rules are a page before the cars. Whoever comes first starts there; the others land on the cars and may open it.
+const rules = el('div', 'rules', '', lobby), n = PLACES.race.length, cols = n < 2 ? 1 : n < 5 ? 2 : 3, spare = (cols - n % cols) % cols, tracks = el('div', 'tracks', '', rules); tracks.style.setProperty('--c', cols); tracks.setAttribute('role', 'group'); tracks.setAttribute('aria-label', 'الحلبة');
+const trackB = PLACES.race.map((p, i) => { const b = btn('', `<img src="${placePic('race', p.id)}" alt="" draggable="false">`, tracks, () => up({ k: 'track', track: p.id })); el('span', '', p.name, b); b.id_ = p.id; if (!i && spare) b.style.gridColumn = `span ${spare + 1}`; return b; });
+const opts = el('div', 'opts', '', rules), nextB = btn('big go', 'التالي', rules, () => turn('car')); let page = null; const turn = p => { page = p; draw(); lobby.scrollTop = 0; };
 const lapBox = el('div', 'seg', '', opts); lapBox.setAttribute('role', 'group'); lapBox.setAttribute('aria-label', 'كم لفة');
 el('span', '', 'لفات', lapBox);
-const lapB = LAPS.map(n => { const b = btn('', String(n), lapBox, () => up({ k: 'laps', laps: n })); b.setAttribute('aria-label', n === 2 ? 'لفتين' : `${n} لفات`); b.n = n; return b; });
+const LAPT = n => (n === 2 ? 'لفتين' : `${n} لفات`), lapB = LAPS.map(n => { const b = btn('', String(n), lapBox, () => up({ k: 'laps', laps: n })); b.setAttribute('aria-label', LAPT(n)); b.n = n; return b; });
 const cpuB = btn('switch', '<span>سواق الحاسبة</span><i></i>', opts, () => up({ k: 'cpu', on: !state.cpu })); cpuB.setAttribute('role', 'switch');
 const startB = btn('big go', 'ابدي السباق', side, () => { big(); up({ k: 'start' }); });
 
@@ -128,14 +134,16 @@ function draw() {
   fit(); awake(!!seated);
 }
 function drawLobby(s) {
-  const running = s.phase !== 'lobby'; setText(title, running ? 'اختار سيارتك' : `${s.players.filter(p => p.on).length} لاعبين`.replace(/^1 لاعبين/, 'لاعب واحد').replace(/^2 لاعبين/, 'لاعبين اثنين'));
+  const running = s.phase !== 'lobby', ruling = !running && (page ||= s.players.filter(p => p.on).length > 1 ? 'car' : 'rules') === 'rules'; setClass(lobby, 'ruling', ruling); rules.hidden = !ruling; grid.hidden = side.hidden = ruling; setText(outB, running || ruling ? 'اطلع' : 'القواعد');
+  const T = placeOf('race', s.track), [bi, bs] = brief.children, src = placePic('race', T.id); if (bi.getAttribute('src') !== src) bi.src = src; setText(bs.firstChild, T.name); setText(bs.lastChild, LAPT(s.laps)); for (const b of trackB) b.setAttribute('aria-pressed', b.id_ === T.id);
+  setText(title, ruling ? '1 من 2: القواعد' : running ? 'اختار سيارتك' : `${s.players.filter(p => p.on).length} لاعبين`.replace(/^1 لاعبين/, 'لاعب واحد').replace(/^2 لاعبين/, 'لاعبين اثنين'));
   late.hidden = !running; setText(late, 'السباق ماشي هسه، تدخل بالسباق الجاي. اختار سيارتك بين ما يخلص');
   for (const b of tiles) {
     const me = s.you.kart === b.car.id, o = s.players.find(p => p.kart === b.car.id && p.seat !== s.you.seat && p.on);
     b.disabled = !!o; b.setAttribute('aria-pressed', me); setText(b.who, me ? 'إلك' : o ? o.name : '');
   }
   people.replaceChildren(...s.players.map(p => { const c = carOf(p.kart), li = el('li', (p.on ? '' : 'off ') + (p.seat === s.you.seat ? 'mine' : '')); li.style.setProperty('--p', c.color); el('i', '', '', li); const n = el('span', '', '', li); n.dir = 'auto'; n.textContent = p.name; if (!p.on) el('small', '', 'انقطع', li); return li; }));
-  opts.hidden = startB.hidden = running; for (const b of lapB) b.setAttribute('aria-pressed', b.n === s.laps); cpuB.setAttribute('aria-checked', !!s.cpu);
+  brief.hidden = startB.hidden = running; for (const b of lapB) b.setAttribute('aria-pressed', b.n === s.laps); cpuB.setAttribute('aria-checked', !!s.cpu);
 }
 function drawResults(s) {
   const list = (s.results || []).map((r, i) => ({ ...r, place: r.place ?? i + 1 })), me = list.find(r => r.seat === s.you.seat);
@@ -153,7 +161,7 @@ function drawHud() {
 // ---- the line to the computer ----
 let slowT = 0, quietT = 0;
 function join() {
-  link?.close(); err = null; state = null; hud = {}; online = gone = drove = slow = false; painted = '';
+  link?.close(); err = null; state = null; hud = {}; online = gone = drove = slow = false; page = null; painted = '';
   try { const u = new URL(location); u.searchParams.set('k', key); history.replaceState(history.state, '', u); } catch { /* odd address */ }
   const l = link = createPadLink({ url, key, name }), on = (k, f) => l.on(k, v => { if (l === link) f(v); });
   waiting();
@@ -189,6 +197,7 @@ function big() {
 addEventListener('click', e => { if (state && matchMedia('(pointer:coarse)').matches && !e.target.closest('input')) big(); });
 window.qaquoBack = () => {
   if (editing) { editing = false; draw(); return true; }
+  if (state?.phase === 'lobby' && page === 'car') { turn('rules'); return true; }
   if (state?.phase === 'race' && !state.you.late && online && !gone) { up({ k: 'pause' }); return true; }
   leave(); return true;
 };

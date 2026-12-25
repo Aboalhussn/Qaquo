@@ -1,56 +1,55 @@
-// Playing alone: the choices for a war or a paint match against the computer. The first screen picks the mode, and a race alone uses the race's own menu.
-// createSoloMenu({ onWar, onPaint, onBack }) -> { show('war' | 'paint'), hide(), root }; onWar({ char, mode, arena, minutes, bots, skill }), onPaint({ char, weapon, minutes, size, skill })
+// Playing alone: the choices for a race, a war or a paint match against the computer, on two pages: the rules with the place, then the car or the person (and the weapon).
+// createSoloMenu({ onRace, onWar, onPaint, onBack }) -> { show('race' | 'war' | 'paint', page = 0), back(), hide(), root }
+// onRace({ kart, laps, track, bots }), onWar({ char, mode, arena, minutes, bots, skill }), onPaint({ char, weapon, map, minutes, size, skill })
 import '../net/lobby.css';
-import './solo.css';
-import { RULES, ARENAS, CHARACTERS } from '../../shared/battle/config.js';
+import { CFG } from '../../shared/config.js';
+import { RULES, CHARACTERS } from '../../shared/battle/config.js';
 import { RULES as PAINT, WEAPONS as ARMS, PAINTERS } from '../../shared/paint/config.js';
+import { PLACES } from '../../shared/places/index.js';
+import { CARS } from '../net/cars.js';
 import { armPic, LINES } from '../paint/pics.js';
-import { face } from '../net/faces.js';
-import { painterFace } from '../paint/people/faces.js';
 import { MODES, STAR } from './modes.js';
+import { personPic } from './people.js';
+import { createPages, el, placePicker, radios, row } from './pages.js';
 
-const KEY = 'qaquo-solo-war', SKILL = { easy: 0.15, medium: 0.5, hard: 0.9 };
-const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) k in e ? (e[k] = v) : e.setAttribute(k, v); e.append(...kids); return e; };
+const SKILL = { easy: 0.15, medium: 0.5, hard: 0.9 }, LEVEL = { easy: 'سهل', medium: 'وسط', hard: 'صعب' }, BOTS = [1, 2, 3, 4, 5], ids = l => l.map(x => x.id);
+export const minutes = (b, v) => { b.textContent = `${v} د`; b.setAttribute('aria-label', `${v} دقايق`); }, laps = (b, v) => { b.textContent = v; b.setAttribute('aria-label', v === 2 ? 'لفتين' : `${v} لفات`); };
+const words = names => (b, v) => { b.textContent = names[v] ?? v; }, tile = (b, src, name) => { b.append(el('img', { src, alt: '', draggable: false }), el('b', { textContent: name })); b.setAttribute('aria-label', name); };
+export const armTile = (b, w) => { const pic = el('i'); armPic(pic, w); b.append(pic, el('b', { textContent: ARMS[w].name })); b.setAttribute('aria-label', `${ARMS[w].name}، ${LINES[w]}`); };
 
-export function createSoloMenu({ onWar, onPaint, onBack }) {
-  const LISTS = { char: CHARACTERS.map(c => c.id), mode: RULES.modes, arena: Object.keys(ARENAS), minutes: RULES.minutes, bots: [1, 2, 3, 4, 5], level: Object.keys(SKILL) };
-  const now = { char: 0, mode: 'ffa', arena: 'city', minutes: 3, bots: 5, level: 'medium' };
-  try { const s = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in LISTS) if (LISTS[k].includes(s[k])) now[k] = s[k]; } catch { /* private mode, or something odd was saved */ }
-  const draws = [], set = (k, v) => { now[k] = v; try { localStorage.setItem(KEY, JSON.stringify(now)); } catch { /* private mode */ } draws.forEach(f => f()); };
+// The choices of one mode, remembered on this device
+function memory(key, lists, first) {
+  const now = { ...first }, draws = []; try { const s = JSON.parse(localStorage.getItem(key)) || {}; for (const k in lists) if (lists[k].includes(s[k])) now[k] = s[k]; } catch { /* private mode, or something odd was saved */ }
+  const draw = () => draws.forEach(f => f()), set = (k, v) => { now[k] = v; try { localStorage.setItem(key, JSON.stringify(now)); } catch { /* private mode */ } draw(); };
+  return { now, draws, draw, pick(k, label, fill, className = 'pick') { const r = radios({ label, className, items: lists[k], fill, get: () => now[k], set: v => set(k, v) }); draws.push(() => r.draw()); return r; }, places(k, kind) { const r = placePicker(kind, { get: () => now[k], set: v => set(k, v) }); draws.push(() => r.draw()); return r; } };
+}
+// The big picture of the picked one, with a small jump when it changes
+function hero() {
+  const img = el('img', { alt: '', draggable: false }), name = el('b'), art = el('div', { className: 'art' }); art.innerHTML = STAR; art.append(img); let last = '';
+  return { box: el('div', { className: 'hero' }, art, name), draw(src, text) { name.textContent = text; if (src === last) return; if (last && !matchMedia('(prefers-reduced-motion:reduce)').matches) img.animate?.([{ transform: 'translateY(7%) scale(.92)', opacity: 0.2 }, { transform: 'scale(1.03)', opacity: 1, offset: 0.65 }, { transform: 'none' }], { duration: 240, easing: 'ease-out' }); img.src = last = src; } };
+}
 
-  // One page: title and back, the picture with the picked one's name, the choices, and the start button that never scrolls away
-  const page = (id, cls, label, who, cards, go) => {
-    const art = el('div', { className: 'art' }), m = MODES.find(x => x.id === id); art.innerHTML = `${STAR}<img src="${m.pic}" alt="" draggable="false">`; go.insertAdjacentHTML('afterbegin', STAR);
-    return el('section', { className: cls, tabIndex: -1, 'aria-label': label }, el('header', {}, el('h2', { textContent: m.name }), el('button', { type: 'button', className: 'small', textContent: 'رجوع', onclick: () => onBack() })), el('div', { className: 'mid' }, el('div', { className: 'stage' }, art, who), ...cards), el('footer', {}, go));
+export function createSoloMenu({ onRace, onWar, onPaint, onBack }) {
+  const all = {};
+  const make = (id, m, place, rules, who, picked, extra, goText, go) => {
+    const h = hero(); m.draws.push(() => h.draw(...picked()));
+    all[id] = createPages({ className: `solo-${id}`, label: `${MODES.find(x => x.id === id).name} وحدك`, title: MODES.find(x => x.id === id).name, goText, onExit: () => onBack(), onGo: go, pages: [
+      { name: 'القواعد', focus: place.focus, body: el('div', { className: 'p-rules' }, place.box, el('div', { className: 'card rules' }, ...rules)) },
+      { name: id === 'race' ? 'السيارة' : 'الشخصية', focus: who.focus, body: el('div', { className: 'p-who' + (extra ? ' with-arms' : '') }, h.box, who.box, extra) }] }); m.draw();
   };
-  // the war's choices
-  const group = (k, cls, label, name) => { const b = LISTS[k].map(v => el('button', { type: 'button', onclick: () => set(k, v) })); LISTS[k].forEach((v, i) => name(b[i], v)); draws.push(() => b.forEach((e, i) => e.setAttribute('aria-pressed', String(LISTS[k][i] === now[k])))); return el('div', { className: cls, role: 'group', 'aria-label': label }, ...b); };
-  const text = names => (b, v) => { b.textContent = names[v] ?? v; }, row = (label, box) => el('div', { className: 'row' }, el('span', { textContent: label }), box);
-  const charName = el('b'), charFace = el('i'); draws.push(() => { charName.textContent = CHARACTERS[now.char].name; charFace.innerHTML = face(CHARACTERS[now.char].key); });
-  const chars = group('char', 'solo-chars', 'شخصيتك', (b, v) => { b.innerHTML = face(CHARACTERS[v].key); b.title = CHARACTERS[v].name; b.setAttribute('aria-label', CHARACTERS[v].name); });
-  const arena = el('select', { 'aria-label': 'المكان', onchange: () => { set('arena', arena.value); arena.blur(); } }, ...LISTS.arena.map(k => el('option', { value: k, textContent: ARENAS[k].name }))); draws.push(() => { arena.value = now.arena; });
-  const start = el('button', { type: 'button', className: 'big go', textContent: 'ابدي الحرب', onclick: () => { const { level, ...o } = now; onWar({ ...o, skill: SKILL[level] }); } });
-  const war = page('war', 'solo-war', 'حرب وحدك', el('div', { className: 'who1' }, charFace, charName), [
-    el('div', { className: 'card' }, chars),
-    el('div', { className: 'card' }, group('mode', 'pick seg', 'شلون تلعبون', text({ ffa: 'كل واحد ضد الكل', teams: 'فريقين' })), row('المكان', arena), row('الوقت', group('minutes', 'pick', 'الوقت بالدقايق', (b, v) => { b.textContent = `${v} د`; b.setAttribute('aria-label', `${v} دقايق`); })), row('الخصوم', group('bots', 'pick', 'كم لاعب كمبيوتر', text({}))), row('الصعوبة', group('level', 'pick', 'الصعوبة', text({ easy: 'سهل', medium: 'وسط', hard: 'صعب' }))))], start);
+  { const m = memory('qaquo-solo-race', { track: ids(PLACES.race), laps: CFG.lapChoices, bots: BOTS, kart: ids(CARS) }, { track: PLACES.race[0].id, laps: CFG.laps, bots: 5, kart: CARS[0].id }), name = id => CARS.find(c => c.id === id).name;
+    make('race', m, m.places('track', 'race'), [row('اللفات', m.pick('laps', 'كم لفة', laps).box), row('الخصوم', m.pick('bots', 'كم سيارة كمبيوتر', words({})).box)],
+      m.pick('kart', 'سيارتك', (b, v) => tile(b, personPic('race', v), name(v)), 'who-grid cars-grid'), () => [personPic('race', m.now.kart), name(m.now.kart)], null, 'ابدي السباق', () => onRace({ ...m.now })); }
+  { const m = memory('qaquo-solo-war', { char: ids(CHARACTERS), mode: RULES.modes, arena: ids(PLACES.war), minutes: RULES.minutes, bots: BOTS, level: Object.keys(SKILL) }, { char: 0, mode: 'ffa', arena: PLACES.war[0].id, minutes: 3, bots: 5, level: 'medium' });
+    make('war', m, m.places('arena', 'war'), [m.pick('mode', 'شلون تلعبون', words({ ffa: 'كل واحد ضد الكل', teams: 'فريقين' }), 'pick seg').box, row('الوقت', m.pick('minutes', 'الوقت بالدقايق', minutes).box), row('الخصوم', m.pick('bots', 'كم لاعب كمبيوتر', words({})).box), row('الصعوبة', m.pick('level', 'الصعوبة', words(LEVEL)).box)],
+      m.pick('char', 'شخصيتك', (b, v) => tile(b, personPic('war', CHARACTERS[v].key), CHARACTERS[v].name), 'who-grid'), () => [personPic('war', CHARACTERS[m.now.char].key), CHARACTERS[m.now.char].name], null, 'ابدي الحرب', () => { const { level, ...o } = m.now; onWar({ ...o, skill: SKILL[level] }); }); }
+  { const m = memory('qaquo-solo-paint', { char: ids(PAINTERS), weapon: ids(ARMS), map: ids(PLACES.paint), minutes: PAINT.minutes, size: PAINT.sizes, level: Object.keys(SKILL) }, { char: 0, weapon: 0, map: PLACES.paint[0].id, minutes: PAINT.defaultMinutes, size: PAINT.defaultSize, level: 'medium' });
+    const line = el('p', { className: 'arm-line', 'aria-hidden': 'true' }); m.draws.push(() => { line.textContent = LINES[m.now.weapon]; });
+    make('paint', m, m.places('map', 'paint'), [row('الوقت', m.pick('minutes', 'الوقت بالدقايق', minutes).box), row('الفريق', m.pick('size', 'كم لاعب بكل فريق', (b, v) => { b.textContent = `${v} ضد ${v}`; }).box), row('الصعوبة', m.pick('level', 'الصعوبة', words(LEVEL)).box)],
+      m.pick('char', 'شخصيتك', (b, v) => tile(b, personPic('paint', PAINTERS[v].key), PAINTERS[v].name), 'who-grid four'), () => [personPic('paint', PAINTERS[m.now.char].key), PAINTERS[m.now.char].name],
+      el('div', { className: 'card arms-card' }, m.pick('weapon', 'سلاحك', armTile, 'arm-grid').box, line), 'ابدي الصبغ', () => { const { level, ...o } = m.now; onPaint({ ...o, skill: SKILL[level] }); }); }
 
-  // the paint match's choices, with a memory of their own
-  function paintPage() {
-    const KEY2 = 'qaquo-solo-paint', L = { char: PAINTERS.map(c => c.id), weapon: ARMS.map(w => w.id), minutes: PAINT.minutes, size: PAINT.sizes, level: LISTS.level }, my = { char: 0, weapon: 0, minutes: PAINT.defaultMinutes, size: PAINT.defaultSize, level: 'medium' }, redo = [];
-    try { const s = JSON.parse(localStorage.getItem(KEY2)) || {}; for (const k in L) if (L[k].includes(s[k])) my[k] = s[k]; } catch { /* private mode, or something odd was saved */ }
-    const put = (k, v) => { my[k] = v; try { localStorage.setItem(KEY2, JSON.stringify(my)); } catch { /* private mode */ } redo.forEach(f => f()); };
-    const pick2 = (k, cls, label, fill) => { const b = L[k].map(v => { const e = el('button', { type: 'button', onclick: () => put(k, v) }); fill(e, v); return e; }); redo.push(() => b.forEach((e, i) => e.setAttribute('aria-pressed', String(L[k][i] === my[k])))); return el('div', { className: cls, role: 'group', 'aria-label': label }, ...b); };
-    const who = el('b'), whoFace = el('i'); const hint = el('p', { className: 'hint', 'aria-hidden': 'true' }); redo.push(() => { who.textContent = PAINTERS[my.char].name; whoFace.innerHTML = painterFace(my.char); hint.textContent = LINES[my.weapon]; });
-    const made = page('paint', 'solo-war solo-paint', 'صبغ وحدك', el('div', { className: 'who1' }, whoFace, who), [
-      el('div', { className: 'card' }, pick2('char', 'solo-chars four', 'شخصيتك', (b, v) => { b.innerHTML = painterFace(v); b.title = PAINTERS[v].name; b.setAttribute('aria-label', PAINTERS[v].name); }),
-        pick2('weapon', 'solo-arms', 'سلاحك', (b, v) => { const pic = el('i'); armPic(pic, v); b.append(pic, el('span', {}, el('b', { textContent: ARMS[v].name }), el('small', { textContent: LINES[v] }))); }), hint),
-      el('div', { className: 'card' }, row('الوقت', pick2('minutes', 'pick', 'الوقت بالدقايق', (b, v) => { b.textContent = `${v} د`; b.setAttribute('aria-label', `${v} دقايق`); })), row('الفريق', pick2('size', 'pick', 'كم لاعب بكل فريق', (b, v) => { b.textContent = `${v} ضد ${v}`; })), row('الصعوبة', pick2('level', 'pick', 'الصعوبة', (b, v) => { b.textContent = { easy: 'سهل', medium: 'وسط', hard: 'صعب' }[v]; })))],
-      el('button', { type: 'button', className: 'big go', textContent: 'ابدي الصبغ', onclick: () => { const { level, ...o } = my; onPaint({ ...o, skill: SKILL[level] }); } }));
-    redo.forEach(f => f()); return made;
-  }
-
-  const paint = paintPage(); const root = el('div', { className: 'qq solo-page', hidden: true }, war, paint); document.body.append(root); draws.forEach(f => f());
-  function show(which = 'war') { root.hidden = false; const now = which === 'paint' ? paint : war; war.hidden = now !== war; paint.hidden = now !== paint; root.dataset.wash = now === war ? 'war' : 'paint'; now.querySelector('.mid').scrollTop = 0; now.focus({ preventScroll: true }); }
-  addEventListener('keydown', e => { if (e.code !== 'Escape' || e.repeat || root.hidden || e.defaultPrevented || e.target.tagName === 'SELECT') return; onBack(); });
-  return { root, show, hide() { root.hidden = true; } };
+  const root = el('div', { className: 'qq solo-page', hidden: true }, ...Object.values(all).map(p => p.root)); document.body.append(root); let on = 'war';
+  addEventListener('keydown', e => { if (e.code !== 'Escape' || e.repeat || root.hidden || e.defaultPrevented) return; e.preventDefault(); all[on].back(); });
+  return { root, show(which = 'war', page = 0) { on = which; root.hidden = false; for (const [k, p] of Object.entries(all)) p.root.hidden = k !== which; root.dataset.wash = which; all[which].show(page); }, back: () => all[on].back(), hide() { root.hidden = true; }, get page() { return all[on].step; } };
 }

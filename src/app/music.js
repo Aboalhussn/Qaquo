@@ -89,7 +89,7 @@ export function createMusic({ tracks = TRACKS, front = null, solo = null } = {})
   function close() { if (dialog.hidden) return; dialog.hidden = true; if (seen) window.qaquoBack = seen; seen = null; link.focus({ preventScroll: true }); }
   const key = e => { if (dialog.hidden) return; if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); } else if (e.code === 'Tab') { const all = [...dialog.querySelectorAll('a,button')], i = all.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1); e.preventDefault(); all[(i + all.length) % all.length].focus(); } };
   const corner = el('div', { className: 'mu' });
-  if (has) { corner.append(button()); if (names.length) corner.append(link); front?.append(corner); for (const h of solo?.querySelectorAll('header') || []) h.lastElementChild.before(button()); document.body.append(dialog); }
+  if (has) { corner.append(button()); if (names.length) corner.append(link); front?.append(corner); for (const h of [...(solo?.querySelectorAll('header') || []), ...(front?.querySelectorAll('.room>header') || [])]) h.lastElementChild.before(button()); document.body.append(dialog); }
 
   for (const n of PRESSES) addEventListener(n, press, { capture: true, passive: true }); addEventListener('keydown', key, { capture: true }); document.addEventListener('visibilitychange', sync); watchers.add(sync); paint();
 
