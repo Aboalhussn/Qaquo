@@ -3,19 +3,20 @@
 import * as THREE from 'three';
 import { createArms } from './arms.js';
 import { closeMaterial, lens, glare } from './material.js';
+import { createBurst } from './burst.js';
 import { HAND } from './skeleton.js';
 import { FREE, PALM } from './poses.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt), TAU = Math.PI * 2;
 const TAN = Math.tan(26.5 * Math.PI / 180), E = new THREE.Euler(), eul = (q, x, y, z) => q.setFromEuler(E.set(x, y, z, 'YXZ'));
 const DOWN = 0.12, UP = 0.27, TOSS = 0.62; // seconds: the old one goes, the new one comes, a throw
 // what an item may leave out
-const VIEW = { hip: [0.105, -0.15, -0.3], tilt: [0.012, 0.03, 0], eye: [0, 0.2, 0.05], gap: 0.3, back: 0.03, up: 0.05, side: 0.01, roll: 0.03, stiff: 260, brake: 21, weight: 1, run: [-0.045, -0.035, 0.03, -0.2, 0.62, 0.2], lift: null };
+const VIEW = { hip: [0.105, -0.15, -0.3], tilt: [0.012, 0.03, 0], eye: [0, 0.2, 0.05], gap: 0.3, back: 0.03, up: 0.05, side: 0.01, roll: 0.03, stiff: 260, brake: 21, weight: 1, burst: 0.12, run: [-0.045, -0.035, 0.03, -0.2, 0.62, 0.2], lift: null };
 // Rows [time, a, b, c, ...] with soft steps between, out += share * value
 function along(rows, t, out, share = 1) { let i = 1; while (i < rows.length - 1 && t > rows[i][0]) i++; const a = rows[i - 1], b = rows[i], k = sm((t - a[0]) / (b[0] - a[0])); for (let j = 0; j < 6; j++) out[j] += share * mix(a[j + 1], b[j + 1], k); }
 const spring = () => ({ x: 0, v: 0 }), pull = (s, k, c, q) => { s.v += (-s.x * k - s.v * c) * q; s.x += s.v * q; };
 
 export function createRig(parent, { look = 0, team = 0xff6b57, calm = false } = {}) {
-  const root = new THREE.Group(), hold = new THREE.Group(); root.name = 'first-person'; root.visible = false; root.add(hold); parent?.add(root);
+  const root = new THREE.Group(), hold = new THREE.Group(); root.name = 'first-person'; root.visible = false; root.add(hold); parent?.add(root); const burst = createBurst(); root.add(burst.mesh);
   let arms = null, wear = ''; const dress = (l, t) => { const k = `${typeof l === 'number' ? l : 'own'}|${t}`; if (arms && wear === k && typeof l === 'number') return; if (arms) { arms.mesh.removeFromParent(); arms.dispose(); } wear = k; arms = createArms({ look: l, team: t }); root.add(arms.mesh); };
   const dressed = new WeakSet(), coat = item => { if (dressed.has(item)) return; dressed.add(item); item.root.traverse(o => { if (o.isMesh) { if (!o.userData.ownMaterial) o.material = closeMaterial(); o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; } }); };
   let item = null, shown = null, low = 1, going = false, view = VIEW; // item = what the game says is in the hands, shown = what is still to be seen
@@ -46,9 +47,9 @@ export function createRig(parent, { look = 0, team = 0xff6b57, calm = false } = 
       if (!root.visible) { root.visible = true; lastYaw = null; settle(); low = 1; toss = 9; if (shown && shown !== next) shown.root.visible = false; shown = null; item = null; run = walk = air = zoom = load = 0; wasAir = false; }
       if (next === item) return false; item = next; coat(next); if (next.root.parent !== hold) hold.add(next.root); if (!shown) swapNow(); else if (next === shown) going = false; else { next.root.visible = false; going = true; } return true;
     },
-    hide() { root.visible = false; if (tossed) tossed.visible = false; },
+    hide() { root.visible = false; burst.out(); if (tossed) tossed.visible = false; },
     fire() { if (!item) return; if (item !== shown) { swapNow(); low = Math.min(low, 0.35); } const k = calm ? 0.4 : 1, a = 1 - 0.5 * zoom; turn = -turn; const j = 0.6 + 0.4 * Math.abs(Math.sin(t * 91)); low *= 0.4;
-      kick(view.back * 34 * k * (1 - 0.35 * zoom), view.up * 34 * k * a, view.side * 34 * k * a * turn * j, view.roll * 34 * k * a * turn * j); flash = 1; },
+      kick(view.back * 34 * k * (1 - 0.35 * zoom), view.up * 34 * k * a, view.side * 34 * k * a * turn * j, view.roll * 34 * k * a * turn * j); flash = 1; if (!calm) burst.light(view.burst * 1.2 * (1 - 0.35 * zoom), item.tint ?? 0xffc070); },
     // the weapon got hit or the owner did: k 0..1, side -1..1 = from where
     hit(k = 0.5, side = 0) { if (!calm) kick(0.5 * k, -1.6 * k, 1.1 * k * (side || turn), 2.2 * k * (side || turn), -0.45 * k); },
     // a throw with the left hand; thing = Object3D to be seen in it until let go. The hand is at the top after LET seconds.
@@ -87,12 +88,13 @@ export function createRig(parent, { look = 0, team = 0xff6b57, calm = false } = 
       arms.place(0, hR.p, hR.q, eR, hR.a, HAND); arms.place(1, hL.p, hL.q, eL, hL.a, HAND);
       flash = Math.max(0, flash - dt * 14); glare.value.w = calm ? 0 : flash * flash; if (flash && shown.muzzle) { shown.muzzle.getWorldPosition(tmp); tmp.applyMatrix4(camera.matrixWorldInverse); glare.value.x = tmp.x; glare.value.y = tmp.y; glare.value.z = tmp.z; glare.color.value.set(shown.tint ?? 0xffc070); }
       hold.visible = arms.mesh.visible = !s.veil; root.updateMatrixWorld(true);
+      if (shown.muzzle) { shown.muzzle.getWorldPosition(tmp); root.worldToLocal(tmp); tmp.z -= 0.01; burst.update(dt, tmp, s.veil ? 0 : 1); burst.mesh.updateMatrixWorld(true); }
     },
     // where the barrel ends for the world: on the same line of sight, at its true distance
     tip(out, camera) { shown.muzzle.getWorldPosition(out); return far(out, camera); },
     // the same for the hand that throws
     palm(out, camera) { out.set(-0.1 * narrow, 0.045, -0.46).applyMatrix4(root.matrixWorld); return far(out, camera); },
-    dispose() { arms?.mesh.removeFromParent(); arms?.dispose(); root.removeFromParent(); },
+    dispose() { arms?.mesh.removeFromParent(); arms?.dispose(); burst.dispose(); root.removeFromParent(); },
   };
   const far = (out, camera) => { out.applyMatrix4(camera.matrixWorldInverse); out.x *= lens.value; out.y *= lens.value; return out.applyMatrix4(camera.matrixWorld); };
   function swapNow() { if (shown && shown !== item) { shown.root.visible = false; shown.rest?.(); } shown = item; shown.root.visible = true; going = false; view = item.full ||= { ...VIEW, ...item.view }; settle(); wasRe = 0; load = 0; soft[0] = soft[1] = softOff = 0; mode[0] = mode[1] = 0; lastRe = 1; lastShot = 9; at('L', now[1]); at('R', now[0]); offNow.fill(0); }
