@@ -71,7 +71,7 @@ export function createBot(id, arena, skill = 0.5, seed = 1) {
   const rnd = rng((seed * 7919 + id * 104729) | 0), s = Math.max(0, Math.min(1, skill)), input = { mx: 0, mz: 0, yaw: 0, pitch: 0, jump: false, sprint: false, aim: false }, out = { input, fire: false, balloon: false, reload: false, wantWeapon: 0 };
   const REACT = 0.62 - 0.42 * s, TURN = 3.5 + 6 * s, ERR = 0.085 - 0.068 * s, SIGHT = 34 + 16 * s;
   let t = 0, lookAt = 0, goalAt = 0, tgt = null, seenAt = -9, sinceSeen = 0, last = null, goal = null, path = null, step = 0, trimAt = 0, side = 1, sideAt = 0, ex = 0, ey = 0, burst = 0, rest = 0, hp = 100, hurtAt = -9, throwTill = 0, throwNext = 3 + rnd() * 5;
-  let px = null, pz = 0, still = 0, sx = 0, sz = 0, stuck = 0, dodge = 0, da = 0, wasOut = false, jumpAt = 0; const map = mapOf(arena), track = new Map(), gone = new Map(), bad = new Map();
+  let px = null, pz = 0, still = 0, sx = 0, sz = 0, stuck = 0, dodge = 0, da = 0, wasOut = false, jumpAt = 0, lost = 0, idle = 0; const map = mapOf(arena), track = new Map(), gone = new Map(), bad = new Map();
   const enemy = (a, b) => a.id !== b.id && !(a.team >= 0 && a.team === b.team && a.team !== null) && !(b.flags & WF.OUT);
   const lies = (self, c) => { const l = self.crates; if (l) return l.has ? l.has(c.id) : l.includes(c.id); return !(gone.get(c.id) > t); };
   const short = self => { for (const w in self.arms) if (Number(w) && self.arms[w].spare < WEAPONS[w].clip) return true; return false; }; // a crate of ammunition would help
@@ -108,7 +108,7 @@ export function createBot(id, arena, skill = 0.5, seed = 1) {
     if (self.flags & WF.OUT) { wasOut = true; return out; }
     if (px !== null && hyp(self.x - px, self.z - pz) > 6) wasOut = true; px = self.x; pz = self.z; // came back somewhere else
     warm(map, self.x, self.y, self.z, 3);
-    if (wasOut) { wasOut = false; goal = path = tgt = last = null; hp = self.hp; stuck = still = dodge = 0; seenAt = -9; }
+    if (wasOut) { wasOut = false; goal = path = tgt = last = null; hp = self.hp; lost = stuck = still = dodge = 0; seenAt = -9; }
     if (self.hp < hp - 0.5) { hurtAt = t; if (!tgt) lookAt = 0; } hp = self.hp ?? 100;
     for (const o of others) { let m = track.get(o.id); if (!m) track.set(o.id, m = { x: o.x, z: o.z, vx: 0, vz: 0 }); if (dt > 0) { const a = Math.min(1, dt * 8), vx = (o.x - m.x) / dt, vz = (o.z - m.z) / dt; if (vx * vx + vz * vz < 400) { m.vx += (vx - m.vx) * a; m.vz += (vz - m.vz) * a; } m.x = o.x; m.z = o.z; } }
     if (!self.crates) for (const c of arena.crates) if (hyp(c.x - self.x, c.z - self.z) < 1.3 && !(gone.get(c.id) > t)) gone.set(c.id, t + CRATES[c.kind].everyMs / 1000);
@@ -132,13 +132,15 @@ export function createBot(id, arena, skill = 0.5, seed = 1) {
     // ---- where to go
     const hiding = goal && (goal.kind === 'health' || goal.kind === 'cover') && self.hp < 30 + 25 * s;
     if (path && goal && hyp(goal.x - self.x, goal.z - self.z) < 0.9) { path = null; if (goal.kind === 'cover') goalAt = Math.max(goalAt, t + (self.hp < 50 ? 2.5 : rnd() * 1.2)); else goalAt = t + 0.25; goal = { ...goal, kind: 'done' }; }
-    if (t >= goalAt || !path && !see && t > goalAt - 2 && !(goal && goal.kind === 'done')) chooseGoal(self, others);
+    if (t >= goalAt || !path && !see && t > goalAt - 2 && !(goal && goal.kind === 'done')) {
+      chooseGoal(self, others); if (path || see) lost = 0; else if (++lost > 2) { lost = -1; bad.clear(); dodge = goalAt = t + 0.7 + rnd() * 0.9; da = rnd() * Math.PI * 2; } // no way from here (on top of something, or squeezed in): walk and hop off it
+    }
     let gx = 0, gz = 0, go = false, hop = false;
-    if (t < dodge) { gx = Math.cos(da); gz = Math.sin(da); go = true; }
+    if (t < dodge) { gx = Math.cos(da); gz = Math.sin(da); go = true; if (lost < 0) hop = self.ground; }
     else if (path && !(see && !hiding && goal.kind === 'cover' && dist < LIKES[want][1])) {
       if (t >= trimAt && self.ground) { trimAt = t + 0.25; for (let k = Math.min(path.length - 1, step + 7); k > step; k--) { let j = false; for (let q = step; q <= k; q++) j ||= path[q].jump; if (!j && straight(arena, self.x, self.y, self.z, path[k].x, path[k].z) !== null) { step = k; break; } } }
       while (step < path.length && hyp(path[step].x - self.x, path[step].z - self.z) < (path[step + 1]?.jump ? 0.25 : 0.5) && self.ground) step++;
-      if (step >= path.length) path = null; else { const p = path[step]; gx = p.x - self.x; gz = p.z - self.z; go = true; hop = p.jump && self.ground && hyp(gx, gz) > 1; if (hyp(gx, gz) > 7) { path = null; goalAt = 0; } }
+      if (step >= path.length) path = null; else { const p = path[step]; gx = p.x - self.x; gz = p.z - self.z; go = true; hop = p.jump && self.ground && hyp(gx, gz) > 1; if (hyp(gx, gz) > 11) { path = null; goalAt = 0; } }
     } else if (see) { // fight: keep the favourite distance, move sideways
       const dx = (tgt.x - self.x) / (dist || 1), dz = (tgt.z - self.z) / (dist || 1), f = Math.max(-1, Math.min(1, (dist - LIKES[want][2]) / 5)); if (t >= sideAt) { sideAt = t + 0.5 + rnd() * 1.3; side = rnd() < 0.5 ? -1 : 1; if (rnd() < 0.12 + 0.2 * s) jumpAt = t; }
       for (let k = 0; k < 2; k++) { gx = dx * f - dz * side; gz = dz * f + dx * side; const l = hyp(gx, gz) || 1; if (straight(arena, self.x, self.y, self.z, self.x + gx / l * 1.3, self.z + gz / l * 1.3) !== null) { go = true; break; } side = -side; }
@@ -162,6 +164,8 @@ export function createBot(id, arena, skill = 0.5, seed = 1) {
         else if (w === want && dist < Math.min(LIKES[w][1] * 1.15, (spec.turn ? spec.speed * spec.speed / spec.turn / 2 : spec.speed * spec.life) * 0.9)) { if (!spec.auto) out.fire = true; else { if (t > rest) { burst = t + 0.5 + rnd() * (0.5 + s); rest = burst + 0.15 + rnd() * 0.5 * (1.3 - s); } out.fire = t < burst; } }
       }
     }
+    // sees somebody but a tree or an edge is in the way of the shot: do not stand there, walk up to them
+    if (see && !throwing && !out.fire && !out.balloon && t >= rest && !(arm && arm.reload) && !hiding && t >= dodge && !(goal?.kind === 'hunt' && path)) { if ((idle += dt) > 1.1) { idle = 0; goalAt = t + 2.5; if (!setGoal(self, tgt.x, tgt.z, 'hunt')) { dodge = goalAt = t + 0.6 + rnd() * 0.6; da = rnd() * Math.PI * 2; } } } else idle = 0;
     // ---- feet
     if (go) {
       const l = hyp(gx, gz) || 1; gx /= l; gz /= l; const c = Math.cos(input.yaw), q = Math.sin(input.yaw); input.mz = -q * gx - c * gz; input.mx = c * gx - q * gz; const slow = path && step === path.length - 1 && !hop ? Math.min(1, l / 0.5) : 1; input.mx *= slow; input.mz *= slow;
