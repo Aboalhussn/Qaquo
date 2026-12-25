@@ -1,56 +1,76 @@
-[   0.7] android 36 Current WebView Update Service state
-[   4.0] ---- 0 installs
-[   6.7] PASS 0 installs (2.7 s) true
-[   6.7] ---- 1 opens without internet
-[  33.9]    {"agent":"Mozilla/5.0 (Linux; Android 16; sdk_gphone64_x86_64 Build/BE2A.250530.026.F3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/133.0.6943.137 Mobile Safari/537.36","version":"1.0","size":[360,780,2]}
-[  40.4]   picture 1-home
-[  43.4] PASS 1 opens without internet (36.6 s) 
-[  43.4] ---- 5 finds the computer
-[  46.2]    1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
+[   0.3] android 36 Current WebView Update Service state
+[   3.1] ---- 0 installs
+[   5.2] PASS 0 installs (2.1 s) true
+[   5.2] ---- 1 opens without internet
+[  30.3]    {"agent":"Mozilla/5.0 (Linux; Android 16; sdk_gphone64_x86_64 Build/BE2A.250530.026.F3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/133.0.6943.137 Mobile Safari/537.36","version":"1.1","size":[360,780,2]}
+[  36.9]   picture 1-home
+[  38.3] PASS 1 opens without internet (33.1 s) 
+[  38.3] ---- 5 finds the computer
+[  41.1]    1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
 15: eth0    inet 10.0.2.15/24 brd 10.0.2.255 scope global eth0\       valid_lft forever preferred_lft forever
-[  49.1]    found ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
-[  49.1] PASS 5 finds the computer (5.7 s) ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
-[  49.1] ---- 5b room made on the computer from the app
-[  53.1] PASS 5b room made on the computer from the app (4.1 s) 1312
-[  53.1] ---- 5c four digits lead to the computer
-[  54.7]   picture 5-room
-[  54.7] PASS 5c four digits lead to the computer (1.6 s) 9787
-[  54.7] ---- 6 the phone hosts a room
-[  56.0]    7943 http://10.0.2.16:5173 ["نجهّز السيارات","دز الرابط","http://10.0.2.16:5173/?r=7943","سباق","حرب","2","3","5","ابدي السباق","دز الرمز لأصدقائك، لو ابدي وحدك.","اطلع من الغرفة"]
-[  56.5]   picture 6-host
-[  56.6] PASS 6 the phone hosts a room (1.9 s) 7943 on http://10.0.2.16:5173
-[  56.6] ---- 6b a friend joins and both race
-[  78.4]   picture 6-race
-[  79.7] PASS 6b a friend joins and both race (23.1 s) 281 updates in 3 s
-[  79.7] ---- 7 in the background while hosting (for the log)
-[  99.7]    INFO updates in each 5 s: [97,100,100,100] closed: no
-[ 103.2] PASS 7 in the background while hosting (for the log) (23.5 s) served for all 20 s: yes; back in the app the room is 7943
-[ 103.2] ---- 8 installs over itself
-[ 116.0] PASS 8 installs over itself (12.8 s) 
-[ 116.0] ---- 2 race alone
-[ 133.4]   picture 2-race
-[ 141.4]    speed with a finger on the gas 31
-[ 141.4] PASS 2 race alone (25.4 s) 
-[ 141.4] ---- 2b back pauses the race
-[ 142.2]   picture 2b-pause
-[ 142.2] PASS 2b back pauses the race (0.8 s) 
-[ 142.2] ---- 3 war alone
-[ 158.7]   picture 3-war
-[ 168.9]   picture 3-war-b
-[ 169.4] PASS 3 war alone (27.2 s) 
-[ 169.4] ---- 4 back key
-[ 172.5] PASS 4 back key (3.1 s) 
-[ 172.9] ==== android 36
-[ 172.9] PASS 0 installs
-[ 172.9] PASS 1 opens without internet
-[ 172.9] PASS 5 finds the computer
-[ 172.9] PASS 5b room made on the computer from the app
-[ 172.9] PASS 5c four digits lead to the computer
-[ 172.9] PASS 6 the phone hosts a room
-[ 172.9] PASS 6b a friend joins and both race
-[ 172.9] PASS 7 in the background while hosting (for the log)
-[ 172.9] PASS 8 installs over itself
-[ 172.9] PASS 2 race alone
-[ 172.9] PASS 2b back pauses the race
-[ 172.9] PASS 3 war alone
-[ 172.9] PASS 4 back key
+[  44.1]    found ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
+[  44.1] PASS 5 finds the computer (5.7 s) ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
+[  44.1] ---- 5b room made on the computer from the app
+[  47.6] PASS 5b room made on the computer from the app (3.5 s) 5775
+[  47.6] ---- 5c four digits lead to the computer
+[  49.2]   picture 5-room
+[  49.2] PASS 5c four digits lead to the computer (1.7 s) 7052
+[  49.2] ---- 6 the phone hosts a room
+[  50.3]    9112 http://10.0.2.16:5173 ["نجهّز السيارات","اطلع من الغرفة","سباق","حرب","صبغ","دز الرابط","http://10.0.2.16:5173/?r=9112","2","3","5","ابدي السباق","دز الرمز لأصدقائك، لو ابدي وحدك.","i"]
+[  50.9]   picture 6-host
+[  51.0] PASS 6 the phone hosts a room (1.7 s) 9112 on http://10.0.2.16:5173
+[  51.0] ---- 6b a friend joins and both race
+[  69.1]   picture 6-race
+[  69.4] PASS 6b a friend joins and both race (18.4 s) 193 updates in 3 s
+[  69.4] ---- 7 in the background while hosting (for the log)
+[  89.4]    INFO updates in each 5 s: [100,100,100,100] closed: no
+[  92.9] PASS 7 in the background while hosting (for the log) (23.5 s) served for all 20 s: yes; back in the app the room is 9112
+[  92.9] ---- 9 the scanner opens, and back closes it
+[  96.5]   picture 9-scan
+[  96.5] PASS 9 the scanner opens, and back closes it (3.6 s) 
+[  96.5] ---- 9b four digits open the joystick page
+[ 114.6] FAIL 9b four digits open the joystick page (18.1 s): landscape: not in 15 s (last: false)
+[ 114.6]   on screen: ["لحظة وحدة","اطلع"]
+[ 114.8]   picture fail-10
+[ 114.8] ---- 9c the phone has a seat on the computer
+[ 114.8] PASS 9c the phone has a seat on the computer (0.0 s) [{"seat":0,"name":"تجربة","on":true}]
+[ 114.8] ---- 9d from the joystick back to the front page
+[ 114.8] PASS 9d from the joystick back to the front page (0.1 s) 
+[ 114.8] ---- 8 installs over itself
+[ 128.6] PASS 8 installs over itself (13.8 s) 
+[ 128.6] ---- 2 race alone
+[ 144.0]   picture 2-race
+[ 152.8]    speed with a finger on the gas 31
+[ 152.8] PASS 2 race alone (24.2 s) 
+[ 152.8] ---- 2b back pauses the race
+[ 153.4]   picture 2b-pause
+[ 153.4] PASS 2b back pauses the race (0.6 s) 
+[ 153.4] ---- 3 war alone
+[ 156.1]   picture 3-shop
+[ 169.5]   picture 3-war
+[ 179.5]   picture 3-war-b
+[ 180.0] PASS 3 war alone (26.6 s) 
+[ 180.0] ---- 3b paint alone
+[ 194.0]   picture 3-paint
+[ 194.3] PASS 3b paint alone (14.3 s) 
+[ 194.3] ---- 4 back key
+[ 197.3] PASS 4 back key (3.1 s) 
+[ 197.9] ==== android 36
+[ 197.9] PASS 0 installs
+[ 197.9] PASS 1 opens without internet
+[ 197.9] PASS 5 finds the computer
+[ 197.9] PASS 5b room made on the computer from the app
+[ 197.9] PASS 5c four digits lead to the computer
+[ 197.9] PASS 6 the phone hosts a room
+[ 197.9] PASS 6b a friend joins and both race
+[ 197.9] PASS 7 in the background while hosting (for the log)
+[ 197.9] PASS 9 the scanner opens, and back closes it
+[ 197.9] FAIL 9b four digits open the joystick page
+[ 197.9] PASS 9c the phone has a seat on the computer
+[ 197.9] PASS 9d from the joystick back to the front page
+[ 197.9] PASS 8 installs over itself
+[ 197.9] PASS 2 race alone
+[ 197.9] PASS 2b back pauses the race
+[ 197.9] PASS 3 war alone
+[ 197.9] PASS 3b paint alone
+[ 197.9] PASS 4 back key
