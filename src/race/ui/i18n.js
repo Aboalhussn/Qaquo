@@ -15,6 +15,7 @@ export const TEXT = {
     sameSpeed: 'كلهن نفس السرعة، اختار اللي يعجبك',
     results: 'النتائج', time: 'الوقت', bestLap: 'أسرع لفة', you: 'انت', racing: 'بعده يسوق', dnf: 'ما كمّل',
     rematch: 'نعيدها', back: 'رجوع', change: 'غيّر السيارة',
+    view: 'بدّل المنظور', first: 'منظور الشخص الأول', third: 'منظور الشخص الثالث',
     gas: 'بنزين', brake: 'بريك', drift: 'درفت', item: 'استعمل', left: 'يسار', right: 'يمين',
   },
   en: {
@@ -31,6 +32,7 @@ export const TEXT = {
     sameSpeed: 'All drive the same. Pick your favourite.',
     results: 'Results', time: 'Time', bestLap: 'Best lap', you: 'You', racing: 'Still racing', dnf: 'Did not finish',
     rematch: 'Race again', back: 'Back', change: 'Change kart',
+    view: 'Change view', first: 'First person', third: 'Third person',
     gas: 'Gas', brake: 'Brake', drift: 'Drift', item: 'Use item', left: 'Left', right: 'Right',
   },
 };
