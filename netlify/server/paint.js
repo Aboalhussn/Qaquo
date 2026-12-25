@@ -1,6 +1,6 @@
 // The rules of one paint match: ink, hits, bombs, specials, coming back, who painted what, and the computer players. No sockets,
 // timers or page here, so the room server and src/paint/solo.js run the same code. Every time is in ms after the green light.
-import { RULES, TEAMS, BODY, WEAPONS, BOMB, SPECIALS, PF, BOT_ID, CHARACTERS } from '../../shared/paint/config.js';
+import { RULES, TEAMS, BODY, WEAPONS, BOMB, SPECIALS, PF, BOT_ID, PAINTERS } from '../../shared/paint/config.js';
 import { MAP, topAt, inside } from '../../shared/paint/map.js';
 import { createGrid, packDrop, readDrop, DROP, CELL } from '../../shared/paint/grid.js';
 import { newWalker, stepWalker, rayHit, aimDirs, muzzle, flight, bodyHit } from '../../shared/paint/sim.js';
@@ -12,6 +12,7 @@ const EASE = 1.12;            // speeds may be this much over the numbers
 const KEEP = 700;             // after leaving the own paint the higher speed is still believed for this long
 export const REFILL_WAIT = 400; // standing refills the tank only this long after the last ink was used; diving at once
 export const ROLL_STEP = 0.45;  // the drum leaves a drop every so many metres; rollInk is percent of the tank per metre
+export const stepOf = W => Math.min(ROLL_STEP, W.rollWidth * 0.3); // a narrow brush leaves them closer, so its line has no beads
 const NAMES = ['حمودي', 'زهراء', 'كرار', 'نور', 'سجاد', 'مريم', 'علاوي', 'رسل', 'حيدر', 'سارة'];
 const M2 = CELL * CELL, STORM = SPECIALS.storm, SLAM = SPECIALS.slam, RUSH = SPECIALS.rush, SHIELD = SPECIALS.shield, SLAM_MS = SLAM.riseMs + SLAM.hangMs + SLAM.fallMs;
 const num = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e5, r2 = v => Math.round(v * 100) / 100, r4 = v => Math.round(v * 1e4) / 1e4, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -23,6 +24,7 @@ export function leapAt(e, t, out = {}) { const u = clamp((t - e.at - RULES.leap.
 export function slamAt(e, t, out = {}) { const a = clamp((t - e.at) / SLAM.riseMs, 0, 1), b = clamp((t - e.at - SLAM.riseMs - SLAM.hangMs) / SLAM.fallMs, 0, 1); return place(out, e.x, e.y + SLAM.height * a * (2 - a) * (1 - b * b), e.z); }
 export const okWeapon = w => Number.isInteger(w) && w >= 0 && w < WEAPONS.length;
 
+export const okPainter = c => Number.isInteger(c) && c >= 0 && c < PAINTERS.length;
 export class PaintMatch {
   // send(event, onlyId): everyone, or one player when onlyId is given. ink(bytes): new paint, 8 bytes a drop, to be painted in this order.
   constructor({ minutes = RULES.defaultMinutes, size = RULES.defaultSize, skill = 0.5, send = () => {}, ink = () => {}, random = Math.random } = {}) {
@@ -33,8 +35,8 @@ export class PaintMatch {
   // ---- people
   addAll(list) { const t = this.now; this.now = 0; for (const p of list) this.put(p); this.fill(false); this.now = t; } // a new match
   join(o) { const p = this.put(o); this.fill(); this.tell(p); this.stat(); return p; } // somebody who arrives in the middle
-  put({ id, team = 0, char = 0, name = '', color = 0, weapon = 0, brain = null }) {
-    const p = { id, name, color, team: team ? 1 : 0, char, want: okWeapon(weapon) ? weapon : 0, weapon: 0, bot: !!brain, brain, cells: 0, splats: 0, outs: 0, special: 0, rushTill: -1e9, shieldTill: -1e9, shieldAt: 0, online: true, x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
+  put({ id, team = 0, char: warChar = 0, pchar: char = warChar, name = '', color = 0, weapon = 0, brain = null }) {
+    const p = { id, name, color, team: team ? 1 : 0, char: okPainter(char) ? char : id % PAINTERS.length, want: okWeapon(weapon) ? weapon : 0, weapon: 0, bot: !!brain, brain, cells: 0, splats: 0, outs: 0, special: 0, rushTill: -1e9, shieldTill: -1e9, shieldAt: 0, online: true, x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
     this.place(p); this.players.set(id, p); this.bareAt = 0; return p;
   }
   tell(p) { this.send({ k: 'spawn', id: p.id, ...p.spawn, weapon: p.weapon, team: p.team, char: p.char, name: p.name, color: p.color, bot: p.bot }); }
@@ -48,8 +50,8 @@ export class PaintMatch {
       let bots = of(k, true), n = of(k, false).length + bots.length;
       for (; n > want && bots.length; n--) this.drop(bots.pop());
       for (; n < want; n++) {
-        let id = BOT_ID; while (this.players.has(id)) id++; const used = [...this.players.values()], chars = CHARACTERS.map(c => c.id).filter(c => !used.some(p => p.char === c)), names = NAMES.filter(s => !used.some(p => p.name === s)), pick = l => l[Math.floor(this.random() * l.length) % l.length];
-        const brain = createBot(id, this.map, this.skill, (this.random() * 1e9) | 0), p = this.put({ id, team: k, char: chars.length ? pick(chars) : id % CHARACTERS.length, name: pick(names), color: id % 6, weapon: brain.weapon, brain }); if (say) this.tell(p);
+        let id = BOT_ID; while (this.players.has(id)) id++; const used = [...this.players.values()], chars = PAINTERS.map(c => c.id).filter(c => !used.some(p => p.team === k && p.char === c)), names = NAMES.filter(s => !used.some(p => p.name === s)), pick = l => l[Math.floor(this.random() * l.length) % l.length];
+        const brain = createBot(id, this.map, this.skill, (this.random() * 1e9) | 0), p = this.put({ id, team: k, char: chars.length ? pick(chars) : id % PAINTERS.length, name: pick(names), color: id % 6, weapon: brain.weapon, brain }); if (say) this.tell(p);
       }
     }
   }
@@ -87,12 +89,12 @@ export class PaintMatch {
     }
     if (u.y < this.map.water) { this.out(p, null, 'river'); return null; }
     const dt = Math.min(1500, at - p.t) / 1000, f = this.floorAt(u.x, u.y, u.z), stands = u.y - f < 0.4, climb = !!(u.flags & PF.CLIMB) && this.climbs(p, u.x, u.y, u.z);
-    if (stands || climb) { const lim = Math.max(this.limit(p, u.x, u.y, u.z, u.flags, climb), this.limit(p, p.x, p.y, p.z, u.flags, false)); if (lim >= p.lim || t - p.limAt > KEEP) { p.lim = lim; p.limAt = t; } }
+    if (stands || climb) { const lim = Math.max(this.limit(p, u.x, u.y, u.z, u.flags, climb), this.limit(p, p.x, p.y, p.z, u.flags, false), u.flags & PF.AIR ? BODY.run : 0); if (lim >= p.lim || t - p.limAt > KEEP) { p.lim = lim; p.limAt = t; } }
     const allow = p.slack + dt * p.lim * EASE, rise = p.lift + dt * 11; if (d > allow || up > rise) return this.fix(p);
     const b = this.map.box; if (u.x < b.x0 - 6 || u.x > b.x1 + 6 || u.z < b.z0 - 6 || u.z > b.z1 + 6) return this.fix(p);
     for (const g of this.gates) if (g.team !== p.team && inside(g, u.x, u.y + 0.5, u.z)) return this.fix(p); // the others' deck
     for (const s of this.floors) if (inside(s, u.x, u.y + 0.7, u.z, 0.25)) return this.fix(p); // in the middle of something
-    if (d > 0.05 && (d < 2 || dt < 0.25)) { const h = rayHit(this.map, p.x, Math.max(p.y, u.y) + 0.9, p.z, (u.x - p.x) / d, 0, (u.z - p.z) / d, d, p.team); if (h && Math.abs(h.ny) < 0.3) return this.fix(p); } // through a wall
+    if (d > 0.05 && (d < 2 || dt < 0.25)) { const h = rayHit(this.map, p.x, Math.max(p.y, u.y) + 0.9, p.z, (u.x - p.x) / d, 0, (u.z - p.z) / d, d, p.team, true); if (h && Math.abs(h.ny) < 0.3) return this.fix(p); } // through a wall
     if (stands || climb || u.y < p.y - 0.25 || !p.airAt) { p.airAt = stands || climb ? 0 : p.airAt && u.y >= p.y - 0.25 ? p.airAt : t || 1; if (stands) place(p.solid, u.x, u.y, u.z); }
     else if (t - p.airAt > 2000) { place(p, p.solid.x, p.solid.y, p.solid.z); p.airAt = 0; return this.fix(p); } // nobody hangs in the air
     p.slack = clamp(allow - d, 0, 2.5); p.lift = clamp(rise - Math.max(0, up), 0, 1.2); p.yaw = u.h || 0; p.pitch = u.v || 0; p.t = at; p.flags = u.flags & 255; p.charge = clamp(u.steer || 0, 0, 1); this.went(p, u.x, u.y, u.z, stands); return null;
@@ -101,8 +103,8 @@ export class PaintMatch {
   went(p, x, y, z, stands) {
     const W = WEAPONS[p.weapon], d = Math.hypot(x - p.x, z - p.z), t = this.now; p.rolling = false;
     if (W.kind === 'roll' && p.flags & PF.ROLL && !(p.flags & PF.DIVE) && stands && d > 0.01 && p.ink > 0) {
-      p.rolling = true; p.ink = Math.max(0, p.ink - d * W.rollInk); p.usedAt = t; p.safeTill = Math.min(p.safeTill, t); const fx = -Math.sin(p.yaw) * 0.35, fz = -Math.cos(p.yaw) * 0.35; let k = ROLL_STEP - p.rolled; p.rolled += d;
-      for (; p.rolled >= ROLL_STEP; p.rolled -= ROLL_STEP, k += ROLL_STEP) { const u = clamp(k / d, 0, 1); this.paint(t, p.x + (x - p.x) * u + fx, p.y + (y - p.y) * u + 0.12, p.z + (z - p.z) * u + fz, W.rollWidth / 2, p); }
+      p.rolling = true; p.ink = Math.max(0, p.ink - d * W.rollInk); p.usedAt = t; p.safeTill = Math.min(p.safeTill, t); const fx = -Math.sin(p.yaw) * 0.35, fz = -Math.cos(p.yaw) * 0.35; const step = stepOf(W); let k = step - p.rolled; p.rolled += d;
+      for (; p.rolled >= step; p.rolled -= step, k += step) { const u = clamp(k / d, 0, 1); this.paint(t, p.x + (x - p.x) * u + fx, p.y + (y - p.y) * u + 0.12, p.z + (z - p.z) * u + fz, W.rollWidth / 2, p); }
     }
     p.x = x; p.y = y; p.z = z; p.hist.push([t, x, y, z]); while (p.hist.length > 2 && p.hist[1][0] < t - SEEN) p.hist.shift();
   }
@@ -164,6 +166,7 @@ export class PaintMatch {
   strike(s, way, when, q, x, y, z) {
     const W = WEAPONS[s.w], by = this.players.get(s.from); s.spent[way] = true; this.rain = this.rain.filter(d => d.shot !== s.id || d.way !== way || d.at <= s.t0 + when * 1000);
     const dmg = W.kind === 'charge' ? (s.charge > 0.96 ? W.dmg : Math.min(95, W.dmgMin + (W.dmg - W.dmgMin) * s.charge)) : W.dmg, had = s.given?.get(q.id) || 0;
+    if (W.once) { s.took ||= new Set(); if (s.took.has(q.id)) return; s.took.add(q.id); } // one wave or one cut counts once for each person, however many of its drops meet them
     this.hurt(q, by, s.w, dmg - had, x, y, z);
     if (W.splash && !s.blown) { s.blown = true; const f = this.floorAt(x, y, z, 0); if (by && y - f < 3) this.paint(this.now, x, f + 0.1, z, W.r, by); this.blast(s, W, x, y, z, q); }
   }
@@ -178,7 +181,7 @@ export class PaintMatch {
     const a = y + 0.35, b = Math.max(cy, q.y + 0.4) - a, l = Math.hypot(dx, b, dz); if (l < 0.5) return d; const w = rayHit(this.map, x, a, z, dx / l, b / l, dz / l, l - 0.3, team); return w ? -1 : d;
   }
   hurt(q, by, w, dmg, x, y, z) {
-    dmg = Math.round(dmg); if (q.out || !(dmg > 0)) return; const t = this.now; q.hp = Math.max(0, q.hp - dmg); q.hurtAt = t; if (by) q.hurtBy = by.id; this.send({ k: 'hurt', id: q.id, from: by ? by.id : -1, w, hp: Math.ceil(q.hp), dmg, x: r2(x), y: r2(y), z: r2(z) }); if (q.hp <= 0) this.out(q, by, w);
+    dmg = Math.round(dmg); if (q.out || !(dmg > 0)) return; const t = this.now; q.hp = Math.max(0, q.hp - dmg); q.hurtAt = t; if (by) { q.hurtBy = by.id; q.slack = Math.min(2.5, q.slack + 1.2); q.lift = Math.min(1.8, q.lift + 0.8); } /* the push of a hit moves them */ this.send({ k: 'hurt', id: q.id, from: by ? by.id : -1, w, hp: Math.ceil(q.hp), dmg, x: r2(x), y: r2(y), z: r2(z) }); if (q.hp <= 0) this.out(q, by, w);
   }
   out(p, by, w) {
     const t = this.now; if (p.out) return; if (!by && t - p.hurtAt < 4000) by = this.players.get(p.hurtBy) || null; // pushed into the river

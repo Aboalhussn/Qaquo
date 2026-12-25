@@ -22,7 +22,7 @@ export function floorUnder(map, x, y, z, grates = false) {
 export function newWalker(spawn, team = spawn.team ?? 0) {
   const w = { x: spawn.x, y: spawn.y, z: spawn.z, vx: 0, vy: 0, vz: 0, yaw: spawn.yaw || 0, pitch: 0, team, ground: true, dive: false, climb: false, hidden: false, flags: 0, fell: false,
     own: false, foe: false, noise: 0, // own / foe: whose paint one is in; noise 0..1: how much a diving person stirs the paint
-    wx: 0, wz: 0, wt: 0, cx: 0, cz: 0, soak: 0, press: 0, held: false, late: 0 }; // wall touched last (outwards) and its top; small timers
+    wx: 0, wz: 0, wt: 0, cx: 0, cz: 0, soak: 0, press: 0, held: false, late: 0, hop: false, slide: false }; // wall touched last (outwards) and its top; small timers
   return Object.defineProperty(w, 'map', { value: null, writable: true, enumerable: false }); // so muzzle(w) knows the walls
 }
 const ownWall = (w, grid, y) => grid.wall(w.cx, y, w.cz, w.wx, w.wz) === w.team + 1;
@@ -30,7 +30,7 @@ function onOwnWall(w, grid) { const t = w.wt - 0.02; return ownWall(w, grid, min
 
 export function stepWalker(w, input, dt, grid, { speed = null } = {}) {
   const map = w.map = grid.map, hash = hashOf(map), n = max(1, Math.ceil(dt * 60 - 1e-3)), h = dt / n;
-  w.yaw = input.yaw ?? w.yaw; w.pitch = input.pitch ?? w.pitch; if (input.jump && !w.held) w.press = 0.13; w.held = !!input.jump;
+  w.yaw = input.yaw ?? w.yaw; w.pitch = input.pitch ?? w.pitch; if (input.jump && !w.held) w.press = BODY.buffer; w.held = !!input.jump; if (input.full) w.held = true; // full: a computer player presses once and means a whole jump
   let ix = input.mx || 0, iz = input.mz || 0; const l = sqrt(ix * ix + iz * iz); if (l > 1) { ix /= l; iz /= l; }
   const s = sin(w.yaw), c = cos(w.yaw), wx = c * ix - s * iz, wz = -s * ix - c * iz;
   for (let k = 0; k < n && !w.fell; k++) step(w, wx, wz, min(1, l), !!input.dive, h, grid, map, hash, speed);
@@ -50,17 +50,18 @@ function step(w, wx, wz, wl, wantDive, h, grid, map, hash, speed) {
   // climbing
   const touch = w.wx !== 0 || w.wz !== 0, into = touch ? -(wx * w.wx + wz * w.wz) : 0, was = w.climb;
   w.climb = w.dive && touch && w.wt > w.y + BODY.step && (was ? into > -0.35 : into > 0.25) && onOwnWall(w, grid);
-  w.press = max(0, w.press - h); w.late = w.ground || w.climb ? 0.09 : max(0, w.late - h);
-  if (w.climb) {
+  w.press = max(0, w.press - h); w.late = w.ground || w.climb ? BODY.coyote : max(0, w.late - h);
+  w.slide = false; if (w.climb) {
     const tx = wx + w.wx * into, tz = wz + w.wz * into, up = into > 0.1 ? BODY.climb * min(1, into * 1.3) : -1.2, a = 70 * h; w.vy += clamp(up - w.vy, -a, a);
     w.vx = tx * BODY.climb - w.wx * 1.5; w.vz = tz * BODY.climb - w.wz * 1.5; w.ground = false;
-    if (w.press > 0) { w.press = 0; w.climb = false; w.vy = BODY.jump * 0.85; w.vx += w.wx * 6; w.vz += w.wz * 6; w.wx = w.wz = 0; }
+    if (w.press > 0) { w.press = 0; w.climb = false; w.vy = BODY.jump * 0.85; w.hop = true; w.vx += w.wx * 6; w.vz += w.wz * 6; w.wx = w.wz = 0; }
   } else {
-    if (was && touch && w.dive && into > 0.1 && w.wt <= w.y + BODY.step + 0.001) { const v = sqrt(2 * BODY.gravity * max(0.05, w.wt - w.y + 0.1)); w.vy = min(w.vy, v); w.vx -= w.wx * 5; w.vz -= w.wz * 5; } // over the edge: just enough to come up, then on
+    if (was && touch && w.dive && into > 0.1 && w.wt <= w.y + BODY.step + 0.001) { const v = sqrt(2 * BODY.gravity * max(0.05, w.wt - w.y + 0.26)); w.vy = min(w.vy, v); w.vx -= w.wx * 5; w.vz -= w.wz * 5; } // over the edge: just enough to come up, then on
     const base = speed ?? BODY.run, v = sqrt(w.vx * w.vx + w.vz * w.vz); let top, a;
-    if (w.ground) { top = w.dive ? (w.own ? BODY.dive : BODY.crawl) : w.foe ? min(BODY.foePaint, base) : base; a = v > top * wl + 0.5 ? 34 : BODY.accel; } else { top = max(base, min(v, BODY.dive)); a = wl > 0.05 ? BODY.airAccel : 5; }
+    if (w.ground) { top = w.dive ? (w.own ? BODY.dive : BODY.crawl) : w.foe ? min(BODY.foePaint, base) : base; a = v > top * wl + 0.5 ? 34 : BODY.accel; if (wx * w.vx + wz * w.vz < -0.5) a *= 1.4; /* turning round bites */ } else { top = max(base, min(v, BODY.dive)); a = wl > 0.05 ? BODY.airAccel : 5; }
     const dx = wx * top - w.vx, dz = wz * top - w.vz, d = sqrt(dx * dx + dz * dz), m = a * h; if (d <= m) { w.vx += dx; w.vz += dz; } else { w.vx += dx / d * m; w.vz += dz / d * m; }
-    if (w.press > 0 && w.late > 0) { w.press = w.late = 0; w.vy = BODY.jump; w.ground = false; } else if (w.ground) w.vy = 0; else w.vy = max(-24, w.vy - BODY.gravity * h);
+    if (w.press > 0 && w.late > 0) { w.press = w.late = 0; w.vy = BODY.jump * (w.foe ? 0.86 : 1); w.ground = false; w.hop = true; } else if (w.ground) { w.vy = 0; w.hop = false; }
+    else { w.vy = max(-24, w.vy - BODY.gravity * h * (w.vy > 0 && w.hop && !w.held ? BODY.cut : w.held && w.hop && abs(w.vy) < 1.6 ? BODY.float : w.vy < 0 ? BODY.fall : 1)); if (w.dive && touch && into > 0.25 && w.wt > w.y + BODY.step && w.vy < -BODY.wallSlide) { w.vy = min(-BODY.wallSlide, w.vy + 60 * h); w.slide = true; } } // a diver pressed against a bare wall slides down it
   }
   // sideways; one step is never longer than 0.2 m, half a body
   const jumping = w.vy > 0; w.x += w.vx * h; w.z += w.vz * h; w.wx = w.wz = 0; collide(w, near(hash, w.x, w.z), h); collide(w, near(hash, w.x, w.z), h);
@@ -71,12 +72,14 @@ function step(w, wx, wz, wl, wantDive, h, grid, map, hash, speed) {
   if (w.y < map.water) { w.fell = true; w.climb = false; w.ground = false; }
   w.hidden = w.dive && (w.climb || w.ground && w.own);
 }
+// A push from outside: a hit or a blast. x, z = direction, v = metres per second, up = lift.
+export function knock(w, x, z, v, up = 0) { const l = sqrt(x * x + z * z) || 1; w.vx += x / l * v; w.vz += z / l * v; if (up > 0) { w.vy = max(w.vy, up); w.ground = false; w.hop = false; } }
 function collide(w, list, h) {
   const y = w.y; for (const s of list) {
     if (s.kind === 'grate' || s.kind === 'gate' && s.team === w.team || s.y0 >= y + BODY.height) continue;
     const cx = clamp(w.x, s.x0, s.x1), cz = clamp(w.z, s.z0, s.z1), dx = w.x - cx, dz = w.z - cz, d2 = dx * dx + dz * dz; if (d2 >= R * R) continue;
     const t = topAt(s, cx, cz); if (t <= y + BODY.step + 1e-6) continue; let nx, nz, p;
-    if (d2 > 1e-10) { const d = sqrt(d2); nx = dx / d; nz = dz / d; p = R - d; if (!w.ground && !w.climb && w.vy < 0 && t - y < BODY.step + 0.6) p = min(p, 3 * h); } // slid off this edge: moved aside softly
+    if (d2 > 1e-10) { const d = sqrt(d2); nx = dx / d; nz = dz / d; p = R - d; if (!w.ground && !w.climb && w.vy < 0 && t - y < BODY.step + 0.6) p = min(p, 5 * h); } // slid off this edge: moved aside softly
     else { const a = w.x - s.x0, b = s.x1 - w.x, c = w.z - s.z0, d = s.z1 - w.z, m = min(a, b, c, d); nx = m === a ? -1 : m === b ? 1 : 0; nz = nx ? 0 : m === c ? -1 : 1; p = m + R; }
     w.x += nx * p; w.z += nz * p; const v = w.vx * nx + w.vz * nz; if (v < 0) { w.vx -= v * nx; w.vz -= v * nz; }
     if (s.paint) { if (abs(nx) >= abs(nz)) { w.wx = Math.sign(nx); w.wz = 0; } else { w.wx = 0; w.wz = Math.sign(nz); } w.wt = t; w.cx = w.wx ? w.x : clamp(w.x, s.x0 + 0.05, s.x1 - 0.05); w.cz = w.wz ? w.z : clamp(w.z, s.z0 + 0.05, s.z1 - 0.05); }
@@ -96,11 +99,12 @@ function rayBox(s, ox, oy, oz, dx, dy, dz, far) { // -> true when it enters the 
 }
 const topAt0 = (s, a, k, x, up) => up > 0 ? s.yl + k * (a - (x ? s.x0 : s.z0)) : s.yl + k * (a - (x ? s.x1 : s.z1)); // the slope drawn on past its ends
 // team -1 = nobody's: gates are ignored (cameras, bot eyes), else the other team's gate stops it.
-export function rayHit(map, ox, oy, oz, dx, dy, dz, far, team = -1) {
+// bars: do railings count? Shots, eyes and cameras go between their bars, bodies and bombs do not.
+export function rayHit(map, ox, oy, oz, dx, dy, dz, far, team = -1, bars = false) {
   const hash = hashOf(map); let i = floor(ox / SQ), j = floor(oz / SQ), best = far, bs = null, bn = 0; const si = dx > 0 ? 1 : -1, sj = dz > 0 ? 1 : -1, ax = abs(dx) > 1e-9 ? SQ / abs(dx) : 1e9, az = abs(dz) > 1e-9 ? SQ / abs(dz) : 1e9;
   let tx = abs(dx) > 1e-9 ? ((i + (si > 0)) * SQ - ox) / dx : 1e9, tz = abs(dz) > 1e-9 ? ((j + (sj > 0)) * SQ - oz) / dz : 1e9;
   for (let k = 0; k < 90; k++) {
-    if (i >= -N / 2 && j >= -N / 2 && i < N / 2 && j < N / 2) for (const s of hash[(j + N / 2) * N + i + N / 2]) { if (s.kind === 'grate' || s.kind === 'gate' && (team < 0 || s.team === team)) continue; if (rayBox(s, ox, oy, oz, dx, dy, dz, best) && hitT < best) { best = hitT; bs = s; bn = hitN; } }
+    if (i >= -N / 2 && j >= -N / 2 && i < N / 2 && j < N / 2) for (const s of hash[(j + N / 2) * N + i + N / 2]) { if (s.kind === 'grate' || s.kind === 'rail' && !bars || s.kind === 'gate' && (team < 0 || s.team === team)) continue; if (rayBox(s, ox, oy, oz, dx, dy, dz, best) && hitT < best) { best = hitT; bs = s; bn = hitN; } }
     const t = min(tx, tz); if (t >= best) break; if (tx < tz) { i += si; tx += ax; } else { j += sj; tz += az; }
   }
   if (!bs) return null; let nx = 0, ny = 0, nz = 0; if (bn === 0) nx = dx > 0 ? -1 : 1; else if (bn === 1) ny = dy > 0 ? -1 : 1; else if (bn === 2) nz = dz > 0 ? -1 : 1;
@@ -115,6 +119,8 @@ const dirOf = (yaw, pitch) => { const c = cos(pitch); return { x: -sin(yaw) * c,
 export function aimDirs(id, yaw, pitch, seed = 0, air = false) {
   if (id === BOMB.id || id === 'storm') return [dirOf(yaw, min(1.3, pitch + LIFT))]; // thrown a little upwards
   const s = WEAPONS[id], rnd = rng((seed >>> 0) + id * 7919 + 1), a = air ? s.airSpread : s.spread, n = s.pellets || 1;
+  if (s.kind === 'slosh') return Array.from({ length: n }, (_, k) => dirOf(yaw + (rnd() - 0.5) * 2 * a + ((k & 1) - 0.5) * a, min(1.45, pitch + s.lift * (k === 0 ? -0.55 : k === n - 1 ? 1.12 : 0.1 + 0.7 * k / (n - 1))) + (rnd() - 0.5) * 0.03)); // one wave, from the feet to its far end
+  if (s.windupMs === 0) { const q = (seed & 1) * 2 - 1; return Array.from({ length: n }, (_, k) => { const u = (k + 0.5) / n * 2 - 1; return dirOf(yaw + a * u + (rnd() - 0.5) * 0.04, pitch + 0.06 - 0.16 * u * u + 0.1 * u * q + (rnd() - 0.5) * 0.05); }); } // brush: a slanted cut, the other way round next time
   if (n > 1) return Array.from({ length: n }, (_, k) => dirOf(yaw + a * ((k + 0.5) / n * 2 - 1) + (rnd() - 0.5) * 0.06, pitch + [0.1, -0.2, 0.26][k % 3] + (rnd() - 0.5) * 0.08)); // a fan, near and far
   if (!a) return [dirOf(yaw, pitch)]; const q = rnd() * 2 * Math.PI, r = a * sqrt(rnd()); return [dirOf(yaw + cos(q) * r, pitch + sin(q) * r * 0.5)];
 }
@@ -128,7 +134,7 @@ const H = 1 / 60;
 export function flight(map, id, x, y, z, dir, team, charge = 1) {
   if (id === BOMB.id || id === 'storm') return lob(map, id, x, y, z, dir, team);
   const s = WEAPONS[id], k = s.kind === 'charge' ? clamp(charge, 0, 1) : 1, range = s.rangeMin ? s.rangeMin + (s.range - s.rangeMin) * k : s.range, small = s.kind === 'charge' ? 0.62 + 0.38 * k : 1;
-  const pts = [{ t: 0, x, y, z }], drops = [], gap = s.dripGap, drip = s.drip * small, burst = s.kind === 'burst', slow = 1 - min(0.9, H * s.speed / (range * 0.32)); // past its range it loses way quickly and falls
+  const pts = [{ t: 0, x, y, z }], drops = [], gap = s.dripGap, drip = s.drip * small, burst = s.kind === 'burst', slow = s.kind === 'slosh' ? 0.997 : 1 - min(0.9, H * s.speed / (range * 0.32)); // past its range it loses way quickly and falls
   let way = 0, nextDrip = drip ? 0.55 : 1e9, end = null, px = x, py = y, pz = z, t = 0; const w0 = abs(dir.x * 37.7 + dir.z * 53.3 + dir.y * 19.1), shift = w0 - floor(w0); // where the drops lie differs from shot to shot
   const fall = (a, b, c, at, r) => { const f = floorUnder(map, a, b + 0.01, c); if (f !== null && f > map.water) drops.push({ t: at + sqrt(2 * max(0, b - f) / 24), x: a, y: f + 0.05, z: c, r }); };
   const leg = (nx, ny, nz, dt) => { // one straight piece; -> true when the way ends in it
@@ -146,7 +152,7 @@ export function flight(map, id, x, y, z, dir, team, charge = 1) {
   }
   if (!end) end = { t, x: px, y: py, z: pz, nx: 0, ny: 1, nz: 0, faded: !burst };
   if (!end.faded) { const hit = end.nx || end.nz || !burst || floorUnder(map, end.x, end.y + 0.01, end.z) === end.y, r = s.r * (s.kind === 'charge' ? 0.7 + 0.3 * k : 1);
-    if (hit || pts.length && rayTouch(map, end)) drops.push({ t: end.t, x: end.x + end.nx * 0.12, y: end.y + end.ny * 0.06, z: end.z + end.nz * 0.12, r }); else { const f = floorUnder(map, end.x, end.y, end.z); if (f !== null && end.y - f <= 3) fall(end.x, end.y, end.z, end.t, r); } }
+    if (hit || pts.length && rayTouch(map, end)) { drops.push({ t: end.t, x: end.x + end.nx * 0.12, y: end.y + end.ny * 0.06, z: end.z + end.nz * 0.12, r }); if (s.tail && end.ny > 0.5) for (const [back, k] of s.tail) fall(end.x - dir.x * back, end.y + 0.3, end.z - dir.z * back, end.t, r * k); } else { const f = floorUnder(map, end.x, end.y, end.z); if (f !== null && end.y - f <= 3) fall(end.x, end.y, end.z, end.t, r); } }
   drops.sort((a, b) => a.t - b.t); return { pts, end, drops };
 }
 const rayTouch = (map, e) => { const f = floorUnder(map, e.x, e.y + 0.02, e.z); return f !== null && e.y - f < 0.03; };
@@ -156,7 +162,7 @@ function lob(map, id, x, y, z, dir, team) { // bombs bounce, roll and go off; th
   while (t < fuse - 1e-6) {
     const h = min(H, fuse - t); if (lies) { const f = floorUnder(map, x, y + 0.05, z); if (f === null || y - rad - f > 0.12) { lies = false; } else { y = f + rad; const k = max(0, 1 - 2.6 * h); vx *= k; vz *= k; vy = 0; } } if (!lies) vy -= drop * h;
     let left = h; for (let k = 0; k < 3 && left > 1e-6; k++) {
-      const v = sqrt(vx * vx + vy * vy + vz * vz); if (v < 1e-4) break; const dx = vx / v, dy = vy / v, dz = vz / v, hit = rayHit(map, x, y, z, dx, dy, dz, v * left + rad, team); if (!hit) { x += vx * left; y += vy * left; z += vz * left; break; }
+      const v = sqrt(vx * vx + vy * vy + vz * vz); if (v < 1e-4) break; const dx = vx / v, dy = vy / v, dz = vz / v, hit = rayHit(map, x, y, z, dx, dy, dz, v * left + rad, team, true); if (!hit) { x += vx * left; y += vy * left; z += vz * left; break; }
       const go = max(0, min(v * left, hit.t - rad)); x += dx * go; y += dy * go; z += dz * go; if (hit.t - rad > v * left) break; left -= go / v; const { nx, ny, nz } = hit, q = vx * nx + vy * ny + vz * nz; if (q >= 0) break;
       if (ny > 0.5) { if (fuse === life) fuse = min(life, t + h - left + (bomb ? BOMB.fuseMs / 1000 : 0)); if (-q < 2.2) { vx -= q * nx; vz -= q * nz; vy = 0; lies = true; } else { vx = (vx - q * nx) * 0.62 - q * nx * 0.32; vz = (vz - q * nz) * 0.62 - q * nz * 0.32; vy = (vy - q * ny) * 0.62 - q * ny * 0.32; } if (!bomb) { left = 0; break; } }
       else { vx -= 1.42 * q * nx; vy -= 1.42 * q * ny; vz -= 1.42 * q * nz; }

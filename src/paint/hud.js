@@ -3,7 +3,7 @@ import '../net/lobby.css';
 import '../battle/hud.css';
 import './hud.css';
 import { TEAMS, WEAPONS, BOMB, SPECIALS } from '../../shared/paint/config.js';
-import { face } from '../net/faces.js';
+import { painterFace as face } from './people/faces.js';
 import { ICONS, settings, saveSettings } from './input.js';
 import { LINES } from './pics.js';
 const hex = n => '#' + (n ?? 0xa7a9bd).toString(16).padStart(6, '0');
@@ -13,11 +13,11 @@ const replay = (e, k) => { e.classList.remove(k); void e.offsetWidth; e.classLis
 const RING = 2 * Math.PI * 27, ringSvg = c => `<svg viewBox="0 0 64 64" class="${c}"><circle cx="32" cy="32" r="27"/><circle class="f" cx="32" cy="32" r="27" stroke-dasharray="${RING}"/></svg>`;
 export const percent = v => (v * 100).toFixed(1) + '%';
 
-export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onMute, onMap, onLeap, onWeapon }) {
+export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onMute, onMap, onLeap, onWeapon, onView }) {
   const root = el('div', { className: 'wb pw', hidden: true, dir: 'rtl' }), touch = el('div', { className: 'wb-touch' }); let icons = { arm: () => '', bomb: () => ICONS.bomb, special: () => ICONS.special };
   // top: faces, clock, faces; own team first
   const time = el('b', { className: 'wb-time', dir: 'ltr' }), sideA = el('span', { className: 'pw-side' }), sideB = el('span', { className: 'pw-side' }), top = el('div', { className: 'wb-top pw-top' }, sideA, time, sideB);
-  const menuB = el('button', { className: 'wb-tap', type: 'button', 'aria-label': 'القائمة', innerHTML: ICONS.menu, onclick: () => onMenu() }), corner = el('div', { className: 'wb-corner' }, menuB), feed = el('ol', { className: 'wb-feed', 'aria-live': 'off' });
+  const menuB = el('button', { className: 'wb-tap', type: 'button', 'aria-label': 'القائمة', innerHTML: ICONS.menu, onclick: () => onMenu() }), viewB = el('button', { className: 'wb-tap', type: 'button', 'aria-label': 'بدّل المنظور، شخص أول أو ثالث', innerHTML: ICONS.eye, onclick: () => onView?.() }), corner = el('div', { className: 'wb-corner' }, viewB, menuB), feed = el('ol', { className: 'wb-feed', 'aria-live': 'off' });
   // small map, opens the large one
   const mini = el('canvas', { width: 156, height: 282 }), miniB = el('button', { className: 'pw-mini', type: 'button', 'aria-label': 'الخريطة', onclick: () => onMap() }, mini, el('kbd', { textContent: 'M' }));
   const big = el('canvas'), marks = el('div', { className: 'pw-marks' }), arrow = el('i', { className: 'pw-me', innerHTML: '<svg viewBox="0 0 24 24"><path d="M12 2 20 21l-8-4.500L4 21z"/></svg>' }), cursor = el('i', { className: 'pw-cur', innerHTML: '<svg viewBox="0 0 24 24"><path d="M4 2v17l4.500-4 3 7 3-1.300-3-6.700H18z"/></svg>' }); marks.append(arrow);
@@ -38,7 +38,7 @@ export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onM
   const sens = el('input', { type: 'range', min: '0.2', max: '3', step: '0.05', value: settings.sens }), sensV = el('output', { textContent: settings.sens.toFixed(2), dir: 'ltr' }), inv = el('input', { type: 'checkbox', checked: settings.invert }), mute = el('input', { type: 'checkbox', checked: settings.mute });
   sens.addEventListener('input', () => { settings.sens = Number(sens.value); sensV.textContent = settings.sens.toFixed(2); saveSettings(); }); inv.addEventListener('change', () => { settings.invert = inv.checked; saveSettings(); }); mute.addEventListener('change', () => { settings.mute = mute.checked; saveSettings(); onMute?.(mute.checked); });
   const cont = el('button', { type: 'button', className: 'big', textContent: 'كمّل اللعب', onclick: () => onPlay() }), leave = el('button', { type: 'button', className: 'small', textContent: 'اطلع من الجولة', onclick: () => onLeave() }); playL.addEventListener('click', () => onPlay());
-  const help = el('dl', { className: 'wb-help' }, ...[['W A S D', 'حركة'], ['Shift', 'انزل بالصبغ'], ['Space', 'قفز'], ['يسار الماوس', 'اصبغ'], ['يمين الماوس', 'قنبلة'], ['E', 'الضربة الخاصة'], ['M', 'الخريطة'], ['1 إلى 4', 'السلاح لمن تطلع']].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))));
+  const help = el('dl', { className: 'wb-help' }, ...[['W A S D', 'حركة'], ['Shift', 'انزل بالصبغ'], ['Space', 'قفز'], ['يسار الماوس', 'اصبغ'], ['يمين الماوس', 'قنبلة، ابقى دايس حتى تصوّب'], ['V', 'شخص أول أو ثالث'], ['E', 'الضربة الخاصة'], ['M', 'الخريطة'], ['1 إلى 4', 'السلاح لمن تطلع']].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))));
   const menu = el('div', { className: 'qq wb-menu', hidden: true, role: 'dialog', 'aria-label': 'القائمة' }, el('div', { className: 'card' }, cont, el('label', {}, el('span', { className: 'row' }, 'سرعة النظر', sensV), sens), el('label', { className: 'wb-sw' }, inv, 'اعكس فوق وجوّه'), el('label', { className: 'wb-sw' }, mute, 'سكّت الصوت'), help, leave));
   root.append(hurt, tags, touch, cross, block, ...arcs.map(a => a.e), tank, top, corner, feed, miniB, gun, pop, news, count, out, map, whistle, tally, playL); parent.append(root, menu);
 
@@ -48,13 +48,14 @@ export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onM
     root, touch, menu,
     icons(v) { icons = { ...icons, ...v }; html(bombI, icons.bomb()); arms.forEach((b, i) => html(b.firstChild, icons.arm(i))); if (btn) html(btn.bomb, icons.bomb()); },
     buttons(b) { btn = b; if (!btn.special.querySelector('svg.ring')) { btn.special.innerHTML = `<span>${ICONS.special}</span>` + ringSvg('ring'); btn.ring = btn.special.querySelector('.f'); } },
+    view(first) { cls(root, 'first', first); viewB.setAttribute('aria-pressed', String(first)); },
     show(v) { hide(root, !v); if (!v) hide(menu, true); },
     reset(team = 0) { mine = team; for (const e of [out, count, block, chg, map, tally, whistle]) hide(e, true); feed.replaceChildren(); feedT.length = 0; for (const m of [tagEls, mk]) { m.forEach(t => t.e.remove()); m.clear(); } faces.clear(); sideA.replaceChildren(); sideB.replaceChildren(); mateL.replaceChildren(); pop.className = 'wb-pop'; news.className = 'pw-news'; css(hurt, 'opacity', '0'); hide(cross, false);
       const A = TEAMS[mine], B = TEAMS[1 - mine]; for (const [k, t] of [['--own', A], ['--foe', B]]) { css(root, k, hex(t.color)); css(root, k + 'd', hex(t.dark)); } sideA.title = A.name; sideB.title = B.name; cls(sideA, 'ahead', false); cls(sideB, 'ahead', false); cls(root, 'ending', false); },
     state(s, isTouch) { hide(playL, s !== 'play'); if (menu.hidden !== (s !== 'menu')) { menu.hidden = s !== 'menu'; if (s === 'menu') cont.focus({ preventScroll: true }); } cls(root, 'touch', isTouch); mapTip.textContent = isTouch ? 'دوس على صاحبك حتى تطير يمّه' : 'اختار صاحبك بالماوس، أو دوس رقمه'; },
     time(ms) { const s = Math.max(0, Math.ceil(ms / 1000)); text(time, `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); cls(time, 'last', s <= 10); cls(time, 'late', s <= 60); },
     // list: { id, team, char, out, special, off, bot }
-    team(list) { for (const p of list) { let f = faces.get(p.id); if (!f) { f = el('i', { innerHTML: face(p.key) }); faces.set(p.id, f); (p.team === mine ? sideA : sideB).append(f); } cls(f, 'out', p.out); cls(f, 'off', p.off); cls(f, 'full', p.special >= 1); f.title = p.name; } for (const [id, f] of faces) if (!list.some(p => p.id === id)) { f.remove(); faces.delete(id); } },
+    team(list) { for (const p of list) { let f = faces.get(p.id); if (!f) { f = el('i', { innerHTML: face(p.key, p.css) }); faces.set(p.id, f); (p.team === mine ? sideA : sideB).append(f); } cls(f, 'out', p.out); cls(f, 'off', p.off); cls(f, 'full', p.special >= 1); f.title = p.name; } for (const [id, f] of faces) if (!list.some(p => p.id === id)) { f.remove(); faces.delete(id); } },
     lead(d) { cls(sideA, 'ahead', d > 0.025); cls(sideB, 'ahead', d < -0.025); }, // d = own share minus the other's
     tank(v, { warn, dive, show }) { v = Math.max(0, Math.min(100, v)); const r = Math.round(v); if (tank._v !== r) { tank._v = r; tank.setAttribute('aria-label', `الصبغ ${r}`); css(fill, 'scale', `1 ${v / 100}`); } cls(tank, 'low', v < 22); cls(tank, 'warn', warn); cls(tank, 'dive', dive); cls(tank, 'bombok', v >= BOMB.ink); if (btn) cls(btn.bomb, 'no', v < BOMB.ink); cls(bombI, 'no', v < BOMB.ink); hide(tank, !show); },
     dry(s) { text(low, s); replay(low, 'go'); },
@@ -83,7 +84,7 @@ export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onM
       hide(arrow, !me); if (me) { put(arrow, me.x, me.z); css(arrow, 'rotate', `${m.turn(me.yaw).toFixed(2)}rad`); }
       const a = Math.round(share[mine] * 100), b = Math.round(share[1 - mine] * 100); text(numA, a + '%'); text(numB, b + '%'); css(barA, 'width', a + '%'); css(barB, 'width', b + '%');
       for (const t of mk.values()) t.on = false; let n = 0;
-      for (const p of mates) { let t = mk.get(p.id); n++; if (!t) { const go = () => onLeap(p.id), e = el('button', { type: 'button', className: 'pw-mk', 'aria-label': p.name, onclick: go }), li = el('button', { type: 'button', onclick: go }, el('i', { innerHTML: p.key ? face(p.key) : ICONS.home }), el('span', { textContent: p.name, dir: 'auto' }), el('kbd')); e.innerHTML = p.key ? face(p.key) : ICONS.home; marks.append(e); mateL.append(li); mk.set(p.id, t = { e, li }); } t.on = true; put(t.e, p.x, p.z); text(t.li.lastChild, n); cls(t.e, 'out', p.out); cls(t.li, 'out', p.out); t.e.disabled = t.li.disabled = !!p.out; }
+      for (const p of mates) { let t = mk.get(p.id); n++; if (!t) { const go = () => onLeap(p.id), e = el('button', { type: 'button', className: 'pw-mk', 'aria-label': p.name, onclick: go }), li = el('button', { type: 'button', onclick: go }, el('i', { innerHTML: p.key ? face(p.key, p.css) : ICONS.home }), el('span', { textContent: p.name, dir: 'auto' }), el('kbd')); e.innerHTML = p.key ? face(p.key, p.css) : ICONS.home; marks.append(e); mateL.append(li); mk.set(p.id, t = { e, li }); } t.on = true; put(t.e, p.x, p.z); text(t.li.lastChild, n); cls(t.e, 'out', p.out); cls(t.li, 'out', p.out); t.e.disabled = t.li.disabled = !!p.out; }
       for (const [id, t] of mk) if (!t.on) { t.e.remove(); t.li.remove(); mk.delete(id); } },
     // the pointer that moves over the map while the mouse is locked; returns the button under it
     cursor(x, y, shown) { hide(cursor, !shown); if (!shown) return null; css(cursor, 'translate', `${x.toFixed(0)}px ${y.toFixed(0)}px`); let best = null, d = 46; for (const b of map.querySelectorAll('button:not(:disabled)')) { const r = b.getBoundingClientRect(), dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), q = Math.hypot(dx, dy); if (q < d) { d = q; best = b; } } if (map._at !== best) { map._at?.classList.remove('hover'); best?.classList.add('hover'); map._at = best; } return best; },

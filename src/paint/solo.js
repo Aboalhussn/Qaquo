@@ -22,7 +22,7 @@ export function createPaintSolo({ name = 'إنت', char = 0, weapon = 0, minutes
       player.racing = true; net.room.state = 'racing'; net.race = { kind: 'paint', no: ++no, at: now() + RULES.countdownMs, late: false, racing: true, ...match.info(), me: null }; net.race.spawn = net.race.states.find(s => s.id === ME).spawn; look();
       if (!manual) loop = setInterval(tick, 1000 / 30); fire('room', net.room); fire('start', net.race);
     },
-    leave() { stop(); match = null; net.race = net.last = null; net.room.state = 'lobby'; fire('left'); }, backToLobby() { net.leave(); }, end() { if (match && net.raceTime() > 0) match.whistle(); }, close() { stop(); }, resume: () => false,
+    leave() { stop(); match = null; net.race = net.last = null; net.room.state = 'lobby'; fire('left'); }, backToLobby() { net.leave(); }, end() { if (match && net.raceTime() > 0) match.whistle(); }, close() { stop(); }, resume: () => false, get match() { return match; }, // for the staged pictures and tests
     set(o) { if (Number.isInteger(o.char)) player.char = o.char; if (okWeapon(o.weapon)) player.weapon = o.weapon; if (!match && (o.team === 0 || o.team === 1)) player.team = o.team; }, config() {}, emit() {},
     send(c) { if (!match || !net.race || match.over) return; const t = net.raceTime(); if (t < 0) return; match.now = t; const f = match.move(ME, { ...c, t }); if (f) fire('fix', { t: 'fix', ...f }); },
     paint: {

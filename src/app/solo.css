@@ -41,3 +41,5 @@
 @media (min-width:700px) and (min-height:561px){.solo-page section.solo-pick{width:min(100%,1000px);grid-template-columns:repeat(3,minmax(0,1fr))}.solo-page .solo-pick .tile{height:min(52vh,390px)}.solo-pick .tile b{font-size:42px}.solo-pick .tile small{font-size:16px}}
 @media (orientation:landscape) and (max-height:560px){.solo-page section.solo-pick{width:min(100%,860px);grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.solo-page .solo-pick .tile{height:min(62vh,260px);grid-template:minmax(0,1fr) auto/minmax(0,1fr);text-align:center;padding:10px}.solo-pick .tile b{font-size:28px;line-height:1.25}.solo-pick .tile small{font-size:12.5px}
  .solo-paint .solo-chars{grid-template-columns:repeat(6,minmax(0,1fr))}.solo-paint .solo-chars button{height:40px}.solo-paint .solo-chars svg{width:34px}.solo-arms button{min-height:52px;padding:4px 7px;grid-template-columns:40px minmax(0,1fr)}.solo-arms i{height:32px}.solo-arms b{font-size:13px}.solo-arms small{font-size:10.5px;line-height:1.3}}
+
+.solo-chars.four,.solo-paint .solo-chars.four{grid-template-columns:repeat(4,minmax(0,1fr))}

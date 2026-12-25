@@ -6,6 +6,7 @@ import { createGrid, readDrop, DROP } from '../../shared/paint/grid.js';
 import { flightAt } from '../../shared/paint/sim.js';
 const no = () => {};
 export const plain = {
+  createPainter: null, createHands: null, // people.js; without it the capsule below
   createCharacter(id, { teamColor }) { const root = new THREE.Group(), hand = new THREE.Object3D(), m = new THREE.Mesh(new THREE.CapsuleGeometry(BODY.radius * 0.8, BODY.height - 0.7, 4, 12), new THREE.MeshLambertMaterial({ color: teamColor })); m.position.y = BODY.height / 2; hand.position.set(0.4, 1.1, -0.3); root.add(m, hand); return { root, hand, height: BODY.height, update(dt, s) { hand.rotation.x = s.pitch || 0; } }; },
   createArena() {
     const root = new THREE.Group(), grid = createGrid(MAP), tone = { deck: 0x4b5478, gate: 0x9fe8ff, rail: 0x3b4468, back: 0x8893b5, crate: 0xc7a06b, container: 0x2f8f9e }; let keep = null; const sun = new THREE.DirectionalLight(0xfff0d8, 2.4); sun.position.set(20, 40, 12); root.add(sun, new THREE.HemisphereLight(0xcfeaff, 0xa89878, 1.6));
@@ -15,12 +16,12 @@ export const plain = {
   },
   createArm() { const root = new THREE.Group(), muzzle = new THREE.Object3D(), m = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.5), new THREE.MeshLambertMaterial({ color: 0x2a3160 })); m.position.z = -0.2; muzzle.position.z = -0.5; root.add(m, muzzle); return { root, muzzle, fore: [0, 0, -0.21], kick: no, update: no, icon: '', dispose: no }; },
   createTank(color) { const root = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.35, 10), new THREE.MeshLambertMaterial({ color })); return { root, level: no, dispose: no }; },
-  armIcon: id => `<svg viewBox="0 0 48 32"><text x="24" y="24" text-anchor="middle" font-size="22" fill="currentColor">${id + 1}</text></svg>`, bombIcon: null, specialIcon: null,
+  createHands: null, createPainter: null, armIcon: id => `<svg viewBox="0 0 48 32"><text x="24" y="24" text-anchor="middle" font-size="22" fill="currentColor">${id + 1}</text></svg>`, bombIcon: null, specialIcon: null,
   createDiver(color) { const root = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 8).scale(1, 0.35, 1), new THREE.MeshLambertMaterial({ color })); return { root, update: no }; },
   createPaintFx(scene) { const g = new THREE.SphereGeometry(0.16, 8, 6), live = new Map(); return { shot(id, f, s, color) { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color })); m.t = 0; m.f = f; scene.add(m); live.set(id, m); }, stop(id) { live.get(id)?.removeFromParent(); live.delete(id); }, bomb(id, f, c) { this.shot(id, f, null, c); }, burst: no, boom: no, storm: no, slam: no, out: no, spawn: no, landing: no, trail: no, number: no, laser: no,
     update(dt) { for (const [id, m] of live) { m.t += dt; flightAt(m.f, m.t, m.position); if (m.t > m.f.end.t) this.stop(id); } }, clear() { for (const id of live.keys()) this.stop(id); }, dispose: no }; },
   createPaintSound: () => ({ unlock: no, play: no, loop: no, listener: no, mute: no }),
 };
 // vite leaves files that do not exist out of this list
-const files = import.meta.glob(['./arena.js', './arms.js', './diver.js', './fx.js', './sound.js', '../battle/characters.js']);
+const files = import.meta.glob(['./arena.js', './arms.js', './diver.js', './fx.js', './sound.js', './people.js']);
 export async function loadParts() { const out = { ...plain }; await Promise.all(Object.values(files).map(f => f().then(m => { for (const k in plain) if (m[k]) out[k] = m[k]; }, e => console.warn('paint mode part missing', e)))); return out; }

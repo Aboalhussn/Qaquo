@@ -20,8 +20,7 @@ export function createArena({ quality = 'high', renderer = null } = {}) {
   const D = dress(map, low), stuff = stuffMaterial(U, low), leafMat = stuffMaterial(U, low, { sway: true, side: THREE.DoubleSide }), boatMat = stuffMaterial(U, low, { side: THREE.DoubleSide });
   const near = add(D.near.mesh(stuff, { cast: true, name: 'dressing' })), high = add(D.high.mesh(stuff, { cast: true, name: 'overhead' })), leaves = add(D.leaf.mesh(leafMat, { cast: true, name: 'leaves' })), boats = add(D.boat.mesh(boatMat, { name: 'boats' })), far = add(skyline(low).mesh(leafMat2(), { receive: false, name: 'skyline' }));
   function leafMat2() { return new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); }
-  // clear panes of the railing
-  const paneMat = new THREE.MeshBasicMaterial({ color: 0xd8f1f2, transparent: true, opacity: 0.17, side: THREE.DoubleSide, depthWrite: false }), panes = add(D.pane.mesh(paneMat, { receive: false, name: 'panes' })); panes.renderOrder = 3;
+  const paneMat = new THREE.MeshBasicMaterial({ color: 0xd8f1f2, transparent: true, opacity: 0.17, side: THREE.DoubleSide, depthWrite: false }), panes = D.pane.tris ? add(D.pane.mesh(paneMat, { receive: false, name: 'panes' })) : null; if (panes) panes.renderOrder = 3; // clear panes, if the dressing has any
   // signs and emblems, one mesh
   const S = { p: [], u: [], i: [] }, card = (team, pts, u0, v0, u1, v1) => { const b = S.p.length / 3, k = team ? -1 : 1; for (const [x, y, z] of pts) S.p.push(x * k, y, z * k); S.u.push(u0, v0, u1, v0, u1, v1, u0, v1); S.i.push(b, b + 1, b + 2, b, b + 2, b + 3); };
   for (const d of D.decal) if (d.m === 'emblem') { const { x, y, z, s } = d, o = d.team * 0.5; card(d.team, [[x - s, y, z + s], [x + s, y, z + s], [x + s, y, z - s], [x - s, y, z - s]], o, 0.5, o + 0.5, 1); }

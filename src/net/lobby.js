@@ -2,9 +2,10 @@
 import './lobby.css';
 import { CFG, COLORS } from '../../shared/config.js';
 import { RULES, TEAMS, ARENAS, CHARACTERS } from '../../shared/battle/config.js';
-import { RULES as PAINT, TEAMS as SIDES, WEAPONS as ARMS } from '../../shared/paint/config.js';
+import { RULES as PAINT, TEAMS as SIDES, WEAPONS as ARMS, PAINTERS } from '../../shared/paint/config.js';
 import { armPic } from '../paint/pics.js';
 import { face } from './faces.js';
+import { painterFace } from '../paint/people/faces.js';
 import { CARS } from './cars.js';
 const PICS = import.meta.glob('./cars/*.webp', { eager: true, query: '?inline', import: 'default' }), carPic = i => el('img', { src: PICS[`./cars/${CARS[i]?.id}.webp`] || '', alt: '', draggable: false });
 const hex = n => '#' + n.toString(16).padStart(6, '0');
@@ -42,7 +43,8 @@ export function createLobby(net, { onSolo = null, parent = document.body } = {})
   const kind = pick('seg kind', [['race', 'سباق'], ['war', 'حرب'], ['paint', 'صبغ']], v => net.config({ kind: v })), mode = pick('seg', [['ffa', 'كل واحد ضد الكل'], ['teams', 'فريقين']], v => net.config({ mode: v })), mins = pick('', RULES.minutes.map(n => [n, `${n} د`]), v => net.config({ minutes: v }));
   mins.box.querySelectorAll('button').forEach(b => b.setAttribute('aria-label', `${parseInt(b.textContent)} دقايق`));
   const arena = el('select', { 'aria-label': 'المكان', on: { change: () => { net.config({ arena: arena.value }); arena.blur(); } } }, ...Object.entries(ARENAS).map(([k, a]) => el('option', { value: k, textContent: a.name })));
-  const chB = CHARACTERS.map(c => { const b = el('button', { 'aria-label': c.name, title: c.name, on: { click: () => net.set({ char: c.id }) } }); b.innerHTML = face(c.key); return b; }), chars = el('div', { className: 'pick cols chars' }, ...chB), charName = el('b');
+  const chB = CHARACTERS.map(c => { const b = el('button', { 'aria-label': c.name, title: c.name, on: { click: () => net.set({ char: c.id }) } }); b.innerHTML = face(c.key); return b; }), chars = el('div', { className: 'pick cols chars' }, ...chB), charName = el('b'); let cast = null; // the war's people or the painters
+  const people = paint => { if (cast === paint) return; cast = paint; chB.forEach((b, i) => { const c = (paint ? PAINTERS : CHARACTERS)[i]; b.hidden = !c; if (c) { b.innerHTML = paint ? painterFace(i) : face(c.key); b.title = c.name; b.setAttribute('aria-label', c.name); } }); };
   const teamB = TEAMS.map(t => { const b = el('button', { on: { click: () => net.set({ team: t.id }) } }); b.style.setProperty('--p', hex(t.color)); return b; }), teams = el('div', { className: 'teams', role: 'group', 'aria-label': 'اختار فريقك' }, ...teamB);
   const [colRow, lapRow] = room.querySelectorAll('.foot .row'), warRows = [mode.box, el('div', { className: 'row' }, arena, el('div', { className: 'mins' }, mins.box)), el('div', { className: 'row' }, el('span', { className: 'who' }, 'شخصيتك', charName), chars)];
   // paint: minutes, how many in a team, everyone's weapon
@@ -59,12 +61,12 @@ export function createLobby(net, { onSolo = null, parent = document.body } = {})
   function draw() {
     const r = net.room; const swap = home.hidden === !r; home.hidden = !!r; room.hidden = !r; if (swap) { linkP.hidden = true; if (r) askLan(); (r ? room : home).focus({ preventScroll: true }); root.scrollTop = 0; } if (!r) return; codeB.textContent = r.code; const mine = r.players.find(p => p.id === net.me), host = net.isHost;
     const paint = r.kind === 'paint', war = r.kind === 'war' || paint /* on foot */, split = paint || (war && r.mode === 'teams'), TEAM = paint ? SIDES : TEAMS, ready = net.canStart !== false; room.classList.toggle('war', war); teams.hidden = !split; room.classList.toggle('paint', paint); for (const e of warRows) e.hidden = !war || (paint && e !== warRows[2]); for (const e of paintRows) e.hidden = !paint; colRow.hidden = lapRow.hidden = war;
-    const row = p => { const i = el('i'), li = el('li', { className: p.on ? '' : 'off' }, i, el('div', {}, el('span', { textContent: p.name, title: p.name, dir: 'auto' }), el('small', { textContent: [war ? '' : CARS[p.color]?.name, !p.on ? 'انقطع' : p.id === net.me ? 'إنت' : p.id === r.host ? 'المضيف' : ''].filter(Boolean).join('، ') }))); if (war) i.innerHTML = face(CHARACTERS[p.char]?.key); else i.append(carPic(p.color)); li.style.setProperty('--p', hex(split ? TEAM[p.team]?.color : COLORS[p.color])); return li; }, none = () => el('li', { className: 'empty', textContent: 'مكان فارغ' });
+    const row = p => { const i = el('i'), li = el('li', { className: p.on ? '' : 'off' }, i, el('div', {}, el('span', { textContent: p.name, title: p.name, dir: 'auto' }), el('small', { textContent: [war ? '' : CARS[p.color]?.name, !p.on ? 'انقطع' : p.id === net.me ? 'إنت' : p.id === r.host ? 'المضيف' : ''].filter(Boolean).join('، ') }))); if (paint) i.innerHTML = painterFace(p.char, hex(TEAM[p.team]?.color)); else if (war) i.innerHTML = face(CHARACTERS[p.char]?.key); else i.append(carPic(p.color)); li.style.setProperty('--p', hex(split ? TEAM[p.team]?.color : COLORS[p.color])); return li; }, none = () => el('li', { className: 'empty', textContent: 'مكان فارغ' });
     if (split) { // a column for each team
       const by = TEAM.map(t => r.players.filter(p => p.team === t.id)), rows = Math.max(3, ...by.map(l => l.length)), out = []; for (let k = 0; k < rows; k++) for (const l of by) out.push(l[k] ? row(l[k]) : none()); list.replaceChildren(...out);
       teamB.forEach((b, i) => { const on = mine?.team === i; b.setAttribute('aria-pressed', String(on)); b.textContent = TEAM[i].name; b.style.setProperty('--p', hex(TEAM[i].color)); b.setAttribute('aria-label', `${TEAM[i].name}، ${by[i].length} لاعبين`); });
     } else list.replaceChildren(...r.players.map(row), ...Array.from({ length: r.max - r.players.length }, none));
-    kind.draw(r.kind || 'race', !host); mode.draw(r.mode, !host); mins.draw(r.minutes, !host); arena.value = r.arena; arena.disabled = !host; chB.forEach((b, i) => b.setAttribute('aria-pressed', String(mine?.char === i))); charName.textContent = CHARACTERS[mine?.char]?.name || '';
+    kind.draw(r.kind || 'race', !host); mode.draw(r.mode, !host); mins.draw(r.minutes, !host); arena.value = r.arena; arena.disabled = !host; chB.forEach((b, i) => b.setAttribute('aria-pressed', String(mine?.char === i))); people(paint); charName.textContent = (paint ? PAINTERS : CHARACTERS)[mine?.char]?.name || '';
     if (paint) { pmins.draw(r.pminutes, !host); size.draw(r.size, !host); armB.forEach((b, i) => b.setAttribute('aria-pressed', String((mine?.weapon ?? 0) === i))); armName.textContent = ARMS[mine?.weapon ?? 0]?.name || ''; }
     carName.textContent = CARS[mine?.color]?.name || ''; colB.forEach((b, i) => { b.setAttribute('aria-pressed', String(mine?.color === i)); b.disabled = r.players.some(p => p.id !== net.me && p.color === i); });
     lapB.forEach((b, i) => { b.setAttribute('aria-pressed', String(r.laps === CFG.lapChoices[i])); b.disabled = !host; });

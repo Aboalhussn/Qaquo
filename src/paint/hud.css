@@ -80,3 +80,8 @@
 @keyframes pw-warn{50%{border-color:#ffc531;scale:1.06}}@keyframes pw-glow{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--own) 45%,transparent),0 5px 0 rgba(20,26,66,.38)}}
 @keyframes pw-news{0%{opacity:0;scale:.6}10%,80%{opacity:1;scale:1}100%{opacity:0}}@keyframes pw-won{from{scale:.3;opacity:0}}
 @media (prefers-reduced-motion:reduce){.pw-news.go{animation:pw-news 2.6s!important}.pw-tank.warn .pw-glass,.pw-sp.full,.pw-b-special.full{animation:none!important}.pw-dry.go{animation:wb-pop 1.4s!important}}
+/* the crosshair turns when somebody is in it and within reach; out of reach it opens to a ring */
+.pw .wb-cross{transition:rotate .09s}.pw .wb-cross.enemy{rotate:45deg}.pw .wb-cross.enemy .wb-hit{rotate:-45deg}.pw .wb-cross.enemy .wb-ring{rotate:-45deg}
+.pw .wb-cross.far{opacity:.62}.pw .wb-cross.far>u{background:none;box-shadow:0 0 0 2px #fff,0 0 0 3.5px rgba(28,34,78,.7)}.pw .wb-cross.far>i{opacity:.45}
+.pw.first .pw-tank{left:calc(50% - clamp(66px,10vw,128px) - 30px)}
+@media (orientation:portrait){.pw.touch .pw-top.wb-top{top:var(--st)}.pw.touch .wb-corner{top:calc(var(--st) + 58px)}}

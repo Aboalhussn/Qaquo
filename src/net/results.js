@@ -5,6 +5,7 @@ import { COLORS } from '../../shared/config.js';
 import { TEAMS, CHARACTERS } from '../../shared/battle/config.js';
 import { TEAMS as SIDES } from '../../shared/paint/config.js';
 import { face } from './faces.js';
+import { painterFace } from '../paint/people/faces.js';
 const hex = n => '#' + (n ?? 0xa7a9bd).toString(16).padStart(6, '0');
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) k in e ? (e[k] = v) : e.setAttribute(k, v); e.append(...kids); return e; };
 const time = ms => { const c = Math.floor(ms / 10), two = n => String(n).padStart(2, '0'); return `${Math.floor(c / 6000)}:${two(Math.floor(c / 100) % 60)}.${two(c % 100)}`; };
@@ -42,7 +43,7 @@ export function createResults(net, { parent = document.body } = {}) {
     const { share = [0, 0], win = -1 } = net.lastWar || {}, mine = rows.find(p => p.id === net.me)?.team, sides = mine === 1 ? [SIDES[1], SIDES[0]] : SIDES; root.classList.add('fin-war'); root.setAttribute('aria-label', 'نتائج الصبغ'); again.textContent = 'جولة ثانية'; headA.textContent = 'متر صبغ'; headB.textContent = 'طشّ';
     title.textContent = win < 0 ? 'تعادل' : mine === undefined ? `فاز ${SIDES[win].name}` : win === mine ? `فزتوا! ${SIDES[win].name} صبغ أكثر` : `خسرتوا، فاز ${SIDES[win].name}`;
     podium.replaceChildren(...sides.map((t, i) => { const b = el('b', { dir: 'ltr', textContent: `${(share[t.id] * 100).toFixed(1)}%` }), e = el('li', { className: 'fin-team fin-share' + (win === t.id ? ' fin-win' : '') }, el('span', { textContent: t.name }), b); e.style.setProperty('--p', hex(t.color)); e.style.setProperty('--i', i); return e; })); podium.hidden = false;
-    list.replaceChildren(...rows.map((p, i) => { const icon = el('i'), e = el('li', { className: p.id === net.me ? 'fin-me' : '' }, el('b', { textContent: p.pos }), icon, el('span', { className: 'fin-name', textContent: p.name }), ...(p.id === net.me ? [el('small', { textContent: 'إنت' })] : []), el('span', { className: 'fin-time', textContent: p.points }), el('span', { className: 'fin-best', textContent: p.splats })); icon.innerHTML = face(CHARACTERS[p.char]?.key); e.style.setProperty('--p', hex(SIDES[p.team]?.color)); e.style.setProperty('--i', i); return e; }));
+    list.replaceChildren(...rows.map((p, i) => { const icon = el('i'), e = el('li', { className: p.id === net.me ? 'fin-me' : '' }, el('b', { textContent: p.pos }), icon, el('span', { className: 'fin-name', textContent: p.name }), ...(p.id === net.me ? [el('small', { textContent: 'إنت' })] : []), el('span', { className: 'fin-time', textContent: p.points }), el('span', { className: 'fin-best', textContent: p.splats })); icon.innerHTML = painterFace(p.char, hex(SIDES[p.team]?.color)); e.style.setProperty('--p', hex(SIDES[p.team]?.color)); e.style.setProperty('--i', i); return e; }));
   }
   function sync() { // the host may change, the connection may drop, or the room may move on
     if (!net.room || net.room.state !== 'results') return visible(false);

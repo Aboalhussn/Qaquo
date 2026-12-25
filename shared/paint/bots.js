@@ -54,12 +54,12 @@ function spread(G, grid, start, team, bad, now) {
 const teams = new WeakMap(), goalsOf = grid => { let m = teams.get(grid); if (!m) teams.set(grid, m = new Map()); return m; }; // who goes where, so that friends spread out
 const want = new Float32Array(16 * 16), reach = new Float32Array(16 * 16); // zones of 6 m
 
-const LIKES = [[2, 12, 7.5], [0, 3.6, 1.5], [6, 30, 17], [4, 11, 8]], REACH = [11.5, 6, 24, 10];
+const LIKES = [[2, 12, 7.5], [0, 3.6, 1.5], [6, 30, 17], [4, 11, 8], [0, 3.8, 1.8], [2, 7.6, 5.2]], REACH = [11.5, 6, 24, 10, 6, 7.5];
 export function createBot(id, map, skill = 0.5, seed = 1) {
-  const G = graphOf(map), rnd = rng(seed + id * 101), s = clamp(skill, 0, 1), weapon = [0, 1, 0, 3, 2, 1, 0, 3][floor(rnd() * 8)], W = WEAPONS[weapon], REACT = 0.55 - 0.33 * s, ERR = 0.02 + 0.13 * (1 - s), TURN = 4.5 + 6.5 * s;
-  const input = { mx: 0, mz: 0, yaw: 0, pitch: 0, jump: false, dive: false }, out = { input, fire: false, fling: false, charge: 0, bomb: false, special: false, leap: null }, bad = new Map();
+  const G = graphOf(map), rnd = rng(seed + id * 101), s = clamp(skill, 0, 1), weapon = [0, 1, 5, 3, 2, 4, 0, 1, 5, 3][floor(rnd() * 10)], W = WEAPONS[weapon], REACT = 0.55 - 0.33 * s, ERR = 0.02 + 0.13 * (1 - s), TURN = 4.5 + 6.5 * s;
+  const input = { mx: 0, mz: 0, yaw: 0, pitch: 0, jump: false, dive: false, full: true }, out = { input, fire: false, fling: false, charge: 0, bomb: false, special: false, leap: null }, bad = new Map();
   let path = null, step = 0, goal = -1, goalTill = 0, t = 0, lane = floor(rnd() * 3) - 1, laneTill = 20 + rnd() * 25, thinkAt = 0, tgt = null, seenAt = -9, since = 0, side = 1, sideAt = 0, ex = 0, ey = 0;
-  let refill = false, flee = 0, spot = -1, spotTill = 0, spotTry = 0, held = 0, wait = 0, bombAt = 6 + rnd() * 8, throwing = 0, still = 0, sx = 0, sz = 0, stuck = 0, dodge = 0, da = 0, leapTry = true, climbT = 0, lx = 0, lz = 0, flingAt = 0, chooseAt = 0, restAt = 0, lookAt = 0, lost = 0, leapTill = 0, puddle = false, plan = null, wasZ = null;
+  let refill = false, flee = 0, spot = -1, spotTill = 0, spotTry = 0, held = 0, wait = 0, bombAt = 6 + rnd() * 8, throwing = 0, still = 0, sx = 0, sz = 0, stuck = 0, dodge = 0, da = 0, leapTry = true, climbT = 0, lx = 0, lz = 0, flingAt = 0, chooseAt = 0, restAt = 0, lookAt = 0, lost = 0, leapTill = 0, yv = 0, pv = 0, puddle = false, plan = null, wasZ = null;
   const need = (grid, k, team) => { const c = G.cell; let n = 0; for (let q = k * 4; q < k * 4 + 4; q++) if (c[q] >= 0 && grid.cells[c[q]] !== team + 1) n++; return n * G.nodes[k].high; };
   const needAround = (grid, x, y, z, team) => { let n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = nodeAt(G, x + i, y, z + j, 0.6, 1); if (k >= 0) n += need(grid, k, team); } return n; };
   const ours = (grid, k, team) => k >= 0 && G.cell[k * 4] >= 0 && need(grid, k, team) < 2 * G.nodes[k].high;
@@ -82,7 +82,7 @@ export function createBot(id, map, skill = 0.5, seed = 1) {
   function pickSpot(self, grid, dir) {
     const R0 = REACH[weapon]; let b = -1, bv = 5; for (let k = 0; k < 14; k++) {
       const a = dir + (rnd() - 0.5) * 2.4, d = (weapon === 2 ? 6 : 2.5) + rnd() * (R0 - (weapon === 2 ? 6 : 2.5)), x = self.x - sin(a) * d, z = self.z - cos(a) * d, q = nodeAt(G, x, self.y, z, 2.8); if (q < 0) continue; const o = G.nodes[q]; if (o.y > self.y + 1 && d < 4) continue;
-      const v = needAround(grid, o.x, o.y, o.z, self.team) * (1 - abs(wrap(a - dir)) * 0.3) - (weapon === 2 ? 0 : d * 0.35); if (v > bv && sees(map, self, o, HAND, 0.15)) { bv = v; b = q; }
+      const v = needAround(grid, o.x, o.y, o.z, self.team) * (1 - abs(wrap(a - dir)) * 0.22) * (1 - min(1.6, abs(wrap(a - self.yaw))) * 0.42) - (weapon === 2 ? 0 : d * 0.35); if (v > bv && sees(map, self, o, HAND, 0.15)) { bv = v; b = q; }
     } return b;
   }
   function rollLine(self, grid, dir) { let bx = 0, bz = 0, bv = 0.42; for (let k = 0; k < 16; k++) { const a = k / 16 * 2 * PI + rnd() * 0.3, d = 3.5 + rnd() * 5.5, x = self.x - sin(a) * d, z = self.z - cos(a) * d; let n = 0, c = 0; for (let q = 1.2; q <= d; q += 1) { const e = nodeAt(G, self.x - sin(a) * q, self.y, self.z - cos(a) * q, 0.9, 1.2); if (e >= 0) n += need(grid, e, self.team); c += 4; } const v = n / c * (1 - 0.09 * abs(wrap(a - dir))) + d * 0.012; if (v > bv && line(self.x, self.y, self.z, x, z)) { bv = v; bx = x; bz = z; } } return bv > 0.42 ? { x: bx, z: bz, till: t + 1.8 } : null; }
@@ -101,7 +101,7 @@ export function createBot(id, map, skill = 0.5, seed = 1) {
       if (b) { if (!tgt || tgt.id !== b.id) since = t; tgt = b; seenAt = t; } else if (tgt && t - seenAt > 1) tgt = null; ex += (rnd() * 2 - 1 - ex) * 0.4; ey += (rnd() * 2 - 1 - ey) * 0.4;
     }
     if (tgt) { let live = null; for (const o of others) if (o.id === tgt.id) live = o; if (!live || live.out || live.hidden) tgt = null; else tgt = live; }
-    const here = nodeAt(G, self.x, self.y, self.z), dist = tgt ? hyp(tgt.x - self.x, tgt.z - self.z) : 99, fight = tgt && t - seenAt < 0.35 && dist < LIKES[weapon][1] + (weapon === 1 ? 5 : 2) && abs(tgt.y - self.y) < 5;
+    const here = nodeAt(G, self.x, self.y, self.z), dist = tgt ? hyp(tgt.x - self.x, tgt.z - self.z) : 99, fight = tgt && t - seenAt < 0.35 && dist < LIKES[weapon][1] + (W.kind === 'roll' ? 5 : 2) && abs(tgt.y - self.y) < 5;
     const costInk = W.kind === 'charge' ? 14 : W.ink; if (!refill && ink < costInk + 6 + (fight ? 0 : 8)) { refill = true; path = null; goalTill = chooseAt = 0; } if (refill && ink > (fight ? 45 : 82)) { refill = false; goalTill = 0; }
     if (hp < 45 && fight && t > flee + 3 && rnd() < 0.5 + s * 0.4) { flee = t + 1.6; path = null; goalTill = chooseAt = 0; } const away = t < flee, hide = refill || away;
     // back on the deck: jump to a friend far ahead
@@ -115,7 +115,7 @@ export function createBot(id, map, skill = 0.5, seed = 1) {
     if (t < dodge) { gx = cos(da); gz = sin(da); go = true; }
     else if (plan && !fight && !hide) { gx = plan.x - self.x; gz = plan.z - self.z; go = true; }
     else if (fight && !away && !(refill && self.own) && !(path && path[step]?.w === CLIMB && self.climb)) { // keep the favourite distance, move sideways
-      const dx = (tgt.x - self.x) / (dist || 1), dz = (tgt.z - self.z) / (dist || 1), f = clamp((dist - LIKES[weapon][2]) / 3, -1, 1); if (t >= sideAt) { sideAt = t + 0.4 + rnd() * 1.1; side = -side; if (rnd() < 0.1 + 0.15 * s && self.ground) input.jump = true; } const k = weapon === 1 ? 0.25 : 0.9; gx = dx * f - dz * side * k; gz = dz * f + dx * side * k; go = true; path = null; goalTill = min(goalTill, t + 0.2);
+      const dx = (tgt.x - self.x) / (dist || 1), dz = (tgt.z - self.z) / (dist || 1), f = clamp((dist - LIKES[weapon][2]) / 3, -1, 1); if (t >= sideAt) { sideAt = t + 0.4 + rnd() * 1.1; side = -side; if (rnd() < 0.1 + 0.15 * s && self.ground) input.jump = true; } const k = weapon === 1 ? 0.25 : weapon === 4 ? 0.6 : 0.9; gx = dx * f - dz * side * k; gz = dz * f + dx * side * k; go = true; path = null; goalTill = min(goalTill, t + 0.2);
     } else if (fight && refill && self.own && !path) { // seen while filling up: keep moving inside the own paint
       if (t >= sideAt) { sideAt = t + 0.5 + rnd() * 0.8; side = -side; } const dx = (tgt.x - self.x) / (dist || 1), dz = (tgt.z - self.z) / (dist || 1); for (const k of [side, -side]) { const x = -dz * k - dx * 0.4, z = dx * k - dz * 0.4; if (ours(grid, nodeAt(G, self.x + x * 1.3, self.y, self.z + z * 1.3), team)) { gx = x; gz = z; go = true; break; } }
     } else if (path) {
@@ -139,7 +139,7 @@ export function createBot(id, map, skill = 0.5, seed = 1) {
     } else climbT = 0;
     // ---- hands
     if (fight && !(refill && (self.own || ink < W.ink)) && !(away && self.own)) {
-      const lead = dist / W.speed, x = tgt.x + (tgt.vx || 0) * lead * s, z = tgt.z + (tgt.vz || 0) * lead * s, calm = ERR * (weapon === 2 ? 2.2 : 1) * (1 + 1.3 * Math.exp(-(t - since) * 1.8)); yaw = atan2(-(x - self.x), -(z - self.z)) + ex * calm; pitch = atan2(tgt.y + (tgt.dive ? 0.25 : 1) - self.y - HAND, max(0.4, dist - 0.5)) + ey * calm * 0.5 + (weapon === 0 && dist > 11 ? 0.05 : 0); fire = t - since > REACT && dist < LIKES[weapon][1] + 1; aimed = abs(wrap(yaw - self.yaw)) < 0.12 + 0.35 / dist && abs(pitch - self.pitch) < 0.2; dive = false;
+      const lead = dist / W.speed, x = tgt.x + (tgt.vx || 0) * lead * s, z = tgt.z + (tgt.vz || 0) * lead * s, calm = ERR * (weapon === 2 ? 2.2 : 1) * (1 + 1.3 * Math.exp(-(t - since) * 1.8)); yaw = atan2(-(x - self.x), -(z - self.z)) + ex * calm; pitch = atan2(tgt.y + (tgt.dive ? 0.25 : 1) - self.y - HAND, max(0.4, dist - 0.5)) + ey * calm * 0.5 + (weapon === 0 && dist > 11 ? 0.05 : weapon === 5 ? (dist - 5) * 0.05 : 0); fire = t - since > REACT && dist < LIKES[weapon][1] + 1; aimed = abs(wrap(yaw - self.yaw)) < 0.12 + 0.35 / dist && abs(pitch - self.pitch) < 0.2; dive = false;
     } else if (!hide && yaw === null && !roller) {
       const dir = go ? atan2(-gx, -gz) : self.yaw; if (t >= spotTill || spot >= 0 && need(grid, spot, team) < 1) { spot = -1; if (t >= spotTry) { spotTry = t + 0.15; spot = pickSpot(self, grid, dir); spotTill = t + (weapon === 0 ? 0.35 : 1.1); } }
       if (spot >= 0 && !(W.kind === 'charge' && t < wait)) { const o = G.nodes[spot], d = hyp(o.x - self.x, o.z - self.z); yaw = atan2(-(o.x - self.x), -(o.z - self.z)); pitch = clamp(atan2(o.y + 0.1 - self.y - HAND, d - 0.4), -1.1, 0.6); fire = true; aimed = abs(wrap(yaw - self.yaw)) < 0.35 && abs(pitch - self.pitch) < 0.3; }
@@ -147,7 +147,7 @@ export function createBot(id, map, skill = 0.5, seed = 1) {
     // ---- bombs and specials
     if (throwing > t && !hide) { out.bomb = abs(wrap(throwing.yaw - self.yaw)) < 0.2; }
     if (ink > 78 && t > bombAt && !climbing && !hide && self.ground) {
-      let bx = 0, bz = 0, by = 0, ok = false; if (tgt && dist > 6 && dist < 14 && t - since > REACT) { bx = tgt.x; bz = tgt.z; by = tgt.y; ok = true; } else if (!tgt && weapon !== 1) { const a = self.yaw + (rnd() - 0.5), q = nodeAt(G, self.x - sin(a) * 10, self.y, self.z - cos(a) * 10, 2.5); if (q >= 0 && needAround(grid, G.nodes[q].x, G.nodes[q].y, G.nodes[q].z, team) > 26) { bx = G.nodes[q].x; bz = G.nodes[q].z; by = G.nodes[q].y; ok = rnd() < 0.3; } }
+      let bx = 0, bz = 0, by = 0, ok = false; if (tgt && dist > 6 && dist < 14 && t - since > REACT) { bx = tgt.x; bz = tgt.z; by = tgt.y; ok = true; } else if (!tgt && W.kind !== 'roll') { const a = self.yaw + (rnd() - 0.5), q = nodeAt(G, self.x - sin(a) * 10, self.y, self.z - cos(a) * 10, 2.5); if (q >= 0 && needAround(grid, G.nodes[q].x, G.nodes[q].y, G.nodes[q].z, team) > 26) { bx = G.nodes[q].x; bz = G.nodes[q].z; by = G.nodes[q].y; ok = rnd() < 0.3; } }
       if (ok) { const d = hyp(bx - self.x, bz - self.z); yaw = atan2(-(bx - self.x), -(bz - self.z)); pitch = clamp((d - 9) * 0.075 + (by - self.y) * 0.08, -0.5, 0.5); fire = false; dive = false; if (abs(wrap(yaw - self.yaw)) < 0.15 && abs(pitch - self.pitch) < 0.15 && !self.dive) { out.bomb = true; bombAt = t + 7 + rnd() * 9 * (1.5 - s); } } else bombAt = t + 0.4;
     }
     if (self.special >= 1 && self.ground && !self.dive && t - (self.usedAt || 0) > 0) { const near = tgt && dist < (W.special === 'slam' ? 5.5 : 15); if (near && t - since > REACT || !tgt && here >= 0 && W.special === 'slam' && localNeed(grid, self, 5) > 0.55 || !tgt && W.special !== 'slam' && localNeed(grid, self, 0) > 0.55) out.special = true; }
@@ -158,7 +158,8 @@ export function createBot(id, map, skill = 0.5, seed = 1) {
     // ---- stuck?
     if (go && !(wall && !self.climb && fire)) { still += dt; if (still > 0.8) { if (hyp(self.x - sx, self.z - sz) < 0.45 && !self.climb && !(fight && dist < 3)) { stuck++; if (self.ground) input.jump = true; dodge = t + 0.3 + rnd() * 0.4; da = rnd() * 2 * PI; if (path && path[step]?.w > DROP && path[step - 1]) bad.set(path[step - 1].n * 8192 + path[step].n, t + 20); path = null; plan = null; goalTill = dodge; } else stuck = 0; still = 0; sx = self.x; sz = self.z; } } else { still = 0; sx = self.x; sz = self.z; }
     // ---- turn
-    if (yaw === null) { yaw = go ? atan2(-gx, -gz) : self.yaw; pitch = -0.08; } const turn = TURN * dt * (roller && !fight ? 1.3 : 1), k = min(1, dt * 16), dy = wrap(yaw - self.yaw), dp = pitch - (self.pitch || 0); input.yaw = wrap(self.yaw + clamp(dy * k, -turn, turn)); input.pitch = (self.pitch || 0) + clamp(dp * k, -turn, turn);
+    if (yaw === null) { yaw = go ? atan2(-gx, -gz) : self.yaw; pitch = -0.08; } // a hand on a mouse: the turn starts and ends softly, calmer while painting than in a fight
+    const top = TURN * (fight ? 0.85 : climbing || roller ? 0.75 : 0.5), dy = wrap(yaw - self.yaw), dp = pitch - (self.pitch || 0), grip = top * (fight ? 13 : 9) * dt; yv += clamp(clamp(dy * 11, -top, top) - yv, -grip, grip); pv += clamp(clamp(dp * 9, -top, top) - pv, -grip, grip); if (abs(yv * dt) > abs(dy) && yv * dy > 0) yv = dy / dt; if (abs(pv * dt) > abs(dp) && pv * dp > 0) pv = dp / dt; input.yaw = wrap(self.yaw + yv * dt); input.pitch = (self.pitch || 0) + pv * dt;
     // ---- trigger
     if (t > restAt) restAt = t + 2 + rnd() * 2.5; if (restAt - t < (1 - s) * 1.4 && !climbing && !puddle) fire = false; // the weaker, the more it lets go of the trigger
     if (W.kind === 'charge') { if (fire && ink > W.inkMin) held = min(1, held + dt * 1000 / W.chargeMs); else if (!fire) held = max(0, held - dt * 3); const full = puddle ? 0.12 : climbing ? 0.3 : fight ? (dist < 9 ? 0.6 : 1) : 0.92; if (fire && aimed && held >= full && ink >= W.inkMin + (W.ink - W.inkMin) * held) { out.fire = true; out.charge = held; held = 0; wait = t + 0.45 + rnd() * 0.5; spot = -1; } else out.charge = held; if (fire) dive = false; }

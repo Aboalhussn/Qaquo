@@ -3,9 +3,10 @@
 import '../net/lobby.css';
 import './solo.css';
 import { RULES, ARENAS, CHARACTERS } from '../../shared/battle/config.js';
-import { RULES as PAINT, WEAPONS as ARMS } from '../../shared/paint/config.js';
+import { RULES as PAINT, WEAPONS as ARMS, PAINTERS } from '../../shared/paint/config.js';
 import { armPic, LINES } from '../paint/pics.js';
 import { face } from '../net/faces.js';
+import { painterFace } from '../paint/people/faces.js';
 import racePic from './pic-race.webp';
 import warPic from './pic-war.webp';
 const paintPic = Object.values(import.meta.glob('./pic-paint.webp', { eager: true, import: 'default' }))[0] || '';
@@ -39,13 +40,13 @@ export function createSoloMenu({ onRace, onWar, onPaint, onBack }) {
 
   // the paint match's choices, with a memory of their own
   function paintPage() {
-    const KEY2 = 'qaquo-solo-paint', L = { char: LISTS.char, weapon: ARMS.map(w => w.id), minutes: PAINT.minutes, size: PAINT.sizes, level: LISTS.level }, my = { char: now.char, weapon: 0, minutes: PAINT.defaultMinutes, size: PAINT.defaultSize, level: 'medium' }, redo = [];
+    const KEY2 = 'qaquo-solo-paint', L = { char: PAINTERS.map(c => c.id), weapon: ARMS.map(w => w.id), minutes: PAINT.minutes, size: PAINT.sizes, level: LISTS.level }, my = { char: 0, weapon: 0, minutes: PAINT.defaultMinutes, size: PAINT.defaultSize, level: 'medium' }, redo = [];
     try { const s = JSON.parse(localStorage.getItem(KEY2)) || {}; for (const k in L) if (L[k].includes(s[k])) my[k] = s[k]; } catch { /* private mode, or something odd was saved */ }
     const put = (k, v) => { my[k] = v; try { localStorage.setItem(KEY2, JSON.stringify(my)); } catch { /* private mode */ } redo.forEach(f => f()); };
     const pick2 = (k, cls, label, fill) => { const b = L[k].map(v => { const e = el('button', { type: 'button', onclick: () => put(k, v) }); fill(e, v); return e; }); redo.push(() => b.forEach((e, i) => e.setAttribute('aria-pressed', String(L[k][i] === my[k])))); return el('div', { className: cls, role: 'group', 'aria-label': label }, ...b); };
-    const who = el('b'); redo.push(() => { who.textContent = CHARACTERS[my.char].name; });
+    const who = el('b'); redo.push(() => { who.textContent = PAINTERS[my.char].name; });
     const page = el('section', { className: 'solo-war solo-paint', tabIndex: -1, 'aria-label': 'صبغ وحدك' }, head('صبغ ضد الكمبيوتر', () => show('pick')),
-      el('div', { className: 'card' }, el('div', { className: 'who1' }, 'شخصيتك', who), pick2('char', 'solo-chars', 'شخصيتك', (b, v) => { b.innerHTML = face(CHARACTERS[v].key); b.title = CHARACTERS[v].name; b.setAttribute('aria-label', CHARACTERS[v].name); }),
+      el('div', { className: 'card' }, el('div', { className: 'who1' }, 'شخصيتك', who), pick2('char', 'solo-chars four', 'شخصيتك', (b, v) => { b.innerHTML = painterFace(v); b.title = PAINTERS[v].name; b.setAttribute('aria-label', PAINTERS[v].name); }),
         pick2('weapon', 'solo-arms', 'سلاحك', (b, v) => { const pic = el('i'); armPic(pic, v); b.append(pic, el('span', {}, el('b', { textContent: ARMS[v].name }), el('small', { textContent: LINES[v] }))); })),
       el('div', { className: 'card' }, row('الوقت', pick2('minutes', 'pick', 'الوقت بالدقايق', (b, v) => { b.textContent = `${v} د`; b.setAttribute('aria-label', `${v} دقايق`); })), row('الفريق', pick2('size', 'pick', 'كم لاعب بكل فريق', (b, v) => { b.textContent = `${v} ضد ${v}`; })), row('الصعوبة', pick2('level', 'pick', 'الصعوبة', (b, v) => { b.textContent = { easy: 'سهل', medium: 'وسط', hard: 'صعب' }[v]; }))),
       el('button', { type: 'button', className: 'big go', textContent: 'ابدي الصبغ', onclick: () => { const { level, ...o } = my; onPaint({ ...o, skill: SKILL[level] }); } }));
