@@ -1,7 +1,8 @@
-// Dev page paint-view.html: ?q=high|low &cam=x,y,z,tx,ty,tz &paint=0|1 &top=0..1 &own=0|1 &fov=70 &live=1 (keeps running and painting)
+// Dev page paint-view.html: ?map=marsa &q=high|low &cam=x,y,z,tx,ty,tz &paint=0|1 &top=0..1 &own=0|1 &fov=70 &live=1 (keeps running and painting)
 import * as THREE from 'three';
 import '../../net/lobby.css';
-import { createArena } from '../arena.js';
+import { createArena, loadPlace } from '../arena.js';
+import { mapOf } from '../../../shared/paint/map.js';
 import { roundDrop, packDrop, DROP } from '../../../shared/paint/grid.js';
 import { topAt } from '../../../shared/paint/map.js';
 import { rng } from './textures.js';
@@ -18,7 +19,7 @@ export function pretend(map, paint, share = 1) {
 }
 if (location.pathname.includes('paint-view')) {
   const R = new THREE.WebGLRenderer({ antialias: !low, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.toneMapping = THREE.NeutralToneMapping; R.shadowMap.enabled = true; document.body.prepend(R.domElement); R.debug.checkShaderErrors = true;
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(70, 1, 0.2, 2600), t0 = performance.now(), A = createArena({ quality: low ? 'low' : 'high', renderer: R }), built = performance.now() - t0; scene.add(A.root); A.apply(scene); A.setOwn(num('own', 0));
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(70, 1, 0.2, 2600), map = mapOf(u.get('map')), look = await loadPlace(map.id), t0 = performance.now(), A = createArena({ quality: low ? 'low' : 'high', renderer: R, map, look }), built = performance.now() - t0; scene.add(A.root); A.apply(scene); A.setOwn(num('own', 0));
   const size = () => { R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; }; addEventListener('resize', size); size();
   const paint = d => { const b = new Uint8Array(DROP); packDrop(new DataView(b.buffer), 0, d); A.addDrops(b); };
   if (u.get('paint') !== '0') pretend(A.map, paint, num('share', 1)); 
