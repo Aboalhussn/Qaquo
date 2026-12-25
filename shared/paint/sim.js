@@ -22,7 +22,8 @@ export function floorUnder(map, x, y, z, grates = false) {
 export function newWalker(spawn, team = spawn.team ?? 0) {
   const w = { x: spawn.x, y: spawn.y, z: spawn.z, vx: 0, vy: 0, vz: 0, yaw: spawn.yaw || 0, pitch: 0, team, ground: true, dive: false, climb: false, hidden: false, flags: 0, fell: false,
     own: false, foe: false, noise: 0, // own / foe: whose paint one is in; noise 0..1: how much a diving person stirs the paint
-    wx: 0, wz: 0, wt: 0, cx: 0, cz: 0, soak: 0, press: 0, held: false, late: 0, hop: false, slide: false }; // wall touched last (outwards) and its top; small timers
+    wx: 0, wz: 0, wt: 0, cx: 0, cz: 0, soak: 0, press: 0, held: false, late: 0, hop: false, slide: false, fx: 0, fz: 0, ft: 0, spins: 0 }; // fx, fz: direction of the last fast swim, ft: how long that still counts; spins: turns jumped so far
+  // wall touched last (outwards) and its top; small timers
   return Object.defineProperty(w, 'map', { value: null, writable: true, enumerable: false }); // so muzzle(w) knows the walls
 }
 const ownWall = (w, grid, y) => grid.wall(w.cx, y, w.cz, w.wx, w.wz) === w.team + 1;
@@ -46,7 +47,7 @@ function step(w, wx, wz, wl, wantDive, h, grid, map, hash, speed) {
     if (col < 0) for (const s of list0) if (s.kind === 'deck' && w.x >= s.x0 && w.x <= s.x1 && w.z >= s.z0 && w.z <= s.z1 && abs(s.y1 - w.y) < 0.1) own = (s.z0 > 0 ? 0 : 1) === w.team; // the own deck is as good as paint
     if (own) w.soak = 0.12; else w.soak = w.foe ? 0 : max(0, w.soak - h); w.own = own || w.soak > 0; // small bare specks do not count
   } else { w.foe = false; w.own = false; }
-  w.dive = wantDive && !(w.ground && w.foe);
+  w.dive = wantDive && !(w.ground && w.foe); { const v = sqrt(w.vx * w.vx + w.vz * w.vz); if (w.ground && w.dive && w.own && v > BODY.dive * 0.78) { w.fx = w.vx / v; w.fz = w.vz / v; w.ft = BODY.spinMs / 1000; } else w.ft = max(0, w.ft - h); }
   // climbing
   const touch = w.wx !== 0 || w.wz !== 0, into = touch ? -(wx * w.wx + wz * w.wz) : 0, was = w.climb;
   w.climb = w.dive && touch && w.wt > w.y + BODY.step && (was ? into > -0.35 : into > 0.25) && onOwnWall(w, grid);
@@ -60,7 +61,8 @@ function step(w, wx, wz, wl, wantDive, h, grid, map, hash, speed) {
     const base = speed ?? BODY.run, v = sqrt(w.vx * w.vx + w.vz * w.vz); let top, a;
     if (w.ground) { top = w.dive ? (w.own ? BODY.dive : BODY.crawl) : w.foe ? min(BODY.foePaint, base) : base; a = v > top * wl + 0.5 ? 34 : BODY.accel; if (wx * w.vx + wz * w.vz < -0.5) a *= 1.4; /* turning round bites */ } else { top = max(base, min(v, BODY.dive)); a = wl > 0.05 ? BODY.airAccel : 5; }
     const dx = wx * top - w.vx, dz = wz * top - w.vz, d = sqrt(dx * dx + dz * dz), m = a * h; if (d <= m) { w.vx += dx; w.vz += dz; } else { w.vx += dx / d * m; w.vz += dz / d * m; }
-    if (w.press > 0 && w.late > 0) { w.press = w.late = 0; w.vy = BODY.jump * (w.foe ? 0.86 : 1); w.ground = false; w.hop = true; } else if (w.ground) { w.vy = 0; w.hop = false; }
+    if (w.press > 0 && w.late > 0 && w.dive && w.own && w.ft > 0 && wl > 0.5 && wx * w.fx + wz * w.fz < -0.3 * wl) { w.press = w.late = w.ft = 0; w.vx = wx / wl * BODY.spin; w.vz = wz / wl * BODY.spin; w.vy = BODY.jump * BODY.spinJump; w.ground = false; w.hop = false; w.spins++; } // the turn in one leap
+    else if (w.press > 0 && w.late > 0) { w.press = w.late = 0; w.vy = BODY.jump * (w.foe ? BODY.foeJump : 1); w.ground = false; w.hop = true; } else if (w.ground) { w.vy = 0; w.hop = false; }
     else { w.vy = max(-24, w.vy - BODY.gravity * h * (w.vy > 0 && w.hop && !w.held ? BODY.cut : w.held && w.hop && abs(w.vy) < 1.6 ? BODY.float : w.vy < 0 ? BODY.fall : 1)); if (w.dive && touch && into > 0.25 && w.wt > w.y + BODY.step && w.vy < -BODY.wallSlide) { w.vy = min(-BODY.wallSlide, w.vy + 60 * h); w.slide = true; } } // a diver pressed against a bare wall slides down it
   }
   // sideways; one step is never longer than 0.2 m, half a body
@@ -121,6 +123,7 @@ export function aimDirs(id, yaw, pitch, seed = 0, air = false) {
   const s = WEAPONS[id], rnd = rng((seed >>> 0) + id * 7919 + 1), a = air ? s.airSpread : s.spread, n = s.pellets || 1;
   if (s.kind === 'slosh') return Array.from({ length: n }, (_, k) => dirOf(yaw + (rnd() - 0.5) * 2 * a + ((k & 1) - 0.5) * a, min(1.45, pitch + s.lift * (k === 0 ? -0.55 : k === n - 1 ? 1.12 : 0.1 + 0.7 * k / (n - 1))) + (rnd() - 0.5) * 0.03)); // one wave, from the feet to its far end
   if (s.windupMs === 0) { const q = (seed & 1) * 2 - 1; return Array.from({ length: n }, (_, k) => { const u = (k + 0.5) / n * 2 - 1; return dirOf(yaw + a * u + (rnd() - 0.5) * 0.04, pitch + 0.06 - 0.16 * u * u + 0.1 * u * q + (rnd() - 0.5) * 0.05); }); } // brush: a slanted cut, the other way round next time
+  if (air && s.airReach) return Array.from({ length: n }, (_, k) => { const d = dirOf(yaw + a * (rnd() * 2 - 1), pitch - 0.42 + 0.68 * k / (n - 1)), q = 0.75 + (s.airReach - 0.75) * k / (n - 1); d.x *= q; d.y *= q; d.z *= q; return d; }); // roller in the air: one long narrow stroke straight ahead; a longer direction flies faster
   if (n > 1) return Array.from({ length: n }, (_, k) => dirOf(yaw + a * ((k + 0.5) / n * 2 - 1) + (rnd() - 0.5) * 0.06, pitch + [0.1, -0.2, 0.26][k % 3] + (rnd() - 0.5) * 0.08)); // a fan, near and far
   if (!a) return [dirOf(yaw, pitch)]; const q = rnd() * 2 * Math.PI, r = a * sqrt(rnd()); return [dirOf(yaw + cos(q) * r, pitch + sin(q) * r * 0.5)];
 }
