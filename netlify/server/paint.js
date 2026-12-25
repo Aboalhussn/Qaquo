@@ -247,7 +247,7 @@ export class PaintMatch {
       if (t < p.shieldTill && t >= p.shieldAt) { p.shieldAt = t + SHIELD.dropEveryMs; const f = this.floorAt(p.x, p.y, p.z); if (p.y - f < 1.5) this.paint(t, p.x, f + 0.1, p.z, SHIELD.dropR, p, false); }
       const c = this.colour(p, p.x, p.y, p.z), dive = !!(p.flags & PF.DIVE), wet = dive && (c === p.team + 1 || (p.flags & PF.CLIMB && this.climbs(p, p.x, p.y, p.z)));
       if (wet) p.wetAt = t; if (t < p.restTill) { /* nothing comes in right after a bomb */ } else if (wet && t - p.usedAt > 100) p.ink = Math.min(RULES.tank, p.ink + RULES.refillDive * dt); else if (t - p.usedAt > REFILL_WAIT) p.ink = Math.min(RULES.tank, p.ink + RULES.refillStand * dt);
-      if (c === 2 - p.team && p.y - this.floorAt(p.x, p.y, p.z) < 0.25 && !this.isSafe(p) && p.hp > RULES.foePaintFloor) { p.hurtAt = t; if (t >= p.wetHurtAt) { p.wetHurtAt = t + 500; const by = p.hurtBy; this.hurt(p, null, 'paint', Math.min(RULES.foePaintDps / 2, p.hp - RULES.foePaintFloor), p.x, p.y, p.z); p.hurtBy = by; } }
+      if (c === 2 - p.team && p.y - this.floorAt(p.x, p.y, p.z) < 0.25 && !this.isSafe(p) && p.hp > RULES.foePaintFloor) { p.hurtAt = t; if (t >= p.wetHurtAt) { p.wetHurtAt = t + 500; const by = p.hurtBy; this.hurt(p, null, 'paint', Math.min(RULES.foePaintDps / 2, p.hp - RULES.foePaintFloor), p.x, p.y, p.z); p.hp = Math.max(p.hp, RULES.foePaintFloor); p.hurtBy = by; } }
       else if (p.hp < RULES.hp && t - p.hurtAt >= RULES.regenAfterMs && t - p.healAt >= 200) { p.healAt = t; p.hp = Math.min(RULES.hp, p.hp + (wet ? RULES.regenDive : RULES.regenStand) / 5); this.send({ k: 'heal', id: p.id, hp: Math.ceil(p.hp) }); }
     }
     this.think(Math.min(dt, 0.1), t);

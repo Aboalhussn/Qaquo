@@ -115,7 +115,7 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
   function flyShots(dt) {
     targets.length = 0; for (const p of people.values()) if (!p.out && p.seen) targets.push(p); let splats = 0;
     for (let i = shots.length - 1; i >= 0; i--) {
-      const s = shots[i], t0 = s.t, t1 = s.t = t0 + (s.left ?? dt), bomb = s.w === BOMB.id, burst = !bomb && WEAPONS[s.w].kind === 'burst'; let hit = null, who = null;
+      const s = shots[i], t0 = s.t, t1 = s.t = t0 + (s.left || dt), bomb = s.w === BOMB.id, burst = !bomb && WEAPONS[s.w].kind === 'burst'; let hit = null, who = null; s.left = 0;
       if (!bomb) for (const p of targets) if (p.team !== s.team && !(p.flags & PF.BUSY) && !s.took?.has(p.id)) { const h = sim.bodyHit(s.f, t0, Math.min(t1, s.f.end.t), p); if (h && (!hit || h.t < hit.t)) { hit = h; who = p; } }
       if (hit) { if (s.mine) { net.paint.hit({ shot: s.shot, target: who.id, x: hit.x, y: hit.y, z: hit.z }); if (!who.safe) mark('body'); } if (burst) boom(s, hit.x, hit.y, hit.z); else fx.burst(hit.x, hit.y, hit.z, 0, 1, 0, s.color, 0.7); if (s.through) { (s.took ||= new Set()).add(who.id); s.left = t1 - hit.t; s.t = hit.t; i++; } else cut(i); continue; } // a full charge goes on through; look again from here
       const e = s.f.end; if (t1 < e.t) continue; if (bomb) { if (e.faded || t1 > e.t + 0.6) cut(i); else if (t1 > e.t + 0.12 && !s.done) { s.done = true; boom(s, e.x, e.y, e.z); cut(i); } continue; }
