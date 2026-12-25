@@ -10,10 +10,10 @@ export function createKartView(def, { quality = 'high', shadow = quality !== 'lo
   group.add(tilt); tilt.add(model.group);
   if (!shadow) model.group.traverse(o => { o.castShadow = false; }); // the soft blob in effects.js is enough
   const prev = { p: new THREE.Vector3(), q: new THREE.Quaternion(), h: 0 }, next = { p: new THREE.Vector3(), q: new THREE.Quaternion(), h: 0 };
-  let roll = 0, pitch = 0, squash = 0, squashV = 0, lean = 0, look = 0, lastSpeed = 0, cheer = 0, trick = -1, scale = 1, fresh = true, turn = 0, rise = 0, tuck = 0, inside = false;
+  let roll = 0, pitch = 0, squash = 0, squashV = 0, lean = 0, look = 0, lastSpeed = 0, cheer = 0, trick = -1, scale = 1, fresh = true, turn = 0, rise = 0, inside = false;
 
   let bits = null; // lamps, glass and the like: too small to see from afar
-  const pose = () => { tilt.rotation.y = inside ? 0 : turn; tilt.position.y = inside ? 0 : rise; model.body.rotation.x = inside ? pitch * 0.3 : pitch; if (model.driver) model.driver.lean.rotation.x = inside ? 0 : tuck; }; // the chest never rises in front of the driver's own eyes
+  const pose = () => { tilt.rotation.y = inside ? 0 : turn; tilt.position.y = inside ? 0 : rise; };
   const view = {
     group, model, position: group.position, heading: 0, get size() { return scale; },
     // Call once after every physics step.
@@ -47,7 +47,7 @@ export function createKartView(def, { quality = 'high', shadow = quality !== 'lo
       const d = model.driver; if (!d) return;
       cheer = Math.max(0, cheer - dt);
       lean += ((k.steer * 0.13 + drifting * 0.12) - lean) * ease(8, dt); look += ((-k.steer * 0.35 - drifting * 0.25) - look) * ease(7, dt);
-      tuck = k.boost.time > 0 ? 0.1 : 0; d.lean.rotation.set(inside ? 0 : tuck, 0, -lean); d.head.rotation.set(cheer > 0 ? 0.25 + Math.sin(cheer * 18) * 0.08 : 0, look, lean * 0.6);
+      d.lean.rotation.set(k.boost.time > 0 && !inside ? 0.1 : 0, 0, -lean); d.head.rotation.set(cheer > 0 ? 0.25 + Math.sin(cheer * 18) * 0.08 : 0, look, lean * 0.6);
     },
     // Seen by its own driver: no head in the way, and no spins or flips. Right before that view is drawn; false for everybody else's.
     cockpit(on) { if (on === inside) return; inside = on; pose(); model.driver?.inside(on); tilt.updateWorldMatrix(true, true); },
