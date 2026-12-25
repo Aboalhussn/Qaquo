@@ -81,7 +81,7 @@ async function step(name, ms, f) {
 const named = () => run(() => { const i = document.querySelector('.home input[autocomplete=nickname]') || document.querySelector('.home input'); i.value = 'تجربة'; i.dispatchEvent(new Event('input', { bubbles: true })); return true; });
 // 0 = the room is on this phone, 1 = on the computer
 const place = i => run(k => { document.querySelectorAll('.place button')[k].click(); return true; }, i), create = () => run(() => { [...document.querySelectorAll('.home button')].find(b => b.textContent.includes('سوّي غرفة')).click(); return true; });
-const toFront = () => run(() => { if (window.net.room) window.net.leave(); window.game.go('front'); return true; });
+const toFront = () => run(() => { if (window.net.room) window.net.leave(); [...document.querySelectorAll('.qq.ask:not([hidden]) button')].find(b => b.textContent === 'اطلع')?.click(); window.game.go('front'); return true; }); // "leave?" is asked while a friend is still in the room
 
 let server = null; const bots = [];
 const bot = async (url, first) => { const b = new Bot(url, 'صديق'); bots.push(b); const m = await limit(b.open(first), 10000, 'the friend'); need(m.t === 'joined', 'the friend was refused: ' + m.e); return b; };

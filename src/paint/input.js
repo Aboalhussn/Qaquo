@@ -13,7 +13,7 @@ export function createInput({ canvas, layer }) {
   // bomb: held, the way of the throw is shown; bombTap: let go, it flies
   // cx, cy: how far the pointer moved while the map is open on a computer; pick: a press on the map; num: 1..6 pressed
   const st = { mx: 0, mz: 0, dyaw: 0, dpitch: 0, jump: false, fire: false, dive: false, jumpTap: false, fireTap: false, bombTap: false, specialTap: false, mapTap: false, bomb: false, num: 0, cx: 0, cy: 0, pick: false, map: false,
-    touch: matchMedia('(pointer:coarse)').matches, playing: false, looking: false, scale: 1 };
+    touch: !!window.QaquoApp || matchMedia('(pointer:coarse)').matches, playing: false, looking: false, scale: 1 };
   const keys = new Set(), offs = [], on = (t, k, f, o) => { t.addEventListener(k, f, o); offs.push(() => t.removeEventListener(k, f, o)); };
   let enabled = false, menu = false, everLocked = false, free = false, mouseFire = false, fireFinger = false, diveFinger = false, order = 0, fireAt = 0, diveAt = 0, onState = () => {};
   const stick = document.createElement('div'), nub = document.createElement('i'), pad = document.createElement('div'); stick.className = 'wb-stick'; stick.append(nub); pad.className = 'wb-pad';
