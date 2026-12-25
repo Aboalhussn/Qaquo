@@ -14,15 +14,15 @@ import { createCouch } from './couch/index.js';
 import { keepInk } from './paint/backlog.js';
 
 const Q = new URLSearchParams(location.search), quality = Q.get('q') || (phone || matchMedia('(pointer:coarse)').matches ? 'low' : 'high');
-const net = createNet(), lobby = createLobby(net, { phone, onSolo: name => { myName = name; go('solo'); }, onPad: () => openScan() }); createResults(net); keepInk(net); lobby.visible(false);
-const menu = createSoloMenu({ onRace: () => go('race'), onWar: o => soloWar(o), onPaint: o => soloWar(o, 'paint'), onBack: () => go('front') });
+const net = createNet(), lobby = createLobby(net, { phone, onSolo: (name, mode) => { myName = name; mode === 'race' ? go('race') : go('solo', mode); }, onPad: () => openScan() }); createResults(net); keepInk(net); lobby.visible(false);
+const menu = createSoloMenu({ onWar: o => soloWar(o), onPaint: o => soloWar(o, 'paint'), onBack: () => go('front') });
 const music = createMusic({ front: lobby.root, solo: menu.root });
 let stage = null, myName = '', where = 'front', world = null, race = null, raced = false, war = null, warNet = null, warKind = '', warNo = 0, warResults = null, up = false, couch = null;
 
 // Only in the app: this phone as a joystick for the race on the computer. Its code comes when the button is pressed.
 let scan = null; const openScan = async () => { try { scan ||= (await import('./app/scan.js')).createScan({ phone, onChange: on => { if (stage) stage.covered = on; } }); if (where === 'front' && !net.room) scan.open(); } catch (e) { console.warn(e); lobby.error('صار خطأ. سد اللعبة وافتحها وجرّب مرة ثانية.'); } };
 
-// where: front (name, code, room) | solo (race, war or paint?) | race (alone) | war (a war or a paint match alone) | couch (phones are the joysticks). Online matches start on top of 'front' by themselves.
+// where: front (name, mode, friends, room) | solo (the choices for a war or a paint match alone) | race (alone) | war (a war or a paint match alone) | couch (phones are the joysticks). Online matches start on top of 'front' by themselves.
 function go(to, page) {
   const was = where; where = to; if (was === 'couch' && to !== 'couch') couch.show(false); if (to !== 'war') endSoloWar(); if (to !== 'race') { race?.stop(); race?.hud.show('none', {}); }
   if (to === 'solo') menu.show(page); else menu.hide(); if (to === 'race') race.menu(); if (to === 'couch') couch.show(true); curtain();
@@ -30,8 +30,8 @@ function go(to, page) {
 const onFoot = k => k === 'war' || k === 'paint'; // these two share one place: `war` is the client of either
 const online = () => (net.race && net.room?.state === 'racing' ? net.race.kind || 'race' : null);
 const curtain = () => { couch?.front(up && where === 'front' && !net.room); lobby.visible(up && where === 'front' && !(online() && (onFoot(net.race.kind) || race?.online)) && net.room?.state !== 'results'); };
-// Leaving a race alone goes back to its menu, and leaving that menu goes back to the choice between race and war.
-const quitRace = () => (lobby.asking ? 0 /* 'stay' must find the race still on */ : where !== 'race' ? go('front') : go(raced ? 'race' : 'solo'));
+// Leaving a race alone goes back to its menu, and leaving that menu goes back to the first screen.
+const quitRace = () => (lobby.asking ? 0 /* 'stay' must find the race still on */ : where !== 'race' ? go('front') : go(raced ? 'race' : 'front'));
 
 // The war or paint client for this net: the room's, or a match alone. True when it is ready and still wanted.
 async function startWar(n, kind = 'war') {

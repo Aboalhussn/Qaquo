@@ -2,7 +2,7 @@
 
 # قاقو
 
-لعبة سباق وحرب كارتونية تنلعب بالمتصفح، على الكمبيوتر والتلفون. العب وحدك ضد الكمبيوتر، أو من 2 إلى 6 أصدقاء بغرفة رمزها 4 أرقام.
+لعبة سباق وحرب وصبغ كارتونية تنلعب بالمتصفح، على الكمبيوتر والتلفون. بأول شاشة اختار المود، وبعدين **العب وحدك** أو **ويه أصدقائك**. العب وحدك ضد الكمبيوتر، أو من 2 إلى 6 أصدقاء بغرفة رمزها 4 أرقام.
 
 ## شلون تشغلها
 
@@ -17,7 +17,7 @@
 ## شلون يدخلون أصدقائك
 
 1. اربط التلفونات والكمبيوتر على نفس الواي فاي.
-2. سوّي غرفة جديدة، ودوس **دز الرابط**. أو خليهم يفتحون العنوان المكتوب بالشباك الأسود (مثل `http://192.168.1.7:5173`) ويكتبون الرمز.
+2. دوس **ويه أصدقائك** ثم **سوّي غرفة جديدة**، ودوس **دز الرابط**. أو خليهم يفتحون العنوان المكتوب بالشباك الأسود (مثل `http://192.168.1.7:5173`) ويكتبون الرمز.
 
 ما يفتح عند صديقك؟ تأكد إنه على نفس الواي فاي مو على بيانات التلفون، وإن ويندوز مسموحله بالشبكة. واي فاي الضيوف أحياناً يمنع الأجهزة عن بعضها.
 
@@ -26,7 +26,7 @@
 نزّل [qaquo.apk](https://github.com/Aboalhussn/Qaquo/raw/android/android/download/qaquo.apk) على التلفون وافتحه. يحتاج أندرويد 8 أو أحدث.
 
 - **وحدك:** بدون إنترنت وبدون كمبيوتر.
-- **ويه أصدقائك:** واحد منكم يدوس **سوّي غرفة جديدة** والباقين يكتبون الرمز. كلكم على نفس الواي فاي، أو على نقطة اتصال تلفون واحد منكم.
+- **ويه أصدقائك:** واحد منكم يدوس **ويه أصدقائك** ثم **سوّي غرفة جديدة**، والباقين يكتبون الرمز. كلكم على نفس الواي فاي، أو على نقطة اتصال تلفون واحد منكم.
 - **جوستك للحاسبة:** شغّل اللعبة على الحاسبة، ودوس **جوستك للحاسبة** بالتطبيق وصوّر الكود اللي على الشاشة، أو اكتب أرقامه الأربعة.
 
 ## التلفونات جوستك
@@ -65,6 +65,12 @@
 | بدّل السلاح | `1` و `2` أو العجلة | بدّل السلاح |
 | النقاط والقائمة | `Tab` و `Esc` | الأزرار فوك |
 
+## مود الصبغ
+
+فريقين بساحة **مرسى دجلة**، واللي يصبغ كاع أكثر لمن يخلص الوقت يفوز. وحدك ضد الكمبيوتر، أو بغرفة ويه أصدقائك والكمبيوتر يكمل الفرق إذا تريدون. ست أسلحة: رشاش الصبغ، الرولة، القنّاص، القاذف، الفرشة والسطل.
+
+الحركة والرمي مثل الحرب. على الكمبيوتر: `Shift` تغوص بصبغ فريقك وتعبي الخزان، `Q` قنبلة، `E` القدرة الخاصة، و `M` الخريطة.
+
 ## أسلحة الحرب
 
 تبدي بمسدس **برق**، ذخيرته ما تخلص. الباقي بصناديق الساحة، وكل صندوق يرجع بسلاح غيره:
@@ -88,7 +94,7 @@
 
 ## English
 
-Cartoon kart racing and a war mode on foot, in the browser, alone or with 2 to 6 friends in a room with a 4-digit code.
+Cartoon kart racing, a war mode on foot and a paint mode (two teams, the one that covers more ground wins), in the browser, alone or with 2 to 6 friends in a room with a 4-digit code.
 
 War mode has ten stylised guns and a grenade. Everyone starts with the pistol (Barq); crates in the arena bring the others: sniper, launcher, shotgun, air-shock cannon, rifle, frost gun (slows), ricochet carbine (bounces 4 times), returning blade and SMG. Their numbers are in `shared/battle/config.js`, their models in `src/battle/arms/guns`.
 
@@ -102,12 +108,13 @@ Install [Node.js](https://nodejs.org) LTS (20.19+, 22.12+ or newer), then double
 
 | Folder | What is in it |
 |---|---|
-| `src/main.js`, `src/app` | the page that joins everything |
+| `src/main.js`, `src/app` | the page that joins everything, the logo, the pages for playing alone |
 | `src/world` | the world and the track |
 | `src/race` | racing, see its `README.md` and `CONTRACT.md` |
 | `src/battle` | the war mode |
+| `src/paint`, `shared/paint` | the paint mode |
 | `src/couch`, `src/pad`, `pad.html` | phones as joysticks: the computer's side and the phone's page, see `src/couch/README.md` |
-| `src/net`, `netlify/server` | rooms: the page's side and the server's side |
+| `src/net`, `netlify/server` | rooms: the page's side (with the first screen) and the server's side |
 | `shared` | rules and maths used by both sides |
 | `scripts` | `start.mjs` (npm start), `lan.mjs` (finds the wifi address) |
 

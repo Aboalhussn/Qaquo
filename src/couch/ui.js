@@ -30,7 +30,7 @@ export function createCouchUi({ session, link, qrSvg, lan = null, onOpen = () =>
   const keys = [], keyB = () => { const b = el('b', { className: 'cc-key', dir: 'ltr' }); keys.push(b); return b; };
 
   // beside the front page
-  const frontCard = el('button', { type: 'button', className: 'cc cc-front', hidden: true, onclick: () => onOpen() }, el('strong', { textContent: 'صوّر الكود بالتلفون ويصير جوستك' }), qr(''), el('span', { className: 'cc-line' }, 'الرمز', keyB()));
+  const frontCard = el('button', { type: 'button', className: 'cc cc-front', hidden: true, onclick: () => onOpen() }, el('strong', { textContent: 'خلي تلفونك جوستك' }), qr(''), el('span', { className: 'cc-line' }, keyB()));
 
   // lobby
   const address = el('bdi', { className: 'cc-url', dir: 'ltr' }), byHand = el('div', { className: 'cc-hand' }, el('span', { textContent: 'لو اكتب بالمتصفح' }), address, el('div', { className: 'cc-line' }, 'الرمز', keyB()));

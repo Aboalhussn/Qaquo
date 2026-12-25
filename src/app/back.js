@@ -11,6 +11,7 @@ export function createBack({ net, lobby, scan, state, quitRace, quitWar }) {
     else if (where === 'war') quitWar(); // still loading, or the results
     else if (where === 'solo') { document.activeElement?.blur?.(); escape(); } // solo.js: one step back
     else if (net.room) lobby.askLeave();
+    else if (lobby.back()) { /* from the friends' page to the first screen */ }
     else return false;
     return true;
   };
