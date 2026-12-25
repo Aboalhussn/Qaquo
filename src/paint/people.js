@@ -6,30 +6,33 @@ import * as THREE from 'three';
 import { PAINTERS } from '../../shared/paint/config.js';
 import { Clay } from './people/clay.js';
 import { CAST, rigs, heads } from './people/cast.js';
-import { AW, AH, CELLS, drawFace } from './people/head.js';
 import { occluders, GRIP } from './people/wear.js';
 import { material } from './people/look.js';
+import { headGeometry, Visage } from './people/visage.js';
+import { PERSON } from './people/persons.js';
 import { Mover, HOLD } from './people/anim.js';
 export { painterFace } from './people/faces.js';
-const geos = new Map(), atlases = new Map(), css = n => '#' + n.toString(16).padStart(6, '0'), idOf = c => ((c | 0) % PAINTERS.length + PAINTERS.length) % PAINTERS.length; let made = 0;
+const geos = new Map(), atlases = new Map(), css = n => '#' + n.toString(16).padStart(6, '0'), idOf = c => ((c | 0) % PAINTERS.length + PAINTERS.length) % PAINTERS.length; let made = 0; const LOD_AT = 7;
 const geometry = (id, low, team) => { const k = `${id}|${low}|${team}`; if (!geos.has(k)) { const R = rigs[id], M = new Clay({ low, bones: R.idx, team, occ: occluders(R) }); CAST[id].build(M, R, heads[id]); geos.set(k, M.geometry()); } return geos.get(k); };
-// five moods and the badge in one picture. Clear pixels keep the colour of their square, so edges stay clean when it is small.
-function atlas(id, team, low, N = low ? 256 : 512) {
-  const k = `${id}|${team}|${N}`; if (atlases.has(k)) return atlases.get(k); const c = document.createElement('canvas'), F = CAST[id].face; c.width = AW * N; c.height = AH * N; const g = c.getContext('2d', { willReadFrequently: true }), data = new Uint8Array(c.width * c.height * 4), W = c.width;
-  CELLS.forEach(([x, y], i) => { g.save(); g.beginPath(); g.rect(x * N, y * N, N, N); g.clip(); g.translate(x * N, y * N); if (i < 5) drawFace(g, N, { ...F, mark: F.mark && ((a, b, d, e) => F.mark(a, b, d, e, css(team))) }, i); else CAST[id].badge(g, N, css(team)); g.restore(); const px = g.getImageData(x * N, y * N, N, N).data, base = i < 5 ? F.skin : 0xf6f2ea, b0 = base >> 16, b1 = (base >> 8) & 255, b2 = base & 255; for (let r = 0; r < N; r++) for (let q = 0; q < N; q++) { const s = (r * N + q) * 4, d = ((AH * N - 1 - (y * N + r)) * W + x * N + q) * 4, a = px[s + 3]; if (a < 6) { data[d] = b0; data[d + 1] = b1; data[d + 2] = b2; data[d + 3] = 0; } else { data[d] = px[s]; data[d + 1] = px[s + 1]; data[d + 2] = px[s + 2]; data[d + 3] = a; } } });
-  const t = new THREE.DataTexture(data, W, AH * N); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = low ? 1 : 4; t.needsUpdate = true; atlases.set(k, t); return t;
+// the badge on the clothes. Clear pixels keep its light colour, so edges stay clean when it is small.
+function atlas(id, team, low, N = low ? 128 : 256) {
+  const k = `${id}|${team}|${N}`; if (atlases.has(k)) return atlases.get(k); const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }), data = new Uint8Array(N * N * 4); CAST[id].badge(g, N, css(team)); const px = g.getImageData(0, 0, N, N).data;
+  for (let r = 0; r < N; r++) for (let q = 0; q < N; q++) { const s = (r * N + q) * 4, d = ((N - 1 - r) * N + q) * 4, a = px[s + 3]; if (a < 6) data.set([0xf6, 0xf2, 0xea, 0], d); else data.set([px[s], px[s + 1], px[s + 2], a], d); }
+  const t = new THREE.DataTexture(data, N, N); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = low ? 1 : 4; t.needsUpdate = true; atlases.set(k, t); return t;
 }
 let ringGeo = null; const rings = new Map();
 function ringMesh(color) { ringGeo ||= new THREE.RingGeometry(0.44, 0.52, 40).rotateX(-Math.PI / 2); if (!rings.has(color)) rings.set(color, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); const m = new THREE.Mesh(ringGeo, rings.get(color)); m.position.y = 0.035; m.renderOrder = 1; return m; }
-export function createPainter(charId = 0, { teamColor = null, quality = 'high', ring: wantRing = true, detail = 0 } = {}) {
-  const id = idOf(charId), C = CAST[id], R = rigs[id], low = quality === 'low', team = teamColor ?? C.accent, geo = geometry(id, low, team), mat = material(atlas(id, team, low, detail || undefined), team, low, id), root = new THREE.Group(), body = new THREE.Group(), hand = new THREE.Group(), b = {}, list = []; root.name = 'painter:' + PAINTERS[id].key;
+export function createPainter(charId = 0, { teamColor = null, quality = 'high', ring: wantRing = true } = {}) {
+  const id = idOf(charId), C = CAST[id], R = rigs[id], low = quality === 'low', team = teamColor ?? C.accent, geo = geometry(id, low, team), mat = material(atlas(id, team, low), team, low, id), root = new THREE.Group(), body = new THREE.Group(), hand = new THREE.Group(), b = {}, list = []; root.name = 'painter:' + PAINTERS[id].key;
   for (const [n, par, x, y, z] of R.bones) { const o = new THREE.Bone(); o.name = n; o.userData.w = [x, y, z]; if (par) { const q = b[par].userData.w; o.position.set(x - q[0], y - q[1], z - q[2]); b[par].add(o); } else o.position.set(x, y, z); b[n] = o; list.push(o); }
   const mesh = new THREE.SkinnedMesh(geo, mat); mesh.add(b.hips); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(list)); mesh.boundingSphere = geo.boundingSphere.clone(); mesh.boundingBox = geo.boundingBox.clone(); mesh.castShadow = true; mesh.receiveShadow = !low;
+  // the head: a fine one near the camera, a light one far away
+  const key = PAINTERS[id].key, who = PERSON[key], hg = low ? [headGeometry(key, heads[id], true, team)] : [headGeometry(key, heads[id], false, team), headGeometry(key, heads[id], true, team)], hm = material(null, team, low, id, { ...hg[0].userData.eye, iris: who.iris, root: who.root === 'T' ? new THREE.Color(team).multiplyScalar(0.28) : who.root ?? 0x2c2026, irisR: who.irisR, pupil: who.pupil }), hs = hg.map(g => { const m = new THREE.Mesh(g, hm); m.castShadow = true; m.receiveShadow = !low; return m; }), vis = new Visage(hs, hm.userData.u.uLook.value); if (low) b.head.add(hs[0]); else { const lod = new THREE.LOD(); lod.addLevel(hs[0], 0); lod.addLevel(hs[1], LOD_AT, 0.1); b.head.add(lod); }
   body.scale.setScalar(R.scale); body.add(mesh, hand); root.add(body); let ring = null; if (teamColor !== null && wantRing) { ring = ringMesh(team); root.add(ring); }
-  const uf = mat.userData.u.uFace.value; let mood = -1; const face = e => { if (e === mood) return; mood = e; const [x, y] = CELLS[e]; uf.set(x / AW, -y / AH); };
-  const mover = new Mover(b, { root, body, hand, ring, face, fist: C.fist || 1.08 }, 0.37 * ++made % 5, R), still = {}; mover.update(0, still);
-  return { root, hand, height: 1.78 * R.scale, update: (dt, s) => mover.update(dt, s || still), kick: k => mover.bump(k), toss: () => mover.toss(), grab: () => mover.grab(), triangles: geo.index.count / 3,
-    wear(tank) { b.chest.add(tank.root); tank.root.position.set(0, R.SH[1] - 0.115 - R.CH, C.back ?? 0.158); return true; }, dispose() { root.removeFromParent(); mesh.skeleton.dispose(); mat.dispose(); } };
+  const face = e => vis.set(e);
+  const mover = new Mover(b, { root, body, hand, ring, face, fist: C.fist || 1.08 }, 0.37 * ++made % 5, R), still = {}; mover.update(0, still); vis.update(0);
+  return { root, hand, height: 1.78 * R.scale, update: (dt, s) => { mover.update(dt, s || still); vis.update(Math.min(0.1, dt || 0)); }, kick: k => mover.bump(k), toss: () => mover.toss(), grab: () => mover.grab(), mood(e) { vis.set(e); for (let i = 0; i < 20; i++) vis.update(0.05); }, triangles: (geo.index.count + hg[0].index.count) / 3, head: hg.map(g => g.index.count / 3),
+    wear(tank) { b.chest.add(tank.root); tank.root.position.set(0, R.SH[1] - 0.115 - R.CH, C.back ?? 0.158); return true; }, dispose() { root.removeFromParent(); mesh.skeleton.dispose(); mat.dispose(); hm.dispose(); } };
 }
 
 // ---- first person: the same sleeves and hands, on two free arms
