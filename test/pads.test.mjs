@@ -119,33 +119,3 @@ test('links: a press while the line is away is not lost', async t => {
   s.party(S.key).pads.get(0).client.ws.terminate(); await until(() => a.status === 'reconnecting'); assert.equal(a.up({ k: 'start' }), false); await until(() => ups().includes('start'), 'the phone came back');
   S.down({ k: 'state' }); await until(() => a.got('down')); s.party(S.key).screen.ws.terminate(); await until(() => a.got('screen') === false); a.up({ k: 'pause' }); await until(() => ups().includes('pause'), 'the screen came back'); assert.deepEqual(ups(), ['start', 'pause'], 'an answered one is not asked again');
 });
-
-
-// ---- first or third person: each phone chooses for its own part of the screen
-const viewSession = () => {
-  const subs = {}, down = [], link = { on: (k, f) => { subs[k] = f; }, down: (m, seat) => down.push([seat, structuredClone(m)]), kick() {} }, ses = createSession({ link, karts: ['a', 'b', 'c', 'd', 'e', 'f'] }), log = [];
-  for (const k of ['start', 'stop', 'pause']) ses.on(k, () => log.push(k)); ses.open();
-  const h = { ses, log, down, up: (seat, m) => subs.up({ seat, m }), pads: (...on) => subs.pads(on.map((o, seat) => ({ seat, name: 'p' + seat, on: o })).filter(p => p.on !== null)), told: async seat => { await sleep(0); return down.findLast(d => d[0] === seat)?.[1].you.view; } };
-  h.pads(true, true); return h;
-};
-test('view: third at first, changed in the middle of a race without a restart, the other seat untouched', async () => {
-  const h = viewSession(); assert.deepEqual([h.ses.view('s0'), h.ses.view('s1'), h.ses.view('s5'), h.ses.view('cpu-a')], ['third', 'third', 'third', 'third']); assert.equal(await h.told(0), 'third');
-  h.up(0, { k: 'start' }); h.up(0, { k: 'view', view: 'first' }); assert.equal(h.ses.view('s0'), 'first', 'at once'); assert.equal(h.ses.view('s1'), 'third'); assert.equal(await h.told(0), 'first'); assert.equal(await h.told(1), 'third');
-  assert.equal(h.ses.phase, 'race'); assert.deepEqual(h.log, ['start']); h.up(0, { k: 'pause' }); h.up(1, { k: 'view', view: 'first' }); h.up(0, { k: 'view', view: 'third' }); assert.equal(h.ses.phase, 'paused'); assert.deepEqual([h.ses.view('s0'), h.ses.view('s1')], ['third', 'first']); assert.deepEqual(h.log, ['start', 'pause']);
-});
-test('view: bad values and unknown seats are ignored', async () => {
-  const h = viewSession(); h.up(0, { k: 'view', view: 'first' });
-  for (const view of [undefined, null, '', 0, true, 'FIRST', 'second', '__proto__', ['third'], {}]) h.up(0, { k: 'view', view }); h.up(0, { k: 'view' }); h.up(4, { k: 'view', view: 'first' });
-  assert.equal(h.ses.view('s0'), 'first'); assert.equal(h.ses.view('s4'), 'third'); assert.equal(await h.told(0), 'first'); assert.equal(h.ses.players.length, 2);
-});
-test('view: kept while the phone is away, from race to race, gone with the seat', async () => {
-  const h = viewSession(); h.up(0, { k: 'view', view: 'first' }); h.up(0, { k: 'start' }); h.pads(false, true); assert.equal(h.ses.view('s0'), 'first', 'its picture does not jump'); await sleep(0); h.down.length = 0;
-  h.pads(true, true); assert.equal(h.ses.view('s0'), 'first'); assert.equal(await h.told(0), 'first', 'the phone hears it again'); h.ses.finish([]); h.ses.again(); assert.equal(h.ses.view('s0'), 'first'); h.ses.lobby(); assert.equal(h.ses.view('s0'), 'first');
-  h.pads(null, true); assert.equal(h.ses.view('s0'), 'third'); h.pads(true, true); assert.equal(h.ses.view('s0'), 'third', 'whoever sits there next starts fresh'); assert.equal(await h.told(0), 'third');
-  h.up(1, { k: 'view', view: 'first' }); h.ses.kick(1); assert.equal(h.ses.view('s1'), 'third');
-});
-test('view: a real phone changes it, drops, comes back to it', async t => {
-  const s = await setup(t), L = links(s), S = L.screen(), ses = createSession({ link: S, karts: ['a', 'b'] }); ses.open(); await until(() => S.key); const a = L.pad(S.key); await until(() => a.got('down')?.you.view === 'third');
-  a.up({ k: 'view', view: 'first' }); await until(() => a.got('down').you.view === 'first'); s.party(S.key).pads.get(0).client.ws.terminate(); await until(() => !ses.isOn('s0')); assert.equal(ses.view('s0'), 'first'); const n = a.log.length;
-  await until(() => a.log.slice(n).some(l => l[0] === 'down'), 'told again'); assert.equal(a.got('down').you.view, 'first'); a.leave(); await until(() => !ses.players.length); assert.equal(ses.view('s0'), 'third');
-});

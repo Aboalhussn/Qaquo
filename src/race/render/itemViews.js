@@ -98,8 +98,7 @@ const BODY = {
   gl_FragColor = vec4(c * 1.15, mix(0.96, 0.6, t));`,
   // Shield. fx.x = strength 0..1, fx.y = warning 0..1
   bubble: `
-  vec3 N = normalize(vN), V = normalize(vV), q = normalize(vP), a = abs(q); float seen = 1.0;
-  if (!gl_FrontFacing) { if (length(vV) > 4.0) discard; N = -N; seen = 0.6; } // the far side shows only to the driver sitting inside
+  vec3 N = normalize(vN), V = normalize(vV), q = normalize(vP), a = abs(q);
   float f = pow(1.0 - max(dot(N, V), 0.0), 2.0);
   vec2 uv = a.x > a.y && a.x > a.z ? q.zy / a.x : a.y > a.z ? q.xz / a.y : q.xy / a.z;
   float s = star8((fract(uv * 1.5) - 0.5) * 2.0), line = band(s, 0.7, 0.03);
@@ -107,7 +106,7 @@ const BODY = {
   float glint = pow(max(dot(reflect(-V, N), SUN), 0.0), 40.0);
   vec3 c = mix(mix(vec3(0.0, 0.62, 0.85), vec3(0.45, 1.0, 0.92), f), mix(vec3(0.95, 0.06, 0.05), vec3(1.0, 0.42, 0.12), f), vFx.y);
   c = mix(c, vec3(1.0), line * 0.55 + glint);
-  gl_FragColor = vec4(c, clamp(0.05 + 0.22 * vFx.y + f * 0.9 + line * (0.2 + 0.6 * sweep) + sweep * 0.08 + glint, 0.0, 1.0) * vFx.x * seen);`,
+  gl_FragColor = vec4(c, clamp(0.05 + 0.22 * vFx.y + f * 0.9 + line * (0.2 + 0.6 * sweep) + sweep * 0.08 + glint, 0.0, 1.0) * vFx.x);`,
   // Sticky swirl under a slowed kart. fx.x = strength
   swirl: `
   float r = length(vP.xz), ang = atan(vP.z, vP.x), arm = sin(ang * 4.0 + r * 9.0 + uTime * 2.2);
@@ -219,7 +218,7 @@ export function createItemViews({ scene, env, quality = 'high' }) {
   const markers = layer(flat(), 'marker', 8, { order: 1, decal: true });
   const shocks = layer(flat(), 'shock', 16, { order: 2, decal: true });
   const domes = layer(new THREE.SphereGeometry(1, hi ? 28 : 16, hi ? 12 : 8, 0, TAU, 0, Math.PI / 2), 'dome', 6, { order: 4, side: THREE.DoubleSide });
-  const bubbles = layer(new THREE.SphereGeometry(1, hi ? 28 : 18, hi ? 18 : 12), 'bubble', 8, { order: 5, side: THREE.DoubleSide });
+  const bubbles = layer(new THREE.SphereGeometry(1, hi ? 28 : 18, hi ? 18 : 12), 'bubble', 8, { order: 5 });
   const swirls = layer(flat(), 'swirl', 8, { order: 1, decal: true });
   const arrows = layer(chevron(), 'solid', 48, { solid: true });
   const puffs = layer(part(new THREE.IcosahedronGeometry(1, hi ? 2 : 1), 0xffffff, { smooth: true }), 'solid', nPart, { solid: true });

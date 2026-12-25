@@ -72,7 +72,7 @@ function trunk(low) { // same painted skin as the face, so the join is invisible
 }
 
 export const dahham = {
-  neck: [0, 0.812, -0.06], seat: [0, 0.99, 0.2], scale: 1, tall: (x, y) => y > 0.52 && Math.abs(x) < 0.3,
+  neck: [0, 0.812, -0.06], seat: [0, 0.99, 0.2], scale: 1,
   head(h) {
     const low = h.quality === 'low';
     const skull = sculpt({
