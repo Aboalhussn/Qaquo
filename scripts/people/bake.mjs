@@ -1,5 +1,5 @@
-// node scripts/people/bake.mjs [zain,sama]  ->  src/paint/people/<name>.data.js. Sculpts, thins out, paints and shades the painters once, so the game only unpacks them.
-// DRAFT=1.5 makes everything coarser, for a quick look.
+// node scripts/people/bake.mjs [zain,sama,jad,dima]  ->  src/paint/people/<name>.data.js. Sculpts, thins out, paints and shades the painters once, so the game only unpacks them.
+// DRAFT=1.5 makes everything coarser, FAST=1 leaves out the far version, for a quick look.
 import fs from 'node:fs'; import { zlibSync } from '../../node_modules/three/examples/jsm/libs/fflate.module.js'; import { fileURLToPath } from 'node:url';
 import { clamp } from './sdf.mjs'; import { mesh, sky } from './clay.mjs'; import { buildHead } from './face.mjs'; import { ARM_OUT } from './wardrobe.mjs';
 const OUT = fileURLToPath(new URL('../../src/paint/people/', import.meta.url)), DRAFT = Number(process.env.DRAFT || 1);
@@ -17,12 +17,12 @@ function pack(V, S, mats, bones) {
   return [head, Buffer.from(zlibSync(Uint8Array.from(w.b), { level: 9 })).toString('base64')];
 }
 const join = L => { const o = { P: [], N: [], m: [], x: [], T: [], w: [], uv: [] }; for (const v of L) { const b = o.P.length; for (const k of ['P', 'N', 'm', 'x', 'w', 'uv']) for (const q of v[k]) o[k].push(q); for (const t of v.T) o.T.push(t.map(i => i + b)); } return o; };
-for (const who of (process.argv[2] || 'zain,sama').split(',')) {
+for (const who of (process.argv[2] || 'zain,sama,jad,dima').split(',')) {
   const t0 = Date.now(), S = await import(`./${who}.mjs`), mats = Object.keys(S.mats), bones = S.R.bones.map(b => b[0]), out = [];
   const near = (o, x, y, z) => { let q = 0; for (const [v, k] of [[o.mirror ? Math.abs(x) : x, 0], [y, 1], [z, 2]]) q = Math.max(q, o.lo[k] - v, v - o.hi[k]); return q; };
   const every = [...S.parts, ...S.head.parts].filter(o => !o.noShade), U = (x, y, z) => { let d = 0.2; for (const o of every) { const q = near(o, x, y, z); if (q >= d) continue; d = Math.min(d, Math.max(q, o.F(o.mirror ? Math.abs(x) : x, y, z))); } return d; };
   const ao = V => (V.ao = V.P.map((p, i) => sky(U, p, V.N[i])));
-  for (const low of [false, true]) {
+  for (const low of process.env.FAST ? [false] : [false, true]) {
     const all = S.parts.map(o => mesh(o, low, DRAFT)); if (!low) console.log(S.parts.map((o, i) => o.name + ' ' + all[i].T.length).join(', '));
     const M = join(all.filter(v => v.mirror)), C = join(all.filter(v => !v.mirror)); ao(M); ao(C); const a = order(M), c = order(C), nm = a.P.length, body = { T: [...a.T, ...c.T.map(t => t.map(i => i + nm))], nm, tm: a.T.length }; for (const k of ['P', 'N', 'm', 'x', 'w', 'ao', 'uv']) body[k] = [...a[k], ...c[k]];
     for (const p of S.head.parts) p.h0 ??= p.h; for (const p of S.head.parts) p.h = p.h0 * DRAFT;
@@ -30,5 +30,5 @@ for (const who of (process.argv[2] || 'zain,sama').split(',')) {
     const A = pack(body, S, mats, bones), B = pack(h, S, mats, bones); out.push([...A, ...B]); console.log(who, low ? 'low' : 'high', 'body', (a.T.length * 2 + c.T.length), 'head', h.T.length, 'bytes', A[1].length + B[1].length, ((Date.now() - t0) / 1000).toFixed(1) + 's');
   }
   const E = S.head.eye, meta = { rig: S.R, arm: ARM_OUT, mats: S.mats, order: mats, eye: { c: E.c, r: E.r, yaw: E.yaw }, iris: S.head.iris, sway: S.sway || {} };
-  fs.writeFileSync(OUT + who + '.data.js', `// Made by scripts/people/bake.mjs. Do not edit.\nexport default ${JSON.stringify({ ...meta, high: out[0], low: out[1] })};\n`); console.log(who, 'file', fs.statSync(OUT + who + '.data.js').size);
+  fs.writeFileSync(OUT + who + '.data.js', `// Made by scripts/people/bake.mjs. Do not edit.\nexport default ${JSON.stringify({ ...meta, high: out[0], low: out[1] || out[0] })};\n`); console.log(who, 'file', fs.statSync(OUT + who + '.data.js').size);
 }

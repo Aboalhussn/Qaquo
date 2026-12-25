@@ -4,7 +4,7 @@ export const ARM_OUT = 50 * D; // the arms are sculpted held out, so nothing mel
 // bones: [name, parent, x, y, z] in the hanging pose
 export function rig(o) {
   const { hip, hipX, thigh, ank, sh, arm, fore, neck, head, tail, crest, ear } = o, SP = hip + 0.09, CH = hip + 0.2, el = sh[1] - arm, wr = el - fore, kn = hip - thigh;
-  const r = { HIP: [hipX, hip], THI: thigh, SHI: kn - ank, ANK: ank, SH: sh, ELB: arm, WR: fore, SP, CH, NK: neck, HD: head, elbow: el, wrist: wr, knee: kn, tall: o.tall, fist: o.fist, gun: o.gun || 0.86, tank: o.tank };
+  const r = { HIP: [hipX, hip], THI: thigh, SHI: kn - ank, ANK: ank, SH: sh, ELB: arm, WR: fore, SP, CH, NK: neck, HD: head, elbow: el, wrist: wr, knee: kn, tall: o.tall, fist: o.fist, gun: o.gun || 0.86, ...(o.wide && { wide: o.wide }), tank: o.tank };
   r.bones = [['hips', null, 0, hip, 0], ['spine', 'hips', 0, SP, 0], ['chest', 'spine', 0, CH, 0], ['neck', 'chest', 0, neck, 0], ['head', 'neck', 0, head, 0], ['t1', 'hips', ...tail[0]], ['t2', 't1', ...tail[1]], ['t3', 't2', ...tail[2]], ['c1', 'head', ...crest[0]], ['c2', 'c1', ...crest[1]], ['earR', 'head', ...ear], ['earL', 'head', -ear[0], ear[1], ear[2]],
     ...[['R', 1], ['L', -1]].flatMap(([S, s]) => [['arm' + S, 'chest', s * sh[0], sh[1], 0], ['fore' + S, 'arm' + S, s * sh[0], el, 0], ['hand' + S, 'fore' + S, s * sh[0], wr, 0], ['thi' + S, 'hips', s * hipX, hip, 0], ['shi' + S, 'thi' + S, s * hipX, kn, 0], ['foot' + S, 'shi' + S, s * hipX, ank, 0]])];
   return r;
