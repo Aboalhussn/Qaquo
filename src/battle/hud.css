@@ -40,7 +40,7 @@
 /* frozen: slowed by an ice shard */
 .wb-frozen{position:absolute;left:var(--sl);bottom:calc(var(--sb) + 56px);display:flex;align-items:center;gap:7px;background:#dff4ff;color:#1d4f86;border-radius:13px;padding:4px 13px 4px 9px;font-size:15px;white-space:nowrap;box-shadow:0 4px 0 rgba(20,26,66,.38);animation:wb-frozen .3s ease-out}
 .wb-frozen i{width:22px;height:22px;color:#1f8fe0}
-.wb.touch .wb-frozen{bottom:auto;top:calc(var(--st) + 46px);font-size:13px;padding:3px 10px 3px 7px}
+.wb.touch .wb-frozen{bottom:auto;top:calc(var(--st) + 95px);font-size:13px;padding:3px 10px 3px 7px}
 /* crosshair */
 .wb-cross{position:absolute;left:50%;top:50%;width:0;height:0;direction:ltr}
 .wb-cross>i{position:absolute;width:4px;height:12px;left:-2px;top:-6px;border-radius:2px;background:#fff;box-shadow:0 0 0 1.5px rgba(28,34,78,.8)}
@@ -105,19 +105,10 @@
 .wb-b-jump{--s:62px;--x:114px;--y:6px}.wb-b-aim{--s:58px;--x:112px;--y:80px}.wb-b-balloon{--s:54px;--x:64px;--y:146px}.wb-b-swap{--s:54px;--x:-2px;--y:146px;padding:9px}.wb-b-swap span{display:block;height:100%}.wb-b-swap.no{visibility:hidden}.wb-b-reload{--s:52px;--x:186px;--y:32px}
 @media (orientation:portrait){.wb-b-fire{--y:74px}.wb-b-jump{--y:40px}.wb-b-aim{--y:114px}.wb-b-balloon,.wb-b-swap{--y:180px}.wb-b-reload{--x:126px;--y:180px}
  .wb-stick{translate:calc(var(--sl) + 78px) calc(100dvh - 130px - var(--sb))}
- .wb.touch .wb-frozen{top:calc(var(--st) + 114px)}
- .wb.touch .wb-top{top:calc(var(--st) + 58px)}.wb.touch .wb-feed{top:calc(var(--st) + 112px)}.wb-edge p{top:calc(var(--st) + 116px)}.wb-table{top:calc(var(--st) + 116px);max-height:calc(100% - 140px)}.wb.touch .wb-hp>div{width:clamp(48px,100vw - 306px,130px)}}
+ .wb.touch .wb-frozen{top:calc(var(--st) + 162px)}
+ .wb.touch .wb-top{top:calc(var(--st) + 58px)}.wb.touch .wb-feed{top:calc(var(--st) + 112px)}.wb-edge p{top:calc(var(--st) + 116px)}.wb-table{top:calc(var(--st) + 116px);max-height:calc(100% - 140px)}.wb.touch .wb-hp>div{width:clamp(48px,100vw - 242px,130px)}}
 @media (orientation:landscape) and (max-height:480px){.wb.touch .wb-feed{right:calc(var(--sr) + 128px)}.wb.touch .wb-feed li:nth-last-child(n+3){display:none}.wb.touch .wb-time{font-size:20px;padding:8px 11px;min-width:70px}.wb.touch .wb-side{min-width:74px;font-size:14px;padding:0 9px}.wb.touch .wb-hp>div{width:86px}.wb-pop{top:70%;font-size:16px}.wb-out{top:20%;padding:7px 18px}.wb-menu .card{width:min(100%,560px)}.wb-boxes{display:flex;flex-wrap:wrap;gap:0 20px}.wb-menu .wb-sw{gap:8px;font-size:15px}}
 @keyframes wb-in{from{translate:12px 0;opacity:0}}@keyframes wb-frozen{from{translate:0 -8px;opacity:0}}@keyframes wb-hit{0%{opacity:1;scale:1.35}60%{opacity:1;scale:1}100%{opacity:0}}@keyframes wb-pop{0%{opacity:0;translate:0 10px}10%,75%{opacity:1;translate:0 0}100%{opacity:0}}@keyframes wb-count{from{scale:1.6;opacity:.2}}@keyframes wb-end{from{scale:1 .2;opacity:0}}@keyframes wb-low{50%{opacity:.15}}
 @media (prefers-reduced-motion:reduce){.wb *{animation-duration:.01s!important;transition:none!important}.wb-pop.go{animation:wb-pop 1.8s!important}.wb-hit.go{animation:wb-hit .34s!important}.wb-low.on{animation:none!important}}
 /* Android 16's WebView 133 draws old pieces of one big see-through layer twice, so on phones every part is a small layer of its own */
 .wb.touch>*{will-change:transform}
-
-/* first person: the button and the sniper's scope */
-.wb-view.on{background:var(--yellow)}
-.wb-scope{position:absolute;inset:0;display:grid;place-items:center;--r:46vmin}.wb-scope[hidden]{display:none}
-/* the glass: clear in the middle, a soft blurred rim, a warm glint on the edge, dark outside */
-.wb-scope i{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,transparent calc(var(--r)*.80),rgba(8,11,24,.16) calc(var(--r)*.88),rgba(8,11,24,.55) calc(var(--r)*.95),rgba(7,9,18,.93) calc(var(--r)*.995),#06080f calc(var(--r)*1.03)),radial-gradient(circle at calc(50% - var(--r)*.52) calc(50% - var(--r)*.62),rgba(190,220,255,.16),transparent calc(var(--r)*.55)),radial-gradient(circle at calc(50% + var(--r)*.62) calc(50% + var(--r)*.6),rgba(255,197,49,.10),transparent calc(var(--r)*.4))}
-.wb-scope svg{position:relative;width:calc(var(--r)*2.08);height:calc(var(--r)*2.08);max-width:none}
-.wb.scoped .wb-cross{visibility:hidden}
-.wb-cross>i{transition:opacity .12s}.wb-cross.iron>i{opacity:0}

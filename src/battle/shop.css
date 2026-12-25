@@ -30,6 +30,7 @@
 .wb-cash i{width:24px;height:24px;flex:none}.wb-cash kbd{font:inherit;font-size:14px;line-height:1;padding:5px 8px;border-radius:7px;background:var(--navy);color:#fff}
 .wb-cash.can{background:var(--yellow)}
 .wb.touch .wb-cash{right:auto;bottom:auto;left:var(--sl);top:calc(var(--st) + 44px);height:42px}.wb.touch .wb-cash kbd{display:none}
+@media (orientation:portrait){.wb.touch .wb-cash{top:calc(var(--st) + 112px)}}
 .wb-cash .wb-plus{position:absolute;left:50%;top:-26px;font-size:19px;color:#fff;text-shadow:0 2px 0 var(--navy),0 0 6px var(--navy);opacity:0;pointer-events:none}.wb-cash.up .wb-plus{animation:wb-plus 1.3s ease-out}.wb.touch .wb-cash .wb-plus{top:46px}
 @keyframes wb-plus{0%{opacity:0;translate:-50% 12px}15%,70%{opacity:1;translate:-50% 0}100%{opacity:0;translate:-50% -8px}}
 /* smaller screens */

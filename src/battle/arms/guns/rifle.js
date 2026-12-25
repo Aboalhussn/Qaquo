@@ -7,7 +7,7 @@ const sides = (pts, x, t, colour, o = {}, b = 0.002) => S.map(s => plate(pts, t,
 const CUT = [0.3, 0.354, 0.408, 0.462], W = 0.031, LEAN = 0.046, LO = 0.07, HI = 0.126;
 const rib = ([a, b]) => plate([[a, LO], [b, LO], [b + LEAN, HI], [a + LEAN, HI]], 0.056, GRAPH, matte, 0.002);
 const MAG = [0.142, 0.05], BOLT = [0.13, 0.129];
-export default function (close) { // close = for the owner's eyes: the window of the sight is clear
+export default function () {
   const body = merge([
     // receiver: lower with a raked magazine well, long upper with cut ends
     plate([[-0.07, 0.036], [-0.088, 0.096], [0.262, 0.096], [0.256, 0.062], [0.218, 0.03], [0.21, 0.008], [0.1, 0.014], [0.084, 0.036]], 0.05, MID, matte, 0.007),
@@ -39,7 +39,7 @@ export default function (close) { // close = for the owner's eyes: the window of
     ...[0.13, 0.164, 0.198, 0.232].map(f => plate([[f, 0.158], [f + 0.006, 0.17], [f + 0.022, 0.17], [f + 0.022, 0.158]], 0.026, GRAPH, matte, 0.002)),
     ...S.map(s => plate([[-0.022, 0.168], [-0.004, 0.2], [0.06, 0.196], [0.092, 0.168]], 0.007, INK, { ...satin, x: s * 0.017 }, 0.002)),
     P(box(0.03, 0.004, 0.05), INK, { y: 0.199, z: -0.028, ...satin }),
-    ...(close ? [] : [P(box(0.026, 0.022, 0.003), RED, { y: 0.184, z: -0.05, ...glow })]),
+    P(box(0.026, 0.022, 0.003), RED, { y: 0.184, z: -0.05, ...glow }),
     plate([[0.44, 0.154], [0.456, 0.18], [0.466, 0.18], [0.498, 0.15]], 0.01, INK, matte, 0.002),
   ]);
   const bolt = merge([block(0.071, 0.024, 0.05, BRIGHT, satin, 0.005), plate([[-0.012, -0.007], [-0.022, 0.009], [-0.002, 0.009], [0.008, -0.007]], 0.1, BRIGHT, satin, 0.002)]);
