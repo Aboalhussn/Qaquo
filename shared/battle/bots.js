@@ -1,10 +1,10 @@
 // Computer players for playing alone. A bot only decides; whoever runs the match moves the walker and makes the shots.
 // think(self, others, dt, now) -> { input: { mx, mz, yaw, pitch, jump, sprint, aim }, fire, balloon, reload, wantWeapon }
 //   self: the walker (x y z vx vz yaw pitch ground flags) + { id, team, hp } and, when known, item (weapon in hand),
-//         arms { [weapon]: { clip, spare, reload } }, balloons, crates (ids lying there now, array or Set), crateArms { [crate id]: weapon }.
+//         arms { [weapon]: { clip, spare, reload } }, balloons, crates (ids lying there now, array or Set).
 //   others: [{ id, team, x, y, z, flags, hp? }], team -1 or null = everyone alone. dt in seconds; now is not needed.
 // The returned object is reused, so read it before the next think.
-import { BODY, WEAPONS, BALLOON, CRATES, WF, shotSpec } from './config.js';
+import { BODY, WEAPONS, BALLOON, CRATES, SHOP, WF, shotSpec } from './config.js';
 import { standAt, isFree, sees, rng, SHOT_GRAVITY } from './sim.js';
 
 // ---------- a map of square metres, worked out only where somebody walks ----------
@@ -74,7 +74,7 @@ export function createBot(id, arena, skill = 0.5, seed = 1) {
   let px = null, pz = 0, still = 0, sx = 0, sz = 0, stuck = 0, dodge = 0, da = 0, wasOut = false, jumpAt = 0; const map = mapOf(arena), track = new Map(), gone = new Map(), bad = new Map();
   const enemy = (a, b) => a.id !== b.id && !(a.team >= 0 && a.team === b.team && a.team !== null) && !(b.flags & WF.OUT);
   const lies = (self, c) => { const l = self.crates; if (l) return l.has ? l.has(c.id) : l.includes(c.id); return !(gone.get(c.id) > t); };
-  const holds = (self, c) => self.crateArms?.[c.id] ?? c.weapon;
+  const short = self => { for (const w in self.arms) if (Number(w) && self.arms[w].spare < WEAPONS[w].clip) return true; return false; }; // a crate of ammunition would help
   const owned = (self, w) => { if (w === 0) return true; const a = self.arms && self.arms[w]; return a ? a.clip > 0 || a.spare > 0 : !self.arms && (self.item ?? self.weapon) === w; };
   const setGoal = (self, x, z, kind, ref) => { const p = findPath(arena, self.x, self.y, self.z, x, z); if (!p) return false; goal = { x, z, kind, ref }; path = p; step = 0; trimAt = 0; return true; };
   function best(self, list, value) { let b = null, v = -1e9; for (const c of list) { if (bad.get(c) > t) continue; const q = value(c); if (q !== null && q > v) { v = q; b = c; } } return b; }
@@ -85,7 +85,7 @@ export function createBot(id, arena, skill = 0.5, seed = 1) {
       c = best(self, arena.crates, c => (c.kind === 'health' && lies(self, c) ? 40 - far(c) + (danger ? hyp(c.x - danger.x, c.z - danger.z) * 0.6 : 0) : null));
       if (!c && danger) c = best(self, arena.covers, c => { const d = far(c); return d < 25 && !sees(arena, danger.x, danger.y + BODY.eye, danger.z, c.x, c.y + 1.1, c.z) ? 25 - d + hyp(c.x - danger.x, c.z - danger.z) * 0.5 : null; });
     }
-    if (!c && (!danger || !armed)) c = best(self, arena.crates, c => { if (!lies(self, c) || c.kind === 'health' && self.hp > 60 || c.kind === 'balloon' && self.balloons >= BALLOON.carry || c.kind === 'weapon' && owned(self, holds(self, c))) return null; const d = far(c); return d > (armed ? 22 : 45) ? null : 30 - d + (c.kind === 'weapon' ? 10 : 0) + rnd() * 6; });
+    if (!c && (!danger || !armed)) c = best(self, arena.crates, c => { if (!lies(self, c) || c.kind === 'health' && self.hp > 60 || c.kind === 'balloon' && self.balloons >= BALLOON.carry || c.kind === 'ammo' && !short(self)) return null; const d = far(c); return d > (armed ? 22 : 45) ? null : 30 - d + (c.kind === 'ammo' ? 10 : 0) + rnd() * 6; });
     if (!c && (!danger || t - seenAt > 1)) { // go where the noise is, from cover to cover
       let e = null, d = 1e9; for (const o of others) if (enemy(self, o)) { const q = far(o) * (0.8 + rnd() * 0.5); if (q < d) { d = q; e = o; } }
       if (e) c = best(self, arena.covers, c => { const q = hyp(c.x - e.x, c.z - e.z); return 40 - Math.abs(q - 9) * 1.5 - far(c) * 0.25 + rnd() * 10; });
@@ -171,4 +171,10 @@ export function createBot(id, arena, skill = 0.5, seed = 1) {
     return out;
   }
   return { id, think, get goal() { return goal; } };
+}
+
+// What a computer player buys next with this money: the first time something it can pay, later the weapon it has its eye on. -> weapon id or -1
+export function botBuys(money, own, plan) {
+  if (plan.want === undefined || own.includes(plan.want)) { const l = WEAPONS.map(w => w.id).filter(w => w && !own.includes(w)), can = l.filter(w => SHOP.price[w] <= money), from = !own.length && can.length ? can : l; plan.want = from.length ? from[Math.floor(plan.rnd() * from.length)] : -1; }
+  if (plan.want < 0) return -1; return money >= SHOP.price[plan.want] ? plan.want : -1;
 }

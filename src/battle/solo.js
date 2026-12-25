@@ -2,7 +2,7 @@
 // const solo = createSolo({ name, char, mode, arena, minutes, bots, skill, team }); solo.on(...); solo.start();
 import { RULES, CHARACTERS, BODY, WEAPONS, BALLOON, TEAMS, WF, SLOWED, shotSpec } from '../../shared/battle/config.js';
 import { newWalker, stepWalker, knock, muzzle, aimDirs, stepShot } from '../../shared/battle/sim.js';
-import { createBot } from '../../shared/battle/bots.js';
+import { createBot, botBuys } from '../../shared/battle/bots.js';
 import { norm } from '../../shared/protocol.js';
 import { Battle } from '../../netlify/server/battle.js';
 const NAMES = ['حمودي', 'زهراء', 'كرار', 'نور', 'سجاد', 'مريم', 'علاوي', 'رسل'], ME = 0;
@@ -29,7 +29,7 @@ export function createSolo({ name = 'إنت', char = 0, mode = 'ffa', arena = 'c
     set(o) { if (Number.isInteger(o.char)) players[0].char = o.char; }, config() {}, emit() {},
     send(c) { if (!battle || !net.race || battle.over) return; const t = net.raceTime(); battle.now = t; if (t < 0) return; const f = battle.move(ME, { ...c, t }); if (f) fire('fix', { t: 'fix', ...f }); },
     war: {
-      shoot(o) { shotNo++; ask(ME, { k: 'shoot', ...o, n: shotNo }); return ME * 1e7 + shotNo; }, hit(o) { ask(ME, { k: 'hit', ...o }); }, crate(c) { ask(ME, { k: 'crate', c }); }, reload(w) { ask(ME, { k: 'reload', w }); },
+      shoot(o) { shotNo++; ask(ME, { k: 'shoot', ...o, n: shotNo }); return ME * 1e7 + shotNo; }, hit(o) { ask(ME, { k: 'hit', ...o }); }, crate(c) { ask(ME, { k: 'crate', c }); }, reload(w) { ask(ME, { k: 'reload', w }); }, buy(w) { ask(ME, { k: 'buy', w }); }, undo() { ask(ME, { k: 'undo' }); }, ready() {}, // alone nobody waits: the clock stands still while the shop is open
     },
     // The bots between their last two steps, like the smoothed friends of an online room
     cars() {
@@ -52,9 +52,9 @@ export function createSolo({ name = 'إنت', char = 0, mode = 'ffa', arena = 'c
     const R = net.race, s = R?.states.find(q => q.id === e.id), m = minds.get(e.id);
     if (m && e.k === 'hurt') knock(m.w, e); if (m && e.k === 'spawn') Object.assign(m, mind(m.player, e)); if (!R) return;
     if (e.k === 'spawn') { if (s) { s.hp = RULES.hp; s.back = 0; s.spawn = { x: e.x, y: e.y, z: e.z, yaw: e.yaw }; } } else if (e.k === 'score') { R.teams = e.teams || null; for (const [id, score, outs] of e.players) Object.assign(R.states.find(q => q.id === id) || {}, { score, outs }); }
-    else if (e.k === 'out') { if (s) s.back = e.back; } else if (e.k === 'crate') R.crates = R.crates.filter(c => c !== e.c); else if (e.k === 'crateBack') { R.crates.push(e.c); if (e.weapon) R.crateArms[e.c] = e.weapon; } else if (s && e.hp !== undefined) s.hp = e.hp;
+    else if (e.k === 'out') { if (s) s.back = e.back; } else if (e.k === 'crate') R.crates = R.crates.filter(c => c !== e.c); else if (e.k === 'crateBack') R.crates.push(e.c); else if (s && e.hp !== undefined) s.hp = e.hp;
   }
-  function mind(player, s) { const w = newWalker(s); return { id: player.id, player, w, was: { ...w }, at: 0, dt: 0, gun: 0, next: 0, brain: minds.get(player.id)?.brain || createBot(player.id, battle.arena, skill, (Math.random() * 1e9) | 0) }; }
+  function mind(player, s) { const w = newWalker(s); return { id: player.id, player, w, was: { ...w }, at: 0, dt: 0, gun: 0, next: 0, plan: minds.get(player.id)?.plan || { rnd: Math.random }, brain: minds.get(player.id)?.brain || createBot(player.id, battle.arena, skill, (Math.random() * 1e9) | 0) }; }
   function shoot(m, w, t) {
     const at = muzzle(m.w), seed = (Math.random() * 2 ** 31) | 0, n = ++shotNo, id = m.id * 1e7 + n, spec = shotSpec(w); ask(m.id, { k: 'shoot', w, ...at, yaw: m.w.yaw, pitch: m.w.pitch, seed, n }); if (!battle?.shots.has(id)) return; const gap = 1000 / (spec.rate || 1); m.next = (t >= m.next && t - m.next < 60 ? m.next : t) + gap; // a fast gun keeps its pace between two ticks
     for (const d of aimDirs(w, m.w.yaw, m.w.pitch, seed)) flying.push({ id, w, ...at, vx: d.x * spec.speed, vy: d.y * spec.speed, vz: d.z * spec.speed, age: 0, from: m.id, team: battle.players.get(m.id).team });
@@ -63,8 +63,9 @@ export function createSolo({ name = 'إنت', char = 0, mode = 'ffa', arena = 'c
   function tick() {
     if (!battle || !net.race || held) return; const b = battle, t = net.raceTime(); let dt = Math.min(0.1, (t - lastTick) / 1000); lastTick = t; if (dt <= 0) dt = 0.001; b.now = t;
     const bodies = [...b.players.values()].map(p => ({ id: p.id, x: p.x, y: p.y, z: p.z, yaw: p.yaw, team: p.team, hp: p.hp, flags: b.flags(p), vx: minds.get(p.id)?.w.vx || 0, vy: minds.get(p.id)?.w.vy || 0, vz: minds.get(p.id)?.w.vz || 0 }));
+    if (!b.over) for (const m of minds.values()) { const p = b.players.get(m.id); if (p && t > -3000 && t >= (m.plan.at || -3000)) { m.plan.at = t + 1500; const w = botBuys(p.money, p.own, m.plan); if (w >= 0) ask(m.id, { k: 'buy', w }); } }
     if (t > 0 && !b.over) for (const m of minds.values()) {
-      const p = b.players.get(m.id); if (p.out) { m.w.flags = WF.OUT; m.brain.think(Object.assign(m.w, { hp: 0 }), bodies, dt, t); continue; } m.w.flags &= ~WF.OUT; const have = p.arms[m.gun] ? m.gun : 0, self = Object.assign(m.w, { id: p.id, team: p.team, hp: p.hp, item: have, balloons: p.balloons, arms: p.arms, crates: net.race.crates, crateArms: net.race.crateArms });
+      const p = b.players.get(m.id); if (p.out) { m.w.flags = WF.OUT; m.brain.think(Object.assign(m.w, { hp: 0 }), bodies, dt, t); continue; } m.w.flags &= ~WF.OUT; const have = p.arms[m.gun] ? m.gun : 0, self = Object.assign(m.w, { id: p.id, team: p.team, hp: p.hp, item: have, balloons: p.balloons, arms: p.arms, crates: net.race.crates});
       const o = m.brain.think(self, bodies.filter(q => q.id !== m.id), dt, t) || {}; m.was = { x: m.w.x, y: m.w.y, z: m.w.z, yaw: m.w.yaw, pitch: m.w.pitch }; m.at = t; m.dt = dt * 1000;
       if (Number.isInteger(o.wantWeapon) && p.arms[o.wantWeapon]) m.gun = o.wantWeapon; if (o.input && t < p.slowTill) { o.input.mx *= SLOWED; o.input.mz *= SLOWED; o.input.sprint = false; } stepWalker(m.w, o.input || {}, dt, b.arena);
       const w = p.arms[m.gun] ? m.gun : 0, f = b.move(m.id, { x: m.w.x, y: m.w.y, z: m.w.z, h: m.w.yaw, v: m.w.pitch, item: w, flags: m.w.flags | (o.fire ? WF.FIRE : 0) | (p.arms[w].reload ? WF.RELOAD : 0), t }); if (f) Object.assign(m.w, { x: f.x, y: f.y, z: f.z, vx: 0, vy: 0, vz: 0 });

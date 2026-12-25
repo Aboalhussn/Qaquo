@@ -23,7 +23,7 @@ def boom(rate,t,lp,g=.92,extra=1.0):
 PU=lambda at,g=.4:[(peak(hh(U+'back_0.ogg'),g),at),(peak(hh(U+'fwd_0.ogg'),g),at+.2)]
 three=[f'pistol/1911-45-near-shot{i}.flac' for i in (1,2)]
 SH={}
-SH['pistol']=p2; SH['rifle']=r2; SH['sniper']=[add((x,0),(CY,.3)) for x in s2]
+SH['rifle']=r2
 SH['smg']=gun([f'automatic/carl-gustav-m45-near-shot{i}.flac' for i in (1,2,3)],0,1.05,480,.1,.8,.3,.3,.2)
 SH['shotgun']=[peak(add((x,0),*PU(.24,.42)),.9) for x in gun(['shotgun/nova-near-shot1.flac','shotgun/nova-near-shot2.flac'],0,.72,380,.32,1.1,.9,.45,.7,2.2)]
 SH['launcher']=[peak(add((x,0),(peak(hh(GL+'cyl_close_0.ogg',.9),.28),.38)),.9) for x in gun(['shotgun/charles-daly-12ga-near-shot1.flac','shotgun/charles-daly-12ga-near-shot2.flac'],0,.5,300,.4,1.2,.75,.4,.6,2.2,50,.62)]
@@ -60,14 +60,22 @@ SH['reload:frost']=[add((seq(cell(0,0,1.0)+[(1.74,O+'down_1.ogg',.8,1.1)]),0),(r
 SH['reload:ricochet']=[seq([(.04,P_+'mag_release_1.ogg',.7,.95),(.2,A+'mag_out_0.ogg',.8,1.15),(1.0,A+'mag_slide_in_1.ogg',.8,1.15),(1.22,A+'mag_seat_0.ogg',1,1.15),(1.6,P_+'rack_fwd_1.ogg',.9,.95)])]
 SH['reload:blade']=[add((seq([(.13,O+'lift_1.ogg',.8,1),(.88,A+'mag_slide_in_0.ogg',.7,.9),(1.08,A+'mag_seat_0.ogg',1,.9),(1.68,O+'down_0.ogg',.9,1)]),0),(ring('hero/katana-draw-slow-1.flac',.95,.24,.45),1.3))]
 SH['reload:smg']=[seq([(.09,A+'mag_out_1.ogg',.9,1.15),(.8,A+'mag_slide_in_1.ogg',.7,1.15),(.95,A+'mag_seat_1.ogg',1,1.15),(1.2,A+'charge_back_1.ogg',.8,1.15),(1.4,A+'charge_fwd_1.ogg',.95,1.15)])]
-if __name__=='__main__':
-    D='/home/claude/qaquo/src/battle/sound/'; os.makedirs(D,exist_ok=True); GAPN=int(.09*R); y=[np.zeros(int(.1*R),np.float32)]; y[0][-int(.05*R)]=.9; pos=len(y[0]); T={}
-    y.append(np.zeros(GAPN,np.float32)); pos+=GAPN
+# the pistol and the sniper are the player's own pick (number 3): Red Eclipse, CC BY-SA 4.0, so they lie in a file of their own under that licence
+mono=lambda f:onset(load(E+f+'.ogg',af='highpass=f=40'),.002)
+def bend(x,t): # a reload as long as the one in the game: the pauses between the clicks grow or shrink, the clicks stay as they are
+    d=len(x)/R; a=np.abs(x).max(1); e=np.convolve(a,np.ones(960)/960,'same'); q=e<.03*e.max(); idx=np.nonzero(q)[0]; cut=int((d-t)*R)
+    if cut>0: drop=idx[np.linspace(0,len(idx)-1,min(cut,len(idx))).astype(int)]; return np.delete(x,np.unique(drop),0)
+    at=np.sort(idx[np.linspace(0,len(idx)-1,-cut).astype(int)]); return np.insert(x,at,0,0)
+RED={'pistol':[peak(fade(mono(f'pistol/{n}'),.6,.3),.9) for n in ('primary','primary2','primary3')],
+ 'sniper':[peak(fade(mono(f'rifle/{n}'),1.5,.6),.9) for n in ('primary','primary2','primary3')],
+ 'reload:pistol':[load(E+'pistol/reload.ogg')],'reload:sniper':[load(E+'rifle/reload.ogg')]}
+def pack(SH,name,TT,D):
+    y=[np.zeros(int(.1*R),np.float32)]; y[0][-int(.05*R)]=.9; GAPN=int(.09*R); y.append(np.zeros(GAPN,np.float32)); pos=sum(map(len,y)); T={}
     for n,l in SH.items():
         T[n]=[]
         for x in l:
             m=x.mean(1); m=m*(.9/np.abs(m).max()); keep=np.nonzero(np.abs(m)>.0012)[0][-1]+1; m=m[:keep].astype(np.float32); T[n].append([round(pos/R,4),round(len(m)/R,4)]); y+=[m,np.zeros(GAPN,np.float32)]; pos+=len(m)+GAPN
-    z=np.concatenate(y); z.tofile('/tmp/gs/all.f32'); sp.run(['ffmpeg','-y','-v','error','-f','f32le','-ar',str(R),'-ac','1','-i','/tmp/gs/all.f32','-c:a','libmp3lame','-b:a','96k',D+'guns.mp3'],check=True)
-    open(D+'guns.js','w').write('// Made by scripts/pack-sounds.py: where each recording lies in guns.mp3, [start, length] in seconds, several takes for the shots.\n// A lone tick at 0.05 s tells how much silence the mp3 decoder of this browser puts in front.\nexport const TICK = 0.05;\nexport const TAKES = '+json.dumps(T,separators=(',',':')).replace('],"','],\n  "')+';\n')
-    print('total s',round(len(z)/R,1),'KB',os.path.getsize(D+'guns.mp3')//1024)
-    for n,l in T.items(): print(n,l[0][1],end=' | ')
+    z=np.concatenate(y); z.tofile('/tmp/gs/all.f32'); sp.run(['ffmpeg','-y','-v','error','-f','f32le','-ar',str(R),'-ac','1','-i','/tmp/gs/all.f32','-c:a','libmp3lame','-b:a','96k',D+name],check=True); print(name,round(len(z)/R,1),'s',os.path.getsize(D+name)//1024,'KB',{k:v[0][1] for k,v in T.items() if ':' in k}); TT.append(T)
+if __name__=='__main__':
+    D='/home/claude/qaquo/src/battle/sound/'; os.makedirs(D,exist_ok=True); TT=[]; [SH.pop(k,0) for k in RED]; pack(SH,'guns.mp3',TT,D); pack(RED,'pistol-sniper.mp3',TT,D)
+    open(D+'guns.js','w').write('// Made by scripts/pack-sounds.py: where each recording lies, [start, length] in seconds, several takes for the shots. First guns.mp3, then pistol-sniper.mp3.\n// A lone tick at 0.05 s tells how much silence the mp3 decoder of this browser puts in front.\nexport const TICK = 0.05;\nexport const PACKS = '+json.dumps(TT,separators=(',',':')).replace('],"','],\n  "')+';\n')

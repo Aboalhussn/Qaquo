@@ -1,13 +1,14 @@
 // War mode in the browser: camera over the shoulder, own movement, shots, everyone else, and the HUD.
 // createBattle({ scene, camera, renderer, world, net, quality, onMusic }) -> { update(dt), dispose(), ready }. onMusic(on) = the music box in the menu. Rules and hits are decided by the server (or by solo.js).
 import * as THREE from 'three';
-import { BODY, WEAPONS, BALLOON, CRATES, TEAMS, RULES, CHARACTERS, WF, SLOWED, shotSpec } from '../../shared/battle/config.js';
+import { BODY, WEAPONS, BALLOON, SHOP, TEAMS, RULES, CHARACTERS, WF, SLOWED, shotSpec } from '../../shared/battle/config.js';
 import * as sim from '../../shared/battle/sim.js';
 import { getArena } from '../../shared/battle/arenas.js';
 import { COLORS } from '../../shared/config.js';
 import { createInput, settings } from './input.js';
 import { createHud } from './hud.js';
 import { createWeapon, weaponIcon as icon } from './weapons.js';
+import { createShop, canBuy } from './shop.js';
 import { createFirstPerson, LET } from './firstperson.js';
 import { ACCENT } from './chars/people.js';
 import { getView, toggleView } from '../app/view.js';
@@ -27,8 +28,8 @@ async function loadParts() { const out = { ...plain }; await Promise.all(Object.
 export function createBattle({ scene, camera, renderer, world, net, quality = 'high', onMusic }) {
   const canvas = renderer.domElement, group = new THREE.Group(); group.name = 'battle'; scene.add(group);
   const bystanders = []; const sendAway = () => { if (!bystanders.length) world.root?.traverse(o => { if (o.userData.bystander && o.visible) { bystanders.push(o); o.visible = false; } }); }, bringBack = () => { for (const o of bystanders.splice(0)) o.visible = true; }; // nobody but players in the arena; a race wants them back
-  const hud = createHud({ onLeave: () => net.leave(), onPlay: () => { sound?.unlock(); input.play(); }, onMenu: () => input.openMenu(), onMute: m => sound?.mute(m), onMusic, onView: () => toggleView() }), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, mine = createFirstPerson(group, { calm }), eyes = () => getView() === 'first' && !S.back && !!S.me; // eyes = seen through my own eyes
-  const input = createInput({ canvas, layer: hud.touch }), st = input.st; let uiState = ''; input.onState = s => { uiState = s; hud.state(s, st.touch); };
+  const hud = createHud({ onLeave: () => net.leave(), onPlay: () => { sound?.unlock(); input.play(); }, onMenu: () => input.openMenu(), onMute: m => sound?.mute(m), onMusic, onView: () => toggleView(), onShop: () => openShop() }), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, mine = createFirstPerson(group, { calm }), eyes = () => getView() === 'first' && !S.back && !!S.me; // eyes = seen through my own eyes
+  const input = createInput({ canvas, layer: hud.touch }), st = input.st; const shop = createShop({ icon, onBuy: w => { sound?.unlock(); net.war.buy(w); }, onHold: w => { S.second = w || S.second; if (S.w && !S.back) take(w); say('swap'); shop.set({ main: w }); if (net.raceTime() > 0) closeShop(); }, onUndo: () => net.war.undo(), onClose: () => closeShop(true) }); input.onShop = v => (v ? openShop() : closeShop()); let uiState = ''; input.onState = s => { uiState = s; hud.state(s, st.touch); };
   const offs = [], on = (k, f) => { const o = net.on(k, (...a) => S && f(...a)); if (o) offs.push(o); };
   let P = null, fx, sound, match = null, S = null, gone = false; // S = the running match
   const people = new Map(), shots = [], v3 = new THREE.Vector3(), fwd = new THREE.Vector3(), right = new THREE.Vector3(), head = new THREE.Vector3(), shoulder = new THREE.Vector3(), aimAt = new THREE.Vector3(), camPos = new THREE.Vector3();
@@ -51,40 +52,53 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   // ---- match
   function begin(race) {
     match = race; if (!P || gone) return; clean(); if (race.kind && race.kind !== 'war') { match = null; return; }
-    const arena = getArena(race.arena); S = { race, arena, teams: race.mode === 'teams', me: null, w: null, prev: { x: 0, y: 0, z: 0 }, acc: 0, yaw: 0, pitch: 0, hp: RULES.hp, arms: {}, cur: 0, second: -1, balloons: 0, balloonAt: 0, nextAt: 0, reloadFrom: 0, reloadTo: 0, back: 0, stand: 0, over: false, teamScore: [0, 0],
+    const arena = getArena(race.arena); S = { race, arena, teams: race.mode === 'teams', me: null, w: null, prev: { x: 0, y: 0, z: 0 }, acc: 0, yaw: 0, pitch: 0, hp: RULES.hp, arms: {}, cur: 0, second: -1, balloons: 0, money: SHOP.start, own: [], bills: 0, shop: false, balloonAt: 0, nextAt: 0, reloadFrom: 0, reloadTo: 0, back: 0, stand: 0, over: false, teamScore: [0, 0],
       camBack: CAM.back, camSide: CAM.side, zoom: 0, eyeY: 0, kick: 0, shake: 0, jump: false, fire: false, crates: [], tryAt: 0, enemy: null, far: false, frame: 0, stepAt: 0, markAt: 0, safeTo: 0, slowTill: 0, list: [], beep: 99, lastGround: true, tossAt: 0 };
     for (const s of race.states || []) { const p = person(s.id); Object.assign(p, { hp: s.hp ?? RULES.hp, score: s.score || 0, outs: s.outs || 0 }); } if (race.teams) S.teamScore = [...race.teams];
-    for (const c of arena.crates) { const k = { ...c, base: c.y, o: null }; crateModel(k, race.crateArms?.[c.id] ?? c.weapon); k.o.visible = !race.crates || race.crates.includes(c.id); S.crates.push(k); }
+    for (const c of arena.crates) { const k = { ...c, base: c.y, o: null }; crateModel(k); k.o.visible = !race.crates || race.crates.includes(c.id); S.crates.push(k); }
     const mine = race.states?.find(s => s.id === net.me), at = race.me || mine?.spawn || race.spawn;
     if (at && (mine || race.spawn)) { S.me = person(net.me); S.hp = mine?.hp ?? RULES.hp; spawn({ x: at.x, y: at.y, z: at.z, yaw: at.yaw ?? at.h ?? 0 }, race.me); if (S.hp <= 0 || mine?.back) goOut(null, 0, mine?.back || net.raceTime() + RULES.respawnMs); }
-    sendAway(); near = camera.near; fov = camera.fov; order = camera.rotation.order; camera.near = 0.12; camera.updateProjectionMatrix(); hud.reset(); hud.show(true); input.enable(!!S.me); score();
+    sendAway(); near = camera.near; fov = camera.fov; order = camera.rotation.order; camera.near = 0.12; camera.updateProjectionMatrix(); hud.reset(); hud.show(true); input.enable(!!S.me); score(); if (S.me) { if (race.me) wallet(race.me); hud.cash(S.money, false); if (net.raceTime() < -1500) openShop(); }
   }
-  function crateModel(c, weapon) { c.o?.removeFromParent(); c.weapon = weapon; c.o = fx.crate(c.kind, weapon); c.o.position.set(c.x, c.base, c.z); group.add(c.o); } // its shapes are shared: nothing to throw away
+  function crateModel(c) { c.o = fx.crate(c.kind); c.o.position.set(c.x, c.base, c.z); group.add(c.o); } // its shapes are shared: nothing to throw away
   let near = 0.3, fov = 65, order = 'XYZ';
-  function clean() { if (!S) return; for (const p of [...people.values()]) drop(p); for (const s of shots) fx.end(s, null); shots.length = 0; for (const c of S.crates) c.o.removeFromParent(); fx.clear(); S = null; mine.hide(); hud.scope(0); bringBack(); camera.near = near; camera.fov = fov; camera.rotation.order = order; camera.updateProjectionMatrix(); input.enable(false); hud.reset(); hud.show(false); }
+  function clean() { if (!S) return; shop.hide(); for (const p of [...people.values()]) drop(p); for (const s of shots) fx.end(s, null); shots.length = 0; for (const c of S.crates) c.o.removeFromParent(); fx.clear(); S = null; mine.hide(); hud.scope(0); bringBack(); camera.near = near; camera.fov = fov; camera.rotation.order = order; camera.updateProjectionMatrix(); input.enable(false); hud.reset(); hud.show(false); }
   function stop() { match = null; clean(); }
   function spawn(at, keep) {
     const w = S.w = sim.newWalker(at); Object.assign(S.prev, { x: w.x, y: w.y, z: w.z }); S.yaw = w.yaw; S.pitch = 0; S.acc = 0; S.eyeY = w.y; S.stand = S.back = 0; S.me.out = false;
-    S.arms = { 0: { clip: WEAPONS[0].clip, spare: Infinity } }; S.cur = 0; S.second = -1; S.balloons = 0; if (keep?.arms) arms(keep); S.reloadTo = 0; S.nextAt = 0; S.hp = keep?.hp ?? RULES.hp; S.safeTo = Math.max(0, net.raceTime()) + RULES.safeMs; S.slowTill = S.me.slowT = 0; hold(S.me, 0); hud.out(null, null, null); input.aimOff();
+    S.arms = { 0: { clip: WEAPONS[0].clip, spare: Infinity } }; for (const w of S.own) S.arms[w] = full(w); S.cur = S.second > 0 && S.arms[S.second] ? S.second : 0; if (!S.cur) S.second = -1; if (keep?.arms) arms(keep); S.reloadTo = 0; S.nextAt = 0; S.hp = keep?.hp ?? RULES.hp; S.safeTo = Math.max(0, net.raceTime()) + RULES.safeMs; S.slowTill = S.me.slowT = 0; hold(S.me, S.cur); hud.out(null, null, null); input.aimOff();
   }
   function goOut(by, w, back) { if (!S.w) return; S.back = back; S.hp = 0; S.tossAt = 0; S.slowTill = 0; S.me.out = true; S.me.outT = 0; S.reloadTo = 0; S.by = by; S.byIcon = by ? icon(w) : ''; input.aimOff(); S.w.vx = S.w.vz = 0; }
   const gun = () => S.arms[S.cur]; // S.cur and S.second are weapon ids; the second place holds the newest find
   function arms(e) { for (const [w, clip, spare] of e.arms) { S.arms[w] = { clip, spare: spare < 0 ? Infinity : spare }; if (w && S.second < 0 && clip + spare > 0) S.second = w; } S.balloons = e.balloons; }
 
+  const full = w => ({ clip: WEAPONS[w].clip, spare: WEAPONS[w].clip * SHOP.extraClips });
+  // ---- the shop
+  function openShop() { if (!S?.me || S.over || S.shop) return; S.shop = true; input.shop(true); const t = net.raceTime(); shop.show({ money: S.money, own: S.own, main: S.second > 0 ? S.second : S.cur, balloons: S.balloons, before: t < 0, bills: S.bills }); shop.clock(t < 0 && !net.solo ? Math.ceil(-t / 1000) : null); }
+  function closeShop(done) { if (!S?.shop) return; S.shop = false; shop.hide(); if (done && net.raceTime() < 0) net.war.ready(); if (!S.over) input.shop(false); }
+  function wallet(e) { // what the match says I own now
+    S.money = e.money ?? S.money; S.balloons = e.balloons; S.own = e.own || []; for (const w in S.arms) if (Number(w) && !S.own.includes(Number(w))) delete S.arms[w];
+    for (const [w, clip, spare] of e.arms) if (!S.arms[w]) S.arms[w] = { clip, spare: spare < 0 ? Infinity : spare }; if (!S.arms[S.second] && !S.own.includes(S.second)) S.second = S.own[S.own.length - 1] ?? -1;
+    if (e.bought !== undefined || e.back !== undefined) { S.bills = net.raceTime() < 0 ? S.bills + (e.back === undefined ? 1 : -1) : 0; } const w = e.bought;
+    if (w && w !== BALLOON.id) S.second = w; if (S.w && !S.back) { const want = w && w !== BALLOON.id ? w : S.arms[S.cur] ? S.cur : S.second > 0 ? S.second : 0; if (want !== S.cur || !S.arms[S.cur]) take(want); } if (w !== undefined) { say('pickup'); shop.bought(w); }
+    shop.set({ money: S.money, own: S.own, main: S.second > 0 ? S.second : 0, balloons: S.balloons, bills: S.bills }); hud.cash(S.money, canBuy(S.money, S.own)); if (w && w !== BALLOON.id && net.raceTime() > 0) { closeShop(); hud.pop(WEAPONS[w].name, 'good'); }
+  }
+
   // ---- news from the server
   const news = {
     shot(e) { if (e.from === net.me) return; const p = people.get(e.from), spec = shotSpec(e.w); launch(e.w, e.x, e.y, e.z, e.yaw, e.pitch, e.seed, e.from, -1); if (p) { p.fireT = 0.18; if (e.w !== BALLOON.id) p.gun?.kick(); } say(spec.key, e.x, e.y, e.z); },
     hurt(e) { const p = people.get(e.id); if (!p) return; p.hp = e.hp; p.hurt = 0.35; if (e.slow) p.slowT = Math.max(p.slowT, e.slow / 1000);
-      if (e.id === net.me) { S.hp = e.hp; if (S.w && !S.back) knock(e); const f = people.get(e.from); hud.damage(f && f !== p ? Math.atan2(-(f.x - p.x), -(f.z - p.z)) : S.yaw, e.dmg); S.shake = Math.min(1, S.shake + e.dmg / 60); say('hurt'); if (f && f !== p) mine.hit(Math.min(1, e.dmg / 45), Math.sin(Math.atan2(-(f.x - p.x), -(f.z - p.z)) - S.yaw)); else mine.hit(Math.min(1, e.dmg / 45)); }
+      if (e.id === net.me) { S.hp = e.hp; if (S.shop && !net.pause) { closeShop(); hud.pop('انضربت', 'kill'); } if (S.w && !S.back) knock(e); const f = people.get(e.from); hud.damage(f && f !== p ? Math.atan2(-(f.x - p.x), -(f.z - p.z)) : S.yaw, e.dmg); S.shake = Math.min(1, S.shake + e.dmg / 60); say('hurt'); if (f && f !== p) mine.hit(Math.min(1, e.dmg / 45), Math.sin(Math.atan2(-(f.x - p.x), -(f.z - p.z)) - S.yaw)); else mine.hit(Math.min(1, e.dmg / 45)); }
       if (e.from === net.me && e.id !== net.me) { fx.number(e.x ?? p.x, (e.y ?? p.y + 1.2) + 0.35, e.z ?? p.z, e.dmg, e.head); if (performance.now() - S.markAt > 400) mark('body'); } },
     out(e) { const p = people.get(e.id); if (!p) return; p.out = true; p.outT = 0; p.hp = p.slowT = 0; fx.out(p.x, p.y, p.z, p.color); say('out', p.x, p.y, p.z); const by = e.by !== e.id && e.by >= 0 ? people.get(e.by) : null; hud.feed(by, p, icon(e.w ?? 0), e.id === net.me || e.by === net.me);
       if (e.id === net.me) goOut(by, e.w ?? 0, e.back); else if (by && e.by === net.me) { mark('out'); hud.pop(`طلّعت ${p.name}`, 'kill'); say('win1'); } },
     spawn(e) { const p = person(e.id); p.out = false; p.hp = RULES.hp; p.slowT = 0; p.px = p.x = e.x; p.y = e.y; p.pz = p.z = e.z; p.seen = p.seen && e.id === net.me; if (e.id === net.me) spawn(e); fx.spawnRing(e.x, e.y, e.z, p.color); say('spawn', e.x, e.y, e.z); },
-    crate(e) { const c = S.crates.find(q => q.id === e.c); if (!c) return; c.o.visible = false; say('pickup', c.x, c.y, c.z); }, crateBack(e) { const c = S.crates.find(q => q.id === e.c); if (c) { if (e.weapon !== undefined && e.weapon !== c.weapon) crateModel(c, e.weapon); c.o.visible = true; fx.spawnRing(c.x, c.base, c.z, 0xffc531); } },
+    crate(e) { const c = S.crates.find(q => q.id === e.c); if (!c) return; c.o.visible = false; say('pickup', c.x, c.y, c.z); }, crateBack(e) { const c = S.crates.find(q => q.id === e.c); if (c) { c.o.visible = true; fx.spawnRing(c.x, c.base, c.z, 0xffc531); } },
     gain(e) { if (e.id !== net.me || !S.w) return;
-      if (e.weapon !== undefined) { const w = e.weapon, n = WEAPONS[w].clip, extra = CRATES.weapon.extraClips * n, had = S.arms[w]; S.arms[w] = { clip: n, spare: had ? Math.min(had.spare + extra, extra * 2) : extra }; S.second = w; take(w); hud.pop(WEAPONS[w].name, 'good'); }
+      if (e.ammo) { for (const w of S.own) if (S.arms[w]) S.arms[w].spare = WEAPONS[w].clip * SHOP.extraClips; hud.pop('ذخيرة كاملة', 'good'); say('pickup'); }
       if (e.balloon !== undefined) { S.balloons = e.balloon; hud.pop(BALLOON.name, 'good'); } if (e.hp !== undefined) { S.hp = e.hp; hud.pop('رجعت صحتك', 'good'); say('heal'); } },
     arms(e) { if (S.w && !S.back) { S.reloadTo = 0; arms(e); if (!S.arms[S.cur]) take(0); } }, // the server did not accept a shot
+    wallet(e) { if (e.id === net.me && S.me) wallet(e); }, cash(e) { if (e.id !== net.me || !S.me) return; S.money = e.money; hud.cash(S.money, canBuy(S.money, S.own), e.add); shop.set({ money: S.money }); }, go() {},
     heal(e) { const p = people.get(e.id); if (p) p.hp = e.hp; if (e.id === net.me) S.hp = e.hp; },
     score(e) { if (e.teams) S.teamScore = e.teams; for (const [id, s, o] of e.players || []) { const p = people.get(id); if (p) { p.score = s; p.outs = o; } } score(); },
   };
@@ -189,7 +203,7 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
       if (S.tossAt && now >= S.tossAt) { S.tossAt = 0; if (S.balloons > 0) { S.balloons--; shoot(BALLOON.id); } }
       const c = gun(), cs = WEAPONS[S.cur]; if ((cs.auto && st.fire) || S.fire) { if (S.reloadTo) S.fire = false; else if (now >= S.nextAt) { if (c.clip > 0) { shoot(S.cur); c.clip--; const gap = 1000 / cs.rate; S.nextAt = cs.auto && now - S.nextAt < gap ? S.nextAt + gap : now + gap; S.fire = false; } else { S.fire = false; if (c.spare) reload(); else if (S.cur) swap(0); else say('empty'); } } else if (S.nextAt - now > 260) S.fire = false; /* a press just before the weapon is ready still counts */ }
       if (!c.clip && !S.reloadTo && now >= S.nextAt) { if (c.spare) reload(); else if (S.cur) swap(0); }
-      if (now > S.tryAt) for (const k of S.crates) if (k.o.visible && Math.hypot(k.x - w.x, k.z - w.z) < CRATE_REACH && Math.abs(k.base - w.y) < 2 && !(k.kind === 'health' && S.hp >= RULES.hp) && !(k.kind === 'balloon' && S.balloons >= BALLOON.carry)) { net.war.crate(k.id); S.tryAt = now + 400; break; }
+      if (now > S.tryAt) for (const k of S.crates) if (k.o.visible && Math.hypot(k.x - w.x, k.z - w.z) < CRATE_REACH && Math.abs(k.base - w.y) < 2 && !(k.kind === 'health' && S.hp >= RULES.hp) && !(k.kind === 'ammo' && !S.own.some(w => S.arms[w] && S.arms[w].spare < WEAPONS[w].clip * SHOP.extraClips)) && !(k.kind === 'balloon' && S.balloons >= BALLOON.carry)) { net.war.crate(k.id); S.tryAt = now + 400; break; }
       if (w.ground && Math.hypot(w.vx, w.vz) > 2 && (S.stepAt -= dt * Math.hypot(w.vx, w.vz)) <= 0) { S.stepAt = 2.3; say('step', w.x, w.y, w.z, 0.35); }
     } else S.fire = false;
     const f = (w.ground ? 0 : WF.AIR) | (inp.sprint ? WF.SPRINT : 0) | (st.aim ? WF.AIM : 0) | (S.me.fireT > 0 ? WF.FIRE : 0) | (S.reloadTo ? WF.RELOAD : 0) | (S.back ? WF.OUT : 0); w.flags = f; pack.x = w.x; pack.y = w.y; pack.z = w.z; pack.h = S.yaw; pack.v = S.pitch; pack.item = S.cur; pack.flags = f; if (!S.back) net.send(pack);
@@ -217,13 +231,13 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   return {
     ready, camera, people, input, eyes: mine, aim: aimAt, get state() { return S; },
     update(dt) {
-      if (!S) { input.endFrame(); return; } if (net.pause) { const hold = !S.over && (uiState === 'menu' || (uiState === 'play' && net.raceTime() > 0)); net.pause(hold); if (hold) { input.endFrame(); return; } } dt = Math.min(dt, 0.1); /* alone, the menu stops the match */ S.frame++; const t = net.raceTime(), end = S.race.endAt || 0, live = t >= 0 && (!end || t < end);
+      if (!S) { input.endFrame(); return; } if (net.pause) { const hold = !S.over && (uiState === 'menu' || uiState === 'shop' || (uiState === 'play' && net.raceTime() > 0)); net.pause(hold); if (hold && !(uiState === 'shop' && net.raceTime() <= 0)) { input.endFrame(); return; } } dt = Math.min(dt, 0.1); /* alone, the menu stops the match */ S.frame++; const t = net.raceTime(), end = S.race.endAt || 0, live = t >= 0 && (!end || t < end);
       if (S.me) S.me.safe = t < S.safeTo;
       others(dt); if (S.me) own(dt, live); else watch(dt); flyShots(dt); fx.update(dt, camera); tags(dt);
-      const c = t < 0 ? Math.ceil(-t / 1000) : t < 800 ? 'يلا' : null; hud.count(c); if (c !== S.beep) { S.beep = c; if (typeof c === 'number' && c <= 3) say('beep'); if (c === 'يلا') say('go'); } hud.time(end ? end - Math.max(0, t) : 0);
+      const c = t < 0 ? Math.ceil(-t / 1000) : t < 800 ? 'يلا' : null; if (S.shop) { if (t >= 0 && S.before) closeShop(); else if (t < 0 && !net.solo) shop.clock(Math.ceil(-t / 1000)); } S.before = t < 0; hud.count(S.shop ? null : c); if (c !== S.beep) { S.beep = c; if (typeof c === 'number' && c <= 3) say('beep'); if (c === 'يلا') say('go'); } hud.time(end ? end - Math.max(0, t) : 0);
       if (end && t >= end && !S.over) { S.over = true; const [a, b] = S.teamScore, me = S.me?.team ?? 0, d = me ? b - a : a - b, win = S.teams ? d > 0 : S.won; hud.end({ win, title: 'خلص الوقت', text: S.teams ? (d > 0 ? `فاز فريقك، ${TEAMS[me].name}` : d < 0 ? `فاز الفريق ${TEAMS[1 - me].name}` : 'تعادل') : win ? 'إنت الأول' : S.pos === 1 ? 'تعادل' : `مركزك ${S.pos} من ${S.list.length}` }); say(win ? 'win' : 'lose'); if (S.me) S.me.anim.cheer = win; }
       hud.scores(st.scores, S.list, S.teams ? TEAMS.map((q, i) => ({ id: q.id, name: q.name, color: q.color, score: S.teamScore[i] })) : null, net.me); hud.update(dt); input.endFrame();
     },
-    dispose() { gone = true; stop(); offs.forEach(f => f()); removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock); input.dispose(); hud.dispose(); mine.dispose(); fx?.clear(); fx?.dispose?.(); group.removeFromParent(); },
+    dispose() { gone = true; stop(); offs.forEach(f => f()); removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock); input.dispose(); hud.dispose(); shop.dispose(); mine.dispose(); fx?.clear(); fx?.dispose?.(); group.removeFromParent(); },
   };
 }

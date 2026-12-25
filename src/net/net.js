@@ -32,7 +32,7 @@ export function createNet({ url = `${location.protocol === 'https:' ? 'wss' : 'w
     // War mode. shoot returns the shot's id, the same as in everyone's 'shot' event and the one hit() needs. reload(w) without w means the weapon in the last packet.
     war: {
       shoot(o) { shotNo = Math.max(shotNo + 1, Math.floor(net.raceTime())); say({ t: 'war', k: 'shoot', ...o, n: shotNo }); return net.me * 1e7 + shotNo; },
-      hit(o) { say({ t: 'war', k: 'hit', ...o }); }, crate(c) { say({ t: 'war', k: 'crate', c }); }, reload(w) { say({ t: 'war', k: 'reload', w }); },
+      hit(o) { say({ t: 'war', k: 'hit', ...o }); }, crate(c) { say({ t: 'war', k: 'crate', c }); }, reload(w) { say({ t: 'war', k: 'reload', w }); }, buy(w) { say({ t: 'war', k: 'buy', w }); }, undo() { say({ t: 'war', k: 'undo' }); }, ready() { say({ t: 'war', k: 'ready' }); },
     },
     emit(e) { say({ t: 'ev', e }); }, // tell everyone, me included, through 'event'
     cars, // smooth states of the other cars for this frame
@@ -78,7 +78,7 @@ export function createNet({ url = `${location.protocol === 'https:' ? 'wss' : 'w
     const R = net.race; if (!R || R.kind !== 'war') return; let s = R.states.find(q => q.id === e.id);
     if (e.k === 'spawn') { if (!s) { const p = net.room.players.find(q => q.id === e.id); R.states.push(s = { id: e.id, team: e.team ?? p?.team ?? -1, char: e.char ?? p?.char ?? 0, score: 0, outs: 0 }); if (R.mode !== 'teams') s.team = -1; } s.hp = 100; s.back = 0; s.spawn = { x: e.x, y: e.y, z: e.z, yaw: e.yaw }; buf.delete(e.id); }
     else if (e.k === 'score') { R.teams = e.teams || null; R.states = R.states.filter(q => e.players.some(p => p[0] === q.id)); for (const [id, score, outs] of e.players) { const q = R.states.find(z => z.id === id); if (q) { q.score = score; q.outs = outs; } } }
-    else if (e.k === 'out') { if (s) s.back = e.back; } else if (e.k === 'crate') R.crates = R.crates.filter(c => c !== e.c); else if (e.k === 'crateBack') { R.crates.push(e.c); if (e.weapon && R.crateArms) R.crateArms[e.c] = e.weapon; } else if (s && e.hp !== undefined) s.hp = e.hp;
+    else if (e.k === 'out') { if (s) s.back = e.back; } else if (e.k === 'crate') R.crates = R.crates.filter(c => c !== e.c); else if (e.k === 'crateBack') R.crates.push(e.c); else if (e.k === 'go') R.at = e.at; else if (s && e.hp !== undefined) s.hp = e.hp;
     fire('war', e);
   }
   function begin(r, late) { buf.clear(); net.last = null; jitter.length = 0; shown = null; if (r.kind === 'war') { const s = r.states.find(q => q.id === net.me); net.race = { ...r, late, racing: !!s, spawn: s?.spawn || null }; return; } const done = (r.fin || []).some(f => f.id === net.me), slot = !late || r.me || done ? r.grid[net.me] : undefined; /* a late friend can get the seat number of someone who left */ net.race = { kind: 'race', no: r.no, at: r.at, laps: r.laps, grid: r.grid, slot, me: r.me || null, fin: r.fin || [], late, racing: slot !== undefined && !done }; }

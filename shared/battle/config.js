@@ -3,6 +3,7 @@ export const RULES = {
   modes: ['ffa', 'teams'],            // everyone alone | two teams
   minutes: [3, 5, 8], defaultMinutes: 5, hp: 100, respawnMs: 3000, safeMs: 1500, // safe = no damage just after coming back
   countdownMs: 5000, resultsDelayMs: 2500,
+  buyMs: 20000, readyMs: 4000,        // a room has this long to shop before the match; once everybody is ready it starts after readyMs
   regenAfterMs: 6000, regenPerSec: 8, // slow recovery when left alone
 };
 export const TEAMS = [{ id: 0, name: 'المرجاني', color: 0xff6b57 }, { id: 1, name: 'الفيروزي', color: 0x18b7a6 }];
@@ -25,8 +26,12 @@ export const WEAPONS = [
 export const SLOWED = 0.5; // share of the normal walking speed while slowed down
 export const BALLOON = { id: 15, key: 'balloon', name: 'رمانة', speed: 17, drop: 1, dmg: 42, head: 1, splash: 3.8, push: 5, life: 3, carry: 2, cooldownMs: 900 };
 export const shotSpec = w => (w === BALLOON.id ? BALLOON : WEAPONS[w]);
-// Things to pick up in an arena. A weapon crate gives that weapon with extraClips spare clips; the pistol never runs out.
-export const CRATES = { weapon: { everyMs: 14000, extraClips: 3 }, health: { everyMs: 18000, hp: 50 }, balloon: { everyMs: 16000, n: 2 } };
+// The weapon shop. Everybody starts with the pistol and some money, putting somebody out earns more, and what is bought stays for the
+// whole match: it comes back full after every return. price by weapon id; a bought grenade is used up.
+export const SHOP = { start: 800, kill: 300, max: 9000, extraClips: 3, price: { 9: 600, 3: 800, 6: 1000, 7: 1100, 4: 1300, 8: 1400, 5: 1600, 2: 1900, 1: 2200, 15: 200 } };
+export const priceOf = w => (Object.hasOwn(SHOP.price, w) ? SHOP.price[w] : null);
+// Things to pick up in an arena. An ammo crate fills up every weapon one has bought; the pistol never runs out.
+export const CRATES = { ammo: { everyMs: 14000 }, health: { everyMs: 18000, hp: 50 }, balloon: { everyMs: 16000, n: 2 } };
 // One place of the world per match. Everyone stays inside the circle.
 export const ARENAS = {
   city: { name: 'ساحة الاستكان', x: -175, z: 130, r: 50 },

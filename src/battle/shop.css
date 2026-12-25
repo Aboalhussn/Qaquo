@@ -1,0 +1,40 @@
+/* The weapon shop, over the running match. Colours come from hud.css. */
+.wb-shop{--navy:#2a3160;--violet:#7a5cff;--yellow:#ffc531;--teal:#18b7a6;--cream:#fffdf6;position:fixed;inset:0;z-index:17;display:grid;place-items:center;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(18,23,58,.62);font:800 16px/1.3 Cairo,system-ui,sans-serif;color:var(--navy);font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.wb-shop[hidden],.wb-shop [hidden]{display:none!important}
+.wb-shop *{box-sizing:border-box}.wb-shop svg{display:block;width:100%;height:100%}
+.ws-box{width:min(1080px,100%);max-height:100%;display:flex;flex-direction:column;gap:14px;background:var(--cream);border-radius:26px;padding:18px 20px;box-shadow:0 10px 0 rgba(16,20,56,.5)}
+.ws-box header,.ws-box footer{display:flex;align-items:center;gap:14px;flex:none}
+.ws-box h2{margin:0;font-size:27px;line-height:1.1}
+.ws-clock{min-width:52px;padding:6px 12px;border-radius:12px;background:var(--navy);color:#fff;font-size:20px;line-height:1;text-align:center}.ws-clock:empty{display:none}.ws-clock.last{background:#d63a26}
+.ws-purse{margin-inline-start:auto;display:flex;align-items:center;gap:8px;font-size:25px;line-height:1}.ws-purse i{width:30px;height:30px}
+.ws-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;min-height:0;overflow:auto;padding:2px 2px 6px;overscroll-behavior:contain}
+.ws-card{position:relative;font:inherit;color:inherit;border:0;cursor:pointer;display:grid;justify-items:center;align-content:start;gap:1px;padding:10px 8px 10px;border-radius:18px;background:#f1ead9;box-shadow:inset 0 0 0 3px transparent,0 4px 0 #d9cfb8;transition:transform .1s}
+.ws-card:hover{background:#f8f2e4}.ws-card:active{transform:translateY(3px)}.ws-card:focus-visible,.ws-go:focus-visible,.ws-undo:focus-visible{outline:4px solid var(--violet);outline-offset:2px}
+.ws-pic{width:100%;height:66px;display:grid;place-items:center}.ws-pic svg{width:min(118px,96%);height:100%}
+.ws-card strong{font-size:19px;line-height:1.25}.ws-card small{font-size:13px;opacity:.78;white-space:nowrap}
+.ws-bars{display:grid;gap:4px;width:100%;margin:7px 0 9px}.ws-bars span{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:6px}.ws-bars u{font-size:11.500px;text-decoration:none;line-height:1.1;opacity:.8}
+.ws-bars s{height:7px;border-radius:4px;background:linear-gradient(var(--navy),var(--navy)) right/calc(var(--n)*20%) 100% no-repeat,#ddd2ba}
+.ws-tag{display:inline-block;min-width:78px;padding:5px 12px;border-radius:11px;background:var(--yellow);font-size:17px;line-height:1.15;text-align:center}
+.ws-card em{position:absolute;top:8px;left:10px;font-style:normal;font-size:15px}
+.ws-card[data-s=poor]{background:#ebe5d8;box-shadow:0 4px 0 #d9cfb8}.ws-card[data-s=poor] .ws-pic{opacity:.5}.ws-card[data-s=poor] .ws-tag{background:#d8cfbb;color:#6b6552}
+.ws-card[data-s=own]{background:#dff4ef}.ws-card[data-s=own] .ws-tag{background:#bfe9e1}
+.ws-card[data-s=hand]{background:#dff4ef;box-shadow:inset 0 0 0 3px var(--teal),0 4px 0 #0f8b7e}.ws-card[data-s=hand] .ws-tag{background:#0e7f73;color:#fff}
+.ws-card[data-s=full] .ws-tag{background:#d8cfbb}
+.ws-card.yes{animation:ws-yes .35s ease-out}.ws-card.no{animation:ws-no .28s}
+@keyframes ws-yes{40%{transform:scale(1.07)}}@keyframes ws-no{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.ws-hint{margin:0;font-size:16px;flex:1;min-width:0}
+.ws-go{font:inherit;font-size:21px;border:0;cursor:pointer;color:#fff;background:var(--violet);border-radius:17px;padding:11px 36px;box-shadow:0 5px 0 #45349c;flex:none}.ws-go:active{transform:translateY(3px);box-shadow:0 2px 0 #45349c}
+.ws-undo{font:inherit;border:0;cursor:pointer;color:var(--navy);background:#e9e0cb;border-radius:14px;padding:11px 18px;flex:none}
+/* the purse beside the game, opens the shop */
+.wb-cash{pointer-events:auto;position:absolute;display:flex;align-items:center;gap:8px;font:inherit;font-size:19px;line-height:1;border:0;cursor:pointer;color:var(--navy);background:var(--cream);border-radius:15px;padding:8px 12px;box-shadow:0 5px 0 rgba(20,26,66,.38);touch-action:manipulation;right:var(--sr);bottom:calc(var(--sb) + 96px)}
+.wb-cash i{width:24px;height:24px;flex:none}.wb-cash kbd{font:inherit;font-size:14px;line-height:1;padding:5px 8px;border-radius:7px;background:var(--navy);color:#fff}
+.wb-cash.can{background:var(--yellow)}
+.wb.touch .wb-cash{right:auto;bottom:auto;left:var(--sl);top:var(--st);height:48px}.wb.touch .wb-cash kbd{display:none}
+.wb-cash .wb-plus{position:absolute;left:50%;top:-26px;font-size:19px;color:#fff;text-shadow:0 2px 0 var(--navy),0 0 6px var(--navy);opacity:0;pointer-events:none}.wb-cash.up .wb-plus{animation:wb-plus 1.3s ease-out}.wb.touch .wb-cash .wb-plus{top:54px}
+@keyframes wb-plus{0%{opacity:0;translate:-50% 12px}15%,70%{opacity:1;translate:-50% 0}100%{opacity:0;translate:-50% -8px}}
+/* smaller screens */
+@media (max-width:900px),(max-height:620px){.ws-box{gap:9px;padding:12px 14px;border-radius:20px}.ws-box h2{font-size:21px}.ws-purse{font-size:21px}.ws-purse i{width:25px;height:25px}.ws-clock{font-size:17px;padding:5px 10px}.ws-grid{gap:8px}.ws-card{padding:6px 5px 8px;border-radius:14px}.ws-pic{height:46px}.ws-card strong{font-size:16px}.ws-card small{font-size:12px}.ws-tag{font-size:15px;padding:4px 9px;min-width:64px;margin-top:4px}.ws-go{font-size:18px;padding:9px 28px;border-radius:14px}.ws-undo{padding:9px 13px}.ws-hint{font-size:14px}}
+@media (max-height:620px){.ws-bars{display:none}}
+@media (max-height:480px){.wb-shop{padding-block:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom))}.ws-box{gap:6px;padding:8px 12px}.ws-pic{height:38px}.ws-card{padding:4px 4px 6px}.ws-card strong{font-size:15px;line-height:1.2}}
+@media (max-width:620px){.ws-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ws-bars{display:none}.ws-box footer{flex-wrap:wrap}.ws-hint{flex-basis:100%}.ws-go{flex:1}}
+@media (prefers-reduced-motion:reduce){.ws-card.yes,.ws-card.no,.wb-cash.up .wb-plus{animation-duration:.01s}.wb-cash.up .wb-plus{animation:none}}

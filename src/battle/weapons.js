@@ -19,7 +19,7 @@ function createBalloon() {
 export const createGrenade = () => new THREE.Mesh(grenadeModel().body, toyMaterial()); // just the thing, for the hand that throws it
 export function createWeapon(id, close = null) { // close = the model from closeModel(), for the first person view
   if (id === BALLOON.id) return createBalloon();
-  const spec = WEAPONS[id], M = close || model(id), root = new THREE.Group(), rig = new THREE.Group(), muzzle = new THREE.Object3D(); root.name = 'arm:' + spec.key; root.userData.fore = M.fore; root.add(rig); rig.add(mesh(M.body, [0, 0, 0]), muzzle); muzzle.position.set(...M.muzzle);
+  const spec = WEAPONS[id], M = close || model(id), root = new THREE.Group(), rig = new THREE.Group(), muzzle = new THREE.Object3D(); root.name = 'arm:' + spec.key; root.userData.fore = M.fore; root.userData.one = spec.key === 'pistol'; /* held in one hand */ root.add(rig); rig.add(mesh(M.body, [0, 0, 0]), muzzle); muzzle.position.set(...M.muzzle);
   const mv = M.moves.map(o => { const m = mesh(o.geo, o.at); if (o.geo.index.count < 200) m.castShadow = false; rig.add(m); return m; });
   // time since the last shot; reload progress 0..1 (1 = done); share of the clip left; recoil spring
   let shot = 9, re = 1, reT = 1, left = 1, back = 0, bv = 0, t = 0;

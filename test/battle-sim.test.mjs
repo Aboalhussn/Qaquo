@@ -25,7 +25,7 @@ for (const id of ARENA_IDS) {
   const a = getArena(id);
   test(`${id}: places to come back, crates and cover are free and connected`, () => {
     assert.ok(a.spawns.length >= 10 && a.crates.length >= 8 && a.crates.length <= 10 && a.covers.length >= 10);
-    assert.equal(a.crates.filter(c => c.kind === 'weapon').length, 5); assert.equal(new Set(a.crates.filter(c => c.weapon).map(c => c.weapon)).size, 4); assert.equal(a.crates.filter(c => c.kind === 'health').length, 2); assert.equal(a.crates.filter(c => c.kind === 'balloon').length, 2);
+    assert.equal(a.crates.filter(c => c.kind === 'ammo').length, 5); assert.equal(a.crates.filter(c => c.kind === 'health').length, 2); assert.equal(a.crates.filter(c => c.kind === 'balloon').length, 2);
     for (const s of a.spawns) { const w = newWalker(s); for (let k = 0; k < 20; k++) stepWalker(w, { yaw: s.yaw }, 0.05, a); assert.equal(trouble(a, w), null); assert.ok(Math.hypot(w.x - s.x, w.z - s.z) < 0.05 && Math.abs(w.y - s.y) < 0.05, 'a spawn moves'); }
     for (const p of [...a.spawns.slice(1), ...a.crates, ...a.covers]) { const s = a.spawns[0]; assert.ok(findPath(a, s.x, s.y, s.z, p.x, p.z, 1e5), `no way to ${JSON.stringify(p)}`); assert.ok(findPath(a, p.x, p.y, p.z, s.x, s.z, 1e5), `no way back from ${JSON.stringify(p)}`); }
   });
@@ -71,13 +71,13 @@ for (const id of ARENA_IDS) {
 }
 // A small match with the rules that matter here
 function match(a, n, seconds, skill, teams) {
-  const taken = new Map(), r = rng(3), crateArms = {}, fill = c => { const l = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(w => !Object.values(crateArms).includes(w)); crateArms[c.id] = l[Math.floor(r() * l.length)]; }; for (const c of a.crates) if (c.weapon) fill(c); const ps = Array.from({ length: n }, (_, i) => ({ ...newWalker(a.spawns[i * 2 % a.spawns.length]), id: i + 1, team: teams ? i % 2 : -1, hp: 100, item: 0, balloons: 0, back: 0, next: 0, arms: { 0: { clip: WEAPONS[0].clip, spare: Infinity, reload: 0 } }, bot: createBot(i + 1, a, skill, 5), ax: 0, az: 0, at: 0, asked: 0 })), shots = [];
+  const taken = new Map(), r = rng(3), full = g => ({ clip: WEAPONS[g].clip, spare: WEAPONS[g].clip * 3, reload: 0 }), kit = i => ({ 0: { clip: WEAPONS[0].clip, spare: Infinity, reload: 0 }, [1 + i % 9]: full(1 + i % 9) }); const ps = Array.from({ length: n }, (_, i) => ({ ...newWalker(a.spawns[i * 2 % a.spawns.length]), id: i + 1, team: teams ? i % 2 : -1, hp: 100, item: 0, balloons: 0, back: 0, next: 0, gun: i, arms: kit(i), bot: createBot(i + 1, a, skill, 5), ax: 0, az: 0, at: 0, asked: 0 })), shots = [];
   let outs = 0, worst = 0, fired = 0, hits = 0, mates = 0, got = 0, slow = 0, wall = 0; const dt = 0.05;
   for (let t = 0; t < seconds; t += dt) {
     const crates = a.crates.filter(c => !(taken.get(c.id) > t)).map(c => c.id);
     for (const p of ps) {
-      if (p.flags & WF.OUT) { if (t < p.back) continue; const s = a.spawns[Math.floor(r() * a.spawns.length)]; Object.assign(p, newWalker(s), { hp: 100, item: 0, balloons: 0, arms: { 0: { clip: WEAPONS[0].clip, spare: Infinity, reload: 0 } }, at: t, ax: s.x, az: s.z, asked: 0 }); }
-      p.crates = crates; p.crateArms = crateArms; const t0 = performance.now(), o = p.bot.think(p, ps, dt, t * 1000); slow = Math.max(slow, performance.now() - t0); wall += performance.now() - t0;
+      if (p.flags & WF.OUT) { if (t < p.back) continue; const s = a.spawns[Math.floor(r() * a.spawns.length)]; Object.assign(p, newWalker(s), { hp: 100, item: 0, balloons: 0, arms: kit(p.gun = Math.floor(r() * 9)), at: t, ax: s.x, az: s.z, asked: 0 }); }
+      p.crates = crates; const t0 = performance.now(), o = p.bot.think(p, ps, dt, t * 1000); slow = Math.max(slow, performance.now() - t0); wall += performance.now() - t0;
       if (Math.hypot(p.x - p.ax, p.z - p.az) > 1) { p.ax = p.x; p.az = p.z; p.asked = 0; } else if (Math.hypot(o.input.mx, o.input.mz) > 0.2) { p.asked += dt; if (p.asked > worst) worst = p.asked; }
       stepWalker(p, o.input, dt, a); const bad = trouble(a, p); assert.equal(bad, null);
       for (const w in p.arms) { const m = p.arms[w]; if (m.reload && t >= m.reload) { const k = Math.min(WEAPONS[w].clip - m.clip, m.spare); m.clip += k; m.spare -= k; m.reload = 0; } }
@@ -85,7 +85,7 @@ function match(a, n, seconds, skill, teams) {
       const shoot = w => { const S = shotSpec(w), z = muzzle(p); for (const d of aimDirs(w, p.yaw, p.pitch, fired++)) shots.push({ w, ...z, vx: d.x * S.speed, vy: d.y * S.speed, vz: d.z * S.speed, age: 0, from: p.id, team: p.team }); };
       if (o.fire && m.clip && !m.reload && t >= p.next) { m.clip--; p.next = t + 1 / W.rate; shoot(p.item); if (teams) for (const q of ps) if (q !== p && q.team === p.team && !(q.flags & WF.OUT)) { const d = Math.hypot(q.x - p.x, q.z - p.z), e = Math.atan2(-(q.x - p.x), -(q.z - p.z)) - p.yaw; const foe = ps.filter(f => f.team !== p.team && !(f.flags & WF.OUT)).map(f => ({ d: Math.hypot(f.x - p.x, f.z - p.z), e: Math.atan2(-(f.x - p.x), -(f.z - p.z)) - p.yaw })).filter(f => Math.abs(Math.sin(f.e)) < 0.15 && Math.cos(f.e) > 0); if (d > 1.5 && Math.cos(e) > 0 && Math.abs(Math.sin(e)) < 0.02 && foe.length && foe.every(f => f.d > d + 1) && sees(a, p.x, p.y + 1.4, p.z, q.x, q.y + 1.2, q.z)) mates++; } }
       if (o.balloon && p.balloons) { p.balloons--; shoot(BALLOON.id); }
-      for (const c of a.crates) if (!(taken.get(c.id) > t) && Math.hypot(c.x - p.x, c.z - p.z) < 1.4 && Math.abs(c.y - p.y) < 2) { if (c.kind === 'weapon') { const g = crateArms[c.id]; p.arms[g] = { clip: WEAPONS[g].clip, spare: WEAPONS[g].clip * 3, reload: 0 }; fill(c); } else if (c.kind === 'health') { if (p.hp >= 100) continue; p.hp = Math.min(100, p.hp + 50); } else if (p.balloons < 2) p.balloons = 2; else continue; got++; taken.set(c.id, t + CRATES[c.kind].everyMs / 1000); }
+      for (const c of a.crates) if (!(taken.get(c.id) > t) && Math.hypot(c.x - p.x, c.z - p.z) < 1.4 && Math.abs(c.y - p.y) < 2) { if (c.kind === 'ammo') { const g = 1 + p.gun % 9; if (p.arms[g].spare >= WEAPONS[g].clip * 3) continue; p.arms[g].spare = WEAPONS[g].clip * 3; } else if (c.kind === 'health') { if (p.hp >= 100) continue; p.hp = Math.min(100, p.hp + 50); } else if (p.balloons < 2) p.balloons = 2; else continue; got++; taken.set(c.id, t + CRATES[c.kind].everyMs / 1000); }
     }
     for (let k = shots.length - 1; k >= 0; k--) {
       const h = stepShot(shots[k], dt, a, ps); if (!h) continue; const s = shots.splice(k, 1)[0], S = shotSpec(s.w);

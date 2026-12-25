@@ -1,5 +1,11 @@
 # Weapon sounds
 
+## pistol-sniper.mp3
+
+Shots and reloads of the pistol and the sniper rifle, chosen by the owner of the game. From Red Eclipse (redeclipse.net, github.com/redeclipse/sounds), (c) 2009-2025 Red Eclipse Team, sound design mainly by Q009. Licence: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/. Changed: cut, levelled, reloads fitted to the length of ours, joined into one file. That file stays under CC BY-SA 4.0.
+
+## guns.mp3
+
 Real recordings, all CC0 1.0 (free for any use, no credit needed; given with thanks). Cut, layered and levelled by `scripts/pack-sounds.py`.
 
 - Shots: The Free Firearm Sound Library, by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney.

@@ -139,11 +139,13 @@ class Room {
     let battle = null;
     battle = new Battle({ mode: this.mode, arena: this.arena, minutes: this.minutes, send: (e, only) => { if (this.battle !== battle) return; const o = JSON.stringify({ t: 'war', e }); if (only === undefined) this.all(o); else { const p = this.players.get(only); if (p) this.to(p, o); } } });
     battle.addAll(here); this.battle = battle;
-    this.state = 'racing'; this.raceNo++; this.startAt = this.now() + RULES.countdownMs; this.endAt = 0; this.evNo = 0; this.grid = null;
+    this.state = 'racing'; this.raceNo++; this.startAt = this.now() + RULES.buyMs; this.endAt = 0; this.evNo = 0; this.grid = null;
     for (const p of this.players.values()) p.racing = here.includes(p);
     this.all({ t: 'start', race: this.raceInfo(), room: this.info() }); this.run();
   }
   run() { this.stop(); this.loop = setInterval(safe(() => this.tick(), () => this.toLobby()), 1000 / CFG.tickHz); }
+  // Everybody has done their shopping: no need to wait for the rest of the time
+  hurry() { const b = this.war, at = this.now() + RULES.readyMs; if (!b || at >= this.startAt || !b.allReady()) return; this.startAt = at; b.now = this.clock(); this.all({ t: 'war', e: { k: 'go', at } }); }
   clock() { return this.now() - this.startAt; }
   tickWar() {
     const b = this.battle, now = this.now(), t = now - this.startAt; if (!b.players.size) return this.toLobby();
@@ -173,7 +175,7 @@ class Room {
     if (m.t === 'leave') return this.leave(p);
     // Race events (item used, box taken, hit...). The racing code gives them meaning; the server only passes them on in one order.
     if (m.t === 'ev') { if (this.state !== 'racing' || !p.racing || !m.e || typeof m.e !== 'object' || JSON.stringify(m.e).length > 400) return; return this.all({ t: 'ev', from: p.id, at: this.now() - this.startAt, n: ++this.evNo, e: m.e }); }
-    if (m.t === 'war') { if (this.war && p.racing) { this.war.now = this.clock(); this.war.ask(p.id, m); } return; }
+    if (m.t === 'war') { if (this.war && p.racing) { this.war.now = this.clock(); this.war.ask(p.id, m); if (m.k === 'ready') this.hurry(); } return; }
     if (m.t === 'set') { if (this.state !== 'racing' && Number.isInteger(m.color)) this.setColor(p, m.color); if (this.state !== 'racing') { this.setWar(p, m); this.balance(); } const n = m.name && cleanName(m.name); if (n) p.name = n; return this.sync(); }
     if (m.t === 'cfg' && host && this.state !== 'racing') { if (CFG.lapChoices.includes(m.laps)) this.laps = m.laps;
       if (m.kind === 'race' || m.kind === 'war') this.kind = m.kind; if (RULES.modes.includes(m.mode)) this.mode = m.mode; if (typeof m.arena === 'string' && Object.hasOwn(ARENAS, m.arena)) this.arena = m.arena; if (RULES.minutes.includes(m.minutes)) this.minutes = m.minutes; return this.sync(); }

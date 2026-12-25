@@ -6,7 +6,7 @@ import { randomBytes } from 'node:crypto';
 import WebSocket from 'ws';
 import { Hub } from '../netlify/server/rooms.js';
 import { Battle } from '../netlify/server/battle.js';
-import { RULES, WEAPONS, BALLOON, CRATES, ARENAS, WF, shotSpec } from '../shared/battle/config.js';
+import { RULES, WEAPONS, BALLOON, CRATES, SHOP, ARENAS, WF, shotSpec } from '../shared/battle/config.js';
 import { getArena } from '../shared/battle/arenas.js';
 import { newWalker, stepWalker, knock, muzzle, aimDirs, stepShot, standAt, sees } from '../shared/battle/sim.js';
 import { packUp, readSnap } from '../shared/protocol.js';
@@ -31,12 +31,12 @@ class Walker {
   }
   say(o) { if (this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); }
   begin(r) {
-    this.race = r; this.arena = r.kind === 'war' && getArena(r.arena); const s = r.states?.find(q => q.id === this.me); clearInterval(this.loop); if (!s) return; this.team = s.team; this.w = newWalker(s.spawn); this.out = !!s.back; this.crates = new Set(r.crates); this.clip = WEAPONS[0].clip; this.next = 0; let t = this.now() - r.at;
+    this.race = r; this.arena = r.kind === 'war' && getArena(r.arena); const s = r.states?.find(q => q.id === this.me); clearInterval(this.loop); if (!s) return; this.team = s.team; this.w = newWalker(s.spawn); this.out = !!s.back; this.crates = new Set(r.crates); this.clip = WEAPONS[0].clip; this.next = 0; this.say({ t: 'war', k: 'ready' }); let t = this.now() - r.at;
     this.loop = setInterval(() => { const n = this.now() - r.at; while (t < n) { t += 50; if (t > 0) this.step(t); } }, 12);
   }
   heard(e) {
     this.war.push(e); if (!this.w) return; if (e.id === this.me) { if (e.k === 'hurt') knock(this.w, e); if (e.k === 'out') this.out = true; if (e.k === 'spawn') { this.w = newWalker(e); this.out = false; this.clip = WEAPONS[0].clip; } }
-    if (e.k === 'crate') this.crates.delete(e.c); if (e.k === 'crateBack') this.crates.add(e.c);
+    if (e.k === 'go') this.race.at = e.at; if (e.k === 'crate') this.crates.delete(e.c); if (e.k === 'crateBack') this.crates.add(e.c);
   }
   step(t) {
     const others = (this.last?.cars || []).filter(c => c.id !== this.me).map(c => ({ id: c.id, x: c.x, y: c.y, z: c.z, flags: c.flags, team: this.room.players.find(p => p.id === c.id)?.team })); if (this.race.mode !== 'teams') for (const o of others) o.team = -1;
@@ -136,18 +136,25 @@ test('out, back far away and safe, recovery, crates, time, shared places', () =>
   g.at(8310); assert.ok(!b.out && b.hp === 100 && g.b.isSafe(b)); assert.ok(Math.hypot(b.x - a.x, b.z - a.z) > 20); g.at(8310 + RULES.safeMs + 1); assert.ok(!g.b.isSafe(b));
   a.hp = 50; a.hurtAt = 10000; for (let t = 10000; t <= 18000; t += 50) g.at(t); assert.ok(a.hp >= 64 && a.hp <= 70, 'recovery ' + a.hp);
   for (const c of g.b.arena.crates) { const n = g.b.taken.size; g.b.ask(0, { k: 'crate', c: c.id }); if (Math.hypot(c.x - a.x, c.z - a.z) > 3) assert.equal(g.b.taken.size, n); }
-  for (const kind of ['weapon', 'health', 'balloon']) { const c = g.b.arena.crates.find(c => c.kind === kind), had = g.b.crateArms.get(c.id); a.hist = [[18000, c.x, c.y, c.z]]; g.b.ask(0, { k: 'crate', c: c.id }); assert.ok(g.b.taken.has(c.id), kind); const e = g.ev.findLast(e => e.k === 'gain'); if (kind === 'weapon') { assert.equal(e.weapon, had); assert.equal(a.arms[had].spare, WEAPONS[had].clip * 3); } if (kind === 'health') assert.equal(e.hp, 100); if (kind === 'balloon') assert.equal(a.balloons, 2); }
+  a.own.push(5); a.arms[5] = { clip: 3, spare: 0, next: -1e9, reload: 0 };
+  for (const kind of ['ammo', 'health', 'balloon']) { const c = g.b.arena.crates.find(c => c.kind === kind); a.hist = [[18000, c.x, c.y, c.z]]; g.b.ask(0, { k: 'crate', c: c.id }); assert.ok(g.b.taken.has(c.id), kind); const e = g.ev.findLast(e => e.k === 'gain'); if (kind === 'ammo') { assert.equal(e.ammo, true); assert.equal(a.arms[5].spare, WEAPONS[5].clip * SHOP.extraClips); } if (kind === 'health') assert.equal(e.hp, 100); if (kind === 'balloon') assert.equal(a.balloons, 2); }
   g.at(40000); assert.equal(g.b.taken.size, 0); assert.ok(g.ev.some(e => e.k === 'crateBack')); g.P(2).score = 1; g.at(g.b.endAt); assert.ok(g.b.over); const r = g.b.results(); assert.deepEqual(r.map(p => [p.pos, p.win]), [[1, true], [1, true], [3, false]]);
 });
-test('weapon crates: five different ones, another one each time, told to everybody', () => {
-  const g = field(), B = g.b, own = B.arena.crates.filter(c => c.kind === 'weapon').map(c => c.id), seen = new Set(), info = () => JSON.parse(JSON.stringify(B.info())).crateArms; let t = 20000; g.at(t);
-  assert.deepEqual(Object.keys(info()).map(Number).sort((x, y) => x - y), [...own].sort((x, y) => x - y));
-  for (let k = 0; k < 60; k++) {
-    const ids = own.filter((_, j) => (k * 7 + j * 3) % 5 < 3), was = info(), a = g.P(0); for (const c of ids) { const q = B.crateOf.get(c); a.hist = [[t, q.x, q.y, q.z]]; B.ask(0, { k: 'crate', c }); assert.equal(g.ev.at(-1).weapon, was[c]); assert.ok(a.arms[was[c]].spare > 0); }
-    g.ev.length = 0; B.endAt = 1e12; g.at(t += CRATES.weapon.everyMs + 1); const back = g.ev.filter(e => e.k === 'crateBack'), now = info(); assert.equal(back.length, ids.length); for (const e of back) { assert.equal(e.weapon, now[e.c]); assert.notEqual(e.weapon, was[e.c], 'the same again'); }
-    const l = own.map(c => now[c]); l.forEach(w => seen.add(w)); assert.equal(new Set(l).size, own.length, 'twice the same'); assert.ok(l.every(w => w >= 1 && w <= 9));
-  }
-  assert.equal(seen.size, 9, 'all nine turn up'); const h = B.arena.crates.find(c => c.kind === 'health'), a = g.P(0); a.hp = 20; a.hist = [[t, h.x, h.y, h.z]]; B.ask(0, { k: 'crate', c: h.id }); g.at(t += 20000); assert.ok(!('weapon' in g.ev.findLast(e => e.k === 'crateBack' && e.c === h.id)));
+test('the shop: money, prices, kills, coming back, no cheating', () => {
+  const g = field(), a = g.P(0), b = g.P(1), last = (k, id) => g.ev.findLast(e => e.k === k && e.id === id), ask = (k, w) => g.b.ask(0, { k, w }); assert.equal(a.money, SHOP.start); assert.deepEqual(a.own, []);
+  for (const w of WEAPONS) assert.ok(w.start ? SHOP.price[w.id] === undefined : SHOP.price[w.id] > 0, w.key); assert.ok(WEAPONS.filter(w => SHOP.price[w.id] <= SHOP.start).length >= 2, 'a choice at the start');
+  for (const w of [0, -1, 99, 3.5, '3', null, undefined, NaN, 'constructor', {}, []]) ask('buy', w); assert.equal(a.money, SHOP.start); assert.deepEqual(a.own, []);
+  ask('buy', 1); assert.equal(a.money, SHOP.start); assert.ok(!a.arms[1], 'too dear'); ask('buy', 3); assert.equal(a.money, SHOP.start - SHOP.price[3]); assert.equal(a.arms[3].clip, WEAPONS[3].clip); assert.equal(last('wallet', 0).bought, 3); ask('buy', 3); assert.equal(a.money, SHOP.start - SHOP.price[3], 'only once'); ask('undo'); assert.equal(a.money, SHOP.start - SHOP.price[3], 'nothing goes back during the match');
+  const only = []; g.b.send = (e, id) => { g.ev.push(e); if (e.k === 'wallet' || e.k === 'cash') only.push([e.id, id]); };
+  b.hp = 1; const s = g.shoot(0, 0, b), h = g.land(s)[0]; g.at(5300); g.report(0, s, h); assert.ok(b.out); assert.equal(a.money, SHOP.start - SHOP.price[3] + SHOP.kill); assert.equal(last('cash', 0).add, SHOP.kill); assert.equal(b.money, SHOP.start, 'losing costs nothing');
+  b.money = 5000; g.b.ask(1, { k: 'buy', w: 5 }); assert.ok(b.out && !b.arms[5]); g.at(8400); assert.ok(!b.out); assert.equal(b.arms[5].clip, WEAPONS[5].clip, 'bought while out, there on return'); b.arms[5].spare = 0; b.balloons = 1; g.b.place(b); assert.equal(b.arms[5].spare, WEAPONS[5].clip * SHOP.extraClips); assert.equal(b.balloons, 1);
+  b.money = 5000; for (let k = 0; k < 5; k++) g.b.ask(1, { k: 'buy', w: BALLOON.id }); assert.equal(b.balloons, BALLOON.carry); assert.equal(b.money, 5000 - SHOP.price[15]); assert.ok(only.length && only.every(([x, y]) => x === y), 'nobody else hears of it');
+  a.money = SHOP.max; b.hp = 1; b.safeTill = 0; b.hist = [[8400, b.x, b.y, b.z]]; g.b.hurt(b, a, { w: 0 }, shotSpec(0), { x: b.x, y: b.y + 1, z: b.z, target: 1, dx: 1, dy: 0, dz: 0 }, { id: 1, x: b.x, y: b.y, z: b.z, flags: 0 }); assert.equal(a.money, SHOP.max);
+});
+test('before the match things go back, and a room starts when everybody is ready', () => {
+  const ev = [], b = new Battle({ mode: 'ffa', arena: 'city', send: e => ev.push(e) }); b.addAll([{ id: 0 }, { id: 1 }]); b.now = -9000; const p = b.players.get(0), q = b.players.get(1);
+  b.ask(0, { k: 'buy', w: 9 }); b.ask(0, { k: 'buy', w: 15 }); assert.equal(p.money, SHOP.start - SHOP.price[9] - SHOP.price[15]); b.ask(0, { k: 'undo' }); assert.equal(p.balloons, 0); b.ask(0, { k: 'undo' }); assert.deepEqual([p.money, p.own.length, p.arms[9]], [SHOP.start, 0, undefined]); b.ask(0, { k: 'undo' }); assert.equal(p.money, SHOP.start);
+  b.ask(0, { k: 'shoot', w: 0, x: p.x, y: p.y + 1, z: p.z, yaw: 0, pitch: 0, n: 1 }); assert.equal(b.shots.size, 0, 'no shooting yet'); b.ask(0, { k: 'ready' }); assert.ok(!b.allReady()); b.ask(1, { k: 'ready' }); assert.ok(b.allReady()); q.ready = false; q.online = false; assert.ok(b.allReady(), 'nobody waits for who is gone');
 });
 test('slow in the hurt event', () => {
   const g = field(), [a, b, c] = [0, 1, 2].map(g.P), give = w => { a.arms[w] = { clip: 9, spare: 9, next: -1e9, reload: 0 }; }, last = id => g.ev.findLast(e => e.k === 'hurt' && e.id === id); give(6); give(9); give(1); assert.equal(b.slowTill, 0);
@@ -198,6 +205,6 @@ test('a shot cannot hit before it can have got there', () => {
   Object.assign(b, { x: far.x, z: far.z }); b.hist = [[5000, far.x, sh.y + d.y * 17.6 - 1, far.z]]; say(); assert.equal(b.hp, 100, 'at once'); g.at(5800); b.hist = [[5800, far.x, sh.y + d.y * 17.6 - 1, far.z]]; say(); assert.ok(b.hp < 100, 'in time');
 });
 for (const id in ARENAS) test('alone with bots: ' + id, async () => {
-  const { createSolo } = await import('../src/battle/solo.js'); let T = 0; const guns = new Set(), s = createSolo({ name: 'me', arena: id, minutes: 3, bots: 3, mode: id === 'forest' ? 'teams' : 'ffa', skill: 0.6, clock: () => T, manual: true }), k = {}; let list = null; s.on('war', e => { k[e.k] = (k[e.k] || 0) + 1; if (e.k === 'crateBack' && e.weapon) assert.equal(s.race.crateArms[e.c], e.weapon); if (e.k === 'shot') guns.add(e.w); if (e.k === 'shot') assert.ok(s.race.states.length === 4); }); s.on('results', l => { list = l; }); s.start(); assert.ok(s.raceTime() < 0 && s.race.spawn);
-  const w = newWalker(s.race.spawn), f0 = Date.now(); while (!list && T < 220000) { T += 50; s.tick(); s.send({ ...w, h: 0, v: 0, item: 0 }); if (T % 5000 === 0) await null; } console.log(id, JSON.stringify(k), 'weapons', [...guns].join(), JSON.stringify(list?.map(p => [p.score, p.outs])), Date.now() - f0 + ' ms'); assert.ok(list, 'ends'); assert.ok(k.out > 0, 'bots splash someone'); assert.equal(s.room.state, 'results');
+  const { createSolo } = await import('../src/battle/solo.js'); let T = 0; const guns = new Set(), s = createSolo({ name: 'me', arena: id, minutes: 3, bots: 3, mode: id === 'forest' ? 'teams' : 'ffa', skill: 0.6, clock: () => T, manual: true }), k = {}; let list = null; s.on('war', e => { k[e.k] = (k[e.k] || 0) + 1; if (e.k === 'shot') guns.add(e.w); if (e.k === 'shot') assert.ok(s.race.states.length === 4); }); s.on('results', l => { list = l; }); s.start(); assert.ok(s.raceTime() < 0 && s.race.spawn);
+  const w = newWalker(s.race.spawn), f0 = Date.now(); while (!list && T < 220000) { T += 50; s.tick(); s.send({ ...w, h: 0, v: 0, item: 0 }); if (T % 5000 === 0) await null; } console.log(id, JSON.stringify(k), 'weapons', [...guns].join(), JSON.stringify(list?.map(p => [p.score, p.outs])), Date.now() - f0 + ' ms'); assert.ok(list, 'ends'); assert.ok(k.out > 0, 'bots splash someone'); assert.ok([...guns].some(w => w && w < 10), 'they went shopping'); assert.equal(s.room.state, 'results');
 });

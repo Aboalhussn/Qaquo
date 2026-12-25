@@ -1,5 +1,7 @@
-import { TAKES, TICK } from './sound/guns.js';
-import pack from './sound/guns.mp3?url';
+import { PACKS, TICK } from './sound/guns.js';
+import file0 from './sound/guns.mp3?url';
+import file1 from './sound/pistol-sniper.mp3?url';
+const FILES = [file0, file1];
 // All sounds of war mode. Weapons are recordings (sound/), the small signals of the game are drawn here once into memory, so a
 // shot costs one small player. A limiter and a cap on voices keep six players from getting loud.
 const T2 = Math.PI * 2, RATE = 32000, clampv = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -81,11 +83,11 @@ export const ALIAS = { hit: 'tick', body: 'tick', head: 'headtick', spawn: 'back
 export const draw = name => { const [len, , , , , fn] = SOUNDS[name], b = new Float32Array((len * RATE) | 0); sd = 1 + name.length * 977 + name.charCodeAt(0) * 31; fn(b); let p = 0; for (let i = 0; i < b.length; i++) p = Math.max(p, Math.abs(b[i])); const k = 0.9 / (p || 1), tail = Math.min(b.length, 400); for (let i = 0; i < b.length; i++) b[i] *= k * Math.min(1, (b.length - i) / tail); return b; };
 
 export function createSound({ ctx: given = null } = {}) {
-  let ctx = given, bus, master, quiet = false, lx = 0, ly = 0, lz = 0, rx = 1, rz = 0, live = 0, loading = null; const VOICES = 18, bufs = {}, busy = {}, lastAt = {}, todo = Object.keys(SOUNDS); let guns = null, late = 0, asked = false; const turnOf = {}; for (const n of [...todo, ...Object.keys(REAL)]) { busy[n] = 0; lastAt[n] = -9; }
+  let ctx = given, bus, master, quiet = false, lx = 0, ly = 0, lz = 0, rx = 1, rz = 0, live = 0, loading = null; const VOICES = 18, bufs = {}, busy = {}, lastAt = {}, todo = Object.keys(SOUNDS); const packs = []; let asked = false; const turnOf = {}; for (const n of [...todo, ...Object.keys(REAL)]) { busy[n] = 0; lastAt[n] = -9; }
   const make = n => { if (bufs[n]) return bufs[n]; const d = draw(n), a = ctx.createBuffer(1, d.length, RATE); a.copyToChannel(d, 0); return bufs[n] = a; };
   const build = () => { bus = ctx.createGain(); bus.gain.value = 1.05; const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -16; lim.knee.value = 10; lim.ratio.value = 14; lim.attack.value = 0.002; lim.release.value = 0.16; const clip = ctx.createWaveShaper(), c = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = i / 512 - 1; c[i] = Math.tanh(x * 1.1) * 0.62; } clip.curve = c; master = ctx.createGain(); master.gain.value = quiet ? 0 : 1; bus.connect(lim).connect(clip).connect(master).connect(ctx.destination); };
   // the recordings, one buffer for all; the tick at its start shows how much this browser's decoder shifted them
-  const fetchGuns = async () => { if (asked) return; asked = true; try { const r = await fetch(pack); if (!r.ok) throw r.status; const d = await r.arrayBuffer(), a = await new Promise((ok, no) => ctx.decodeAudioData(d, ok, no)?.catch(no)), c = a.getChannelData(0), n = Math.min(c.length, (0.17 * a.sampleRate) | 0); let k = 0; for (let i = 1; i < n; i++) if (Math.abs(c[i]) > Math.abs(c[k])) k = i; late = Math.abs(c[k]) > 0.05 ? k / a.sampleRate - TICK : 0; guns = a; } catch (e) { console.warn('weapon sounds missing', e); setTimeout(() => { asked = false; }, 5000); } };
+  const fetchGuns = () => { if (asked) return; asked = true; FILES.forEach(async (url, i) => { if (packs[i]) return; try { const r = await fetch(url); if (!r.ok) throw r.status; const d = await r.arrayBuffer(), a = await new Promise((ok, no) => ctx.decodeAudioData(d, ok, no)?.catch(no)), c = a.getChannelData(0), n = Math.min(c.length, (0.17 * a.sampleRate) | 0); let k = 0; for (let j = 1; j < n; j++) if (Math.abs(c[j]) > Math.abs(c[k])) k = j; packs[i] = { a, takes: PACKS[i], late: Math.abs(c[k]) > 0.05 ? k / a.sampleRate - TICK : 0 }; } catch (e) { console.warn('weapon sounds missing', e); setTimeout(() => { asked = false; }, 5000); } }); };
   if (ctx) { build(); fetchGuns(); }
   const warm = () => { const n = todo.shift(); if (!n) return; make(n); setTimeout(warm, 8); };
   return {
@@ -93,15 +95,15 @@ export function createSound({ ctx: given = null } = {}) {
     unlock() { if (!ctx) { const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return; try { ctx = new A({ latencyHint: 'interactive' }); } catch { return; } build(); warm(); } fetchGuns(); if (ctx.state !== 'running' && ctx.resume) ctx.resume().catch(() => {}); },
     // name from SOUNDS. No x, y, z = my own sound, in the middle. vol 0..1.
     play(name, o) {
-      const here = o && o.x !== undefined; name = ALIAS[name] || name; if (name === 'tick' && here) name = 'hit:pistol'; /* a shot landing somewhere, not my hit mark */ const real = REAL[name], s = real ? [0, ...real] : SOUNDS[name]; if (!s || (real && !guns) || !ctx || quiet || (!given && ctx.state !== 'running')) return false; const at = (o && o.at) || ctx.currentTime; // `at` is only for tests
+      const here = o && o.x !== undefined; name = ALIAS[name] || name; if (name === 'tick' && here) name = 'hit:pistol'; /* a shot landing somewhere, not my hit mark */ let from; const real = REAL[name], s = real ? [0, ...real] : SOUNDS[name]; if (!s || (real && !(from = packs.find(q => q?.takes[name]))) || !ctx || quiet || (!given && ctx.state !== 'running')) return false; const at = (o && o.at) || ctx.currentTime; // `at` is only for tests
       if ((at - lastAt[name]) * 1000 < s[3] || busy[name] >= s[2]) return false; let g = s[1] * (o && o.vol !== undefined ? clampv(o.vol, 0, 1) : 1), pan = 0;
       if (here) { const far = s[4] || 26; const dx = o.x - lx, dy = (o.y ?? ly) - ly, dz = o.z - lz, d = Math.hypot(dx, dy, dz); if (d > far) return false; const k = 1 - d / far; g *= 0.75 * k * k; pan = d > 0.5 ? clampv(((dx * rx + dz * rz) / d) * Math.min(1, d / 6), -1, 1) * 0.75 : 0; }
       if (g < 0.008 || (live >= VOICES && g < 0.3) || live >= VOICES + 6) return false;
-      if (name === 'swap' && loading) { try { loading.stop(); } catch { /* over already */ } loading = null; } /* the magazine is left alone */ const n = ctx.createBufferSource(), v = ctx.createGain(); if (name.startsWith('reload')) loading = n; const take = real && TAKES[name][turnOf[name] = ((turnOf[name] ?? -1) + 1) % TAKES[name].length]; n.buffer = real ? guns : make(name); n.playbackRate.value = real ? (s[4] ? 0.97 + Math.random() * 0.06 : 1) : s[4] ? 0.94 + Math.random() * 0.12 : 1; v.gain.value = g / Math.sqrt(1 + busy[name]); n.connect(v); if (ctx.createStereoPanner && pan) { const p = ctx.createStereoPanner(); p.pan.value = pan; v.connect(p).connect(bus); } else v.connect(bus);
-      lastAt[name] = at; busy[name]++; live++; n.onended = () => { busy[name]--; live--; n.disconnect(); v.disconnect(); }; real ? n.start(at, Math.max(0, take[0] + late - 0.001), take[1] + 0.02) : n.start(at); return true;
+      if (name === 'swap' && loading) { try { loading.stop(); } catch { /* over already */ } loading = null; } /* the magazine is left alone */ const n = ctx.createBufferSource(), v = ctx.createGain(); if (name.startsWith('reload')) loading = n; const list = real && from.takes[name], take = real && list[turnOf[name] = ((turnOf[name] ?? -1) + 1) % list.length]; n.buffer = real ? from.a : make(name); n.playbackRate.value = real ? (s[4] ? 0.97 + Math.random() * 0.06 : 1) : s[4] ? 0.94 + Math.random() * 0.12 : 1; v.gain.value = g / Math.sqrt(1 + busy[name]); n.connect(v); if (ctx.createStereoPanner && pan) { const p = ctx.createStereoPanner(); p.pan.value = pan; v.connect(p).connect(bus); } else v.connect(bus);
+      lastAt[name] = at; busy[name]++; live++; n.onended = () => { busy[name]--; live--; n.disconnect(); v.disconnect(); }; real ? n.start(at, Math.max(0, take[0] + from.late - 0.001), take[1] + 0.02) : n.start(at); return true;
     },
     listener(x, y, z, yaw) { lx = x; ly = y; lz = z; rx = Math.cos(yaw); rz = -Math.sin(yaw); },
     mute(b) { quiet = !!b; if (master) master.gain.setTargetAtTime(quiet ? 0 : 1, ctx.currentTime, 0.02); },
-    get muted() { return quiet; }, get ready() { return !!guns; }, get late() { return late; }, get voices() { return live; },
+    get muted() { return quiet; }, get ready() { return packs.filter(Boolean).length === FILES.length; }, get voices() { return live; },
   };
 }

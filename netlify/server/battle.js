@@ -1,6 +1,6 @@
 // The rules of one war match: lives, hits, score, crates, coming back. No sockets, timers or page here, so the
 // room server and src/battle/solo.js run the same code. Every time is in ms after the green light.
-import { RULES, TEAMS, BODY, WEAPONS, BALLOON, CRATES, CHARACTERS, WF, shotSpec } from '../../shared/battle/config.js';
+import { RULES, TEAMS, BODY, WEAPONS, BALLOON, CRATES, SHOP, priceOf, CHARACTERS, WF, shotSpec } from '../../shared/battle/config.js';
 import { getArena } from '../../shared/battle/arenas.js';
 import { rayHit, standAt, aimDirs, stepShot, damageAt } from '../../shared/battle/sim.js';
 import { groundAt } from '../../shared/layout.js';
@@ -10,7 +10,6 @@ const SEEN = 750;                // a target may be hit where it stood this long
 const RUN = BODY.sprint * 1.12;  // m/s
 const num = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e5;
 const r2 = v => Math.round(v * 100) / 100, r5 = v => Math.round(v * 1e5) / 1e5;
-const GUNS = WEAPONS.filter(w => !w.start).map(w => w.id); // what a weapon crate may hold
 const segDist = (p, a, b) => {
   const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = dx * dx + dy * dy + dz * dz;
   const u = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy + (p.z - a.z) * dz) / l)) : 0;
@@ -23,17 +22,14 @@ export class Battle {
     this.mode = mode; this.teams = mode === 'teams'; this.arena = getArena(arena); this.minutes = minutes; this.endAt = minutes * 60000;
     this.send = send; this.random = random; this.players = new Map(); this.shots = new Map(); this.total = TEAMS.map(() => 0);
     this.taken = new Map(); this.crateOf = new Map(this.arena.crates.map(c => [c.id, c])); this.over = false; this.now = -RULES.countdownMs; this.left = null; this.bareAt = 0;
-    this.crateArms = new Map(); for (const c of this.arena.crates) if (c.kind === 'weapon') this.fill(c.id); // crate id -> the weapon in it, another one each time it comes back
   }
-  // Something that lies nowhere else, and not the same as last time
-  fill(c) { const old = this.crateArms.get(c), lies = [...this.crateArms].filter(([k]) => k !== c && !this.taken.has(k)).map(([, w]) => w), l = GUNS.filter(w => w !== old && !lies.includes(w)); const w = l[Math.min(l.length - 1, Math.floor(this.random() * l.length))]; this.crateArms.set(c, w); return w; }
   // ---- people
   addAll(list) { // a new match: one after the other, each as far from the enemies (or as near to the team) as possible
     const t = this.now; this.now = 0; for (const p of list) this.put(p); this.now = t;
   }
   join(o) { const p = this.put(o); this.send({ k: 'spawn', id: p.id, ...p.spawn, team: p.team, char: p.char }); this.score(); return p; } // a friend who arrives in the middle
   put({ id, team = 0, char = 0, name = '', color = 0 }) {
-    const p = { id, name, color, team: this.teams ? team : -1, char, score: 0, outs: 0, online: true, x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
+    const p = { id, name, color, team: this.teams ? team : -1, char, score: 0, outs: 0, online: true, money: SHOP.start, own: [], bills: [], ready: false, balloons: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
     this.place(p); this.players.set(id, p); this.bareAt = 0; return p;
   }
   remove(id) { const p = this.players.get(id); if (!p) return; this.players.delete(id); for (const [k, s] of this.shots) if (s.from === id) this.shots.delete(k); this.score(); }
@@ -55,8 +51,9 @@ export class Battle {
   place(p) {
     const s = this.pickSpawn(p), t = this.now; p.spawn = { x: s.x, y: s.y, z: s.z, yaw: s.yaw };
     Object.assign(p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, hp: RULES.hp, out: false, back: 0, item: 0, flags: 0, t: t - 1, hold: t, fixAt: -1e9, slack: 1.5, knock: 0, knockAt: -1e9, airAt: 0, solid: { x: s.x, y: s.y, z: s.z },
-      hurtAt: -1e9, healAt: 0, slowTill: 0, safeTill: t + RULES.safeMs, arms: { 0: { clip: WEAPONS[0].clip, spare: Infinity, next: -1e9, reload: 0 } }, balloons: 0, balloonAt: -1e9, armsAt: -1e9, hist: [[t, s.x, s.y, s.z]] });
+      hurtAt: -1e9, healAt: 0, slowTill: 0, safeTill: t + RULES.safeMs, arms: { 0: { clip: WEAPONS[0].clip, spare: Infinity, next: -1e9, reload: 0 }, ...Object.fromEntries(p.own.map(w => [w, this.full(w)])) }, balloonAt: -1e9, armsAt: -1e9, hist: [[t, s.x, s.y, s.z]] });
   }
+  full(w) { return { clip: WEAPONS[w].clip, spare: WEAPONS[w].clip * SHOP.extraClips, next: -1e9, reload: 0 }; }
   isSafe(p) { return !p.online || this.now < p.safeTill; }
   flags(p) { return (p.flags & ~(WF.OUT | WF.SAFE)) | (p.out ? WF.OUT : 0) | (this.isSafe(p) ? WF.SAFE : 0); }
   // ---- walking. u: { x, y, z, h, v, item, flags, t }. Returns a place to go back to when the step is not possible.
@@ -84,10 +81,22 @@ export class Battle {
   fix(p) { const t = this.now; p.hold = t; if (t - p.fixAt < 250) return null; p.fixAt = t; p.slack = 1; p.fixes = (p.fixes || 0) + 1; return { x: p.x, y: p.y, z: p.z, h: p.yaw }; }
   // ---- what a client asks for. Anything odd is ignored.
   ask(id, m) {
-    const p = this.players.get(id); if (!p || this.over || this.now < 0 || this.now >= this.endAt || !m || typeof m !== 'object') return;
+    const p = this.players.get(id); if (!p || this.over || this.now >= this.endAt || !m || typeof m !== 'object') return;
+    if (m.k === 'buy') return this.buy(p, m); if (m.k === 'undo') return this.undo(p); if (m.k === 'ready') { p.ready = true; return; } if (this.now < 0) return;
     if (m.k === 'shoot') return this.shoot(p, m); if (m.k === 'hit') return this.hit(p, m); if (m.k === 'crate') return this.crate(p, m); if (m.k === 'reload') return this.reload(p, m);
   }
-  arms(p) { return { arms: Object.entries(p.arms).map(([w, a]) => [Number(w), a.clip, a.spare === Infinity ? -1 : a.spare]), balloons: p.balloons }; }
+  arms(p) { return { arms: Object.entries(p.arms).map(([w, a]) => [Number(w), a.clip, a.spare === Infinity ? -1 : a.spare]), balloons: p.balloons, money: p.money, own: [...p.own] }; }
+  // ---- the shop. Money and what somebody owns are only ever changed here; the answer says what it is now, also after a no.
+  wallet(p, o = {}) { this.send({ k: 'wallet', id: p.id, ...this.arms(p), ...o }, p.id); }
+  buy(p, m) {
+    const w = m.w, cost = Number.isInteger(w) ? priceOf(w) : null, nade = w === BALLOON.id; if (cost === null) return;
+    if (p.money < cost || (nade ? p.balloons >= BALLOON.carry : p.own.includes(w))) return this.wallet(p);
+    p.money -= cost; if (nade) p.balloons++; else { p.own.push(w); if (!p.out) p.arms[w] = this.full(w); } if (this.now < 0) p.bills.push(w); this.wallet(p, { bought: w });
+  }
+  undo(p) { // before the match only: the last thing goes back, all of its money too
+    if (this.now >= 0 || !p.bills.length) return this.wallet(p); const w = p.bills.pop(); p.money += priceOf(w); if (w === BALLOON.id) p.balloons--; else { p.own = p.own.filter(o => o !== w); delete p.arms[w]; } this.wallet(p, { back: w });
+  }
+  allReady() { const l = [...this.players.values()].filter(p => p.online); return l.length > 0 && l.every(p => p.ready); }
   refuse(p) { if (this.now - p.armsAt < 500) return; p.armsAt = this.now; this.send({ k: 'arms', id: p.id, ...this.arms(p) }, p.id); } // the client believed it could shoot: tell it what it has
   load(w, a) { const n = Math.min(WEAPONS[w].clip - a.clip, a.spare); a.clip += n; a.spare -= n; a.reload = 0; }
   startReload(w, a) { if (!a.reload && a.clip < WEAPONS[w].clip && a.spare > 0) a.reload = this.now + WEAPONS[w].reload; }
@@ -150,13 +159,14 @@ export class Battle {
     this.send({ k: 'hurt', id: q.id, from: by.id, w: s.w, hp: q.hp, dmg, px: r2(h.px), py: r2(h.py), pz: r2(h.pz), x: r2(hit.x), y: r2(hit.y), z: r2(hit.z), head: hit.head && q.id === hit.target, ...(spec.slow ? { slow: spec.slow } : {}) });
     if (q.hp > 0) return;
     q.out = true; q.outs++; q.back = t + RULES.respawnMs; if (q !== by && this.players.get(by.id) === by) by.score++; if (q !== by && this.teams) this.total[by.team]++;
+    if (q !== by && this.players.get(by.id) === by) { by.money = Math.min(SHOP.max, by.money + SHOP.kill); this.send({ k: 'cash', id: by.id, money: by.money, add: SHOP.kill }, by.id); }
     this.send({ k: 'out', id: q.id, by: by.id, w: s.w, back: Math.round(q.back) }); this.score();
   }
   score() { this.send({ k: 'score', ...(this.teams ? { teams: [...this.total] } : {}), players: [...this.players.values()].map(p => [p.id, p.score, p.outs]) }); }
   crate(p, m) {
     const c = this.crateOf.get(m.c); if (!c || p.out || this.taken.has(c.id) || !p.hist.some(h => Math.hypot(h[1] - c.x, h[3] - c.z) < 2.2 && Math.abs(h[2] - c.y) < 2.5)) return;
     const g = { k: 'gain', id: p.id };
-    if (c.kind === 'weapon') { const w = this.crateArms.get(c.id), W = WEAPONS[w], extra = CRATES.weapon.extraClips * W.clip, a = p.arms[w]; p.arms[w] = { clip: W.clip, spare: a ? Math.min(a.spare + extra, extra * 2) : extra, next: a?.next ?? -1e9, reload: 0 }; g.weapon = w; }
+    if (c.kind === 'ammo') { const l = p.own.filter(w => p.arms[w].spare < WEAPONS[w].clip * SHOP.extraClips); if (!l.length) return; for (const w of l) p.arms[w].spare = WEAPONS[w].clip * SHOP.extraClips; g.ammo = true; }
     else if (c.kind === 'health') { if (p.hp >= RULES.hp) return; g.hp = p.hp = Math.min(RULES.hp, p.hp + CRATES.health.hp); }
     else { if (p.balloons >= BALLOON.carry) return; g.balloon = p.balloons = Math.min(BALLOON.carry, p.balloons + CRATES.balloon.n); }
     this.taken.set(c.id, this.now + CRATES[c.kind].everyMs); this.send({ k: 'crate', c: c.id, by: p.id }); this.send(g);
@@ -165,7 +175,7 @@ export class Battle {
   tick(t) {
     this.now = t; if (t < 0 || this.over) return;
     for (const [k, s] of this.shots) if (t - s.at > shotSpec(s.w).life * 1000 + LAG * 2) this.shots.delete(k);
-    for (const [c, at] of this.taken) if (t >= at) { const w = this.crateArms.has(c) ? { weapon: this.fill(c) } : {}; this.taken.delete(c); this.send({ k: 'crateBack', c, ...w }); }
+    for (const [c, at] of this.taken) if (t >= at) { this.taken.delete(c); this.send({ k: 'crateBack', c }); }
     for (const p of this.players.values()) {
       if (p.out) { if (t >= p.back) { this.place(p); this.send({ k: 'spawn', id: p.id, ...p.spawn }); } continue; }
       for (const w in p.arms) { const a = p.arms[w]; if (a.reload && t >= a.reload) this.load(w, a); }
@@ -178,7 +188,7 @@ export class Battle {
   }
   // ---- what the others need to know
   states() { return [...this.players.values()].map(p => ({ id: p.id, team: p.team, char: p.char, hp: p.hp, score: p.score, outs: p.outs, back: p.out ? Math.round(p.back) : 0, spawn: this.now < 0 ? p.spawn : { x: r2(p.x), y: r2(p.y), z: r2(p.z), yaw: r2(p.yaw) } })); }
-  info() { return { mode: this.mode, arena: this.arena.id, minutes: this.minutes, endAt: this.endAt, states: this.states(), crates: [...this.crateOf.keys()].filter(c => !this.taken.has(c)), crateArms: Object.fromEntries(this.crateArms), teams: this.teams ? [...this.total] : null }; }
+  info() { return { mode: this.mode, arena: this.arena.id, minutes: this.minutes, endAt: this.endAt, states: this.states(), crates: [...this.crateOf.keys()].filter(c => !this.taken.has(c)), teams: this.teams ? [...this.total] : null }; }
   cars() { this.rank(); return [...this.players.values()].map(p => ({ id: p.id, pos: p.pos, steer: 0, item: p.item, t: Math.round(p.t < 0 ? Math.min(this.now, 0) : p.t), x: p.x, y: p.y, z: p.z, h: p.yaw, v: p.pitch, flags: this.flags(p), prog: p.hp })); }
   rank() { const r = [...this.players.values()].sort((a, b) => b.score - a.score || a.outs - b.outs || a.id - b.id); for (const p of r) p.pos = 1 + r.filter(q => q.score > p.score).length; return r; } // the same score shares the place
   results() {
