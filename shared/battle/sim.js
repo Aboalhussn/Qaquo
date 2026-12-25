@@ -139,7 +139,7 @@ export function stepWalker(w, input, dt, arena) {
     P.x = ox + w.vx * h; P.z = oz + w.vz * h; resolve(w, c, arena, w.y);
     const nx = P.x, nz = P.z; if (place(w, c, arena, nx, nz, h)) continue;
     // The body doesn't fit: make room at the height it would have next, then slide along one axis, then stay.
-    if (!w.ground) { P.x = nx; P.z = nz; resolve(w, c, arena, w.y + w.vy * h); if (Math.hypot(P.x - ox, P.z - oz) < 0.3 && place(w, c, arena, P.x, P.z, h)) continue; }
+    if (!w.ground) { P.x = nx; P.z = nz; resolve(w, c, arena, w.y + w.vy * h); if (Math.hypot(P.x - ox, P.z - oz) < 0.4 && place(w, c, arena, P.x, P.z, h)) continue; }
     if (place(w, c, arena, nx, oz, h)) { w.vz = 0; continue; }
     if (place(w, c, arena, ox, nz, h)) { w.vx = 0; continue; }
     w.vx = w.vz = 0; if (place(w, c, arena, ox, oz, h)) continue;

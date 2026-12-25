@@ -29,21 +29,21 @@ export default function ziggurat({ r }) {
     P.box(22, 15.2, 1.3, 1.3, -0.2, 1.35, { t: 'crate' }); P.drum(26, 9.4, 0.45, -0.2, 1.3, { t: 'jar' }); P.drum(27, 9.5, 0.4, -0.2, 1.1, { t: 'jar' });
     // the pit, a plank across it and what was dug out
     P.box(-25, 18, 2.2, 10.6, -0.16, 0.22, { t: 'plank' }); P.box(-20.8, 16.4, 0.7, 3.4, PIT - 0.4, 1.5, { t: 'dug' }); P.box(-28.9, 19.6, 0.7, 3.4, PIT - 0.4, 1.5, { t: 'dug' }); P.box(-25.1, 20.9, 3, 0.7, PIT - 0.4, 1.3, { t: 'dug' });
-    low(-20.5, 24.6, 4.6, 1, 1.15, { t: 'pile' }); low(-31.5, 11.4, 1, 4, 1.15, { t: 'pile' }); low(-17.5, 11.2, 1.2, 1.2, 1.2, { t: 'crate' });
-    low(-24.5, 10.2, 5, 0.8, 2.3, { t: 'mud' }); low(-34.6, 21.2, 1.7, 1.7, 2.2, { t: 'idol' });
+    low(-20.5, 24.6, 4.6, 1, 1.15, { t: 'pile' }); low(-30.8, 11.2, 1, 3.6, 1.15, { t: 'pile' }); low(-17.5, 11.2, 1.2, 1.2, 1.2, { t: 'crate' });
+    low(-24.5, 10.2, 5, 0.8, 2.3, { t: 'mud' }); low(-14.6, 27.2, 1.7, 1.7, 2.2, { t: 'idol' });
     // columns of the old street in the east, low walls and jars in the south
-    for (const [x, z, h] of [[33.2, 1.6, 4.2], [33.2, -4.2, 2.2], [33.2, -9.8, 4.2], [27.4, -1.2, 1.1], [27.4, -7, 4.2]]) P.drum(x, z, 0.72, on(x, z) - 0.5, h + 0.5, { t: 'column', h }); P.box(33.2, -7, 1.3, 7.4, 4.2 + on(33, -7), 0.7, { t: 'beam' });
+    for (const [x, z, h] of [[33.2, 1.6, 2.2], [33.2, -4.2, 4.2], [33.2, -9.8, 4.2], [27.4, -1.2, 1.1], [27.4, -7, 4.2]]) P.drum(x, z, 0.72, on(x, z) - 0.5, h + 0.5, { t: 'column', h }); P.box(33.2, -7, 1.3, 7.4, 4.2 + on(33, -7), 0.7, { t: 'beam' });
     low(29.7, 3.2, 4, 0.8, 1.15, { t: 'mud' }); low(22, 1.6, 0.9, 4.2, 1.15, { t: 'pile' }); low(21.5, -6.4, 1.3, 2.6, 1.3, { t: 'crates' });
     low(8.4, 21.2, 5.6, 0.8, 1.15, { t: 'mud' }); low(-7.2, 19.8, 0.8, 4.4, 2.2, { t: 'mud' }); low(-9.9, 27.6, 5, 0.8, 1.15, { t: 'mud' }); low(4.4, 27.6, 1.3, 1.3, 1.2, { t: 'crate' }); low(1.2, 21.8, 1.5, 1.5, 1.1, { t: 'planter' });
     // the diggers' camp: a cloth on four poles over tables
     const cy = on(17, 27); for (const [x, z] of [[14.5, 24.8], [19.5, 24.8], [14.5, 29.2], [19.5, 29.2]]) P.box(x, z, 0.16, 0.16, cy - 0.4, 2.9, { t: 'pole' }); P.box(17, 27, 5.6, 5, cy + 2.5, 0.12, { t: 'canopy' }); low(16, 27.2, 2.6, 1.1, 0.95, { t: 'table' }); low(18.9, 28, 1.1, 1.1, 1.1, { t: 'crate' }); low(25.4, 27.4, 1, 3.6, 1.2, { t: 'pile' }); low(28.4, 23, 1.2, 1.2, 1.2, { t: 'crate' });
-    for (const [x, z, h] of [[-13.6, 21.8, 6.5], [31.5, 26.2, 7], [36.8, -14.5, 6]]) P.drum(x, z, 0.26, on(x, z) - 0.4, 5, { t: 'palm', h });
-    for (const x of [-5.4, 5.4]) P.box(x, 39.8, 3.6, 2.4, -0.5, 9.2, { t: 'tower' });
+    for (const [x, z, h] of [[-13.6, 21.8, 6.5], [27.8, 25.6, 7], [35.2, -13.2, 6]]) P.drum(x, z, 0.26, on(x, z) - 0.4, 5, { t: 'palm', h });
+    for (const x of [-5.4, 5.4]) P.box(x, 39.8, 3.6, 2.4, -0.5, 9.2, { t: 'tower' }); P.box(0, 39.7, 7.2, 1.9, -0.5, 5.7, { t: 'door' }); P.box(14.32, 2.05, 0.62, 0.7, -0.5, 3.05, { t: 'jamb' }); P.box(14.32, -2.05, 0.62, 0.7, -0.5, 3.05, { t: 'jamb' });
     // back and return
     P.spawn(0.5, 34).spawn(13, 34.5).spawn(-15.5, 33).spawn(36.5, 5.4).spawn(-37, 9).spawn(30.6, 21.5).crate('ammo', 23, 10.4, 0).crate('health', 30.6, -4).crate('balloon', 6.6, 4.8, T2);
   });
   P.crate('ammo', 0, 0, 0); P.pair(() => P.crate('ammo', -23.5, 18.4, PIT));
   // the town wall all around
-  const n = 40; for (let k = 0; k < n; k++) { const a = (k + 0.5) / n * Math.PI * 2, x = Math.sin(a) * 40.4, z = Math.cos(a) * 40.4, gate = Math.abs(Math.sin(a)) < 0.2, h = gate ? 6.4 : 3.8 + Math.floor(noise(k * 1.7, 3) * 5) * 0.45; P.box(x, z, 6.7, 1.8, -1, h + 1, { t: gate ? 'gate' : 'rim', rot: a, k }); }
+  const n = 40; for (let k = 0; k < n; k++) { const a = (k + 0.5) / n * Math.PI * 2, x = Math.sin(a) * 40.4, z = Math.cos(a) * 40.4, gate = Math.abs(Math.sin(a)) < 0.2, h = gate ? 6.4 : 3.8 + Math.floor(noise(k * 1.7, 3) * 5) * 0.45; P.box(x, z, 6.7, 1.8, -1.8, h + 1.8, { t: gate ? 'gate' : 'rim', rot: a, k }); if (!gate && k % 2) P.box(Math.sin(a) * 39.4, Math.cos(a) * 39.4, 1.7, 0.5, -1.8, h + 2.4, { t: 'rib', rot: a }); }
   return P.finish();
 }

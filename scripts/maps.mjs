@@ -18,8 +18,8 @@ for (const id of Object.keys(MAPS)) {
   for (const p of [...a.spawns, ...a.crates]) if (!cells.some(c => hyp(c, p) < 1.5 && Math.abs(c.y - p.y) < 0.6)) say('cannot be walked to', p.kind || 'spawn', p.x, p.y, p.z);
   let seen = 0, near = 99; for (const p of a.spawns) for (const q of a.spawns) if (p !== q) { near = Math.min(near, hyp(p, q)); if (sees(a, p.x, p.y + BODY.eye, p.z, q.x, q.y + 1.2, q.z)) { seen++; } } console.log('  spawns', a.spawns.length, 'pairs in sight', seen / 2, 'nearest', near.toFixed(1));
   for (const p of a.crates) if (!findPath(a, s0.x, s0.y, s0.z, p.x, p.z, 1e5, p.y)) say('the computer finds no way to', p); 
-  const len = (c, k) => { const h = rayHit(a, c.x, c.y + 1.4, c.z, -Math.sin(k), 0, -Math.cos(k), 30); return h ? h.t : 30; }, hide = c => { let n = 0; for (let k = 0; k < 8; k++) if (len(c, k * Math.PI / 4) < 1.6) n++; return n; }, covers = [];
-  for (const c of cells.filter(c => isFree(a, c.x, c.y, c.z) && Math.hypot(c.x, c.z) < a.r - 3).map(c => ({ ...c, n: hide(c) })).filter(c => c.n >= 1 && c.n <= 5).sort((p, q) => q.n - p.n || Math.hypot(p.x, p.z) - Math.hypot(q.x, q.z))) if (covers.length < 36 && covers.every(o => hyp(o, c) > 5)) covers.push(c);
+  const len = (c, k) => { const h = rayHit(a, c.x, c.y + 1.4, c.z, -Math.sin(k), 0, -Math.cos(k), 30); return h ? h.t : 30; }, ring = c => Math.floor(Math.hypot(c.x, c.z) / 11), taken = [0, 0, 0, 0, 0], most = [4, 10, 13, 13, 6] /* spread over the whole map */, hide = c => { let n = 0; for (let k = 0; k < 8; k++) if (len(c, k * Math.PI / 4) < 1.6) n++; return n; }, covers = [];
+  for (const c of cells.filter(c => isFree(a, c.x, c.y, c.z) && Math.hypot(c.x, c.z) < a.r - 3).map(c => ({ ...c, n: hide(c) })).filter(c => c.n >= 1 && c.n <= 5).sort((p, q) => q.n - p.n || Math.hypot(p.x, p.z) - Math.hypot(q.x, q.z))) if (taken[ring(c)] < most[ring(c)] && covers.every(o => hyp(o, c) > 5)) { covers.push(c); taken[ring(c)]++; }
   out[id] = covers.map(c => [c.x, Math.round(c.y * 100) / 100, c.z]); console.log('  covers', covers.length);
   for (const c of covers) if (!findPath(a, s0.x, s0.y, s0.z, c.x, c.z, 1e5, c.y)) say('no way to cover', c.x, c.y, c.z);
 }
