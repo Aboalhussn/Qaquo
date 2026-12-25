@@ -31,7 +31,7 @@
 .qq .pages .rules{align-content:space-evenly;gap:14px;padding:20px 22px}
 .rule{display:grid;gap:7px;font-size:17px}
 .qq .pages .pick{gap:7px}.qq .pages .pick button{flex:1 1 0;min-width:0;height:54px;padding:0 3px;font-size:20px;white-space:nowrap}
-.qq .pages .pick button[aria-checked=true]{background:#5b3fe0;color:#fff}.qq .pages .seg button{height:52px;font-size:17px}.qq .pages .pick button:disabled{cursor:default}
+.qq .pages .pick button[aria-checked=true]{background:#5b3fe0;color:#fff}.qq .pages .seg{grid-template-columns:1.45fr 1fr}.qq .pages .seg button{height:52px;font-size:17px}.qq .pages .pick button:disabled{cursor:default}
 /* page 2: the picked one large, everybody to pick from, and the weapon */
 .p-who{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.25fr);gap:26px;align-items:stretch}.p-who.with-arms{grid-template-columns:minmax(0,.72fr) minmax(0,.92fr) minmax(0,1.2fr);gap:20px}
 .hero{position:relative;min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center}
@@ -70,11 +70,11 @@
  .steps{padding:3px;border-radius:17px;justify-self:center}.qq .steps button{min-height:44px;padding:0 13px;gap:7px;font-size:16px;border-radius:14px}.steps i{width:24px;height:24px;font-size:15px}
  .qq .pages .back{min-height:48px;padding:3px 7px 3px 14px;font-size:16px;margin-bottom:5px;border-radius:16px}.qq .pages .go{min-height:48px;min-width:176px;padding:3px 18px;font-size:20px;margin-bottom:5px;gap:9px}.pages .mu-b{margin-bottom:5px}.pages .steps{margin-bottom:4px}
  .p-rules{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:12px}
- .places{grid-auto-rows:minmax(72px,1fr);gap:9px}.qq .places button{border-radius:14px}.places button>span{padding:16px 6px 3px;justify-items:center;text-align:center}.places b{font-size:13.500px;line-height:1.25}.places small{display:none}.places button[aria-checked=true]:after{width:23px;height:23px;top:4px;inset-inline-end:4px}.qq .places button[aria-checked=true]{box-shadow:0 0 0 4px var(--yellow)}
+ .places{grid-auto-rows:minmax(72px,1fr);gap:9px}.qq .places button{border-radius:14px}.places button>span{padding:13px 4px 3px;justify-items:center;text-align:center}.places b{font-size:13.500px;line-height:1.25}.places small{display:none}.places button[aria-checked=true]:after{width:23px;height:23px;top:4px;inset-inline-end:4px}.qq .places button[aria-checked=true]{box-shadow:0 0 0 4px var(--yellow)}
  .qq .pages .rules{padding:8px 11px;gap:5px;border-radius:18px;align-content:space-evenly}.rule{grid-template-columns:55px minmax(0,1fr);align-items:center;gap:5px;font-size:14.500px}.qq .pages .pick{gap:4px}.qq .pages .pick button{height:clamp(44px,15vh,58px);font-size:18px}.qq .pages .seg{padding:3px;gap:3px}.qq .pages .seg button{height:clamp(44px,14vh,54px);font-size:16px}
  .p-who{grid-template-columns:minmax(0,.55fr) minmax(0,1.6fr);gap:14px}.p-who.with-arms{grid-template-columns:minmax(0,.5fr) minmax(0,.86fr) minmax(0,1.42fr);gap:11px}
  .hero>b{font-size:19px;padding:1px 17px;margin-top:-15px;border-radius:14px}
- .who-grid{grid-auto-rows:minmax(74px,1fr);gap:9px}.qq .who-grid button{border-radius:15px}.who-grid b{font-size:14px;padding:0 3px}.cars-grid img{inset:1px 4px 23px;height:calc(100% - 24px)}.qq .who-grid button[aria-checked=true]{box-shadow:0 0 0 4px var(--yellow)}
+ .who-grid{grid-auto-rows:minmax(74px,1fr);gap:9px}.qq .who-grid button{border-radius:15px}.who-grid b{font-size:14px;line-height:1.7;padding:0 3px}.cars-grid img{inset:1px 4px 23px;height:calc(100% - 24px)}.qq .who-grid button[aria-checked=true]{box-shadow:0 0 0 4px var(--yellow)}
  .qq .pages .arms-card{padding:8px 9px;gap:4px;border-radius:18px}.arm-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(66px,1fr);gap:6px}.qq .arm-grid button{padding:5px 2px 2px;border-radius:13px}.arm-grid b{font-size:12.500px;letter-spacing:-.01em}.arm-line{font-size:13px}
 }
 /* big screens: bigger pieces, not more air */
