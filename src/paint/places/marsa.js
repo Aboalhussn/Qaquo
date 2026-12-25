@@ -13,7 +13,7 @@ export default {
 };
 
 function dress(map, low) {
-  const K = pieces(map, low), { near, high, leaf, boat, decal, seg, bev, cyl, C12, C8, C12o, ball, bulb, palm, lamp, lights, awning, hull, half } = K;
+  const K = pieces(map, low, { braces: true }), { near, high, leaf, boat, decal, seg, bev, cyl, C12, C8, C12o, ball, bulb, palm, lamp, lights, awning, hull, half } = K;
   // a pointed Baghdad arch: outline from the left foot over the top to the right foot
   const arch = (w, spring, top, k = 1) => { const p = [], n = seg(8, 5); p.push([-w / 2 * k, 0]); for (let i = 0; i <= n; i++) { const t = i / n; p.push([-w / 2 * k * Math.cos(t * Math.PI / 2 * 0.92) ** 0.9, spring + (top - spring) * Math.sin(t * Math.PI / 2)]); } p[p.length - 1][0] = 0; return [...p, ...p.slice(0, -1).reverse().map(q => [-q[0], q[1]])]; };
   const shape = pts => new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
