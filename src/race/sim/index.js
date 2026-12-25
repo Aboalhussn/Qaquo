@@ -3,6 +3,7 @@ import { STEP } from './config.js';
 import { createKart, createRaceState, emptyInput } from './state.js';
 import { stepKart } from './drive.js';
 import { stepCollisions } from './collide.js';
+import { stepMovers } from './movers.js';
 import { initItems, stepItems } from './items/index.js';
 import { initRace, beforeStep, afterStep } from './race.js';
 
@@ -19,6 +20,7 @@ export function createSim({ env, laps, seed, players, online = false }) {
       const all = beforeStep(state, inputs, dt, env, events);
       for (const k of state.karts) if (!k.remote) stepKart(k, all[k.id] ?? emptyInput(), dt, state, env, events);
       stepCollisions(state, dt, env, events);
+      stepMovers(state, env, events);
       stepItems(state, all, dt, env, events);
       afterStep(state, dt, env, events);
       for (const k of state.karts) { const i = all[k.id] ?? emptyInput(); k.prev = { drift: !!i.drift, item: !!i.item, reset: !!i.reset, throttle: i.throttle }; }

@@ -35,7 +35,8 @@ export function buildTrack(def) {
     curv[i] = (tx[a] * tz[b] - tz[a] * tx[b]) / (4 * ds); // >0 bends right
   }
   const half = def.width / 2, wall = half + (def.shoulder ?? 3);
-  const T = { def, width: def.width, N, ds, length, x, z, y, tx, tz, curv, half, wall };
+  const knots = P.map((_, i) => cum[i * 60]); // metres along the lap at each point of def.points
+  const T = { def, width: def.width, N, ds, length, x, z, y, tx, tz, curv, half, wall, knots };
 
   // Nearest centreline point. With a hint, only a window around it is searched,
   // so a car can never "jump" onto a neighbouring stretch of road.

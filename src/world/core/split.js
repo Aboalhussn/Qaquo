@@ -10,7 +10,7 @@ import { sinking, sight } from './materials.js';
 const HAZE = { 2: [150, 800], 3: [140, 700], 4: [140, 700], 5: [125, 600], 6: [125, 600] }, SMALL = [90, 140, 200, 300, 420];
 const kindOf = o => (o.material.isMeshBasicMaterial || o.material.map ? 'glow' : o.userData.mat || o.name.split(':')[1] || (o.material.side === THREE.DoubleSide ? 'leafcard' : 'solid'));
 
-export function createSplit({ root, cull, light, renderer, scene }) {
+export function createSplit({ root, cull, light, renderer, scene, haze = HAZE }) {
   let n = 0, list = null, sinks = null, ready = false, stale = false, fog = null, puffs = null; const nowhere = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 1); nowhere.position.y = -5000; nowhere.rotation.x = -Math.PI / 2; nowhere.updateMatrixWorld();
   const m4 = new THREE.Matrix4(), v = new THREE.Vector3(), vp = new THREE.Vector4();
 
@@ -45,7 +45,7 @@ export function createSplit({ root, cull, light, renderer, scene }) {
     get on() { return n > 0; }, redraw() { stale = true; },
     set(k) {
       k = k > 1 ? k : 0; if (k === n) return; if (k && !list) build();
-      if (!n) fog = [scene.fog.near, scene.fog.far]; [scene.fog.near, scene.fog.far] = k ? HAZE[k] : fog;
+      if (!n) fog = [scene.fog.near, scene.fog.far]; [scene.fog.near, scene.fog.far] = k ? haze[k] : fog;
       if (!!k !== !!n) { light.whole(!!k, renderer?.shadowMap, renderer?.capabilities.maxTextureSize); stale = !!k; if (puffs) puffs.o.geometry = k ? puffs.light : puffs.full; }
       n = k; wear(!!n); for (const q of list) { q.at.fill(-1); if (!n) { q.o.visible = true; q.o.geometry = q.full; } } if (!n) for (const q of cull) q.at = -1;
     },

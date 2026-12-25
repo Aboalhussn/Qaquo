@@ -43,18 +43,18 @@ function pieces(g, cell) {
 }
 
 export class Kit {
-  constructor(id, mats, quality) {
+  constructor(id, mats, quality, lay = L) { // lay: the numbers of the place, shared/layout.js or a track of shared/race
     this.id = id; this.mats = { ...mats }; this.quality = quality; this.dense = quality === 'low' ? 0.45 : quality === 'medium' ? 0.75 : 1; this.cell = quality === 'low' ? 140 : 110; // metres per merged piece: bigger means fewer draw calls
-    this.group = new THREE.Group(); this.group.name = id; this.bins = new Map(); this.walls = []; this.meshColliders = []; this.spots = []; this.updates = []; this.L = L; this.T = L.TRACK; this.PAL = PAL;
+    this.group = new THREE.Group(); this.group.name = id; this.bins = new Map(); this.walls = []; this.meshColliders = []; this.spots = []; this.updates = []; this.L = lay; this.T = lay.TRACK; this.PAL = PAL;
   }
   // Shortcuts are kept clear in every area: whatever stands in their way is left out.
-  clear(x, z, r = 0) { return this.open || L.cutDist(x, z) > 6.4 + r; }
+  clear(x, z, r = 0) { return this.open || this.L.cutDist(x, z) > 6.4 + r; }
   // ---- questions about the map
-  y(x, z) { return L.groundAt(x, z).y; }
-  mine(x, z) { return L.areaAt(x, z) === this.id; }
+  y(x, z) { return this.L.groundAt(x, z).y; }
+  mine(x, z) { return this.L.areaAt(x, z) === this.id; }
   roadDist(x, z) { const q = this.T.nearest(x, z); return Math.hypot(x - this.T.x[q.i], z - this.T.z[q.i]); }
   // true if nothing solid should stand here: road + shoulder + margin, water, other areas
-  free(x, z, margin = 2) { return this.mine(x, z) && this.roadDist(x, z) > this.T.wall + margin && !['water', 'road', 'shoulder'].includes(L.groundAt(x, z).surface); }
+  free(x, z, margin = 2) { return this.mine(x, z) && this.roadDist(x, z) > this.T.wall + margin && !['water', 'road', 'shoulder'].includes(this.L.groundAt(x, z).surface); }
   // ---- drawing. Static things are merged by material and 90 m cell.
   add(geo, x = 0, y = 0, z = 0, ry = 0, mat = 'solid', o = {}) {
     if ((x || z) && !this.clear(x, z)) return this;
@@ -97,7 +97,7 @@ export class Kit {
   // ---- solidity
   // Upright box that stops cars and people. rot = rotation about Y.
   solid(x, z, w, d, rot = 0, y0 = null, height = 6, kind = 'wall') {
-    if (!this.open) { const lx = w > d, h = Math.max(w, d) / 2, cx = lx ? Math.cos(rot) * h : Math.sin(rot) * h, cz = lx ? -Math.sin(rot) * h : Math.cos(rot) * h; for (const f of [-1, -0.5, 0, 0.5, 1]) if (L.cutDist(x + cx * f, z + cz * f) < 5.8 + Math.min(w, d) / 2) return this; }
+    if (!this.open) { const lx = w > d, h = Math.max(w, d) / 2, cx = lx ? Math.cos(rot) * h : Math.sin(rot) * h, cz = lx ? -Math.sin(rot) * h : Math.cos(rot) * h; for (const f of [-1, -0.5, 0, 0.5, 1]) if (this.L.cutDist(x + cx * f, z + cz * f) < 5.8 + Math.min(w, d) / 2) return this; }
     const b = y0 ?? this.y(x, z); this.walls.push({ x, z, hx: w / 2, hz: d / 2, rot, y0: b - 0.5, y1: b + height, kind }); return this; }
   // Places for the on-foot mode: 'cover' | 'entrance' | 'spawn' | 'lookout'
   spot(kind, x, z, ry = 0, y = null) { this.spots.push({ kind, area: this.id, x, y: y ?? this.y(x, z), z, ry }); return this; }

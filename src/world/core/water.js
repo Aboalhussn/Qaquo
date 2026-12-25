@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import * as L from '../../../shared/layout.js';
 import { PAL } from './palette.js';
-export function buildWater(group) {
-  const time = { value: 0 }, mk = (col, deep) => new THREE.ShaderMaterial({ transparent: true, fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { c: { value: new THREE.Color(col) }, dp: { value: new THREE.Color(deep) }, fo: { value: new THREE.Color(PAL.foam) }, sk: { value: new THREE.Color(PAL.skyMid) } }]),
+// Water of one colour for anybody: geometry needs position, edge (1 at the shore, 0 deep) and flow (metres). Set uniforms.t every frame.
+export const waterMaterial = (col, deep, foam = PAL.foam, sky = PAL.skyMid) => new THREE.ShaderMaterial({ transparent: true, fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { c: { value: new THREE.Color(col) }, dp: { value: new THREE.Color(deep) }, fo: { value: new THREE.Color(foam) }, sk: { value: new THREE.Color(sky) } }]),
     vertexShader: `attribute float edge; varying float e; varying vec3 w; varying vec2 u; attribute vec2 flow; 
       #include <fog_pars_vertex>
       void main(){ e=edge; u=flow; vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; vec4 mvPosition=viewMatrix*p; gl_Position=projectionMatrix*mvPosition;
@@ -19,6 +19,8 @@ export function buildWater(group) {
         #include <colorspace_fragment>
         #include <fog_fragment>
       }` });
+export function buildWater(group) {
+  const time = { value: 0 }, mk = waterMaterial;
   const add = (pos, edge, flow, idx, m, name) => { m.uniforms.t = time; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('edge', new THREE.Float32BufferAttribute(edge, 1)); g.setAttribute('flow', new THREE.Float32BufferAttribute(flow, 2)); g.setIndex(idx); const o = new THREE.Mesh(g, m); o.name = 'water:' + name; o.renderOrder = 2; group.add(o); };
   { // sea: rings hugging the coast then a wide skirt to the horizon
     const pos = [], ed = [], fl = [], id = [], n = 96, R = [0.7, 0.86, 0.94, 1.0, 1.08, 1.3, 2, 6];
