@@ -1,6 +1,6 @@
 // سما: a kingfisher of the marshes. A crest of broad wet feathers, a cropped bomber, pleats over leggings, loose socks and big boots.
 import { D, bell, box, clamp, ell, mix, ring, seg, sm, smax, smin, spline, tube } from './sdf.mjs';
-import { glove, hang, loft, rig, shoe, sleeve, wLeg, wTorso } from './wardrobe.mjs';
+import { feather, glove, hang, loft, rig, shoe, sleeve, wLeg, wTorso } from './wardrobe.mjs';
 import { ballField, mouthLine, opening } from './face.mjs';
 export const R = rig({ hip: 0.515, hipX: 0.074, thigh: 0.215, ank: 0.09, sh: [0.1, 0.862], arm: 0.178, fore: 0.17, neck: 0.9, head: 0.93, tall: 1.43, fist: 1.16, gun: 0.86, tail: [[0, 0.53, 0.1], [0, 0.5, 0.19], [0, 0.47, 0.27]], crest: [[0, 1.33, 0.04], [0, 1.46, 0.14]], ear: [0.19, 1.13, 0.02], tank: { y: 0.755, z: 0.15, s: 0.68 } });
 export const sway = { tail: 0.7, hair: 1.1, ear: 1 };
@@ -25,11 +25,6 @@ const socket = ballField(eye, -0.001), skin = (x, y, z) => { const ax = Math.abs
 const white = (x, y, z) => { const f = -z / HS, Y = (y - HC) / HS, ax = Math.abs(x) / HS, line = 0.02 + 0.05 * bell(ax - 0.07, 0.05) - 0.1 * sm(0.12, 0.2, ax) - 0.12 * sm(0.08, -0.06, f); return sm(line + 0.036, line - 0.036, Y) * sm(-0.09, 0.0, f); };
 const beak = H((x, y, f) => { const ax = Math.sqrt(x * x + 6e-6), t = clamp((f - 0.165) / 0.062, 0, 1), yc = -0.026 - 0.028 * t * t, w = mix(0.036, 0.004, Math.pow(t, 1.7)), h = mix(0.027, 0.006, Math.pow(t, 1.6)), q = Math.hypot(ax / w, (y - yc) / (y > yc ? h : h * 0.75)), l = Math.hypot(ax, y - yc); let d = q < 1e-6 ? -h : l * (1 - 1 / q); return smax(Math.max(d * 0.8, 0.15 - f), f - 0.228, 0.008); });
 const tongue = (x, y, z) => ell(x, y, -z, [0.01, ML.bot(0.01) - 0.005, 0.15], [0.034, 0.015, 0.045]) + 0.002 * bell(x - 0.01, 0.005);
-// a broad feather: spine S = [x, y, f, half width], flat across `n`
-const feather = (P, n, th = 0.013) => {
-  const S = spline(P, 7), l = Math.hypot(...n), N = n.map(v => v / l), S0 = S.map(p => [p[0], p[1], p[2], 0]), Wd = S.map(p => p[3]), at = (x, y, f) => { const q = tube(S0, x, y, f), i = q.t * (S.length - 1), k = Math.min(S.length - 2, Math.floor(i)), a = S[k], b = S[k + 1], T = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = Math.max(0.002, mix(Wd[k], Wd[k + 1], i - k)), on = q.o[0] * N[0] + q.o[1] * N[1] + q.o[2] * N[2], ow = Math.sqrt(Math.max(0, q.d * q.d - on * on)), sg = Math.sign(q.o[0] * (T[1] * N[2] - T[2] * N[1]) + q.o[1] * (T[2] * N[0] - T[0] * N[2]) + q.o[2] * (T[0] * N[1] - T[1] * N[0])); return [q.d, q.t, w, on, ow * sg]; };
-  const F = (x, y, f) => { let [d, t, w, on, ow] = at(x, y, f); if (d > 0.1) return d - 0.06; ow = Math.abs(ow); const h = Math.min(th, w * 0.7), bend = on + ow * ow / Math.max(w, 0.01) * 0.28, m = Math.hypot(ow / w, bend / h), L = Math.hypot(ow, bend); return (m < 1e-6 ? -h : L * (1 - 1 / m)) * 0.8 + 0.004 * bell(ow, 0.0065) * sm(0.05, 0.3, t); };
-  F.vein = (x, y, f) => { const [d, t, w, , ow] = at(x, y, f); return [d, ow, t, w]; }; return F; };
 const CREST = [], put = (P, n, th) => CREST.push(feather(P, n, th));
 // crest: a fan of broad feathers that rises from the brow and leans back, a second row under it, short ones at the nape and the temples
 put([[0.0, 0.19, 0.11, 0.028], [0.004, 0.28, 0.085, 0.056], [0.01, 0.365, 0.01, 0.066], [0.014, 0.41, -0.095, 0.05], [0.016, 0.445, -0.2, 0.003]], [0, 0.8, 0.6], 0.021);

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { PAINTERS } from '../../shared/paint/config.js';
 import { CAST } from './people/cast.js';
 import { unpack } from './people/unpack.js';
-import { material } from './people/look.js';
+import { material, shadowOnly } from './people/look.js';
 import { Visage } from './people/visage.js';
 import { Mover } from './people/anim.js';
 export { painterFace } from './people/faces.js';
@@ -19,7 +19,7 @@ export function createPainter(charId = 0, { teamColor = null, quality = 'high', 
   for (const [n, par, x, y, z] of R.bones) { const o = new THREE.Bone(); o.name = n; o.userData.w = [x, y, z]; if (par) { const q = b[par].userData.w; o.position.set(x - q[0], y - q[1], z - q[2]); b[par].add(o); } else o.position.set(x, y, z); b[n] = o; list.push(o); }
   // sculpted with the arms held out: the bones take that pose once, for the binding
   b.armR.rotation.z = D.arm; b.armL.rotation.z = -D.arm; b.hips.updateMatrixWorld(true); const skel = new THREE.Skeleton(list), mat = material(team, low), hm = material(team, low, { iris: C.iris || D.iris, yaw: D.eye.yaw }), one = new THREE.Matrix4(), skin = [], heads = [], shapes = low ? [shape(key, true)] : [shape(key, false), shape(key, true)];
-  for (const [g, h] of shapes) { const m = new THREE.SkinnedMesh(g, mat), q = new THREE.Mesh(h, hm); m.bind(skel, one); m.boundingSphere = g.boundingSphere.clone(); m.boundingBox = g.boundingBox.clone(); for (const e of [m, q]) { e.castShadow = true; e.receiveShadow = !low; } skin.push(m); heads.push(q); }
+  for (const [g, h] of shapes) { const m = new THREE.SkinnedMesh(g, mat), q = new THREE.Mesh(h, hm); m.bind(skel, one); m.boundingSphere = g.boundingSphere.clone(); m.boundingBox = g.boundingBox.clone(); for (const e of [m, q]) { e.castShadow = true; e.receiveShadow = !low; } q.customDepthMaterial = shadowOnly(); skin.push(m); heads.push(q); }
   const near = l => { if (l.length === 1) return l[0]; const o = new THREE.LOD(); o.addLevel(l[0], 0); o.addLevel(l[1], LOD_AT, 0.1); return o; }; body.add(b.hips, near(skin), hand); b.head.add(near(heads)); root.add(body); let ring = null; if (teamColor !== null && wantRing) { ring = ringMesh(team); root.add(ring); }
   const vis = new Visage(heads, hm.userData.u.uLook.value), mover = new Mover(b, { root, body, hand, ring, face: e => vis.set(e), fist: R.fist }, 0.37 * ++made % 5, R, D.sway), still = {}; mover.update(0, still); vis.update(0);
   return { root, hand, height: R.tall + 0.14, update: (dt, s) => { mover.update(dt, s || still); vis.update(Math.min(0.1, dt || 0)); }, kick: k => mover.bump(k), toss: () => mover.toss(), grab: () => mover.grab(), mood(e) { vis.set(e); for (let i = 0; i < 20; i++) vis.update(0.05); }, triangles: (shapes[0][0].index.count + shapes[0][1].index.count) / 3, light: (shapes.at(-1)[0].index.count + shapes.at(-1)[1].index.count) / 3,
