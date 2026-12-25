@@ -14,12 +14,12 @@ export const loadPlace = id => looks[`./places/${id}.js`]().then(m => m.default)
 const TOP_FOV = 24; // the view from above is nearly flat
 
 export function createArena({ quality = 'high', renderer = null, map, look } = {}) {
-  const SUN = new THREE.Vector3().copy(look.sun).normalize(), FOG = look.fog, [NEAR, FAR] = look.reach || [45, 360], BOX = map.box, R = Math.ceil(Math.hypot(BOX.x1, BOX.z1)) + 4, GATE = map.solids.find(s => s.kind === 'gate' && !s.team);
+  const SUN = new THREE.Vector3(...look.sun).normalize(), FOG = look.fog, [NEAR, FAR] = look.reach || [45, 360], BOX = map.box, R = Math.ceil(Math.hypot(BOX.x1, BOX.z1)) + 4, GATE = map.solids.find(s => s.kind === 'gate' && !s.team);
   const low = quality === 'low', root = new THREE.Group(); root.name = 'paint-arena'; const grid = createGrid(map), sheet = createSheet(grid, renderer), noise = noiseTexture(), plan = planTexture(map, low, look.plan?.draw, look.plan?.shores), signs = signTexture(look.boards);
   const U = { uSheet: { value: sheet.texture }, uNoise: { value: noise }, uPlan: { value: plan }, uSize: { value: new THREE.Vector2(sheet.width, sheet.height) }, uTime: { value: 0 }, uTop: { value: 0 }, uSun: { value: SUN }, ...paintUniforms() };
   const add = m => { m.updateMatrix(); root.add(m); return m; };
   // ---- the shapes
-  const floor = new THREE.Mesh(floorGeometry(grid, sheet, look.look), floorMaterial(U, low, { wet: look.wet, bare: look.bare, glow: look.glow, key: map.id })); floor.name = 'floor'; floor.castShadow = floor.receiveShadow = true; add(floor);
+  const floor = new THREE.Mesh(floorGeometry(grid, sheet, look.look), floorMaterial(U, low, { wet: look.wet, bare: look.bare, line: look.line, second: look.second, glow: look.glow, key: map.id })); floor.name = 'floor'; floor.castShadow = floor.receiveShadow = true; add(floor);
   const D = look.dress(map, low), stuff = stuffMaterial(U, low), leafMat = stuffMaterial(U, low, { sway: true, side: THREE.DoubleSide }), boatMat = stuffMaterial(U, low, { side: THREE.DoubleSide });
   const near = add(D.near.mesh(stuff, { cast: true, name: 'dressing' })), high = add(D.high.mesh(stuff, { cast: true, name: 'overhead' })), leaves = add(D.leaf.mesh(leafMat, { cast: true, name: 'leaves' })), boats = add(D.boat.mesh(boatMat, { name: 'boats' })), far = add(look.far(low, map).mesh(leafMat2(), { receive: false, name: 'skyline' }));
   function leafMat2() { return new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); }

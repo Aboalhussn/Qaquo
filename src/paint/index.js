@@ -58,7 +58,7 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
       camBack: CAM.back, camSide: CAM.side, eye: BODY.eye, eyeY: 0, kick: 0, shake: 0, wide: 0, zoom: 0, jump: false, fire: false, enemy: null, far: false, frame: 0, markAt: 0, safeTo: 0, beep: 99, lastGround: true, lastDive: false, map: false, cx: 0, cy: 0, end: null, tick: 0, spin: 0, loops: {}, mates: [], faces: [] };
     near = camera.near; fov = camera.fov; order = camera.rotation.order; camera.near = 0.12; camera.rotation.order = 'YXZ'; camera.updateProjectionMatrix();
     if (world.root) world.root.visible = false; group.visible = true; arena.apply?.(scene); arena.setOwn?.(S.team); arena.clear(); for (const e of log?.take() || []) e.sheet ? arena.setSheet(e.sheet) : arena.addDrops(e.ink);
-    map2d.bind(grid, S.team); hud.reset(S.team); hud.show(true); for (const s of race.states || []) person(s.id);
+    map2d.bind(grid, S.team); hud.ground(arena.look?.around); hud.reset(S.team); hud.show(true); for (const s of race.states || []) person(s.id);
     const at = race.me || mine?.spawn || race.spawn; if (mine && at) { S.me = person(net.me); spawn({ x: at.x, y: at.y, z: at.z, yaw: at.yaw ?? at.h ?? 0, weapon: mine.weapon }); S.ink = mine.ink ?? RULES.tank; S.special = pct(mine.special); if (mine.back) goOut(null, '', mine.back); }
     for (const e of race.storms || []) fx.storm(e, TEAMS[e.team].color); for (const e of race.busy || []) if (net.raceTime() < (e.land ?? e.at + 900)) news[e.k](e);
     input.enable(!!S.me); faces(); hud.lead(S.share[S.team] - S.share[1 - S.team]); if (race.over) news.whistle(race);

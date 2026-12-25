@@ -8,6 +8,11 @@ Third round (Dec 25, same way of playing as the genre): life comes back slowly o
 
 Plain ES modules. `shared/paint` runs in Node and the browser (no three.js, no DOM, no import of shared/layout.js). Metres; seconds unless a name ends in Ms; Y up; yaw 0 faces -Z: forward = (-sin yaw, 0, -cos yaw), right = (cos yaw, 0, -sin yaw); positive pitch looks up; positions are the feet. The arena is centred on 0, 0 and has nothing to do with the island world, which is hidden while this mode runs.
 
+## Maps
+A map is three things with one id: `shared/paint/maps/<id>.js` (solids, one half written down, `build()` of `shape.js` turns it for the other side and sets the starts), `src/paint/places/<id>.js` (the look, loaded only when it is played) and a line in `shared/places/paint.js` (names for the menus) with its picture in `src/app/places/paint/<id>.webp`. `mapOf(id)` always gives a map. `test/paint-maps.test.mjs` checks each one.
+
+A look: `{ sun, fog, reach: [near, far], sky, disc, light, look: { tag: [colour, w, h, kind, and the same four for its walls] }, bare: GLSL for floor kinds from 6 on, plan, boards, wet, glow, around: colour round the small map, fell: words for a fall, dress(map, low), far(low), ground(U, low, map), things(U, low), move(t, parts) }`. `src/paint/arena/pieces.js` has what the dressings share. Nothing in a dressing may stand on a floor one walks on: only the solids of the map stop people.
+
 ## Done: `config.js` (numbers), `map.js` (solids), `grid.js` (the painted sheet)
 A drop `{ x, y, z, r, team, seed }` painted with `grid.splat(drop)` gives the same cells everywhere if it went through `roundDrop`/`packDrop`. Cells: 0 bare, 1 team 0, 2 team 1. `grid.under(x,y,z)`, `grid.wall(x,y,z,nx,nz)`, `grid.share(team)`, `grid.pack()/unpack()`. Balance numbers in config may be tuned by whoever proves it with a test; keep names.
 
@@ -32,7 +37,7 @@ A drop `{ x, y, z, r, team, seed }` painted with `grid.splat(drop)` gives the sa
 - `src/paint/solo.js`: `createPaintSolo({ name, char, weapon, minutes, size, skill })`, same members as net, like src/battle/solo.js, runs PaintMatch in the page.
 
 ## `src/paint/arena.js` (agent V)
-`createArena({ quality, renderer })` -> `{ root, grid, sun, addDrops(Uint8Array), setSheet(packed), clear(), update(dt, camera), overview(camera, k), setOwn(team), dispose() }`. root holds everything seen: solids, dressing, river, sky, lights, fog settings (`apply(scene)`/`restore(scene)`). The paint is drawn from the sheet: one texture, crisp wavy edges, thick and wet look, only changed rows are sent to the graphics card.
+`createArena({ quality, renderer, map, look })` -> `{ root, grid, sun, addDrops(Uint8Array), setSheet(packed), clear(), update(dt, camera), overview(camera, k), setOwn(team), dispose() }`. root holds everything seen: solids, dressing, river, sky, lights, fog settings (`apply(scene)`/`restore(scene)`). The paint is drawn from the sheet: one texture, crisp wavy edges, thick and wet look, only changed rows are sent to the graphics card.
 
 ## `src/paint/arms.js`, `diver.js`, `fx.js`, `sound.js` (agent W)
 - `createArm(weaponId, teamColor)` -> `{ root, muzzle: Object3D, fore: [x, y, z], kick(), update(dt, { fire, roll, charge, tank }), icon, dispose() }`; grip at the origin, forward -Z, like src/battle/weapons.js. The tank on the back: `createTank(teamColor)` -> `{ root, level(0..1), dispose() }`. `armIcon(id)`, `bombIcon()`, `specialIcon(key)` = small inline SVG strings.

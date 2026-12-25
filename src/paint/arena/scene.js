@@ -39,6 +39,11 @@ export function createRiver(U, low, level, { deep = 'vec3(.035,.22,.25)', shallo
   };
   m.customProgramCacheKey = () => 'paint-river' + deep; const g = new THREE.CircleGeometry(620, 40); g.rotateX(-Math.PI / 2); const r = new THREE.Mesh(g, m); r.position.y = level; r.receiveShadow = true; r.name = 'river'; return r;
 }
+// Land around a map that has no water: flat, from the edge of the box outwards
+export function apron(box, y, color, low) {
+  const m = new THREE.MeshLambertMaterial({ color }), g = new THREE.BufferGeometry(), F = 700, { x0, x1, z0, z1 } = box, p = [], q = (a, b, c, d) => p.push(a, y, c, a, y, d, b, y, d, a, y, c, b, y, d, b, y, c); q(-F, F, z1, F); q(-F, F, -F, z0); q(-F, x0, z0, z1); q(x1, F, z0, z1);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); const r = new THREE.Mesh(g, m); r.receiveShadow = !low; r.name = 'land'; return r;
+}
 // The city far away: three rows of low houses, domes, slender towers, palms and a bridge, paler with distance through the fog
 export function skyline(low) {
   const b = new Build(), rnd = rng(4242), pick = a => a[Math.floor(rnd() * a.length)], TAU = Math.PI * 2, warm = [0xd8c3a0, 0xcbb491, 0xe2d2b4, 0xc7ac88, 0xbfa684, 0xd9cdb8], sph = new THREE.SphereGeometry(1, 14, 8, 0, TAU, 0, Math.PI / 2), cyl = new THREE.CylinderGeometry(1, 1, 1, 10), cone = new THREE.ConeGeometry(1, 1, 10), ball = new THREE.IcosahedronGeometry(1, 1);

@@ -36,13 +36,14 @@ float thick(vec2 p,vec2 q){float h=smoothstep(.42,.86,p.x);h*=.45+.55*smoothstep
 float sheen(vec3 n,vec3 eye,float soft){vec3 r=reflect(-eye,n);vec2 u=r.xz/(abs(r.y)+.35);vec4 a=texture2D(uNoise,u*.21+.37+vW.xz*.004);return smoothstep(.55,.55+soft,a.r*.75+a.g*.25)*smoothstep(-.1,.3,r.y);}
 float lineAt(float x,float per,float hw){float w=fwidth(x)+1e-5,d=abs(fract(x/per+.5)-.5)*per;return clamp((hw+w*.5-d)/w,0.,1.)*min(1.,hw*2./w+.12);}
 `;
-const body = (low, wet, bare) => `#include <color_fragment>
+const body = (low, wet, bare, line, second) => `#include <color_fragment>
 vec2 q=vW.xz+vW.y*vec2(.8,.83);vec2 lim=clamp(vUvM,vec2(0.),vRect.zw),cell=vRect.xy+lim/${CELL.toFixed(2)};
 vec4 sh=sheetAt(cell);vec4 nz=texture2D(uNoise,q*.07),fine=texture2D(uNoise,q*.9);float kind=vLook.w;
 // ---- the bare surface
 vec3 base=diffuseColor.rgb;float rough=.86,lines=0.;vec2 g=vUvM;
 float wear=1.;float tone=fract(sin(dot(floor(g/vLook.xy)+vRect.xy*.37,vec2(12.9898,78.233)))*43758.5);
-if(kind>5.5){${bare}}
+if(kind>5.5){bool up=vLook.z>.5;vec2 w=up?g:vW.xz,c=floor(w/vLook.xy);${bare}
+ if(!up){vec4 pl=texture2D(uPlan,vec2(vW.x/${PLAN.w.toFixed(1)}+.5,vW.z/${PLAN.h.toFixed(1)}+.5));float f=fwidth(pl.r)*.7+.02;base=mix(base,base*${second},smoothstep(.45,.55,pl.b));base=mix(base,${line},smoothstep(.5-f,.5+f,pl.r)*.62);}base*=1.-.3*lines;}
 else if(kind<.5||(kind>.5&&kind<1.5)||kind>4.5){lines=max(lineAt(g.x,vLook.x,.012),lineAt(g.y,vLook.y,.012));base*=.965+.05*tone;base*=.94+.12*nz.r;base*=.97+.06*fine.b;
  if(kind<.5){vec4 pl=texture2D(uPlan,vec2(vW.x/${PLAN.w.toFixed(1)}+.5,vW.z/${PLAN.h.toFixed(1)}+.5));float w=fwidth(pl.r)*.7+.02;base=mix(base,base*vec3(.9,.945,.955),smoothstep(.45,.55,pl.b));base=mix(base,vec3(.40,.55,.57),smoothstep(.5-w,.5+w,pl.r)*.62);}
  if(kind>4.5)lines=lineAt(g.y+.25,.5,.03)*.9;
@@ -64,13 +65,13 @@ diffuseColor.rgb=mix(base,ink,cover);
 ${low ? '' : `vec3 slope=vec3(0.);if(cover>.001){float E=.42;vec3 du=vU*E*${CELL.toFixed(2)},dv=vV*E*${CELL.toFixed(2)};vec2 qu=q+du.xz+du.y*vec2(.8,.83),qv=q+dv.xz+dv.y*vec2(.8,.83);float h0=thick(p,q),h1=thick(paintOf(sheetAt(cell+vec2(E,0.)),qu),qu),h2=thick(paintOf(sheetAt(cell+vec2(0.,E)),qv),qv);slope=(vU*(h1-h0)+vV*(h2-h0))*cover*.085/(E*${CELL.toFixed(2)});}
 if(kind>1.5&&kind<2.5&&vLook.z>.5)slope-=vU*cos(g.x/vLook.x*6.2832)*.55*(1.-cover*.35);`}`;
 
-// wet: height at which walls turn dark and green near the water; bare: the place's own GLSL for kinds from 6 on: sets base, may set rough, lines, wear; glow: how much paint shines by itself
-export function floorMaterial(U, low, { wet = -99, bare = '', glow = 0.2, key = '' } = {}) {
+// wet: height at which walls turn dark and green near the water; bare: the place's own GLSL for kinds from 6 on: sets base, may set rough, lines, wear (up: a wall; w: metres; c: number of the slab); line, second: colours of the ground plan there; glow: how much paint shines by itself
+export function floorMaterial(U, low, { wet = -99, bare = '', line = 'vec3(.40,.55,.57)', second = 'vec3(.9,.945,.955)', glow = 0.2, key = '' } = {}) {
   const m = low ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 });
   m.onBeforeCompile = s => {
     for (const k of ['uSheet', 'uNoise', 'uPlan', 'uSize', 'uA', 'uB', 'uAd', 'uBd', 'uAl', 'uBl', 'uTop', 'uSun']) s.uniforms[k] = U[k];
     s.vertexShader = VERT + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvUvM=aUv;vRect=aRect;vLook=aLook;vU=aU;vV=aV;vN=normal;vW=position;');
-    let f = 'uniform vec3 uSun;\n' + HEAD + s.fragmentShader.replace('#include <color_fragment>', body(low, wet, bare));
+    let f = 'uniform vec3 uSun;\n' + HEAD + s.fragmentShader.replace('#include <color_fragment>', body(low, wet, bare, line, second));
     if (low) f = f.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=ink*cover*${glow.toFixed(2)};`).replace('#include <opaque_fragment>', `vec3 toEye=normalize(cameraPosition-vW),bump=normalize(vN+vec3(nz.r-.5,.0,nz.g-.5)*.22+vec3(fine.r-.5,0.,fine.g-.5)*.1);float wet=pow(max(0.,dot(reflect(-uSun,bump),toEye)),60.);outgoingLight=mix(outgoingLight,wetCol,cover*.26*sheen(bump,toEye,.16))+cover*(wet*.35+rim*.06);\n#include <opaque_fragment>`);
     else f = f.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(rough,.27+.5*uTop,cover);').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularF90=mix(.35,.22,cover);').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance+=ink*cover*${glow.toFixed(2)};`).replace('#include <normal_fragment_maps>', 'vec3 nW=normalize(vN-slope);normal=normalize(normalMatrix*nW);vec3 eyeW=normalize(cameraPosition-vW);float mirror=cover*.30*sheen(normalize(nW+(vec3(nz.r,.5,nz.g)-.5)*.5),eyeW,.16),shine=cover*(.05*mirror+.6*rim*pow(max(0.,dot(nW,normalize(uSun+eyeW))),14.));');
     if (!low) f = f.replace('#include <opaque_fragment>', 'float lit=(1.-uTop)*(.35+.65*min(1.,dot(reflectedLight.directDiffuse,vec3(1.))*.9));outgoingLight=mix(outgoingLight,wetCol,mirror*lit)+shine*lit;\n#include <opaque_fragment>');
