@@ -99,8 +99,8 @@ export function sleeve(R, rows, { mats = 'cloth', gather = 1, tri = [1500, 330],
 }
 
 // weights of short trousers: the hem goes along with the knee only a little, so it stays a round ring
-export const wShorts = (R, most = 0.4) => (x, y) => { const k = most * sm(R.knee + 0.07, R.knee + 0.005, y), h = sm(R.HIP[1] - 0.05, R.HIP[1] + 0.04, y); return [['hips', h], ['thiR', (1 - k) * (1 - h)], ['shiR', k * (1 - h)]]; };
-export const both = f => (x, y, z) => { const q = sm(-0.03, 0.03, x), o = []; for (const [b, k] of f(Math.abs(x), y, z)) /R$/.test(b) ? o.push([b, k * q], [b.replace(/R$/, 'L'), k * (1 - q)]) : o.push([b, k]); return o; };
+export const wShorts = (R, most = 0.24) => (x, y) => { const k = most * sm(R.knee + 0.07, R.knee + 0.005, y), h = sm(R.HIP[1] - 0.085, R.HIP[1] - 0.005, y); return [['hips', h], ['thiR', (1 - k) * (1 - h)], ['shiR', k * (1 - h)]]; };
+export const both = (f, fork = 9) => (x, y, z) => { const e = mix(0.004, 0.03, sm(fork, fork + 0.045, y)), q = sm(-e, e, x), o = []; for (const [b, k] of f(Math.abs(x), y, z)) /R$/.test(b) ? o.push([b, k * q], [b.replace(/R$/, 'L'), k * (1 - q)]) : o.push([b, k]); return o; };
 export const paintRoll = (P, ...m) => P.map((p, i) => [p[0], p[1], m[Math.min(m.length - 1, i)] ?? m[0]]);
 const NOF = () => 1; export const flat = o => hoop({ noShade: true, F: NOF, lo: [0, 0, 0], hi: [0, 0, 0], ...o });
 
