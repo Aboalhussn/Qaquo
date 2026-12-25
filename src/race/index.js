@@ -14,6 +14,7 @@
 // race.online says whether one is running. Lobby and results screens belong to src/net.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { PLACES } from '../../shared/places/index.js';
 import { STEP, MAX_KARTS, DEFAULT_LAPS } from './sim/config.js';
 import { createEnv } from './sim/env.js';
 import { createSim } from './sim/index.js';
@@ -44,7 +45,7 @@ export async function createRaceMode({ renderer, scene, camera, world, root = do
   const hud = createHud({
     root, track: env.track, karts: kartInfo, thumbs,
     on: {
-      start: ({ kart, laps }) => solo(kart, laps),
+      start: ({ kart, laps, track }) => solo(kart, laps, track),
       rematch: () => setup && !setup.online && mode.start({ ...setup, seed: (setup.seed ?? 1) + 7 }),
       quit: () => { if (online?.active) { online.leave(); onQuit?.(); return; } mode.stop(); hud.show(onQuit ? 'none' : 'menu', {}); onQuit?.(); },
       pause: on => { paused = on; },
@@ -53,9 +54,9 @@ export async function createRaceMode({ renderer, scene, camera, world, root = do
     },
   });
 
-  function solo(kart, laps = DEFAULT_LAPS) {
+  function solo(kart, laps = DEFAULT_LAPS, track = PLACES.race[0].id) {
     const others = KARTS.filter(k => k.meta.id !== kart).slice(0, MAX_KARTS - 1);
-    mode.start({ laps, localId: 'me', seed: (Math.random() * 1e9) | 0, players: [...others.map(k => ({ id: 'cpu-' + k.meta.id, kart: k.meta.id, cpu: true })), { id: 'me', kart }] });
+    mode.start({ track, laps, localId: 'me', seed: (Math.random() * 1e9) | 0, players: [...others.map(k => ({ id: 'cpu-' + k.meta.id, kart: k.meta.id, cpu: true })), { id: 'me', kart }] });
   }
 
   const mode = {

@@ -27,7 +27,7 @@ export const okWeapon = w => Number.isInteger(w) && w >= 0 && w < WEAPONS.length
 export const okPainter = c => Number.isInteger(c) && c >= 0 && c < PAINTERS.length;
 export class PaintMatch {
   // send(event, onlyId): everyone, or one player when onlyId is given. ink(bytes): new paint, 8 bytes a drop, to be painted in this order.
-  constructor({ minutes = RULES.defaultMinutes, size = RULES.defaultSize, skill = 0.5, map = '', send = () => {}, ink = () => {}, random = Math.random } = {}) {
+  constructor({ map = '', minutes = RULES.defaultMinutes, size = RULES.defaultSize, skill = 0.5, send = () => {}, ink = () => {}, random = Math.random } = {}) {
     this.kind = 'paint'; this.minutes = minutes; this.size = size; this.skill = skill; this.endAt = minutes * 60000; this.send = send; this.ink = ink; this.random = random;
     this.map = mapOf(map); this.grid = createGrid(this.map); this.floors = this.map.solids.filter(s => s.kind !== 'gate'); this.gates = this.map.solids.filter(s => s.kind === 'gate');
     this.players = new Map(); this.shots = new Map(); this.rain = []; this.storms = []; this.over = false; this.win = -1; this.left = null; this.bareAt = 0; this.now = -RULES.countdownMs; this.was = 0; this.statAt = 0; this.lastSaid = false; this.serial = 0;

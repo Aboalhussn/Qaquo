@@ -36,7 +36,7 @@ const quitRace = () => (lobby.asking ? 0 /* 'stay' must find the race still on *
 // The war or paint client for this net: the room's, or a match alone. True when it is ready and still wanted.
 async function startWar(n, kind = 'war') {
   const no = ++warNo; war?.dispose(); war = null; warNet = n; warKind = kind; loading.busy('نجهّز الساحة');
-  try { const create = kind === 'paint' ? (await import('./paint/index.js')).createPaint : (await import('./battle/index.js')).createBattle; if (no !== warNo) return false; war = create({ scene: stage.scene, camera: stage.camera, renderer: stage.renderer, world, net: n, quality }); await war.ready; }
+  try { const create = kind === 'paint' ? (await import('./paint/index.js')).createPaint : (await import('./battle/index.js')).createBattle; if (no !== warNo) return false; war = create({ scene: stage.scene, camera: stage.camera, renderer: stage.renderer, world, net: n, quality, busy: t => loading.busy(t) }); await war.ready; }
   catch (e) { if (no === warNo) { war?.dispose(); war = warNet = null; loading.fail('load', e); } return false; }
   if (no !== warNo) return false; loading.busy(null); return true;
 }

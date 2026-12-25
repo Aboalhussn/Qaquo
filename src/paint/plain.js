@@ -1,14 +1,13 @@
 // Simple shapes and silence that stand in for a part of the paint mode that did not load, so a match always runs.
 import * as THREE from 'three';
 import { BODY } from '../../shared/paint/config.js';
-import { MAP } from '../../shared/paint/map.js';
 import { createGrid, readDrop, DROP } from '../../shared/paint/grid.js';
 import { flightAt } from '../../shared/paint/sim.js';
 const no = () => {};
 export const plain = {
-  createPainter: null, // people.js; without it the capsule below
+  loadPlace: null, createPainter: null, // people.js; without it the capsule below
   createCharacter(id, { teamColor }) { const root = new THREE.Group(), hand = new THREE.Object3D(), m = new THREE.Mesh(new THREE.CapsuleGeometry(BODY.radius * 0.8, BODY.height - 0.7, 4, 12), new THREE.MeshLambertMaterial({ color: teamColor })); m.position.y = BODY.height / 2; hand.position.set(0.4, 1.1, -0.3); root.add(m, hand); return { root, hand, height: BODY.height, update(dt, s) { hand.rotation.x = s.pitch || 0; } }; },
-  createArena() {
+  createArena({ map: MAP }) {
     const root = new THREE.Group(), grid = createGrid(MAP), tone = { deck: 0x4b5478, gate: 0x9fe8ff, rail: 0x3b4468, back: 0x8893b5, crate: 0xc7a06b, container: 0x2f8f9e }; let keep = null; const sun = new THREE.DirectionalLight(0xfff0d8, 2.4); sun.position.set(20, 40, 12); root.add(sun, new THREE.HemisphereLight(0xcfeaff, 0xa89878, 1.6));
     for (const s of MAP.solids) { const X = s.x1 - s.x0, Y = s.y1 - s.y0, Z = s.z1 - s.z0, g = new THREE.BoxGeometry(X, Y, Z), gate = s.kind === 'gate'; if (s.ramp) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { const a = s.ramp[0] === 'x' ? p.getX(i) > 0 : p.getZ(i) > 0; if (a !== (s.ramp[1] === '+')) p.setY(i, s.yl - s.y0 - Y / 2); } g.computeVertexNormals(); } const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: tone[s.kind] ?? 0xd8d2c6, transparent: gate, opacity: gate ? 0.25 : 1 })); m.position.set((s.x0 + s.x1) / 2, s.y0 + Y / 2, (s.z0 + s.z1) / 2); root.add(m); }
     return { root, grid, sun, addDrops(b) { const v = new DataView(b.buffer, b.byteOffset, b.byteLength); for (let o = 0; o + DROP <= b.byteLength; o += DROP) grid.splat(readDrop(v, o)); }, setSheet: p => grid.unpack(p), clear: () => grid.clear(), update: no, setOwn: no,

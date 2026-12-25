@@ -1,5 +1,5 @@
 // Page for trying the paint mode without the island: a room, or ?solo=1 alone against the computer.
-// ?w=0..3 weapon &char=0..5 &minutes=2 (any number here) &need=20 (square metres for a special) &size=1..3 &skill=0.5 &team=0|1 &q=low|high &shot=1
+// ?map=<id> &w=0..3 weapon &char=0..5 &minutes=2 (any number here) &need=20 (square metres for a special) &size=1..3 &skill=0.5 &team=0|1 &q=low|high &shot=1
 import * as THREE from 'three';
 import { RULES } from '../../shared/paint/config.js';
 import { createNet } from '../net/net.js';
@@ -13,7 +13,7 @@ const r = new THREE.WebGLRenderer({ antialias: quality !== 'low', preserveDrawin
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, 0.3, 2600), size = () => { r.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 const world = { root: new THREE.Group() }; let net = null, paint = null; scene.add(world.root); scene.background = new THREE.Color(0x7cc8ff);
 async function solo(name = 'ضيف') {
-  const { createPaintSolo } = await import('./solo.js'); net?.close?.(); paint?.dispose(); net = window.net = createPaintSolo({ name, char: num('char', 0), weapon: num('w', 0), minutes: num('minutes', 3), size: num('size', 3), skill: num('skill', 0.5), team: num('team', 0) }); createResults(net); net.on('left', () => location.assign(location.pathname));
+  const { createPaintSolo } = await import('./solo.js'); net?.close?.(); paint?.dispose(); net = window.net = createPaintSolo({ name, char: num('char', 0), weapon: num('w', 0), minutes: num('minutes', 3), size: num('size', 3), skill: num('skill', 0.5), team: num('team', 0), map: Q.get('map') || undefined }); createResults(net); net.on('left', () => location.assign(location.pathname));
   paint = window.paint = createPaint({ scene, camera, renderer: r, world, net, quality }); await paint.ready; net.start();
 }
 if (Q.has('solo')) await solo(); else {

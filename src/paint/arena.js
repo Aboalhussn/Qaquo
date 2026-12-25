@@ -49,7 +49,7 @@ export function createArena({ quality = 'high', renderer = null, map, look } = {
   aimSun(0, 0, R);
   const drop = b => { grid.splat(b, sheet.changed); };
   return {
-    root, grid, sun, sheet, map, sunDir: SUN,
+    root, grid, sun, sheet, map, look, sunDir: SUN,
     apply(scene) { was.fog = scene.fog; was.bg = scene.background; was.env = scene.environment; was.k = scene.environmentIntensity; scene.fog = fog; scene.background = null; scene.environment = env ? env.texture : null; scene.environmentIntensity = look.light.env ?? 0.55; },
     restore(scene) { scene.fog = was.fog ?? null; scene.background = was.bg ?? null; scene.environment = was.env ?? null; scene.environmentIntensity = was.k ?? 1; },
     splat: drop, addDrops(bytes) { const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength); for (let o = 0; o + DROP <= bytes.byteLength; o += DROP) drop(readDrop(v, o)); },

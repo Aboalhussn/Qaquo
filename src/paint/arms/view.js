@@ -11,6 +11,7 @@ import { createArm, createBomb, createTank, wearTank, armIcon } from '../arms.js
 import { createDiver } from '../diver.js';
 import { createPaintFx } from '../fx.js';
 import { createArena } from '../arena.js';
+import marsa from '../places/marsa.js';
 import { roundDrop } from '../../../shared/paint/grid.js';
 import { stepOf } from '../../../netlify/server/paint.js';
 import { createPaintSound, SOUNDS, drawSound } from '../sound.js';
@@ -29,7 +30,7 @@ window.shot = str => {
   if (v === 'rack') { // all six, two teams: [id, x, y, yaw, scale, team]
     const list = [[0, -0.93, 1.5, 1.95, 1.42, 0], [2, 0.62, 1.5, 1.8, 1.1, 1], [3, 1.66, 1.45, 1.98, 1.36, 0], [1, -0.6, 0.66, 2.28, 0.84, 1], [4, 0.83, 0.46, 2.0, 0.92, 0], [5, 1.74, 0.5, 2.25, 1.4, 1]].map(([id, x, y, yaw, s, tm]) => { const a = createArm(id, TEAMS[tm].color, opt), g = add(new THREE.Group()); g.position.set(x, y, 0); g.rotation.set(0, yaw, 0); g.scale.setScalar(s); g.add(a.root); info['t' + id] = a.triangles; return [a, g]; }); tick = dt => list.forEach(([a, g]) => a.update(dt, { tank: 0.74, charge: 0, roll: 0, yaw: g.rotation.y, ground: -5 })); C = [0, 1.15, 6]; A = [0, 0.95, 0]; reach(3); }
   if (v === 'ground') { // what three seconds of a weapon leave on the clean floor of the arena, seen from above
-    if (!arena) arena = createArena({ quality, renderer: r }); add(arena.root); arena.apply(scene); arena.clear(); floor.visible = sun.visible = sky.visible = false; const id = Number(q.get('id') || 0), W = WEAPONS[id], tm = Number(q.get('team') || 0); let n = 0, z = 21; const put = d => arena.splat(roundDrop({ ...d, team: tm, seed: n++ * 37 & 127 })), T = W.kind === 'charge' ? W.chargeMs / 1000 + 1 / W.rate : 1 / W.rate, X = -9.7;
+    if (!arena) arena = createArena({ quality, renderer: r, map: MAP, look: marsa }); add(arena.root); arena.apply(scene); arena.clear(); floor.visible = sun.visible = sky.visible = false; const id = Number(q.get('id') || 0), W = WEAPONS[id], tm = Number(q.get('team') || 0); let n = 0, z = 21; const put = d => arena.splat(roundDrop({ ...d, team: tm, seed: n++ * 37 & 127 })), T = W.kind === 'charge' ? W.chargeMs / 1000 + 1 / W.rate : 1 / W.rate, X = -9.7;
     if (W.kind === 'roll') for (let d = 0; d < 13; d += stepOf(W)) put({ x: X - 2.3 + Math.sin(d * 0.4) * 1.2, y: 0.12, z: 21 - d, r: W.rollWidth / 2 }); for (let t = 0, k = 0; t < 3.2; t += T, k++) { const y = W.kind === 'charge' ? [0.1, -0.1, 0][k % 3] : Math.sin(t * 2.2) * 0.3; for (const d of SIM.aimDirs(id, y, -0.06, k, false)) for (const e of SIM.flight(MAP, id, W.kind === 'roll' ? X + 2 : X, 1.22, z, d, tm, 1).drops) put(e); z -= W.walk * T * 0.5; }
     tick = dt => arena.update(dt, cam); C = [X, 40, 12.8]; A = [X, 0, 12.7]; } else if (arena) { arena.restore(scene); sun.visible = true; }
   if (v === 'bomb') { const a = createBomb(team, opt), g = add(new THREE.Group()); g.position.y = 0.14; g.add(a.root); C = [0.3, 0.5, 0.8]; A = [0, 0.14, 0]; }

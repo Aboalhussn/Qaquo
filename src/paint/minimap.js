@@ -17,5 +17,5 @@ export function createMinimap() {
   function refresh() { if (!grid || grid.version === seen) return false; seen = grid.version; const C = grid.cells; for (let i = 0; i < out.length; i++) { const c = cell[i], t = tone[i], v = c >= 0 ? C[c] : 0; out[i] = v ? ink[v - 1][t] : t === 9 ? EDGE : c >= 0 || t ? bare[t] : NOTHING; } g.putImageData(img, 0, 0); return true; }
   // Place on the picture, 0..1 from the top left, and the way an arrow there must turn
   const at = (x, z, o) => { const B = grid.map.box; o.u = (x - B.x0) / (B.x1 - B.x0); o.v = (z - B.z0) / (B.z1 - B.z0); if (turn) { o.u = 1 - o.u; o.v = 1 - o.v; } return o; };
-  return { base, bind, refresh, at, turn: yaw => -yaw + (turn ? Math.PI : 0), get ready() { return !!grid; }, get w() { return W; }, get h() { return H; } };
+  return { base, bind, refresh, at, turn: yaw => -yaw + (turn ? Math.PI : 0), get ready() { return !!grid; }, get w() { return W; }, get h() { return H; }, k: PX };
 }
