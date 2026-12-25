@@ -34,7 +34,7 @@ vec3 pattern(vec3 c,float t,vec3 p,vec3 n){
   float ln=1.-smoothstep(gap-aw*.5,gap+aw*.8+.006,e); c*=mix(1.,1.-tone+2.*tone*bh(id+7.),near); return mix(c,c*k,ln*near);
 }`;
 export function makeMaterials(U, mood, low) {
-  const S = o => (low ? new THREE.MeshLambertMaterial({ vertexColors: true, ...o }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, ...o }));
+  const S = ({ roughness = 0.86, ...o }) => (low ? new THREE.MeshLambertMaterial({ vertexColors: true, ...o }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness: 0, ...o }));
   const top = mood.top; // what lies on everything that looks up: { color, amount } (snow, sand)
   const dress = (m, key, { ground = false, sway = 0 } = {}) => {
     detail(m, { scale: ground ? 0.13 : 0.22, amount: ground ? mood.grain ?? 0.26 : 0.18, sway, low }); const base = m.onBeforeCompile;

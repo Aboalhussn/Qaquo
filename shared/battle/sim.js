@@ -20,7 +20,7 @@ function ctxOf(arena) {
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) cells[j * n + i].push(b);
   }
   const m = Math.ceil((arena.r + PAD) * 2 / HS) + 1;
-  c = { n, x0, z0, cells, boxes, m, hx0: arena.x - arena.r - PAD, hz0: arena.z - arena.r - PAD, h: new Float32Array(m * m).fill(NaN), g: arena.ground || groundAt };
+  c = { n, x0, z0, cells, boxes, m, hx0: arena.x - arena.r - PAD, hz0: arena.z - arena.r - PAD, h: new Float32Array(m * m).fill(NaN), g: arena.ground || groundAt, foot: arena.own ? 0.06 : FOOT }; // steps are narrow: nobody stands in the air before one
   if (arena.floor) { c.fn = Math.ceil(arena.r / FS) + 1; c.fw = 2 * c.fn + 1; c.fl = new Int16Array(c.fw * c.fw); let o = 0; for (let k = 0; k < arena.floor.length; k += 2) { c.fl.fill(arena.floor[k], o, o + arena.floor[k + 1]); o += arena.floor[k + 1]; } }
   c.x = arena.x; c.z = arena.z; ctxs.set(arena, c); return c;
 }
@@ -54,7 +54,7 @@ const fl = { y: 0, terrain: 0, wet: false, solid: false };
 function floorAt(c, x, z, y) {
   const g = c.g(x, z); fl.y = fl.terrain = g.y + lift(c, x, z); fl.wet = g.surface === 'water'; fl.solid = false;
   const list = near(c, x, z);
-  for (let k = 0; k < list.length; k++) { const b = list[k]; if (b.y1 > fl.y && b.y1 <= y + LIFT && boxDist(b, x, z) < FOOT) { fl.y = b.y1; fl.solid = true; fl.wet = false; } }
+  for (let k = 0; k < list.length; k++) { const b = list[k]; if (b.y1 > fl.y && b.y1 <= y + LIFT && boxDist(b, x, z) < c.foot) { fl.y = b.y1; fl.solid = true; fl.wet = false; } }
   return fl.y;
 }
 // No solid cuts through a body standing here (tops low enough to step on don't count).

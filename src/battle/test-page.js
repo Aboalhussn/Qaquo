@@ -30,4 +30,4 @@ r.setAnimationLoop(now => {
   if (!battle?.state) { const a = ARENAS[area], y = world.groundAt(a.x, a.z).y; spin += dt * 0.05; cam.position.set(a.x + Math.sin(spin) * 40, y + 17, a.z + Math.cos(spin) * 40); cam.lookAt(a.x, y + 2, a.z); }
   world.update(dt, battle?.state?.w ? battle.state.w : cam.position); if (!window.noRender) r.render(scene, cam); window.frames_ = (window.frames_ || 0) + 1;
 });
-window.ready = true;
+window.sim_ = await import('../../shared/battle/sim.js'); window.ready = true;

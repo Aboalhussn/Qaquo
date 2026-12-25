@@ -10,7 +10,7 @@ export default function ziggurat({ r }) {
   P.box(0, 0, 8, 8, T1 - 0.45, 0.45, { t: 'ceiling' });
   P.pair(() => {
     P.box(0, 7.5, 28, 7, -1, T1 + 1, { t: 'tier', n: 1 }); for (const x of [-9, 9]) P.box(x, 2.85, 10, 2.3, -1, T1 + 1, { t: 'tier', n: 1, in: true }); P.box(9, 0, 10, 3.4, T1 - 0.45, 0.45, { t: 'ceiling' });
-    P.stairs(0, 14.8, 6, [0, -1], 0, T1, { base: -0.5 }); for (const x of [-3.5, 3.5]) P.box(x, 12.9, 1, 3.8, -0.5, 2.1, { t: 'cheek' });
+    P.stairs(0, 14.8, 6, [0, -1], 0, T1, { base: -0.5 }); for (const x of [-3.5, 3.5]) { P.box(x, 12.9, 1, 3.8, -0.5, 2.1, { t: 'cheek' }); P.drum(x, 14.25, 0.42, 1.6, 1.3, { t: 'urn' }); }
     P.stairs(15.2, -10.5, 2.4, [0, 1], 0, T1, { base: -0.5 }); P.box(15.2, -5.6, 2.4, 2.2, -0.5, T1 + 0.5, { t: 'landing' });
     P.stairs(11.04, 2.5, 3, [-1, 0], T1, T2, { base: T1 - 0.1 }); P.stairs(-1.8, 4.88, 2.6, [0, -1], T2, T3, { base: T2 - 0.1 });
     for (const [x, w] of [[6.2, 4], [11.9, 3.4], [-6, 3.6], [-11.6, 4]]) P.box(x, 10.7, w, 0.6, T1, 0.95, { t: 'parapet' }); for (const [z, w] of [[4.4, 3.4], [-1.6, 3]]) P.box(13.7, z, 0.6, w, T1, 0.95, { t: 'parapet' });
@@ -37,6 +37,8 @@ export default function ziggurat({ r }) {
     low(8.4, 21.2, 5.6, 0.8, 1.15, { t: 'mud' }); low(-7.2, 19.8, 0.8, 4.4, 2.2, { t: 'mud' }); low(-9.9, 27.6, 5, 0.8, 1.15, { t: 'mud' }); low(4.4, 27.6, 1.3, 1.3, 1.2, { t: 'crate' }); low(1.2, 21.8, 1.5, 1.5, 1.1, { t: 'planter' });
     // the diggers' camp: a cloth on four poles over tables
     const cy = on(17, 27); for (const [x, z] of [[14.5, 24.8], [19.5, 24.8], [14.5, 29.2], [19.5, 29.2]]) P.box(x, z, 0.16, 0.16, cy - 0.4, 2.9, { t: 'pole' }); P.box(17, 27, 5.6, 5, cy + 2.5, 0.12, { t: 'canopy' }); low(16, 27.2, 2.6, 1.1, 0.95, { t: 'table' }); low(18.9, 28, 1.1, 1.1, 1.1, { t: 'crate' }); low(25.4, 27.4, 1, 3.6, 1.2, { t: 'pile' }); low(28.4, 23, 1.2, 1.2, 1.2, { t: 'crate' });
+    for (const [x, z, h] of [[-13.6, 21.8, 6.5], [31.5, 26.2, 7], [36.8, -14.5, 6]]) P.drum(x, z, 0.26, on(x, z) - 0.4, 5, { t: 'palm', h });
+    for (const x of [-5.4, 5.4]) P.box(x, 39.8, 3.6, 2.4, -0.5, 9.2, { t: 'tower' });
     // back and return
     P.spawn(0.5, 34).spawn(13, 34.5).spawn(-15.5, 33).spawn(36.5, 5.4).spawn(-37, 9).spawn(30.6, 21.5).crate('ammo', 23, 10.4, 0).crate('health', 30.6, -4).crate('balloon', 6.6, 4.8, T2);
   });
