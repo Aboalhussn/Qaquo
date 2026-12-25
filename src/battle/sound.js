@@ -1,5 +1,7 @@
-// All sounds of war mode, made here with WebAudio: no files. Every sound is drawn once into memory, so a shot costs
-// one small player and never a chain of oscillators. A limiter and a cap on voices keep six players from getting loud.
+import { TAKES, TICK } from './sound/guns.js';
+import pack from './sound/guns.mp3?url';
+// All sounds of war mode. Weapons are recordings (sound/), the small signals of the game are drawn here once into memory, so a
+// shot costs one small player. A limiter and a cap on voices keep six players from getting loud.
 const T2 = Math.PI * 2, RATE = 32000, clampv = (v, a, b) => Math.max(a, Math.min(b, v));
 let sd = 1; const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd / 2147483647) * 2 - 1; };
 // ---- tiny synth writing into a Float32Array
@@ -16,35 +18,48 @@ const room = (b, list, f) => { const d = b.slice(), k = 1 - Math.exp((-T2 * f) /
 const click = (b, at, f, vol) => { crack(b, at, 0.007, 2500, vol * 0.8); tone(b, at, 0.022, f, f * 0.97, vol * 0.5, { a: 0.0004, decay: 5 }); tone(b, at, 0.014, f * 1.83, f * 1.8, vol * 0.3, { a: 0.0004, decay: 5 }); }; // small steel part
 const clack = (b, at, f, vol) => { click(b, at, f, vol); tone(b, at, 0.05, f * 0.17, f * 0.1, vol * 0.8, { a: 0.0008, decay: 5 }); hiss(b, at, 0.03, 1300, 700, vol * 0.7, { a: 0.0005, q: 1 }); click(b, at + 0.017, f * 1.22, vol * 0.35); };             // two heavy parts meeting
 const slide = (b, at, len, f0, f1, vol) => hiss(b, at, len, f0, f1, vol, { a: len * 0.6, q: 1.6, decay: 6 });
+// The weapons are real recordings, cut and mixed by scripts/pack-sounds.py into one file: [volume, most at once, shortest gap in ms, how far it carries in metres]
+export const REAL = {
+  pistol: [0.6, 4, 55, 55],
+  rifle: [0.52, 4, 55, 60],
+  sniper: [0.62, 2, 90, 90],
+  smg: [0.42, 4, 55, 55],
+  shotgun: [0.64, 3, 60, 60],
+  launcher: [0.64, 3, 60, 65],
+  shock: [0.5, 3, 60, 58],
+  frost: [0.58, 3, 60, 55],
+  ricochet: [0.58, 3, 60, 58],
+  blade: [0.6, 3, 60, 52],
+  balloon: [0.42, 2, 80, 25],
+  'hit:pistol': [0.46, 3, 50, 30],
+  'hit:rifle': [0.44, 3, 50, 30],
+  'hit:smg': [0.36, 3, 60, 28],
+  'hit:shotgun': [0.34, 3, 35, 28],
+  'hit:sniper': [0.6, 3, 50, 45],
+  'hit:launcher': [0.74, 3, 50, 75],
+  'hit:balloon': [0.72, 3, 50, 70],
+  'hit:shock': [0.56, 3, 50, 55],
+  'hit:frost': [0.66, 3, 50, 50],
+  'hit:ricochet': [0.52, 3, 50, 44],
+  'hit:blade': [0.6, 3, 50, 46],
+  bounce: [0.5, 4, 45, 40],
+  catch: [0.5, 2, 90, 26],
+  slowed: [0.4, 1, 300, 20],
+  empty: [0.5, 1, 160, 0],
+  swap: [0.42, 1, 120, 0],
+  'reload:pistol': [0.5, 1, 200, 0],
+  'reload:rifle': [0.5, 1, 200, 0],
+  'reload:sniper': [0.52, 1, 200, 0],
+  'reload:launcher': [0.5, 1, 200, 0],
+  'reload:shotgun': [0.5, 1, 200, 0],
+  'reload:shock': [0.5, 1, 200, 0],
+  'reload:frost': [0.5, 1, 200, 0],
+  'reload:ricochet': [0.5, 1, 200, 0],
+  'reload:blade': [0.5, 1, 200, 0],
+  'reload:smg': [0.48, 1, 200, 0],
+};
 // name: [seconds, volume, most at once, shortest gap in ms, how far it carries in metres, recipe]
 export const SOUNDS = {
-  // guns: a click at once, a thump under it, a short tail. The sniper's bolt, the pump and the drum are in the shot, timed like the models
-  pistol: [0.3, 0.6, 4, 55, 55, b => { crack(b, 0, 0.026, 1100, 0.72); hiss(b, 0, 0.06, 2300, 800, 1.9, { a: 0.0005, q: 0.8 }); tone(b, 0, 0.055, 340, 130, 0.75, { a: 0.0008, curve: 0.6, decay: 4.5 }); tone(b, 0, 0.045, 620, 300, 0.5, { a: 0.0006, shape: 1 }); tone(b, 0, 0.028, 2100, 520, 0.4, { a: 0.0005 }); drive(b, 1.5); click(b, 0.052, 2300, 0.12); hiss(b, 0.02, 0.2, 1300, 480, 0.42, { a: 0.01, q: 0.8 }); room(b, [[0.031, 0.16], [0.057, 0.1]], 1800); }],
-  rifle: [0.21, 0.52, 4, 55, 60, b => { crack(b, 0, 0.016, 1000, 0.95); hiss(b, 0, 0.055, 1500, 560, 1.9, { a: 0.0005, q: 0.8 }); tone(b, 0, 0.055, 250, 98, 0.85, { a: 0.0008, curve: 0.6, decay: 4.5 }); tone(b, 0, 0.045, 470, 230, 0.6, { a: 0.0006, shape: 1 }); drive(b, 1.4); click(b, 0.044, 1700, 0.08); hiss(b, 0.015, 0.13, 950, 380, 0.4, { a: 0.01, q: 0.8 }); room(b, [[0.037, 0.12]], 1300); }],
-  sniper: [0.95, 0.62, 2, 90, 90, b => { crack(b, 0, 0.045, 900, 1.15); hiss(b, 0, 0.14, 2000, 420, 3, { a: 0.0005, q: 0.8 }); tone(b, 0, 0.13, 190, 52, 1.15, { a: 0.0008, curve: 0.5, decay: 4.5 }); tone(b, 0, 0.08, 420, 160, 0.7, { a: 0.0006, shape: 1 }); tone(b, 0, 0.05, 1500, 260, 0.5, { a: 0.0005 }); drive(b, 1.6); hiss(b, 0.03, 0.6, 1000, 260, 0.75, { a: 0.02, q: 0.7, decay: 4 }); room(b, [[0.047, 0.17], [0.089, 0.12], [0.151, 0.08]], 1300); click(b, 0.3, 1500, 0.13); slide(b, 0.32, 0.13, 1500, 2300, 0.1); clack(b, 0.455, 1250, 0.13); slide(b, 0.57, 0.12, 2300, 1500, 0.1); clack(b, 0.705, 1400, 0.15); click(b, 0.83, 1800, 0.12); }],
-  launcher: [0.8, 0.64, 3, 60, 65, b => { crack(b, 0, 0.03, 600, 0.8); hiss(b, 0, 0.13, 900, 200, 2.6, { a: 0.0008, q: 1 }); tone(b, 0, 0.2, 165, 44, 1.25, { a: 0.001, curve: 0.5, decay: 4 }); tone(b, 0, 0.07, 330, 120, 0.7, { a: 0.0008, shape: 1 }); drive(b, 1.6); hiss(b, 0.02, 0.4, 700, 190, 0.6, { a: 0.02, q: 0.8 }); room(b, [[0.053, 0.16], [0.101, 0.1]], 900); click(b, 0.17, 1000, 0.12); clack(b, 0.385, 820, 0.18); }],
-  shotgun: [0.72, 0.64, 3, 60, 60, b => { crack(b, 0, 0.05, 700, 1.25); hiss(b, 0, 0.12, 1500, 330, 3, { a: 0.0005, q: 0.8 }); tone(b, 0, 0.11, 175, 50, 1.1, { a: 0.0008, curve: 0.5, decay: 4.5 }); tone(b, 0, 0.055, 520, 170, 0.6, { a: 0.0006, shape: 1 }); drive(b, 1.8); hiss(b, 0.02, 0.32, 900, 260, 0.6, { a: 0.015, q: 0.8 }); room(b, [[0.041, 0.17], [0.083, 0.1]], 1200); slide(b, 0.16, 0.1, 1100, 1900, 0.16); clack(b, 0.275, 1150, 0.22); slide(b, 0.38, 0.1, 1900, 1100, 0.16); clack(b, 0.51, 950, 0.26); }],
-  shock: [0.62, 0.5, 3, 60, 58, b => { crack(b, 0, 0.022, 1300, 0.7); tone(b, 0, 0.2, 760, 62, 0.95, { a: 0.0008, shape: 2, curve: 0.45, decay: 4 }); tone(b, 0, 0.26, 118, 40, 1.15, { a: 0.0015, curve: 0.7, decay: 3.6 }); hiss(b, 0, 0.16, 2400, 280, 1.8, { a: 0.001, q: 0.9 }); drive(b, 1.6); hiss(b, 0.03, 0.42, 520, 170, 0.7, { a: 0.05, q: 0.8 }); for (let i = 0; i < 4; i++) crack(b, 0.06 + i * 0.035 + (i % 2) * 0.012, 0.006, 2600, 0.2 - i * 0.04); room(b, [[0.047, 0.14]], 900); }],
-  frost: [0.46, 0.58, 3, 60, 55, b => { crack(b, 0, 0.018, 2200, 0.95); hiss(b, 0, 0.07, 3800, 1300, 1.5, { a: 0.0005, q: 0.9 }); tone(b, 0, 0.075, 290, 105, 0.95, { a: 0.0008, curve: 0.6, decay: 4.5 }); tone(b, 0, 0.05, 980, 420, 0.45, { a: 0.0006, shape: 1 }); drive(b, 1.4); [2637, 3951, 5274].forEach((f, i) => tone(b, 0.004 + i * 0.011, 0.15 - i * 0.03, f, f * 0.985, 0.13 - i * 0.03, { a: 0.0006, decay: 5 })); hiss(b, 0.02, 0.26, 5200, 2300, 0.2, { a: 0.03, q: 0.7 }); room(b, [[0.037, 0.13]], 2400); }],
-  ricochet: [0.44, 0.58, 3, 60, 58, b => { crack(b, 0, 0.012, 1800, 0.8); tone(b, 0, 0.085, 1750, 240, 0.8, { a: 0.0006, shape: 1, curve: 0.5, decay: 4.5 }); tone(b, 0, 0.07, 215, 82, 0.95, { a: 0.0008, curve: 0.6, decay: 4.5 }); hiss(b, 0, 0.045, 2300, 900, 1.3, { a: 0.0005, q: 0.9 }); drive(b, 1.5); [[1480, 0.2, 0.15], [2217, 0.15, 0.09], [3630, 0.09, 0.05]].forEach(([f, l, v]) => tone(b, 0.008, l, f, f * 0.996, v, { a: 0.001, decay: 4.5 })); room(b, [[0.061, 0.2], [0.122, 0.12], [0.183, 0.07]], 2600); }],                   // a split rail that rings, with its own echo
-  blade: [0.85, 0.6, 3, 60, 52, b => { crack(b, 0, 0.012, 1500, 0.75); tone(b, 0, 0.06, 420, 95, 0.95, { a: 0.0008, curve: 0.5, decay: 4.5 }); click(b, 0.004, 1300, 0.45); drive(b, 1.3); hiss(b, 0, 0.17, 700, 3300, 1.15, { a: 0.05, q: 1.1, decay: 4 }); [[2093, 0.09], [3136, 0.05]].forEach(([f, v]) => tone(b, 0.01, 0.4, f, f * 0.94, v, { a: 0.02, decay: 4 })); for (let i = 0; i < 6; i++) hiss(b, 0.15 + i * 0.088, 0.075, 1500 + (i % 2) * 260, 2500 - i * 150, 0.62 - i * 0.09, { a: 0.026, q: 1.3, decay: 4.5 }); }],              // let go, then the turning, further and further away
-  smg: [0.14, 0.42, 4, 55, 55, b => { crack(b, 0, 0.012, 1100, 0.7); hiss(b, 0, 0.036, 1700, 750, 1.7, { a: 0.0006, q: 0.8 }); tone(b, 0, 0.04, 285, 125, 0.85, { a: 0.0008, curve: 0.6, decay: 4.5 }); tone(b, 0, 0.026, 640, 330, 0.45, { a: 0.0006, shape: 1 }); drive(b, 1.3); click(b, 0.03, 2000, 0.07); hiss(b, 0.01, 0.07, 1000, 480, 0.3, { a: 0.008, q: 0.8 }); }],
-  balloon: [0.36, 0.42, 2, 80, 25, b => { click(b, 0, 2100, 0.6); click(b, 0.035, 2900, 0.4); tone(b, 0.036, 0.09, 3520, 3500, 0.12, { a: 0.0006, decay: 5 }); hiss(b, 0.06, 0.15, 450, 1500, 0.95, { a: 0.06, q: 1, decay: 4.5 }); }],                       // the pin, then the arm
-  // where it lands: a snap, a dull knock, a few chips; the heavy ones shake the ground
-  'hit:pistol': [0.17, 0.46, 3, 50, 30, b => { crack(b, 0, 0.012, 2200, 0.9); tone(b, 0, 0.03, 900, 340, 0.5, { a: 0.0006 }); hiss(b, 0, 0.03, 1500, 800, 0.6, { a: 0.0005 }); for (let i = 0; i < 3; i++) crack(b, 0.034 + i * 0.027, 0.008, 2800, 0.24 - i * 0.06); }],
-  'hit:rifle': [0.16, 0.44, 3, 50, 30, b => { crack(b, 0, 0.01, 1700, 0.8); tone(b, 0, 0.035, 560, 210, 0.7, { a: 0.0006 }); hiss(b, 0, 0.035, 1200, 600, 0.7, { a: 0.0005 }); for (let i = 0; i < 2; i++) crack(b, 0.04 + i * 0.033, 0.008, 2400, 0.2 - i * 0.07); }],
-  'hit:sniper': [0.4, 0.6, 3, 50, 45, b => { crack(b, 0, 0.026, 1200, 0.75); tone(b, 0, 0.06, 300, 100, 0.7, { a: 0.0008, curve: 0.6 }); hiss(b, 0, 0.08, 1700, 480, 1.8, { a: 0.0005 }); drive(b, 1.3); hiss(b, 0.02, 0.24, 900, 350, 0.35, { a: 0.02 }); for (let i = 0; i < 5; i++) crack(b, 0.06 + i * 0.041, 0.01, 2300, 0.2 - i * 0.032); }],
-  'hit:launcher': [1.15, 0.74, 3, 50, 75, b => { crack(b, 0, 0.05, 500, 0.95); hiss(b, 0, 0.3, 1500, 110, 2.6, { a: 0.0008, low: true, q: 1.1, decay: 4 }); tone(b, 0, 0.36, 105, 30, 1.35, { a: 0.0015, curve: 0.6, decay: 3.6 }); hiss(b, 0, 0.1, 2300, 600, 1.6, { a: 0.0006, q: 0.8 }); drive(b, 1.9); hiss(b, 0.04, 0.8, 520, 95, 0.95, { a: 0.03, q: 0.8, decay: 3.6, bump: 47 }); room(b, [[0.071, 0.2], [0.137, 0.13]], 700); for (let i = 0; i < 7; i++) crack(b, 0.16 + i * 0.071 + (i % 3) * 0.013, 0.012, 1500 + (i % 3) * 500, 0.13 - i * 0.014); }],
-  'hit:shotgun': [0.14, 0.34, 3, 35, 28, b => { crack(b, 0, 0.009, 2000, 0.8); tone(b, 0, 0.026, 760, 290, 0.5, { a: 0.0006 }); hiss(b, 0, 0.026, 1500, 800, 0.6, { a: 0.0005 }); crack(b, 0.041, 0.007, 2600, 0.18); crack(b, 0.069, 0.007, 2900, 0.1); }],
-  'hit:shock': [0.72, 0.56, 3, 50, 55, b => { crack(b, 0, 0.02, 1100, 0.6); tone(b, 0, 0.3, 145, 34, 1.25, { a: 0.0015, curve: 0.6, decay: 3.6 }); tone(b, 0, 0.12, 520, 95, 0.6, { a: 0.0008, shape: 2, curve: 0.5 }); hiss(b, 0, 0.2, 1300, 190, 1.8, { a: 0.001, q: 0.9 }); drive(b, 1.6); hiss(b, 0.03, 0.5, 260, 900, 0.65, { a: 0.09, q: 0.9, decay: 4 }); for (let i = 0; i < 5; i++) crack(b, 0.05 + i * 0.047 + (i % 2) * 0.015, 0.006, 2800, 0.2 - i * 0.03); }],                    // air shoved aside
-  'hit:frost': [0.66, 0.66, 3, 50, 50, b => { crack(b, 0, 0.022, 1700, 1); hiss(b, 0, 0.07, 3400, 1100, 1.4, { a: 0.0005, q: 0.9 }); tone(b, 0, 0.08, 230, 82, 0.85, { a: 0.0008, curve: 0.6 }); drive(b, 1.4); for (let i = 0; i < 11; i++) { const f = 2300 + ((i * 1373) % 2900), at = 0.012 + i * 0.021 + ((i * 7) % 5) * 0.006; tone(b, at, 0.075, f, f * 0.99, 0.17 - i * 0.011, { a: 0.0005, decay: 6 }); crack(b, at, 0.006, 3000, 0.19 - i * 0.013); } hiss(b, 0.03, 0.42, 4600, 1900, 0.2, { a: 0.05, q: 0.7 }); }],               // ice bursts, splinters fall
-  'hit:ricochet': [0.3, 0.52, 3, 50, 44, b => { crack(b, 0, 0.012, 1900, 0.85); tone(b, 0, 0.06, 1350, 210, 0.75, { a: 0.0006, shape: 1, curve: 0.5 }); tone(b, 0, 0.05, 260, 95, 0.7, { a: 0.0008 }); hiss(b, 0, 0.04, 1900, 800, 0.9, { a: 0.0005 }); drive(b, 1.2); tone(b, 0.006, 0.14, 1480, 1460, 0.12, { a: 0.001 }); for (let i = 0; i < 3; i++) crack(b, 0.045 + i * 0.03, 0.007, 2700, 0.18 - i * 0.05); }],
-  'hit:blade': [0.42, 0.6, 3, 50, 46, b => { crack(b, 0, 0.016, 2300, 0.95); hiss(b, 0, 0.055, 5200, 1500, 1.4, { a: 0.0008, q: 1 }); tone(b, 0, 0.055, 330, 110, 0.8, { a: 0.0008, curve: 0.6 }); drive(b, 1.3); [[1710, 0.24, 0.16], [2630, 0.19, 0.12], [4105, 0.12, 0.07]].forEach(([f, l, v]) => tone(b, 0.002, l, f, f * 0.997, v, { a: 0.0008, decay: 5 })); }],                                            // a clean cut, the edge rings
-  'hit:smg': [0.12, 0.36, 3, 60, 28, b => { crack(b, 0, 0.008, 2200, 0.75); tone(b, 0, 0.022, 820, 330, 0.5, { a: 0.0006 }); hiss(b, 0, 0.022, 1600, 850, 0.55, { a: 0.0005 }); crack(b, 0.036, 0.006, 2700, 0.16); }],
-  'hit:balloon': [0.95, 0.72, 3, 50, 70, b => { crack(b, 0, 0.04, 800, 1.1); hiss(b, 0, 0.2, 2100, 170, 2.6, { a: 0.0006, low: true, q: 1.1, decay: 4 }); tone(b, 0, 0.25, 135, 38, 1.2, { a: 0.0012, curve: 0.55, decay: 3.8 }); hiss(b, 0, 0.08, 2900, 900, 1.6, { a: 0.0005, q: 0.8 }); drive(b, 1.9); hiss(b, 0.03, 0.55, 800, 140, 0.8, { a: 0.02, q: 0.8, decay: 3.8 }); room(b, [[0.057, 0.2], [0.109, 0.12]], 1000); for (let i = 0; i < 8; i++) crack(b, 0.1 + i * 0.052 + (i % 3) * 0.011, 0.009, 2100 + (i % 3) * 400, 0.17 - i * 0.017); }],
-  bounce: [0.24, 0.5, 4, 45, 40, b => { crack(b, 0, 0.008, 2300, 0.7); tone(b, 0, 0.03, 420, 180, 0.6, { a: 0.0006 }); tone(b, 0, 0.13, 1960, 1500, 0.5, { a: 0.0008, decay: 5 }); tone(b, 0, 0.09, 3270, 2700, 0.2, { a: 0.0008 }); hiss(b, 0, 0.02, 2600, 1500, 0.5, { a: 0.0005 }); }],                      // light off a wall
-  catch: [0.42, 0.5, 2, 90, 26, b => { hiss(b, 0, 0.09, 1300, 3000, 0.7, { a: 0.07, q: 1.2, decay: 5 }); clack(b, 0.085, 1150, 0.95); tone(b, 0.085, 0.2, 1046, 1046, 0.16, { a: 0.002 }); tone(b, 0.085, 0.14, 2093, 2093, 0.08, { a: 0.002 }); }],                                             // the blade comes home
-  slowed: [0.7, 0.4, 1, 300, 20, b => { tone(b, 0, 0.34, 210, 74, 0.75, { a: 0.004, curve: 0.7, decay: 3.2 }); hiss(b, 0, 0.45, 1500, 5200, 0.4, { a: 0.12, q: 1, decay: 4 }); for (let i = 0; i < 9; i++) { const f = 2500 + ((i * 977) % 2500); crack(b, 0.02 + i * 0.038 + (i % 3) * 0.008, 0.006, 2800, 0.3 - i * 0.02); tone(b, 0.03 + i * 0.038, 0.06, f, f * 1.01, 0.09, { a: 0.0006 }); } }],                       // ice closes round my feet
   tick: [0.09, 0.7, 3, 45, 0, b => { tone(b, 0, 0.05, 1500, 1750, 0.6, { shape: 1, decay: 6 }); hiss(b, 0, 0.012, 4000, 3000, 0.3); }],                     // I hit somebody
   headtick: [0.24, 0.5, 2, 45, 0, b => { bell(b, 0, 1568, 0.16, 0.5); bell(b, 0.05, 2093, 0.18, 0.4); }],
   hurt: [0.26, 0.55, 2, 90, 0, b => { tone(b, 0, 0.16, 330, 180, 0.7, { shape: 1 }); hiss(b, 0, 0.1, 900, 400, 0.5, { low: true }); }],
@@ -53,19 +68,6 @@ export const SOUNDS = {
   back: [0.9, 0.55, 2, 100, 30, b => { hiss(b, 0, 0.5, 500, 3400, 0.22, { a: 0.3, q: 3 }); [67, 71, 74, 79].forEach((m, i) => pluck(b, 0.06 + i * 0.085, N(m), 0.32, 0.4)); }],
   pickup: [0.42, 0.52, 2, 80, 18, b => { clack(b, 0, 1150, 0.8); slide(b, 0.05, 0.06, 1300, 2300, 0.25); [72, 79].forEach((m, i) => pluck(b, 0.05 + i * 0.075, N(m), 0.28, 0.42)); }],
   heal: [0.7, 0.5, 1, 100, 14, b => { click(b, 0, 1700, 0.4); hiss(b, 0.02, 0.16, 5200, 3000, 0.4, { a: 0.02, q: 0.8 }); [69, 73, 76].forEach((m, i) => pluck(b, 0.12 + i * 0.09, N(m), 0.32, 0.42)); }],
-  // reloads last as long as in config.js and follow the hands of the models: magazine out, magazine home, slide or bolt
-  'reload:pistol': [1.2, 0.5, 1, 200, 0, b => { click(b, 0.03, 1900, 0.35); click(b, 0.1, 1500, 0.5); slide(b, 0.12, 0.15, 1300, 700, 0.3); slide(b, 0.72, 0.15, 700, 1300, 0.26); clack(b, 0.895, 1300, 0.95); slide(b, 1.0, 0.045, 1900, 2700, 0.35); clack(b, 1.055, 1750, 0.85); }],
-  'reload:rifle': [2, 0.5, 1, 200, 0, b => { click(b, 0.16, 1250, 0.55); slide(b, 0.18, 0.24, 1100, 560, 0.34); slide(b, 1.06, 0.2, 600, 1050, 0.3); clack(b, 1.3, 1000, 1); click(b, 1.52, 1700, 0.3); slide(b, 1.54, 0.16, 1300, 2100, 0.36); clack(b, 1.715, 1350, 0.7); slide(b, 1.78, 0.09, 2100, 1300, 0.34); clack(b, 1.885, 1100, 0.95); }],
-  'reload:sniper': [2.35, 0.52, 1, 200, 0, b => { click(b, 0.18, 1100, 0.5); slide(b, 0.21, 0.28, 900, 480, 0.32); slide(b, 0.98, 0.22, 500, 900, 0.3); clack(b, 1.235, 860, 1); click(b, 1.5, 1500, 0.5); slide(b, 1.61, 0.18, 1200, 2100, 0.4); clack(b, 1.81, 1150, 0.75); slide(b, 1.92, 0.17, 2100, 1100, 0.4); clack(b, 2.11, 1000, 0.95); click(b, 2.26, 1700, 0.6); }],
-  'reload:launcher': [2.15, 0.5, 1, 200, 0, b => { click(b, 0.12, 950, 0.6); slide(b, 0.15, 0.2, 700, 1200, 0.34); clack(b, 0.42, 700, 0.75); slide(b, 0.72, 0.28, 520, 900, 0.32); clack(b, 1.06, 620, 1); for (let i = 0; i < 6; i++) click(b, 1.27 + i * 0.062 + i * i * 0.006, 1350 - i * 40, 0.42 - i * 0.02); slide(b, 1.76, 0.12, 1200, 700, 0.3); clack(b, 1.94, 680, 1); }],
-  'reload:shotgun': [1.9, 0.5, 1, 200, 0, b => { for (let i = 0; i < 4; i++) { slide(b, 0.3 + i * 0.2945, 0.07, 800, 1500, 0.3); clack(b, 0.39 + i * 0.2945, 1000 + i * 45, 0.6); } slide(b, 1.41, 0.11, 1100, 2000, 0.4); clack(b, 1.545, 1150, 0.85); slide(b, 1.66, 0.1, 2000, 1100, 0.38); clack(b, 1.79, 920, 1); }],
-  'reload:shock': [1.9, 0.5, 1, 200, 0, b => { click(b, 0.1, 1200, 0.55); tone(b, 0.11, 0.26, 330, 70, 0.4, { a: 0.004, shape: 2 }); slide(b, 0.14, 0.24, 1200, 600, 0.32); slide(b, 0.96, 0.2, 600, 1100, 0.3); clack(b, 1.2, 780, 1); tone(b, 1.3, 0.42, 72, 290, 0.5, { a: 0.3, shape: 2, decay: 5 }); hiss(b, 1.3, 0.42, 500, 2300, 0.3, { a: 0.32, q: 1.4, decay: 6 }); click(b, 1.79, 1900, 0.5); }],
-  'reload:frost': [1.9, 0.5, 1, 200, 0, b => { click(b, 0.1, 1500, 0.55); hiss(b, 0.12, 0.34, 4600, 2300, 0.5, { a: 0.01, q: 0.7, decay: 5 }); slide(b, 0.16, 0.2, 1200, 650, 0.24); slide(b, 0.97, 0.19, 700, 1300, 0.3); clack(b, 1.2, 1050, 1); hiss(b, 1.3, 0.4, 1800, 5200, 0.34, { a: 0.28, q: 1, decay: 6 }); [2093, 2637, 3136, 3951].forEach((f, i) => tone(b, 1.36 + i * 0.105, 0.1, f, f, 0.13, { a: 0.0008 })); click(b, 1.79, 2300, 0.45); }],
-  'reload:ricochet': [1.9, 0.5, 1, 200, 0, b => { click(b, 0.04, 1900, 0.5); slide(b, 0.06, 0.12, 1500, 2300, 0.28); slide(b, 0.2, 0.2, 1400, 700, 0.3); slide(b, 0.99, 0.18, 800, 1500, 0.3); clack(b, 1.235, 1250, 0.95); clack(b, 1.61, 1600, 0.7); tone(b, 1.48, 0.34, 370, 1480, 0.26, { a: 0.24, shape: 1, decay: 6 }); tone(b, 1.81, 0.07, 2217, 2217, 0.22, { a: 0.001, decay: 6 }); }],
-  'reload:blade': [1.8, 0.5, 1, 200, 0, b => { click(b, 0.13, 1400, 0.55); slide(b, 0.16, 0.22, 1200, 600, 0.32); slide(b, 0.86, 0.18, 650, 1200, 0.3); clack(b, 1.09, 980, 1); hiss(b, 1.32, 0.36, 900, 3600, 0.5, { a: 0.26, q: 1.3, decay: 6 }); [1046, 2093].forEach((f, i) => tone(b, 1.32, 0.38, f * 0.5, f, 0.2 - i * 0.08, { a: 0.28, decay: 6 })); clack(b, 1.7, 1500, 0.6); }],
-  'reload:smg': [1.55, 0.48, 1, 200, 0, b => { click(b, 0.09, 1700, 0.55); slide(b, 0.11, 0.17, 1500, 800, 0.32); slide(b, 0.78, 0.14, 850, 1500, 0.28); clack(b, 0.965, 1450, 0.95); slide(b, 1.19, 0.12, 1700, 2600, 0.34); clack(b, 1.325, 1700, 0.6); slide(b, 1.39, 0.07, 2600, 1700, 0.3); clack(b, 1.475, 1350, 0.9); }],
-  empty: [0.1, 0.5, 1, 160, 0, b => { click(b, 0, 1500, 0.8); click(b, 0.035, 1050, 0.35); }],
-  swap: [0.2, 0.42, 1, 120, 0, b => { slide(b, 0, 0.06, 900, 1700, 0.45); clack(b, 0.075, 1350, 0.8); }],
   beep: [0.26, 0.6, 1, 200, 0, b => { pluck(b, 0, N(69), 0.2, 0.7); }],
   go: [0.7, 0.6, 1, 200, 0, b => { [81, 85, 88].forEach(m => pluck(b, 0, N(m), 0.55, 0.36)); hiss(b, 0, 0.12, 1500, 3500, 0.2); }],
   win: [2.4, 0.62, 1, 900, 0, b => { const m = [[0, 74], [0.15, 78], [0.3, 81], [0.45, 79], [0.6, 81], [0.9, 86], [1.05, 83], [1.2, 86]]; m.forEach(([t, k], i) => { pluck(b, t, N(k), i === 7 ? 0.95 : 0.3, 0.42); pluck(b, t, N(k - 12), i === 7 ? 0.9 : 0.24, 0.2); }); [0, 0.3, 0.45, 0.6, 0.9, 1.2].forEach((t, i) => { tone(b, t, 0.13, 150, 70, 0.5); if (i % 2) hiss(b, t, 0.05, 3200, 2200, 0.25); }); [74, 78, 81].forEach(k => pluck(b, 1.2, N(k), 1, 0.2)); for (let i = 0; i < 8; i++) bell(b, 1.3 + i * 0.07, N(86 + [0, 4, 7, 12, 7, 12, 16, 19][i]), 0.3, 0.08); }],
@@ -79,25 +81,27 @@ export const ALIAS = { hit: 'tick', body: 'tick', head: 'headtick', spawn: 'back
 export const draw = name => { const [len, , , , , fn] = SOUNDS[name], b = new Float32Array((len * RATE) | 0); sd = 1 + name.length * 977 + name.charCodeAt(0) * 31; fn(b); let p = 0; for (let i = 0; i < b.length; i++) p = Math.max(p, Math.abs(b[i])); const k = 0.9 / (p || 1), tail = Math.min(b.length, 400); for (let i = 0; i < b.length; i++) b[i] *= k * Math.min(1, (b.length - i) / tail); return b; };
 
 export function createSound({ ctx: given = null } = {}) {
-  let ctx = given, bus, master, quiet = false, lx = 0, ly = 0, lz = 0, rx = 1, rz = 0, live = 0, loading = null; const VOICES = 18, bufs = {}, busy = {}, lastAt = {}, todo = Object.keys(SOUNDS); for (const n of todo) { busy[n] = 0; lastAt[n] = -9; }
+  let ctx = given, bus, master, quiet = false, lx = 0, ly = 0, lz = 0, rx = 1, rz = 0, live = 0, loading = null; const VOICES = 18, bufs = {}, busy = {}, lastAt = {}, todo = Object.keys(SOUNDS); let guns = null, late = 0, asked = false; const turnOf = {}; for (const n of [...todo, ...Object.keys(REAL)]) { busy[n] = 0; lastAt[n] = -9; }
   const make = n => { if (bufs[n]) return bufs[n]; const d = draw(n), a = ctx.createBuffer(1, d.length, RATE); a.copyToChannel(d, 0); return bufs[n] = a; };
   const build = () => { bus = ctx.createGain(); bus.gain.value = 1.05; const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -16; lim.knee.value = 10; lim.ratio.value = 14; lim.attack.value = 0.002; lim.release.value = 0.16; const clip = ctx.createWaveShaper(), c = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = i / 512 - 1; c[i] = Math.tanh(x * 1.1) * 0.62; } clip.curve = c; master = ctx.createGain(); master.gain.value = quiet ? 0 : 1; bus.connect(lim).connect(clip).connect(master).connect(ctx.destination); };
-  if (ctx) build();
+  // the recordings, one buffer for all; the tick at its start shows how much this browser's decoder shifted them
+  const fetchGuns = async () => { if (asked) return; asked = true; try { const r = await fetch(pack); if (!r.ok) throw r.status; const d = await r.arrayBuffer(), a = await new Promise((ok, no) => ctx.decodeAudioData(d, ok, no)?.catch(no)), c = a.getChannelData(0), n = Math.min(c.length, (0.17 * a.sampleRate) | 0); let k = 0; for (let i = 1; i < n; i++) if (Math.abs(c[i]) > Math.abs(c[k])) k = i; late = Math.abs(c[k]) > 0.05 ? k / a.sampleRate - TICK : 0; guns = a; } catch (e) { console.warn('weapon sounds missing', e); setTimeout(() => { asked = false; }, 5000); } };
+  if (ctx) { build(); fetchGuns(); }
   const warm = () => { const n = todo.shift(); if (!n) return; make(n); setTimeout(warm, 8); };
   return {
     // Call from a tap or a key press; browsers keep sound off until then.
-    unlock() { if (!ctx) { const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return; try { ctx = new A({ latencyHint: 'interactive' }); } catch { return; } build(); warm(); } if (ctx.state !== 'running' && ctx.resume) ctx.resume().catch(() => {}); },
+    unlock() { if (!ctx) { const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return; try { ctx = new A({ latencyHint: 'interactive' }); } catch { return; } build(); warm(); } fetchGuns(); if (ctx.state !== 'running' && ctx.resume) ctx.resume().catch(() => {}); },
     // name from SOUNDS. No x, y, z = my own sound, in the middle. vol 0..1.
     play(name, o) {
-      const here = o && o.x !== undefined; name = ALIAS[name] || name; if (name === 'tick' && here) name = 'hit:pistol'; /* a shot landing somewhere, not my hit mark */ const s = SOUNDS[name]; if (!s || !ctx || quiet || (!given && ctx.state !== 'running')) return false; const at = (o && o.at) || ctx.currentTime; // `at` is only for tests
+      const here = o && o.x !== undefined; name = ALIAS[name] || name; if (name === 'tick' && here) name = 'hit:pistol'; /* a shot landing somewhere, not my hit mark */ const real = REAL[name], s = real ? [0, ...real] : SOUNDS[name]; if (!s || (real && !guns) || !ctx || quiet || (!given && ctx.state !== 'running')) return false; const at = (o && o.at) || ctx.currentTime; // `at` is only for tests
       if ((at - lastAt[name]) * 1000 < s[3] || busy[name] >= s[2]) return false; let g = s[1] * (o && o.vol !== undefined ? clampv(o.vol, 0, 1) : 1), pan = 0;
       if (here) { const far = s[4] || 26; const dx = o.x - lx, dy = (o.y ?? ly) - ly, dz = o.z - lz, d = Math.hypot(dx, dy, dz); if (d > far) return false; const k = 1 - d / far; g *= 0.75 * k * k; pan = d > 0.5 ? clampv(((dx * rx + dz * rz) / d) * Math.min(1, d / 6), -1, 1) * 0.75 : 0; }
       if (g < 0.008 || (live >= VOICES && g < 0.3) || live >= VOICES + 6) return false;
-      if (name === 'swap' && loading) { try { loading.stop(); } catch { /* over already */ } loading = null; } /* the magazine is left alone */ const n = ctx.createBufferSource(), v = ctx.createGain(); if (name.startsWith('reload')) loading = n; n.buffer = make(name); n.playbackRate.value = s[4] ? 0.94 + Math.random() * 0.12 : 1; v.gain.value = g / Math.sqrt(1 + busy[name]); n.connect(v); if (ctx.createStereoPanner && pan) { const p = ctx.createStereoPanner(); p.pan.value = pan; v.connect(p).connect(bus); } else v.connect(bus);
-      lastAt[name] = at; busy[name]++; live++; n.onended = () => { busy[name]--; live--; n.disconnect(); v.disconnect(); }; n.start(at); return true;
+      if (name === 'swap' && loading) { try { loading.stop(); } catch { /* over already */ } loading = null; } /* the magazine is left alone */ const n = ctx.createBufferSource(), v = ctx.createGain(); if (name.startsWith('reload')) loading = n; const take = real && TAKES[name][turnOf[name] = ((turnOf[name] ?? -1) + 1) % TAKES[name].length]; n.buffer = real ? guns : make(name); n.playbackRate.value = real ? (s[4] ? 0.97 + Math.random() * 0.06 : 1) : s[4] ? 0.94 + Math.random() * 0.12 : 1; v.gain.value = g / Math.sqrt(1 + busy[name]); n.connect(v); if (ctx.createStereoPanner && pan) { const p = ctx.createStereoPanner(); p.pan.value = pan; v.connect(p).connect(bus); } else v.connect(bus);
+      lastAt[name] = at; busy[name]++; live++; n.onended = () => { busy[name]--; live--; n.disconnect(); v.disconnect(); }; real ? n.start(at, Math.max(0, take[0] + late - 0.001), take[1] + 0.02) : n.start(at); return true;
     },
     listener(x, y, z, yaw) { lx = x; ly = y; lz = z; rx = Math.cos(yaw); rz = -Math.sin(yaw); },
     mute(b) { quiet = !!b; if (master) master.gain.setTargetAtTime(quiet ? 0 : 1, ctx.currentTime, 0.02); },
-    get muted() { return quiet; }, get voices() { return live; },
+    get muted() { return quiet; }, get ready() { return !!guns; }, get late() { return late; }, get voices() { return live; },
   };
 }
