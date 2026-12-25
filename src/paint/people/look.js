@@ -36,9 +36,11 @@ void RE_IndirectDiffuse_Toon(const in vec3 i, const in vec3 p, const in vec3 n, 
       .replace('#include <aomap_fragment>', `vec3 V0 = normalize(vViewPosition), rv = reflect(-V0, normal), wr = (vec4(rv, 0.) * viewMatrix).xyz, wn = (vec4(normal, 0.) * viewMatrix).xyz; float fr = 1. - clamp(dot(normal, V0), 0., 1.), upk = .5 + .5 * wn.y, ao2 = mix(open, 1., isEye);
   // what shiny things mirror: a bright sky with a soft window, a dim ground
   vec3 env = mix(vec3(.30, .28, .30), vec3(.80, .90, 1.05), smoothstep(-.1, .55, wr.y)); float win = smoothstep(.42, .72, wr.y) * smoothstep(1., .84, wr.y) * (.6 + .4 * smoothstep(-.4, .5, wr.x)); float F0 = mix(.02, .055, gloss), Fr = F0 + (1. - F0) * pow(fr, 4.5) * .4;
+  // from afar a thin dark edge cuts the person out of paint of the same colour; close by it is only a breath
+  float ink = smoothstep(.5, .82, fr) * mix(.12, .78, smoothstep(4., 11., vViewPosition.z)) * (1. - isEye); reflectedLight.directDiffuse *= 1. - ink; reflectedLight.indirectDiffuse *= 1. - ink; gSpec *= 1. - ink;
   totalEmissiveRadiance += gSpec * (1. - isEye) + (env * Fr * (1. - isWet * .45) + win * mix(.0, .12, isWet) + win * .05 * gloss) * smoothstep(.25, .9, gloss) * ao2 * (1. - isEye * .6)
-    + diffuseColor.rgb * mix(vec3(.13), vec3(.24, .19, .175), isSkin) * mix(.4, 1., ao2) + isWet * diffuseColor.rgb * .10
-    + mix(diffuseColor.rgb, vec3(1.), .3) * smoothstep(.5, 1., fr) * upk * upk * ao2 * mix(${low ? '.22' : '.34'}, .5, isSkin) * (1. - isWet * .75) + isEye * diffuseColor.rgb * .22 + vec3(uFlash) + vec3(glint) * 1.15;`);
+    + (1. - ink) * diffuseColor.rgb * mix(vec3(.13), vec3(.24, .19, .175), isSkin) * mix(.4, 1., ao2) + isWet * diffuseColor.rgb * .10
+    + mix(diffuseColor.rgb, vec3(1.), .3) * smoothstep(.5, 1., fr) * upk * upk * ao2 * mix(${low ? '.22' : '.34'}, .5, isSkin) * (1. - isWet * .75) * (1. - ink) + isEye * diffuseColor.rgb * .22 + vec3(uFlash) + vec3(glint) * 1.15;`);
   };
   m.customProgramCacheKey = () => 'qaquo-painter2' + (low ? 'l' : 'h') + (head ? 'f' : ''); return m;
 }

@@ -30,7 +30,7 @@ function refine(P, T, F, fine) { for (let it = 0; it < 7; it++) { const E = new 
 /* a part: { F, lo, hi, h (grid), err [near, far], tri [near, far], mats: name or [[name, g], ...] first g < 0 wins, last entry has no g; g may be a list, all of them < 0 (for thin bands), mix(x,y,z) 0..1, w(x,y,z) -> [[bone, k]], fine, mirror, cull: field of what hides it } */
 export function mesh(o, low, scale = 1) {
   const { F } = o; nets.cut = ''; let { P, T } = nets(F, o.lo.map(v => v - 0.016), o.hi.map(v => v + 0.016), o.h * scale * (low ? 1.5 : 1)); if (nets.cut) console.log('BOX TOO SMALL', o.name, nets.cut); P = P.map(p => project(F, p, 3, o.h)); let N = P.map(p => grad(F, p));
-  T = simplify(P, T, N, (o.err || 0.0007) * (low ? 24 : 5), (low ? o.tri[1] * 0.7 : o.tri[0] * THIN), o.nw ?? (low ? 0.004 : 0.004)); ({ P, T } = compact(P, T)); P = P.map(p => project(F, p, 2, 0.002));
+  T = simplify(P, T, N, (o.err || 0.0007) * (low ? 24 : 5), (low ? o.tri[1] * (/hair|crest/.test(o.name) ? 0.92 : 0.7) : o.tri[0] * THIN), o.nw ?? (low ? 0.004 : 0.004)); ({ P, T } = compact(P, T)); P = P.map(p => project(F, p, 2, 0.002));
   if (o.fine && !low) T = refine(P, T, F, (x, y, z) => o.fine(x, y, z) * 1.35);
   if (o.cull) { const deep = P.map(p => o.cull(...p) < -(o.cullBy ?? 0.008)); T = T.filter(t => !t.every(i => deep[i])); }
   const list = typeof o.mats === 'string' ? [[o.mats]] : o.mats.filter(q => !low || !q[2]), out = []; let rest = T; for (const [name, g] of list) { if (!g) { out.push([name, rest]); break; } let inn = rest; rest = []; for (const q of [g].flat()) { const [a, b] = cut(P, inn, F, q); inn = a; rest.push(...b); } out.push([name, inn]); }
