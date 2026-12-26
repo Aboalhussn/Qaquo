@@ -11,8 +11,8 @@ export const BODY = { radius: 0.42, height: 1.75, eye: 1.55, step: 0.45, speed: 
 // Sliding: one press, one slide. It starts with the speed one has plus `boost` (never over `speed`), then the ground takes `drag` m/s every second, so on
 // the flat it is no faster than sprinting the same way: it is for getting low and into cover, not for travelling. Downhill it runs on (up to `top`, `max` seconds).
 // from = speed needed (a frozen player is too slow), end = speed that ends it, min = seconds before that counts, rest = seconds before the next one, turn = rad/s the
-// stick can bend the way, buffer = a press this long before landing still counts. height, eye, muzzle, head: the body while low (metres over the feet).
-export const SLIDE = { speed: 11.4, boost: 4.2, drag: 5.6, from: 3.4, end: 5, min: 0.3, max: 2.2, rest: 1.1, turn: 1.7, top: 12.5, buffer: 0.3, wet: 16, height: 1.02, eye: 0.98, muzzle: 0.84, head: 0.66 };
+// stick can bend the way, buffer = a press this long before landing still counts. hill = speed for height (m2/s2 a metre), bump = m/s lost for each metre of a step up, leap = the most speed taken into the air by a jump or an edge. height, eye, muzzle, head: the body while low (metres over the feet).
+export const SLIDE = { speed: 11.4, boost: 4.2, drag: 5.6, from: 3.4, end: 5, min: 0.3, max: 1.7, rest: 1.1, turn: 1.7, top: 12.5, buffer: 0.3, wet: 16, hill: 12, bump: 7, leap: 10.4, height: 1.02, eye: 0.98, muzzle: 0.84, head: 0.66 };
 // speed m/s, drop = share of gravity, spread in radians, dmg per hit, splash radius in metres, push m/s, rate shots per second, clip shots, reload ms.
 // instant = the whole way (speed x life metres) is flown at the moment of the shot, like the guns of other war games: what the crosshair is on is hit;
 // the bolt of light that follows is only for the eyes. The others fly, and the shooter's page sends them to where the target will be (aim.js).
