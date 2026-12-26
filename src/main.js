@@ -32,11 +32,11 @@ let scanning = false; const cover = () => { if (stage) stage.covered = scanning 
 let scan = null; const openScan = async () => { try { scan ||= (await import('./app/scan.js')).createScan({ phone, onChange: on => { scanning = on; cover(); } }); if (where === 'front' && !net.room) scan.open(); } catch (e) { console.warn(e); lobby.error(T('صار خطأ. سد اللعبة وافتحها وجرّب مرة ثانية.')); } };
 
 // The cup alone: three rounds one after the other, its table between them (where = 'cup'). In a room the server runs it; the screens are the same.
-const cup = createSoloCup({ name: () => myName, toTable: () => { const kept = cup.view().over ? handOver() : null; go('cup'); cups.open(alone, kept); }, // the podium stands in the map of the last round
+const cup = createSoloCup({ name: () => myName, toTable: () => { const kept = cup.view().over ? handOver(cup.kind) : null; go('cup'); cups.open(alone, kept); }, // the podium stands in the map of the last round
   raceStart: o => { go('race'); tellRound('race', o.track); return race.start({ ...o, seed: (Math.random() * 1e9) | 0 }); }, footStart: (kind, o) => soloWar(o, kind, true) });
 const alone = { view: () => cup.view(), next: () => cup.next(), again: () => cup.again(), leave: () => { cup.stop(); go('solo', 'cup'); }, home: () => { cup.stop(); go('front'); } };
 // The map that the war or paint client stands in, taken out of it before it goes: { kind, id, enter(scene), leave(scene), update(dt, camera), dispose() } or null
-const handOver = () => { const k = war?.takePlace?.() ?? null; if (k) { warNo++; war.dispose(); war = warNet = null; warResults?.root.remove(); warResults = null; } return k; };
+const handOver = kind => { const k = onFoot(kind) && warKind === kind ? war?.takePlace?.() ?? null : null; if (k) { warNo++; war.dispose(); if (warNet !== net) warNet.close(); war = warNet = null; warResults?.root.remove(); warResults = null; } return k; };
 const cups = createCupScreens({ net, stage: () => stage, tracks: () => tracks, handOver, quality, onChange: () => { cover(); curtain(); }, onAhead: k => { if (warNet !== net || warKind !== k) startWar(net, k, true); } });
 const tellRound = (kind, place) => { const { round, modes } = cup.on ? cup.view() : net.room.cup; announce(kind, place, () => T`${T('كأس قاقو')}، ${T`جولة ${round + 1} من ${modes.length}`}`); };
 

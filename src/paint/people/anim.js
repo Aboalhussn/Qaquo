@@ -42,6 +42,7 @@ export class Mover {
   }
   toss() { this.tossT = 0; } // the free hand throws a bomb over the shoulder
   update(dt, s) {
+    if (this.led) { this.ran = true; return; } // a dance (src/cup/dance.js) moves the bones now
     dt = clamp(dt || 0, 0, 0.1); const { b, p, R, leg: g } = this, k = r => 1 - Math.exp(-r * dt), H0 = R.HIP[1], SY = R.SH[1], wide = R.wide || 0; this.t += dt; const t = this.t; let gun = null; for (const o of p.hand.children) if (o.visible) { gun = o; break; } const drop = gun ? SIGHT[gun.name.slice(9)] || 0 : 0, armed = !!gun, style = gun ? HOLD[gun.name.slice(9)] ?? 0 : 0;
     // what is happening
     const isOut = !!s.out, air = !!s.air && !isOut; if (isOut) { this.outT += dt; this.out = Math.min(1, this.out + dt * 8); } else { this.out = Math.max(0, this.out - dt * 5); if (!this.out) this.outT = 0; }

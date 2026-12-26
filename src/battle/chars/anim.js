@@ -15,6 +15,7 @@ export class Mover {
   constructor(b, parts, seed) { this.b = b; this.p = parts; this.ph = seed % 1; this.t = seed * 7; this.sp = 0; this.mx = 0; this.mz = 1; this.air = 0; this.land = 0; this.landV = 0; this.drop = 0; this.wasAir = false; this.airT = 0; this.raise = 0; this.hold = 0; this.kick = 0; this.kickV = 0; this.flinch = 0; this.hurt = 0; this.fire = false; this.fireT = 0; this.reT = 0; this.re = 0; this.outT = 0; this.out = 0; b.head.scale.setScalar(1.1); b.neck.position.y -= 0.01; this.cheer = 0; this.blink = 1 + (seed % 3); this.yaw = null; this.turn = 0; this.pitch = 0; this.hy = 0; this.prop = 0; this.propV = 0; this.tail = 0; this.tailV = 0; this.lastBob = 0; this.lean = 0; this.side = 0; this.seed = seed; }
   bump(k = 1) { this.kickV += 9 * k; this.hold = 1.3; }
   update(dt, s) {
+    if (this.led) { this.ran = true; return; } // a dance (src/cup/dance.js) moves the bones now
     dt = clamp(dt || 0, 0, 0.1); const { b, p } = this, k = r => 1 - Math.exp(-r * dt); this.t += dt; const t = this.t, armed = p.hand.children.length > 0; let one = false; if (armed) for (const o of p.hand.children) if (o.visible && o.userData.one) one = true;
     // what is happening
     const isOut = !!s.out, air = !!s.air && !isOut; if (isOut) { this.outT += dt; this.out = Math.min(1, this.out + dt * 8); } else { this.out = Math.max(0, this.out - dt * 5); if (!this.out) this.outT = 0; }

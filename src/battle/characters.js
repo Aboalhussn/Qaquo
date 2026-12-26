@@ -31,5 +31,5 @@ export function createCharacter(charId = 0, { teamColor = null, quality = 'high'
   const mesh = new THREE.SkinnedMesh(geo, material(low)); mesh.add(b.hips); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(list)); mesh.boundingSphere = geo.boundingSphere.clone(); mesh.boundingBox = geo.boundingBox.clone(); mesh.castShadow = true; mesh.receiveShadow = !low;
   body.scale.setScalar(SCALE[id]); body.add(mesh, hand); root.add(body); const stars = starMesh(); body.add(stars); let ring = null; if (teamColor !== null) { ring = ringMesh(teamColor); root.add(ring); }
   const mover = new Mover(b, { root, body, hand, stars, ring, fist: id === 1 ? 1.24 : 1 }, 0.37 * ++made % 5), still = {}; mover.update(0, still);
-  return { root, hand, height: 1.75 * SCALE[id], update: (dt, s) => mover.update(dt, s || still), kick: k => mover.bump(k), triangles: geo.index.count / 3, dispose() { root.removeFromParent(); mesh.skeleton.dispose(); } };
+  return { root, hand, dancer: { mover, id }, height: 1.75 * SCALE[id], update: (dt, s) => mover.update(dt, s || still), kick: k => mover.bump(k), triangles: geo.index.count / 3, dispose() { root.removeFromParent(); mesh.skeleton.dispose(); } };
 }

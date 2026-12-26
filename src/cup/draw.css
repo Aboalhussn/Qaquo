@@ -1,0 +1,39 @@
+/* The draw of the cup's next mode. --w: the width of a card; everything else hangs on it, and the moves in draw.js are in parts of it. */
+.qq.cup-d{--w:min(23.500vw,45.500vh);--h:calc(var(--w)*1.3);--panel:calc(var(--w)*2.35);z-index:27;grid-template:auto minmax(0,1fr)/minmax(0,1fr);gap:0;overflow:hidden;background:#1b2f70;color:#fff;contain:strict}
+.qq.cup-d:focus{outline:0}.cup-d i{font-style:normal}
+.cd-wash,.cd-rays,.cd-star{position:absolute;left:50%;top:50%;pointer-events:none}
+.cd-wash{width:130vmax;height:130vmax;margin:-65vmax;border-radius:50%;background:color-mix(in srgb,var(--t) 74%,#101640)}
+.cd-rays{width:122vmax;height:122vmax;margin:-61vmax;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.1) 0 11.250deg,transparent 0 22.500deg)}
+.cd-star{width:118vmin;height:118vmin;margin:-59vmin;color:rgba(134,164,255,.13)}.cd-star svg{display:block;width:100%;height:100%}
+.cup-d header{position:relative;display:grid;justify-items:center;text-align:center}
+.cd-round{padding:2px 20px;border-radius:14px;background:rgba(12,16,50,.5);font-size:20px;line-height:1.5;font-weight:900}
+.cup-d header>div{display:grid;justify-items:center}.cup-d h2{grid-area:1/1;margin:0;font-size:68px;line-height:1.4;font-weight:900;white-space:nowrap;color:var(--yellow);text-shadow:0 4px 0 rgba(12,16,50,.5)}
+.cd-stage{position:relative;width:100%;height:100%}
+.cd-reel,.cd-bits{position:absolute;left:50%;top:50%}
+.cd-card,.cd-frame{position:absolute;width:var(--w);height:var(--h);left:calc(var(--w)/-2);top:calc(var(--h)/-2);will-change:transform,opacity}
+.cd-in{position:relative;width:100%;height:100%;border-radius:calc(var(--w)*.13);background:var(--c);border:calc(var(--w)*.032) solid var(--cream);box-shadow:0 calc(var(--w)*.045) 0 rgba(12,16,50,.42)}
+.cd-win{z-index:2}
+.cd-in>i{position:absolute;inset:4% 2% 26%;color:rgba(255,255,255,.17)}.cd-in>i svg{display:block;width:100%;height:100%}
+.cd-in>img{position:absolute;left:-7%;bottom:21%;width:114%;height:86%;object-fit:contain;object-position:50% 100%;pointer-events:none}
+.cd-in>b{position:absolute;inset:auto 0 0;height:25%;display:grid;place-items:center;border-radius:0 0 calc(var(--w)*.09) calc(var(--w)*.09);background:color-mix(in srgb,var(--c) 72%,#101640);font-size:calc(var(--w)*.2);line-height:1;font-weight:900;white-space:nowrap}
+.cd-back{--c:#35499b;z-index:3}.cd-back .cd-in{background:#35499b}.cd-back .cd-in>i{inset:14%;color:var(--yellow)}.cd-back .cd-in:after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--w)*.42);line-height:1;font-weight:900;color:var(--navy)}
+/* the frame in the middle, and the pin that the cards push */
+.cd-frame{left:calc(50% - var(--w)*.55);top:calc(50% - var(--h)*.5 - var(--w)*.05);width:calc(var(--w)*1.1);height:calc(var(--h) + var(--w)*.1);border-radius:calc(var(--w)*.18);border:calc(var(--w)*.04) solid var(--yellow);z-index:3}
+.cd-pin{position:absolute;z-index:4;left:calc(50% - var(--w)*.09);top:calc(50% - var(--h)*.5 - var(--w)*.14);width:calc(var(--w)*.18);height:calc(var(--w)*.22);transform-origin:50% 20%;background:var(--coral);clip-path:polygon(0 0,100% 0,100% 45%,50% 100%,0 45%);will-change:transform}
+.cd-one .cd-pin{display:none}
+.cd-ring{position:absolute;left:calc(50% - var(--h)*.8);top:calc(50% - var(--h)*.8);width:calc(var(--h)*1.6);height:calc(var(--h)*1.6);border-radius:50%;border:calc(var(--w)*.09) solid #fff;pointer-events:none}
+.cd-bits{z-index:5;pointer-events:none}.cd-bits i{position:absolute;width:4vmin;height:2.300vmin;margin:-1vmin;border-radius:.4vmin;background:currentColor}.cd-bits .cd-dot{height:3vmin;width:3vmin;border-radius:50%}.cd-bits .cd-spark{width:6.500vmin;height:6.500vmin;background:none}.cd-spark svg{display:block;width:100%;height:100%}
+/* its place */
+.cd-panel{position:absolute;width:var(--panel);height:var(--h);top:calc(50% - var(--h)/2);inset-inline-end:calc(50% - var(--w)*1.755);z-index:1;will-change:transform,opacity}
+.cd-view{position:absolute;inset:0;overflow:hidden;border-radius:calc(var(--w)*.13);border:calc(var(--w)*.032) solid var(--cream);background:#232a5e;box-shadow:0 calc(var(--w)*.045) 0 rgba(12,16,50,.42)}
+.cd-view>i{position:absolute;left:50%;top:-22%;height:120%;aspect-ratio:1;transform:translateX(-50%);color:color-mix(in srgb,var(--t) 80%,#fff);opacity:.45}.cd-view>i svg{display:block;width:100%;height:100%}
+.cd-view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cd-say{position:absolute;inset:auto 0 0;display:grid;justify-items:start;padding:calc(var(--w)*.3) calc(var(--w)*.1) calc(var(--w)*.06);line-height:1.35;background:linear-gradient(transparent,rgba(12,16,50,.7) 42%,rgba(12,16,50,.92))}
+.cd-say small{font-size:calc(var(--w)*.09)}.cd-say b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(var(--w)*.185);line-height:1.4;font-weight:900}
+.cd-rule{font-size:calc(var(--w)*.095);color:#ffe08a}
+.cd-count{position:absolute;top:calc(var(--w)*-.13);inset-inline-end:calc(var(--w)*-.1);width:calc(var(--w)*.46);height:calc(var(--w)*.46);color:var(--yellow);filter:drop-shadow(0 3px 0 rgba(12,16,50,.45))}.cd-count svg{position:absolute;inset:0;width:100%;height:100%}
+.cd-count span{position:absolute;inset:0;display:grid;place-items:center;color:var(--navy)}.cd-count b{grid-area:1/1;font-size:calc(var(--w)*.24);line-height:1;font-weight:900}.cd-count [data-n="0"]{font-size:calc(var(--w)*.15)}
+.cd-wait{position:absolute;inset:auto 0 max(8px,env(safe-area-inset-bottom));margin:auto;width:max-content;padding:2px 18px;border-radius:12px;background:rgba(12,16,50,.55);font-size:18px}
+.cd-said{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+/* a phone held sideways */
+@media (max-height:560px){.cup-d.qq{padding-block:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-bottom))}.cd-round{font-size:13px;padding:0 13px;border-radius:10px}.cup-d h2{font-size:33px;line-height:1.35;text-shadow:0 3px 0 rgba(12,16,50,.5)}.cd-wait{font-size:13px;bottom:max(4px,env(safe-area-inset-bottom))}}

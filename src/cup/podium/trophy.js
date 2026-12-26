@@ -30,13 +30,13 @@ class Shape {
 }
 
 const shader = () => new THREE.ShaderMaterial({
-  uniforms: { uGlow: { value: 0 } },
-  vertexShader: 'attribute vec3 color;attribute float enamel;varying vec3 vC,vN,vW;varying float vE;void main(){vC=color;vE=enamel;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+  uniforms: { uGlow: { value: 0 }, uInto: { value: new THREE.Matrix3() } }, // uInto: turns the world so that the lamps stand the same way around every podium
+  vertexShader: 'uniform mat3 uInto;attribute vec3 color;attribute float enamel;varying vec3 vC,vN,vW;varying float vE;void main(){vC=color;vE=enamel;vN=normalize(uInto*mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=uInto*w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
   // what the metal mirrors: a warm ground, a glowing horizon, a violet sky and three soft lamps
-  fragmentShader: `varying vec3 vC,vN,vW;varying float vE;uniform float uGlow;
+  fragmentShader: `varying vec3 vC,vN,vW;varying float vE;uniform float uGlow;uniform mat3 uInto;
   vec3 around(vec3 r){vec3 c=mix(vec3(.10,.045,.04),vec3(1.02,.72,.42),smoothstep(-.85,-.1,r.y));c=mix(c,vec3(1.75,1.42,1.02),smoothstep(-.12,.05,r.y));c=mix(c,vec3(.74,.60,.52),smoothstep(.08,.36,r.y));c=mix(c,vec3(.40,.40,.62),smoothstep(.4,.95,r.y));
     c+=vec3(3.4,3.2,2.8)*smoothstep(.86,.95,dot(r,normalize(vec3(-.55,.5,.67))));c+=vec3(1.5,1.4,1.2)*smoothstep(.80,.97,dot(r,normalize(vec3(-.42,-.3,.86))));c+=vec3(2.,1.9,1.9)*smoothstep(.93,.97,dot(r,normalize(vec3(.75,.32,.58))));c+=vec3(1.3,.75,.45)*smoothstep(.8,.95,dot(r,normalize(vec3(.6,.1,-.8))));return c;}
-  void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW);if(!gl_FrontFacing)n=-n;float nv=clamp(dot(n,v),0.,1.),fr=pow(1.-nv,5.);vec3 e=around(reflect(-v,n));float key=clamp(dot(n,normalize(vec3(-.45,.62,.64))),0.,1.),up=.5+.5*n.y;
+  void main(){vec3 n=normalize(vN),v=normalize(uInto*cameraPosition-vW);if(!gl_FrontFacing)n=-n;float nv=clamp(dot(n,v),0.,1.),fr=pow(1.-nv,5.);vec3 e=around(reflect(-v,n));float key=clamp(dot(n,normalize(vec3(-.45,.62,.64))),0.,1.),up=.5+.5*n.y;
     vec3 metal=e*mix(vC,vec3(1.,.95,.85),fr*.7)+vC*(.05+.2*key),glass=vC*(.34+.75*key+.25*up)+e*mix(.035,.7,fr);
     gl_FragColor=vec4(mix(metal,glass,vE)+vC*uGlow,1.);
     #include <tonemapping_fragment>
@@ -55,5 +55,5 @@ export function createTrophy({ quality = 'high' } = {}) {
   // the badge on the bowl leans with it
   const lean = z => m.makeRotationX(0.2).setPosition(0, 0.735, z); s.jewel(0.152, 0.03, DEEP, lean(0.318)).jewel(0.132, 0.03, NAVY, lean(0.321), { enamel: 1 }).jewel(0.07, 0.03, GOLD, lean(0.338));
   const geometry = s.geometry(), material = shader(), mesh = new THREE.Mesh(geometry, material), root = new THREE.Group(); mesh.castShadow = true; mesh.name = 'qaquo-cup'; root.name = 'trophy'; root.add(mesh);
-  return { root, mesh, height: geometry.boundingBox.max.y, width: geometry.boundingBox.max.x * 2, triangles: geometry.index.count / 3, glow(k) { material.uniforms.uGlow.value = k; }, dispose() { root.removeFromParent(); geometry.dispose(); material.dispose(); } };
+  return { root, mesh, height: geometry.boundingBox.max.y, width: geometry.boundingBox.max.x * 2, triangles: geometry.index.count / 3, glow(k) { material.uniforms.uGlow.value = k; }, face(yaw) { material.uniforms.uInto.value.setFromMatrix4(new THREE.Matrix4().makeRotationY(-yaw)); }, dispose() { root.removeFromParent(); geometry.dispose(); material.dispose(); } };
 }

@@ -27,7 +27,15 @@ export function award(kind, rows, win = -1) {
 }
 // The total after these rounds. A loss never takes it below zero, so it has to be added up in order
 export const totalOf = rounds => rounds.reduce((n, r) => Math.max(0, n + (r ? r.pts + r.bonus : 0)), 0);
-export const cupPlaces = (last = {}, random = Math.random) => Object.fromEntries(CUP.modes.map(k => [k, drawPlace(k, RANDOM.id, last[k], random)]));
+// Best first. Equal points: more first places, then more second places and so on (the bomb has no places), then the better last round; still equal: they share the place.
+// rows: [{ id, rounds }], order: the modes played, in that order. -> the same rows with total, wins, place. For an older order: the rounds cut short.
+export function standings(rows, order) {
+  const count = (r, p) => r.rounds.filter((q, i) => q?.place === p && order[i] !== 'bomb').length, n = Math.max(0, ...rows.map(r => r.rounds.length));
+  const l = rows.map(r => { const q = r.rounds[n - 1]; return { r: { ...r, total: totalOf(r.rounds), wins: count(r, 1) }, tie: [1, 2, 3, 4, 5].map(p => count(r, p)), last: q ? q.pts + q.bonus : 0 }; });
+  const cmp = (a, b) => { const i = a.tie.findIndex((t, k) => t !== b.tie[k]); return b.r.total - a.r.total || (i < 0 ? b.last - a.last : b.tie[i] - a.tie[i]); };
+  return l.sort((a, b) => cmp(a, b) || a.r.id - b.r.id).map(a => ({ ...a.r, place: 1 + l.filter(b => cmp(b, a) < 0).length }));
+}
+export const cupPlaces = (last = {}, random = Math.random) => Object.fromEntries(CUP.modes.map(k => [k, drawPlace(k, RANDOM.id, PLACES[k].length > 1 ? last[k] : null, random)])); // a mode with one place always gets it
 
 // The times of one break: the draw begins after `wait`, lands, and the round starts. The same numbers for everybody, on the clock of the room.
 export const breakTimes = (now, left, wait = 0) => { const drawAt = now + wait, landAt = drawAt + (left > 1 ? CUP.spinMs : CUP.revealMs); return { drawAt, landAt, nextAt: landAt + CUP.showMs }; };
@@ -58,13 +66,7 @@ export class Cup {
     if (!this.on || this.over) return; const here = [...this.list.values()].filter(e => !e.gone), got = award(this.kind, rows.filter(r => here.some(e => e.id === r.id)), win);
     for (const e of this.list.values()) { const g = e.gone ? null : got.find(q => q.id === e.id); e.rounds[this.round] = g ? { place: g.place, pts: g.pts, bonus: g.bonus } : null; } this.round++; if (this.over) this.times = { drawAt: 0, landAt: 0, nextAt: 0 };
   }
-  // Best first. Equal points: more first places, then more second places and so on (the bomb has no places), then the better last round; still equal: they share the place.
-  count(e, place) { return e.rounds.filter((r, i) => r?.place === place && this.order[i] !== 'bomb').length; }
-  table() {
-    const rows = [...this.list.values()].filter(e => !e.gone).map(e => ({ id: e.id, ...Object.fromEntries(ROW.map(k => [k, e[k]])), rounds: e.rounds.slice(0, this.round), total: totalOf(e.rounds), wins: this.count(e, 1) }));
-    const last = r => { const q = r.rounds[this.round - 1]; return q ? q.pts + q.bonus : 0; }, more = new Map(rows.map(r => [r, [1, 2, 3, 4, 5].map(p => this.count(r, p))])), back = (a, b) => { const x = more.get(a), y = more.get(b), i = x.findIndex((n, k) => n !== y[k]); return i < 0 ? 0 : y[i] - x[i]; }, cmp = (a, b) => b.total - a.total || back(a, b) || last(b) - last(a);
-    rows.sort((a, b) => cmp(a, b) || a.id - b.id); for (const r of rows) r.place = 1 + rows.filter(q => cmp(q, r) < 0).length; return rows;
-  }
+  table() { return standings([...this.list.values()].filter(e => !e.gone).map(e => ({ id: e.id, ...Object.fromEntries(ROW.map(k => [k, e[k]])), rounds: Array.from({ length: this.round }, (_, i) => e.rounds[i] ?? null) })), this.order); }
   // Two teams as equal as they can be: the first with the fourth and fifth, the second with the third and sixth. -> Map id -> 0 | 1
   // here: ids of those who can play now; they are shared out first, so an absent friend leaves no hole
   teams(here = null) { const t = this.table(), rows = here ? [...t.filter(r => here.includes(r.id)), ...t.filter(r => !here.includes(r.id))] : t; return new Map(rows.map((r, i) => [r.id, [0, 1, 1, 0, 0, 1][i % 6]])); }

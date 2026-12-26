@@ -1,13 +1,15 @@
-// The cup alone: me and five computer players who stay the same six people in all three rounds. The rules are in shared/cup.js.
+// The cup alone: me and five computer players who stay the same six people in every round. The rules are in shared/cup.js.
 // createSoloCup({ name(), toTable(), raceStart(opts), footStart(kind, opts) }) -> { start(choices), next(), again(), quit(), stop(), done(kind, rows, extra), view(), on, kind }
+// The race goes to raceStart, every other mode to footStart(kind, opts).
 // start({ length, places, kart, char, pchar, weapon, skill }) shows the draw of the first round. next() from the table: the draw, then the round starts by itself. No page here, so it runs in node too.
 import { T } from '../lang/index.js';
 import { CUP, Cup } from '../../shared/cup.js';
 import { CHARACTERS } from '../../shared/battle/config.js';
 import { PAINTERS, WEAPONS } from '../../shared/paint/config.js';
+import { PLACE_KEY } from '../../shared/places/index.js';
 import { CARS } from '../net/cars.js';
 const NAMES = () => [T('حمودي'), T('زهراء'), T('كرار'), T('نور'), T('سجاد'), T('مريم'), T('علاوي'), T('رسل'), T('حيدر'), T('سارة')], ME = 0, SIX = CARS.length; // asked for anew each time: the language may have changed
-const NO_PLACES = { race: null, war: null, paint: null }, index = (v, n) => (Number.isInteger(v) && v >= 0 && v < n ? v : 0);
+const index = (v, n) => (Number.isInteger(v) && v >= 0 && v < n ? v : 0);
 
 export function createSoloCup({ name = () => '', toTable = () => {}, raceStart = () => {}, footStart = () => {}, random = Math.random, clock = () => performance.now(), later = (f, ms) => setTimeout(f, ms), cancel = id => clearTimeout(id) } = {}) {
   let cup = null, people = [], pick = {}, last = null, past = {}, playing = false, left = false, wait = 0, no = 0; // no: the round that was started last, so that a late failure of an older one does nothing
@@ -30,7 +32,7 @@ export function createSoloCup({ name = () => '', toTable = () => {}, raceStart =
     const failed = e => { console.warn(e); if (run === no) quit(); };
     try {
       const r = kind === 'race' ? raceStart({ track: places.race, laps: s.laps, localId: ME, players: [...bots.map(p => ({ id: p.id, kart: CARS[p.color].id, cpu: true, name: nameOf(p) })), { id: ME, kart: CARS[me.color].id, name: myName() }], onResults: rows => { if (run === no) done('race', rows); } })
-        : kind === 'war' ? footStart('war', { name: myName(), color: me.color, char: me.char, mode: s.mode, arena: places.war, minutes: s.minutes, skill, cast: bots.map(p => ({ id: p.id, name: nameOf(p), color: p.color, char: p.char })) })
+        : kind !== 'paint' ? footStart(kind, { name: myName(), color: me.color, char: me.char, ...(kind !== 'war' && { pchar: me.pchar }), mode: s.mode, [PLACE_KEY[kind]]: places[kind], minutes: s.minutes, skill, cast: bots.map(p => ({ id: p.id, name: nameOf(p), color: p.color, char: p.char, pchar: p.pchar })) }) // a mode that is added later gets both persons and takes the one it needs
           : (t => footStart('paint', { name: myName(), color: me.color, char: me.pchar, weapon: index(pick.weapon, WEAPONS.length), team: t.get(ME), map: places.paint, minutes: s.pminutes, size: s.size, skill, cast: bots.map(p => ({ id: p.id, name: nameOf(p), color: p.color, pchar: p.pchar, team: t.get(p.id) })) }))(cup.teams());
       r?.catch?.(failed);
     } catch (e) { failed(e); }
@@ -50,7 +52,7 @@ export function createSoloCup({ name = () => '', toTable = () => {}, raceStart =
     quit, done, stop() { cancel(wait); wait = 0; cup = last = null; playing = left = false; no++; },
     view() {
       const rows = cup ? cup.table().map(r => ({ ...r, name: nameOf(people[r.id]) })) : [];
-      const { id = '', round = 0, over = false, places = NO_PLACES, modes = CUP.modes, order = [], drawAt = 0, landAt = 0, nextAt = 0 } = cup?.info() ?? {};
+      const { id = '', round = 0, over = false, places = Object.fromEntries(CUP.modes.map(k => [k, null])), modes = CUP.modes, order = [], drawAt = 0, landAt = 0, nextAt = 0 } = cup?.info() ?? {};
       return { rows, id, round, over, places, modes, order, drawAt, landAt, nextAt, me: ME, host: true, solo: true, hostName: myName(), now: clock, last, quit: left };
     },
   };
