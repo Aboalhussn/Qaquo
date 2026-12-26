@@ -8,13 +8,13 @@ import { PaintMatch, okWeapon } from '../../netlify/server/paint.js';
 import { learnPaint } from '../net/net.js';
 const ME = 0; let played = null; // the map before this one, also of the match before
 
-export function createPaintSolo({ name = T('إنت'), char = 0, weapon = 0, map = PLACES.paint[0].id, minutes = RULES.defaultMinutes, size = RULES.defaultSize, skill = 0.5, team = 0, clock = () => performance.now(), manual = false } = {}) {
+export function createPaintSolo({ name = T('إنت'), char = 0, weapon = 0, map = PLACES.paint[0].id, minutes = RULES.defaultMinutes, size = RULES.defaultSize, skill = 0.5, team = 0, look = [], clock = () => performance.now(), manual = false } = {}) {
   const pick = map; map = played = drawPlace('paint', pick, played); // stands already while the first match is made ready
   const subs = {}, fire = (k, v) => (subs[k] || []).slice().forEach(f => f(v)); let time = 0, last = clock(), held = false, match = null, no = 0, loop = 0, shotNo = 0, waiting = [], done = 0;
   size = RULES.sizes.includes(size) ? size : RULES.defaultSize; if (!RULES.minutes.includes(minutes)) minutes = RULES.defaultMinutes; const seen = new Map(); // id -> the last two places of everybody else
   // A hidden or stuck page stops the match instead of skipping ahead.
   const now = () => { const t = clock(), d = t - last; last = t; if (!held) time += d > 400 ? 50 : Math.max(0, d); return time; };
-  const player = { id: ME, name, color: 0, on: true, racing: false, team: team ? 1 : 0, char, weapon: okWeapon(weapon) ? weapon : 0 };
+  const player = { id: ME, name, color: 0, on: true, racing: false, team: team ? 1 : 0, char, weapon: okWeapon(weapon) ? weapon : 0, look };
   const net = {
     solo: true, me: ME, isHost: true, status: 'on', ping: 0, race: null, last: null, lastKind: 'paint', lastWar: null, canStart: true,
     room: { code: '', state: 'lobby', host: ME, laps: 3, max: 6, players: [player], kind: 'paint', map, pminutes: minutes, size, skill, drawn: pick === 'random' },

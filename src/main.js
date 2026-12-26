@@ -12,6 +12,7 @@ import { createSoloMenu } from './app/solo.js';
 import { quality } from './app/quality.js';
 import { createTour } from './app/tour.js';
 import { createMusic } from './app/music.js';
+import { wallet } from './app/wallet.js';
 import { createWorld } from './world/index.js';
 import { createTracks } from './world/tracks.js';
 import { createNet } from './net/net.js';
@@ -20,7 +21,7 @@ import { createResults } from './net/results.js';
 import { createCouch } from './couch/index.js';
 import { keepInk } from './paint/backlog.js';
 
-const net = createNet(), lobby = createLobby(net, { phone, onSolo: (name, mode) => { myName = name; go('solo', mode); }, onNames: () => music.names() }); createResults(net); keepInk(net); lobby.visible(false);
+const net = createNet({ look: () => wallet.look }), lobby = createLobby(net, { phone, onSolo: (name, mode) => { myName = name; go('solo', mode); }, onNames: () => music.names() }); createResults(net); keepInk(net); lobby.visible(false);
 const menu = createSoloMenu({ onRace: o => { go('race'); race.solo(o.kart, o.laps, o.track, o.bots); }, onWar: o => soloWar(o), onPaint: o => soloWar(o, 'paint'), onBack: () => go('front') });
 const music = createMusic({ front: lobby.root, solo: menu.root });
 let stage = null, myName = '', where = 'front', world = null, tracks = null, race = null, raceDone = false, war = null, warNet = null, warKind = '', warNo = 0, warResults = null, up = false, couch = null, tour = null;
@@ -49,7 +50,7 @@ async function startWar(n, kind = 'war') {
 }
 async function soloWar(o, kind = 'war') {
   go('war'); loading.busy(T('نجهّز الساحة')); let solo; try { solo = kind === 'paint' ? (await import('./paint/solo.js')).createPaintSolo : (await import('./battle/solo.js')).createSolo; } catch (e) { return loading.fail('load', e); } if (where !== 'war') return;
-  const n = solo({ name: myName, ...o }), hold = n.pause; warResults = createResults(n); n.on('left', () => go('solo', kind));
+  const n = solo({ name: myName, look: wallet.look, ...o }), hold = n.pause; warResults = createResults(n); n.on('left', () => go('solo', kind));
   n.pause = on => hold(on || !!document.querySelector('.wb-play:not([hidden])')); // the countdown waits behind "press to play"
   if (!await startWar(n, kind)) return; n.on('start', r => { if (n.room.drawn) announce(kind, r[PLACE_KEY[kind]]); }); n.on('start', () => war?.input.play()); /* the press on start or rematch also takes the mouse, when the browser still counts it */ n.start();
 }
@@ -64,7 +65,7 @@ async function build() {
   await loading.step(0.75, T('نبني الجزيرة'), 6000); world = await createWorld(scene, { quality, renderer });
   await loading.step(0.95, T('نجهّز السيارات'), 2500); const { createRaceMode } = await import('./race/index.js');
   tracks = createTracks({ scene, renderer, quality, island: world });
-  race = await createRaceMode({ renderer, scene, camera, world, tracks, quality, net, onQuit: quitRace, onDraw: id => announce('race', id), onStart: () => queueMicrotask(curtain), onLoad: on => loading.busy(on ? T('نجهّز الحلبة') : null) });
+  race = await createRaceMode({ look: () => wallet.look, renderer, scene, camera, world, tracks, quality, net, onQuit: quitRace, onDraw: id => announce('race', id), onStart: () => queueMicrotask(curtain), onLoad: on => loading.busy(on ? T('نجهّز الحلبة') : null) });
   couch = await createCouch({ race, onOpen: joined => up && where === 'front' && !net.room && go('couch', joined), onClose: () => go('front') }); tour = createTour({ stage, world, quality });
   if (phone) lobby.qr(openScan); else if (couch) lobby.qr(() => go('couch')); // on a friend's phone the same page asks for the four digits, when a computer serves it
   else if (matchMedia('(pointer:coarse)').matches) fetch('/lan.json').then(r => r.json()).then(j => { if (j.pads) lobby.qr(() => { window.top.location.href = `/j${RTL ? '' : '?l=en'}`; }); }).catch(() => {});

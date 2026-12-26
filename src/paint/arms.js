@@ -13,7 +13,7 @@ const RECOIL = [[0.018, 0.012], [0, 0], [0.1, 0.07], [0.12, 0.13], [0, 0], [-0.1
 const E = new THREE.Euler(0, 0, 0, 'YXZ'), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), s0 = new THREE.Vector3(), k = (r, dt) => 1 - Math.exp(-r * dt);
 const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = true; return o; };
 
-export function createArm(id, teamColor = 0xffa114, { quality = 'high' } = {}) {
+export function createArm(id, teamColor = 0xffa114, { quality = 'high', skin = 0 } = {}) {
   const low = quality === 'low', M = model(id, low), mat = armMaterial(teamColor, { low }), u = mat.userData.u, root = new THREE.Group(), rig = new THREE.Group(), muzzle = new THREE.Object3D(), fore = [...M.fore]; root.name = 'paintarm:' + WEAPONS[id].key; root.add(rig); rig.add(mesh(M.body, mat)); muzzle.position.set(...M.muzzle);
   const J = M.swing || ROLL, tuft = !!M.swing; let arm = null, drum = null, pool = null; if (M.pool) { pool = mesh(M.pool, mat); rig.add(pool); } if (M.arm) { arm = new THREE.Group(); arm.position.set(0, J.pivot[1], -J.pivot[0]); drum = mesh(M.drum, mat); drum.position.z = -(J.root || J.len); arm.add(mesh(M.arm, mat), drum, muzzle); rig.add(arm); } else rig.add(muzzle);
   let back = 0, bv = 0, t = 0, fill = 1, want = 1, heat = 0, charge = 0, shot = 9, down = 0, pitch = 0.05, spin = 0, sv = 0, side = 1, sweep = 0, was = 0, bx = 0, by = 0;

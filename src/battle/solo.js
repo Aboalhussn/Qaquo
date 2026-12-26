@@ -9,13 +9,13 @@ import { norm } from '../../shared/protocol.js';
 import { Battle } from '../../netlify/server/battle.js';
 const NAMES = [T('حمودي'), T('زهراء'), T('كرار'), T('نور'), T('سجاد'), T('مريم'), T('علاوي'), T('رسل')], ME = 0; let played = null; // the arena before this one, also of the match before
 
-export function createSolo({ name = T('إنت'), char = 0, mode = 'ffa', arena = 'city', minutes = RULES.defaultMinutes, bots = 5, skill = 0.5, team = 0, clock = () => performance.now(), manual = false } = {}) {
+export function createSolo({ name = T('إنت'), char = 0, mode = 'ffa', arena = 'city', minutes = RULES.defaultMinutes, bots = 5, skill = 0.5, team = 0, look = [], clock = () => performance.now(), manual = false } = {}) {
   const subs = {}, fire = (k, v) => (subs[k] || []).slice().forEach(f => f(v)); let time = 0, last = clock(), held = false, battle = null, no = 0, loop = 0, shotNo = 0, waiting = [], done = 0;
   const pick = arena; arena = played = drawPlace('war', pick, played); // stands already while the first match is made ready
   const minds = new Map(), flying = []; bots = Math.max(1, Math.min(5, Math.round(bots) || 1)); if (mode !== 'teams') mode = 'ffa';
   // A hidden or stuck page stops the match instead of skipping ahead.
   const now = () => { const t = clock(), d = t - last; last = t; if (!held) time += d > 400 ? 50 : Math.max(0, d); return time; };
-  const players = [{ id: ME, name, color: 0, on: true, racing: false, team: team ? 1 : 0, char }]; const chars = CHARACTERS.map(c => c.id).filter(c => c !== char), names = [...NAMES].sort(() => Math.random() - 0.5);
+  const players = [{ id: ME, name, color: 0, on: true, racing: false, team: team ? 1 : 0, char, look }]; const chars = CHARACTERS.map(c => c.id).filter(c => c !== char), names = [...NAMES].sort(() => Math.random() - 0.5);
   for (let k = 1; k <= bots; k++) { const n = t => players.filter(p => p.team === t).length; players.push({ id: k, name: names[k - 1], color: k, on: true, racing: false, team: n(0) <= n(1) ? 0 : 1, char: chars[(k - 1) % chars.length], bot: true }); }
   const net = {
     solo: true, me: ME, isHost: true, status: 'on', ping: 0, race: null, last: null, lastKind: 'war', lastWar: null, canStart: true,

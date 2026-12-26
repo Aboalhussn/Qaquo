@@ -29,12 +29,14 @@ import { createInput } from './input/index.js';
 import { createHud } from './ui/hud.js';
 import { createSplit } from './render/split.js';
 import { createNameTags } from './render/nameTags.js';
-import { createOnline } from './online.js';
+import { createOnline, KART_BY_COLOR } from './online.js';
 import { createRaceSound } from './sound.js';
+import { worn } from '../../shared/skins/index.js';
 
 const PICS = import.meta.glob('./karts/pics/*.webp', { eager: true, query: '?url', import: 'default' });
+// look(): the skins of whoever plays on this device (shared/skins); online every player brings their own.
 // tracks: src/world/tracks.js, when the page has more than the island. onLoad(true | false): a track is being fetched and built. onStart(): a race has begun. onDraw(id): this track came out of the random choice.
-export async function createRaceMode({ renderer, scene, camera, world, tracks = null, onLoad = null, onStart = null, onDraw = null, root = document.body, quality = 'high', net = null, onQuit = null }) {
+export async function createRaceMode({ renderer, scene, camera, world, tracks = null, onLoad = null, onStart = null, onDraw = null, root = document.body, quality = 'high', net = null, onQuit = null, look: wears = null }) {
   const envOf = world => createEnv({ track: world.track.data, groundAt: world.groundAt, confine: world.confine, walls: world.walls, startSlots: world.startSlots, pickupSpots: world.pickupSpots, boosts: world.boosts, ramps: world.ramps, shortcuts: world.shortcuts, movers: world.movers ?? [] });
   let env = envOf(world);
   if (!scene.environment) { const p = new THREE.PMREMGenerator(renderer); scene.environment = p.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5; p.dispose(); }
@@ -80,7 +82,8 @@ export async function createRaceMode({ renderer, scene, camera, world, tracks = 
       if (!mode.has(s.track)) { mode.stop(); hud.show('none', {}); return mode.load(s.track).then(ok => { if (ok) mode.start(s); return ok; }); }
       mode.stop(); if (tracks) move(tracks.world); setup = s; couch = s.couch ?? null; localId = couch ? couch.locals[0] : s.localId; const n = couch?.locals.length ?? 0, look = n > 2 ? 'low' : quality; // small views: the lighter karts are enough
       sim = createSim({ env, laps: s.laps, seed: s.seed, players: s.players, online: !!s.online }); if (s.online) tags = createNameTags({ scene }); else if (n > 1) tags = createNameTags({ scene, who: k => couch.locals.includes(k.id) });
-      for (const k of sim.state.karts) { const v = createKartView(kartById(k.kart), { quality: look, shadow: quality !== 'low' && n < 2 }); v.capture(k); v.update(0, k, 1); scene.add(v.group); views.set(k.id, v); }
+      const dress = k => { const p = s.players.find(q => q.id === k.id), of = KART_BY_COLOR.indexOf(k.kart); return worn(p?.look ?? (s.online || p?.cpu ? null : wears?.()), 'racer', of); };
+      for (const k of sim.state.karts) { const v = createKartView(kartById(k.kart), { quality: look, shadow: quality !== 'low' && n < 2, skin: dress(k) }); v.capture(k); v.update(0, k, 1); scene.add(v.group); views.set(k.id, v); }
       movers = createMoverViews({ scene, env, world, quality: look }); items = createItemViews({ scene, env, quality: look }); if (couch) split = createSplit({ locals: couch.locals, renderer, scene, world, env, root, karts: kartInfo, sim, views, tags, effects: () => effects });
       effects = createEffects({ scene, camera, env, root, quality: look, eyes: n > 1 ? split.eyes : null });
       acc = 0; paused = false; shownResults = false; pending = [];

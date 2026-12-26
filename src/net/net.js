@@ -15,7 +15,8 @@ export function learnPaint(R, e, me) {
   else if (e.k === 'storm') (R.storms ||= []).push(e); else if (s) { if (e.k === 'out') { s.back = e.back; s.hp = 0; } else if (e.k === 'boost') s.special = 0; else if (e.k === 'tank') { s.ink = e.ink; s.special = e.special; } else if (e.k === 'ready') s.special = 100; else if (e.hp !== undefined) s.hp = e.hp; }
 }
 
-export function createNet({ url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws` } = {}) {
+// look(): the skins this player wears, told to every room
+export function createNet({ look = null, url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws` } = {}) {
   const subs = {}, fire = (k, v) => (subs[k] || []).slice().forEach(f => f(v));
   let token = store.get('qaquo-token'); if (!token) store.set('qaquo-token', token = newToken());
   let ws = null, want = null, tries = 0, timer = 0, pinger = 0, openedAt = 0, status = 'off', offset = 0, bestRtt = Infinity, rtt = 0, samples = 0, lastPong = 0, lastSent = 0, delay = 110, next = null, shown = null, shownAt = 0;
@@ -63,7 +64,7 @@ export function createNet({ url = `${location.protocol === 'https:' ? 'wss' : 'w
   function connect(swap = false) {
     const old = ws; if (!swap) { clearTimeout(timer); clearInterval(pinger); set(tries || net.room ? 'reconnecting' : 'connecting'); }
     const w = new WebSocket(at); if (swap) next = w; else ws = w; w.binaryType = 'arraybuffer'; const limit = setTimeout(() => w.readyState === 0 && w.close(), 8000);
-    w.onopen = () => { clearTimeout(limit); if (next === w) { next = null; if (ws !== old || !want) return w.close(); ws = w; } openedAt = lastPong = Date.now(); ping(); setTimeout(ping, 150); setTimeout(ping, 350); clearInterval(pinger); pinger = setInterval(() => { ping(); if (Date.now() - lastPong > 9000) lost(w); else rest(); }, 2000); say({ ...want, token, v: CFG.v }); };
+    w.onopen = () => { clearTimeout(limit); if (next === w) { next = null; if (ws !== old || !want) return w.close(); ws = w; } openedAt = lastPong = Date.now(); ping(); setTimeout(ping, 150); setTimeout(ping, 350); clearInterval(pinger); pinger = setInterval(() => { ping(); if (Date.now() - lastPong > 9000) lost(w); else rest(); }, 2000); say({ ...want, token, v: CFG.v, ...(look && { look: look() }) }); };
     w.onmessage = e => { if (ws === w) typeof e.data === 'string' ? onText(JSON.parse(e.data)) : onBin(e.data); };
     w.onclose = e => { clearTimeout(limit); if (next === w) next = null; if (ws !== w) return; clearInterval(pinger); ws = null;
       if (e.code === 4001) { const was = net.room; drop(); if (was) fire('left'); return fire('error', 'elsewhere'); } if (!want) return set('off');

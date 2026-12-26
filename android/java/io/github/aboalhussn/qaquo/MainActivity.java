@@ -275,6 +275,9 @@ public class MainActivity extends Activity {
         }
         // The game's own language, so that the app's few messages speak it too.
         @JavascriptInterface public void lang(String l) { getPreferences(MODE_PRIVATE).edit().putString("lang", "en".equals(l) ? "en" : "ar").apply(); }
+        // What the player owns (src/app/wallet.js), a second time outside the page's storage
+        @JavascriptInterface public String kept() { return getPreferences(MODE_PRIVATE).getString("wallet", ""); }
+        @JavascriptInterface public void keep(String s) { if (s != null && s.length() < 20000) getPreferences(MODE_PRIVATE).edit().putString("wallet", s).apply(); }
         @JavascriptInterface public void exit() { runOnUiThread(MainActivity.this::finishAndRemoveTask); }
     }
 

@@ -16,7 +16,7 @@ export function createOnline(net, mode) {
     if (!mode.has(race.track)) { const no = race.no; end(); mode.load(race.track).then(ok => { if (ok) { net.ready(race.track); if (net.race?.no === no && net.race.kind === 'race') begin(net.race); } else again(no); }).catch(e => { console.warn("track", e); again(no); }); return; }
     net.ready(race.track);
     const who = id => net.room.players.find(p => p.id === id);
-    const players = Object.entries(race.grid).map(([id, slot]) => ({ id: +id, slot, name: who(+id)?.name ?? '', kart: KART_BY_COLOR[who(+id)?.color], remote: +id !== net.me }));
+    const players = Object.entries(race.grid).map(([id, slot]) => ({ id: +id, slot, name: who(+id)?.name ?? '', look: who(+id)?.look, kart: KART_BY_COLOR[who(+id)?.color], remote: +id !== net.me }));
     for (const p of players) p.kart ??= KART_BY_COLOR.find(k => !players.some(q => q.kart === k)); // never two of the same
     inbox = []; active = true; no = race.no; tries = 0;
     mode.start({ track: race.track, laps: race.laps, seed: (race.no * 7919 + net.me * 104729 + 1) >>> 0, localId: net.me, online: true, players });

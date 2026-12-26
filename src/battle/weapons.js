@@ -16,7 +16,7 @@ function createBalloon() {
   return { root, muzzle, icon: ICONS.balloon, tint: TINT.balloon, kick() { away = 0.75; }, reload() {}, ammo(n) { b.visible = n > 0; },
     update(dt) { away = Math.max(0, away - dt); b.scale.setScalar(Math.max(0.001, ease(away > 0.3 ? 0 : 1 - away / 0.3))); } };
 }
-export function createWeapon(id) {
+export function createWeapon(id, { skin = 0, quality = 'high' } = {}) {
   if (id === BALLOON.id) return createBalloon();
   const spec = WEAPONS[id], M = model(id), root = new THREE.Group(), rig = new THREE.Group(), muzzle = new THREE.Object3D(); root.name = 'arm:' + spec.key; root.userData.fore = M.fore; root.userData.one = spec.key === 'pistol'; /* held in one hand */ root.add(rig); rig.add(mesh(M.body, [0, 0, 0]), muzzle); muzzle.position.set(...M.muzzle);
   const mv = M.moves.map(o => { const m = mesh(o.geo, o.at); if (o.geo.index.count < 200) m.castShadow = false; rig.add(m); return m; });

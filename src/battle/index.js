@@ -11,6 +11,7 @@ import { createInput, settings } from './input.js';
 import { createHud } from './hud.js';
 import { createWeapon, weaponIcon as icon } from './weapons.js';
 import { createShop, canBuy } from './shop.js';
+import { worn } from '../../shared/skins/index.js';
 
 const STEP = 1 / 60, BOLT = 300 /* m/s of the light that shows an instant shot */, FOV = 70, CAM = { side: 0.62, up: 0.2, back: 3.1, aimSide: 0.5, scopeSide: 0.85, /* far enough that the own head is out of the narrow picture */ aimBack: 1.7, outBack: 5 }, CRATE_REACH = 1.5;
 const css = n => '#' + (n ?? 0xa7a9bd).toString(16).padStart(6, '0'), damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -42,12 +43,12 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   // ---- people
   function person(id) {
     let p = people.get(id); if (p) return p; const r = net.room?.players.find(q => q.id === id), s = S.race.states?.find(q => q.id === id), team = S.teams ? s?.team ?? r?.team ?? 0 : null;
-    const color = team !== null ? TEAMS[team].color : COLORS[r?.color] ?? 0xa7a9bd, ch = P.createCharacter(s?.char ?? r?.char ?? id % CHARACTERS.length, { teamColor: team !== null ? color : null, quality });
-    p = { id, char: s?.char ?? r?.char ?? id % CHARACTERS.length, name: r?.name || s?.name || T('لاعب'), team, color, css: css(color), ch, guns: {}, gun: null, item: -1, hp: s?.hp ?? RULES.hp, score: s?.score || 0, outs: s?.outs || 0, out: false, outT: 0, safe: false, seen: id === net.me, x: 0, y: 0, z: 0, px: 0, pz: 0, vx: 0, vz: 0, hurt: 0, fireT: 0, slowT: 0, dripT: 0, flags: 0, tag: 0,
+    const color = team !== null ? TEAMS[team].color : COLORS[r?.color] ?? 0xa7a9bd, ch = P.createCharacter(s?.char ?? r?.char ?? id % CHARACTERS.length, { teamColor: team !== null ? color : null, quality, skin: worn(r?.look, 'hero', s?.char ?? r?.char ?? id % CHARACTERS.length) });
+    p = { id, char: s?.char ?? r?.char ?? id % CHARACTERS.length, name: r?.name || s?.name || T('لاعب'), team, color, css: css(color), look: r?.look, ch, guns: {}, gun: null, item: -1, hp: s?.hp ?? RULES.hp, score: s?.score || 0, outs: s?.outs || 0, out: false, outT: 0, safe: false, seen: id === net.me, x: 0, y: 0, z: 0, px: 0, pz: 0, vx: 0, vz: 0, hurt: 0, fireT: 0, slowT: 0, dripT: 0, flags: 0, tag: 0,
       anim: { speed: 0, forward: 0, side: 0, air: false, aim: false, fire: false, reload: false, out: false, safe: false, pitch: 0, hurt: 0 }, target: { id, x: 0, y: 0, z: 0, team, flags: 0 } };
     ch.root.visible = false; group.add(ch.root); people.set(id, p); return p;
   }
-  function hold(p, w) { if (p.item === w) return; p.item = w; if (p.gun) p.gun.root.visible = false; p.gun = p.guns[w] || (p.guns[w] = createWeapon(w)); if (!p.gun.root.parent) p.ch.hand.add(p.gun.root); p.gun.root.visible = true; if (p === S.me) p.gun.ammo?.(gun().clip / WEAPONS[w].clip); }
+  function hold(p, w) { if (p.item === w) return; p.item = w; if (p.gun) p.gun.root.visible = false; p.gun = p.guns[w] || (p.guns[w] = createWeapon(w, { skin: worn(p.look, 'gun', w), quality })); if (!p.gun.root.parent) p.ch.hand.add(p.gun.root); p.gun.root.visible = true; if (p === S.me) p.gun.ammo?.(gun().clip / WEAPONS[w].clip); }
   const drop = p => { p.ch.root.removeFromParent(); p.ch.dispose?.(); for (const g of Object.values(p.guns)) g.dispose?.(); people.delete(p.id); };
   const mate = p => S.teams && p.id !== net.me && p.team === S.me?.team;
 

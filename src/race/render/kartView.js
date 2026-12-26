@@ -6,8 +6,8 @@ import { lighter } from '../../world/core/lod.js';
 const lerpAngle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 
-export function createKartView(def, { quality = 'high', shadow = quality !== 'low' } = {}) {
-  const model = def.build({ quality }), group = new THREE.Group(), tilt = new THREE.Group();
+export function createKartView(def, { quality = 'high', shadow = quality !== 'low', skin = 0 } = {}) {
+  const model = def.build({ quality, skin }), group = new THREE.Group(), tilt = new THREE.Group();
   group.add(tilt); tilt.add(model.group);
   if (!shadow) model.group.traverse(o => { o.castShadow = false; }); // the soft blob in effects.js is enough
   const prev = { p: new THREE.Vector3(), q: new THREE.Quaternion(), h: 0 }, next = { p: new THREE.Vector3(), q: new THREE.Quaternion(), h: 0 };

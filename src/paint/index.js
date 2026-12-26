@@ -1,6 +1,7 @@
 // Paint mode in the browser: camera over the shoulder, own movement, diving, shots, everyone else, the painted arena and the HUD.
 // createPaint({ scene, camera, renderer, world, net, quality, busy }) -> { ready, update(dt), dispose(), state, input }, used like createBattle. Paint, hits and shares are decided by the server (or by solo.js).
 import { T } from '../lang/index.js';
+import { worn } from '../../shared/skins/index.js';
 import * as THREE from 'three';
 import { BODY, WEAPONS, BOMB, SPECIALS, TEAMS, RULES, PAINTERS, PF } from '../../shared/paint/config.js';
 import * as sim from '../../shared/paint/sim.js';
@@ -38,14 +39,14 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
 
   // ---- people
   function person(id) {
-    let p = people.get(id); if (p) return p; const s = S.race.states?.find(q => q.id === id), r = net.room?.players?.find(q => q.id === id), team = s?.team ?? r?.team ?? 0, char = s?.char ?? r?.char ?? id % PAINTERS.length, color = TEAMS[team].color, ch = (P.createPainter || P.createCharacter)(char, { teamColor: color, quality }), diver = P.createDiver(color, { quality }), tank = P.createTank(color, { quality });
-    p = { id, name: (s?.bot ? T(s.name) : s?.name) || r?.name || T('لاعب'), team, char, key: PAINTERS[char]?.key, color, css: css(color), ch, diver, tank, arms: {}, arm: null, item: -1, hp: s?.hp ?? RULES.hp, special: pct(s?.special), points: s?.points || 0, out: !!s?.back, outT: s?.back ? 9 : 0, wasDive: false, pop: 9, off: false, safe: false, seen: id === net.me, bot: !!s?.bot,
+    let p = people.get(id); if (p) return p; const s = S.race.states?.find(q => q.id === id), r = net.room?.players?.find(q => q.id === id), team = s?.team ?? r?.team ?? 0, char = s?.char ?? r?.char ?? id % PAINTERS.length, color = TEAMS[team].color, ch = (P.createPainter || P.createCharacter)(char, { teamColor: color, quality, skin: worn(r?.look, 'painter', char) }), diver = P.createDiver(color, { quality }), tank = P.createTank(color, { quality });
+    p = { id, name: (s?.bot ? T(s.name) : s?.name) || r?.name || T('لاعب'), team, char, key: PAINTERS[char]?.key, color, css: css(color), look: r?.look, ch, diver, tank, arms: {}, arm: null, item: -1, hp: s?.hp ?? RULES.hp, special: pct(s?.special), points: s?.points || 0, out: !!s?.back, outT: s?.back ? 9 : 0, wasDive: false, pop: 9, off: false, safe: false, seen: id === net.me, bot: !!s?.bot,
       x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0, hurt: 0, fireT: 0, flags: 0, charge: 0, shieldTill: 0, bubble: null, tag: 0, trailT: 0, stepT: 0, dive: false, inPaint: false, nx: 0, nz: 0,
       anim: { speed: 0, forward: 0, side: 0, air: false, aim: false, fire: false, reload: false, out: false, safe: false, pitch: 0, hurt: 0, cheer: false, roll: false, charge: 0 }, swim: { speed: 0, inPaint: false, climb: false, nx: 0, nz: 0, own: false }, use: { fire: false, roll: false, charge: 0, tank: 1 } };
     if (ch.wear) ch.wear(tank); else if (!P.wearTank?.(ch, tank)) { ch.root.add(tank.root); tank.root.position.set(0, 1.15, 0.26); }
     ch.root.visible = diver.root.visible = false; group.add(ch.root, diver.root); people.set(id, p); hold(p, s?.weapon ?? 0); return p;
   }
-  function hold(p, w) { if (p.item === w || !WEAPONS[w]) return; p.item = w; if (p.arm) p.arm.root.visible = false; p.arm = p.arms[w] ||= P.createArm(w, p.color, { quality }); if (!p.arm.root.parent) p.ch.hand.add(p.arm.root); p.ch.hand.userData.fore = p.arm.fore; p.arm.root.visible = true; if (p.id === net.me) ghostly(p.ch.root, () => !!S?.close); }
+  function hold(p, w) { if (p.item === w || !WEAPONS[w]) return; p.item = w; if (p.arm) p.arm.root.visible = false; p.arm = p.arms[w] ||= P.createArm(w, p.color, { quality, skin: worn(p.look, 'arm', w) }); if (!p.arm.root.parent) p.ch.hand.add(p.arm.root); p.ch.hand.userData.fore = p.arm.fore; p.arm.root.visible = true; if (p.id === net.me) ghostly(p.ch.root, () => !!S?.close); }
   function drop(p) { p.ch.root.removeFromParent(); p.diver.root.removeFromParent(); if (p.bubble) { p.bubble.removeFromParent(); p.bubble.material.dispose(); } p.ch.dispose?.(); p.diver.dispose?.(); p.tank.dispose?.(); for (const a of Object.values(p.arms)) a.dispose?.(); people.delete(p.id); }
   const pct = v => clamp((v || 0) / 100, 0, 1), mate = p => p.id !== net.me && p.team === S.team;
 
