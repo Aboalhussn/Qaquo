@@ -125,7 +125,7 @@ export const jamal = {
   head(h) {
     const low = h.quality === 'low'; soundSweeps(h);
     // eyes: heavy lids, long lashes, looking lazily to one side
-    for (const s of [-1, 1]) {
+    h.mark('eyes'); for (const s of [-1, 1]) {
       const E = [s * 0.08, 0.142, -0.108], r = 0.062, q = (x, y, z) => [E[0] + x, E[1] + y, E[2] + z];
       trimmed(h, () => {
       h.ball(0xfffdf6, r, r, r, ...E, { segs: 12 });
@@ -140,8 +140,8 @@ export const jamal = {
       const up = s > 0 ? 0.022 : 0; h.sweep(CURL, [q(s * -0.052, 0.056 + up * 0.3, -0.045), q(s * -0.01, 0.076 + up, -0.044), q(s * 0.042, 0.066 + up, -0.022), q(s * 0.074, 0.036 + up * 0.6, 0.004)], [0.009, 0.016, 0.014, 0.003], { segs: 8, sides: 6 });
     }
     // sunglasses, low on the nose
-    const Z = -0.212, lens = (a, b) => patch({ a, b, n: 3.2, dome: 0.012, segs: 22, rings: 2 });
-    for (const s of [-1, 1]) {
+    h.mark('glasses'); const Z = -0.212, lens = (a, b) => patch({ a, b, n: 3.2, dome: 0.012, segs: 22, rings: 2 });
+    h.mark('glasses'); for (const s of [-1, 1]) {
       const put = (g, z) => { g.scale(1, 1, 1); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), k = 1 - 0.13 * (y < 0 ? -y / 0.04 : 0); p.setXYZ(i, s * 0.083 + x * k + s * 0.004, 0.064 + y + s * x * 0.1, Z - z - p.getZ(i) + Math.abs(s * 0.083 + x) * 0.22); } const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]]; g.computeVertexNormals(); return g; };
       h.add(LENS, put(lens(0.061, 0.04), 0.006)); h.add(0x3d4a78, put(patch({ a: 0.05, b: 0.012, n: 2.4, segs: 14, rings: 1 }).translate(0, 0.02, 0.011), 0.006));
       h.add(0xe8f4ff, put(patch({ a: 0.0055, b: 0.016, n: 3, rot: -0.5, segs: 8, rings: 1 }).translate(-0.028, 0.008, 0.013), 0.007));
@@ -151,62 +151,62 @@ export const jamal = {
     }
     h.tube(GOLD, [[-0.026, 0.07, Z + 0.004], [0, 0.079, Z - 0.004], [0.026, 0.07, Z + 0.004]], 0.007, { segs: 6, sides: 5 });
     // ears: small, turned out, with a pale inside
-    const ear = (w, o) => (u, v) => { const k = Math.max(0.1, Math.sin(Math.min(1, u * 0.86 + 0.14) * Math.PI)) ** 0.7 * w, a = (v - 0.5) * 2, n = 1 - a * a; return [0.125 + u * 0.12 + a * k * 0.12, 0.155 + u * 0.045 + a * k, 0.075 + u * 0.03 + n * 0.022 - o]; };
+    h.mark('ears'); const ear = (w, o) => (u, v) => { const k = Math.max(0.1, Math.sin(Math.min(1, u * 0.86 + 0.14) * Math.PI)) ** 0.7 * w, a = (v - 0.5) * 2, n = 1 - a * a; return [0.125 + u * 0.12 + a * k * 0.12, 0.155 + u * 0.045 + a * k, 0.075 + u * 0.03 + n * 0.022 - o]; };
     h.sheet(COAT, ear(0.036, 0), { nu: low ? 4 : 5, nv: 3, thick: 0.009, both: true }); trimmed(h, () => h.sheet(0xf0b089, (u, v) => ear(0.024, 0.013)(0.1 + u * 0.74, v), { nu: 4, nv: 2, thick: 0.004, both: true }), (x, y, z) => z > 0);
     // curls: a high fluffy tuft that rolls to one side
-    const top = [[-0.075, 0.18, -0.045, CURL2], [-0.03, 0.2, -0.062, CURL], [0.02, 0.2, -0.062, CURL2], [0.07, 0.185, -0.045, CURL], [-0.095, 0.185, 0.02, CURL], [-0.045, 0.215, 0.005, CURL2], [0.05, 0.215, 0.0, CURL2], [0.095, 0.185, 0.02, CURL2], [-0.07, 0.195, 0.075, CURL2], [0.04, 0.21, 0.07, CURL], [0.08, 0.18, 0.085, CURL], [-0.04, 0.17, 0.13, CURL], [0.03, 0.17, 0.135, CURL2], [0.0, 0.12, 0.17, CURL]];
+    h.mark('curls'); const top = [[-0.075, 0.18, -0.045, CURL2], [-0.03, 0.2, -0.062, CURL], [0.02, 0.2, -0.062, CURL2], [0.07, 0.185, -0.045, CURL], [-0.095, 0.185, 0.02, CURL], [-0.045, 0.215, 0.005, CURL2], [0.05, 0.215, 0.0, CURL2], [0.095, 0.185, 0.02, CURL2], [-0.07, 0.195, 0.075, CURL2], [0.04, 0.21, 0.07, CURL], [0.08, 0.18, 0.085, CURL], [-0.04, 0.17, 0.13, CURL], [0.03, 0.17, 0.135, CURL2], [0.0, 0.12, 0.17, CURL]];
     trimmed(h, () => h.ball(CURL, 0.105, 0.075, 0.1, 0, 0.17, 0.035, { segs: 12 }), (x, y) => y < 0);
     trimmed(h, () => top.forEach(([x, y, z, col], i) => { if (low && i % 3 === 2) return; const n = new THREE.Vector3(x * 3.2, 0.9 - Math.max(0, z) * 3, (z - 0.02) * 4).normalize(); curl(h, col, [x, y, z], n.toArray(), [i % 3 ? 0.95 : -0.85, 0.1, i % 2 ? -0.35 : 0.3], (low ? 0.044 : 0.036) + (i % 3) * 0.004, low ? 0.028 : 0.0225); }), (x, y) => y < -0.6);
     curl(h, CURL2, [0.01, 0.262, -0.02], [0, 1, -0.2], [0.95, 0, -0.2], 0.036, 0.022); curl(h, CURL, [-0.035, 0.255, 0.03], [-0.2, 1, 0], [0.9, 0, 0.3], 0.034, 0.022); curl(h, CURL2, [0.04, 0.25, 0.035], [0.2, 1, 0], [0.9, 0, 0.3], 0.032, 0.021);
-    [[0.13, 0.168, 0], [0.04, 0.192, 1]].forEach(([y, z, i]) => trimmed(h, () => h.sweep(i ? CURL2 : CURL, [[0, y + 0.05, z - 0.02], [0, y - 0.02, z + 0.004], [i ? -0.024 : 0.024, y - 0.11, z + (i ? -0.012 : 0.022)]], [0.034, 0.056, 0.002], { segs: 5, sides: 6, flat: 0.5 }), (x, y, z) => z < -0.3));
+    h.mark('nape'); [[0.13, 0.168, 0], [0.04, 0.192, 1]].forEach(([y, z, i]) => trimmed(h, () => h.sweep(i ? CURL2 : CURL, [[0, y + 0.05, z - 0.02], [0, y - 0.02, z + 0.004], [i ? -0.024 : 0.024, y - 0.11, z + (i ? -0.012 : 0.022)]], [0.034, 0.056, 0.002], { segs: 5, sides: 6, flat: 0.5 }), (x, y, z) => z < -0.3));
     // little beard under the chin
-    for (const [x, z, l, c] of [[-0.036, -0.27, 0.06, CURL2], [0.036, -0.27, 0.06, CURL], [0, -0.29, 0.08, CURL], [0, -0.23, 0.09, CURL2]]) h.sweep(c, [[x, -0.155, z], [x * 1.3, -0.17 - l * 0.4, z - 0.004], [x * 0.9, -0.17 - l * 0.8, z + 0.012], [x * 0.4, -0.17 - l, z + 0.03]], [0.02, 0.024, 0.014, 0.001], { segs: 5, sides: 5 });
+    h.mark('beard'); for (const [x, z, l, c] of [[-0.036, -0.27, 0.06, CURL2], [0.036, -0.27, 0.06, CURL], [0, -0.29, 0.08, CURL], [0, -0.23, 0.09, CURL2]]) h.sweep(c, [[x, -0.155, z], [x * 1.3, -0.17 - l * 0.4, z - 0.004], [x * 0.9, -0.17 - l * 0.8, z + 0.012], [x * 0.4, -0.17 - l, z + 0.03]], [0.02, 0.024, 0.014, 0.001], { segs: 5, sides: 5 });
     return camelHead(low);
   },
   body(t) {
     const low = t.quality === 'low'; soundSweeps(t); const i0 = count(t);
-    trimmed(t, () => torso(t, { color: COAT, w: 0.19, depth: 0.135, waist: 0.145 }), (x, y, z, X, Y, Z) => Z > 0.02 && Y < 0.3 || y < -0.9);
+    t.mark('torso'); trimmed(t, () => torso(t, { color: COAT, w: 0.19, depth: 0.135, waist: 0.145 }), (x, y, z, X, Y, Z) => Z > 0.02 && Y < 0.3 || y < -0.9);
     // the long neck: dips forward from the chest, then climbs to the head
-    t.sweep(COAT, [[0, 0.2, 0.0], [0, 0.29, -0.095], [0, 0.41, -0.18], [0, 0.56, -0.195], [0, 0.72, -0.135], [0, 0.85, -0.055]], [0.14, 0.135, 0.114, 0.096, 0.09, 0.098], { segs: 12, sides: 13 });
+    t.mark('neck'); t.sweep(COAT, [[0, 0.2, 0.0], [0, 0.29, -0.095], [0, 0.41, -0.18], [0, 0.56, -0.195], [0, 0.72, -0.135], [0, 0.85, -0.055]], [0.14, 0.135, 0.114, 0.096, 0.09, 0.098], { segs: 12, sides: 13 });
     airbrush(t, i0, (x, y, z) => y > 0.24 ? [z < -0.13 - Math.max(0, y - 0.62) * -0.35 ? CREAM : DEEP, z < -0.13 + Math.max(0, y - 0.62) * 0.35 ? 0.32 : 0.28 * st(-0.12, 0.0, z)] : [CREAM, 0.35]);
     // throat wool
-    const H = [];
+    t.mark('wool'); const H = [];
     for (let r = 0; r < 5; r++) for (const x of r % 2 ? [-0.034, 0.034] : low ? [0] : [-0.062, 0, 0.062]) H.push([x, 0.7 - r * 0.07, r]);
     const front = curve([0.3, -0.235], [0.41, -0.29], [0.56, -0.288], [0.72, -0.222]);
     trimmed(t, () => H.forEach(([x, y, r], i) => { const z = front(y) + x * x * 7; t.sweep(i % 2 ? CURL : CURL2, [[x, y + 0.05, z + 0.012], [x * 1.1, y - 0.01, z - 0.008], [x * 1.05, y - 0.07, z - 0.022], [x * 0.6 + 0.012, y - 0.135, z - 0.034]], [0.022, 0.046, 0.036, 0.001], { segs: 5, sides: 5 }); }), (x, y, z) => z > 0.45);
 
     // short mane down the back of the neck
-    [[0.8, 0.02], [0.72, -0.018], [0.64, -0.052], [0.56, -0.078], [0.48, -0.07]].forEach(([y, z], i) => t.sweep(i % 2 ? CURL : CURL2, [[0, y + 0.045, z - 0.014], [0, y - 0.01, z + 0.004], [i % 2 ? 0.022 : -0.022, y - 0.075, z + 0.02]], [0.03, 0.052, 0.002], { segs: 4, sides: 6, flat: 0.55 }));
+    t.mark('mane'); [[0.8, 0.02], [0.72, -0.018], [0.64, -0.052], [0.56, -0.078], [0.48, -0.07]].forEach(([y, z], i) => t.sweep(i % 2 ? CURL : CURL2, [[0, y + 0.045, z - 0.014], [0, y - 0.01, z + 0.004], [i % 2 ? 0.022 : -0.022, y - 0.075, z + 0.02]], [0.03, 0.052, 0.002], { segs: 4, sides: 6, flat: 0.55 }));
 
     // hump
-    const HC = [0, 0.29, 0.165], HR = [0.175, 0.225, 0.155], i1 = count(t);
+    t.mark('hump'); const HC = [0, 0.29, 0.165], HR = [0.175, 0.225, 0.155], i1 = count(t);
     trimmed(t, () => t.ball(COAT, ...HR, ...HC, { segs: 14 }), (x, y, z, X, Y, Z) => Z < 0.075 && Y < 0.4); airbrush(t, i1, (x, y) => [DEEP, 0.45 * st(0.34, 0.12, y)]);
-    [[0, 0.51, 0.15], [-0.05, 0.5, 0.135], [0.05, 0.5, 0.135], [0, 0.505, 0.195], [-0.085, 0.475, 0.16], [0.085, 0.475, 0.16]].slice(low ? 2 : 0).forEach(([x, y, z], i) => curl(t, i % 2 ? CURL : CURL2, [x, y, z], new THREE.Vector3(x * 5, 1, (z - 0.15) * 5).normalize().toArray(), [i % 2 ? 0.9 : -0.9, 0, 0.35], 0.028, 0.0185));
+    t.mark('tuft'); [[0, 0.51, 0.15], [-0.05, 0.5, 0.135], [0.05, 0.5, 0.135], [0, 0.505, 0.195], [-0.085, 0.475, 0.16], [0.085, 0.475, 0.16]].slice(low ? 2 : 0).forEach(([x, y, z], i) => curl(t, i % 2 ? CURL : CURL2, [x, y, z], new THREE.Vector3(x * 5, 1, (z - 0.15) * 5).normalize().toArray(), [i % 2 ? 0.9 : -0.9, 0, 0.35], 0.028, 0.0185));
     // woven blanket hanging down the back of the hump
-    const drape = (x, f, g = 0.012) => { const k = Math.sqrt(Math.max(0.05, 1 - (x / (HR[0] + g)) ** 2)), a = 0.42 + f * 1.42; return [x, HC[1] + (HR[1] + g) * Math.cos(a) * k, HC[2] + (HR[2] + g) * Math.sin(a) * k + 0.03 * Math.max(0, f - 0.8)]; };
+    t.mark('blanket'); const drape = (x, f, g = 0.012) => { const k = Math.sqrt(Math.max(0.05, 1 - (x / (HR[0] + g)) ** 2)), a = 0.42 + f * 1.42; return [x, HC[1] + (HR[1] + g) * Math.cos(a) * k, HC[2] + (HR[2] + g) * Math.sin(a) * k + 0.03 * Math.max(0, f - 0.8)]; };
     const nx = 13, ny = 11, weave = (i, j) => { const m = Math.abs(j - 6), r = i; if (m === 6 || r === 0 || r === ny - 1) return GOLD; if (m === 5) return NAVY; if (r === 1 || r === ny - 2) return r % 2 ? PINK : WHITE; const d = Math.abs(((r - 2) % 6) - 2.5) * 1 + Math.abs(m % 6 - 0) * 0.9; return d < 1.2 ? SUN : d < 2.3 ? PINK : d < 3.3 ? WHITE : d < 4.4 ? TEAL : 0xc8243e; };
     trimmed(t, () => t.sheet(PINK, (u, v) => drape((v - 0.5) * 0.29, u), { nu: ny, nv: nx, thick: 0.008, color: (i, j, back) => back ? NAVY : weave(i, j) }), (x, y, z) => z < -0.3 || y < -0.7);
     for (let i = 0; i < 7; i++) { const x = -0.132 + i * 0.044, b = drape(x, 1.02, 0.016), c = [SUN, PINK, TEAL][i % 3]; t.add(GOLD, new THREE.OctahedronGeometry(0.015, 0).translate(...b)); t.add(c, new THREE.ConeGeometry(0.019, 0.09, 5, 1, true).translate(b[0], b[1] - 0.048, b[2] + 0.002)); }
 
     // open summer shirt
-    const w = curve([-0.04, 0.163], [0.12, 0.175], [0.245, 0.212], [0.3, 0.188], [0.35, 0.135]), body = (a, y, g = 0) => [Math.sin(a) * (w(y) + g), y, -Math.cos(a) * (w(y) * 0.735 + g) + 0.006];
+    t.mark('shirt'); const w = curve([-0.04, 0.163], [0.12, 0.175], [0.245, 0.212], [0.3, 0.188], [0.35, 0.135]), body = (a, y, g = 0) => [Math.sin(a) * (w(y) + g), y, -Math.cos(a) * (w(y) * 0.735 + g) + 0.006];
     const gap = y => 0.62 - 0.32 * st(0.25, 0.0, y) + 0.25 * st(0.24, 0.34, y);
     trimmed(t, () => t.sheet(TEAL, (u, v) => { const y = -0.03 + v * 0.375, g = gap(y); return body(g + u * (Math.PI * 2 - 2 * g), y); }, { nu: 17, nv: 4, thick: 0.007 }), (x, y, z, X, Y, Z) => x * X + z * Z < 0 && Z > -0.05);
-    const outward = p => [p[0], 0, p[2]], onShirt = (a0, y0, col, geo, g = 0.013) => wrap(t, col, geo, (x, y, z) => body(a0 + x / 0.17, y0 + y, g + z), outward);
+    t.mark('flowers'); const outward = p => [p[0], 0, p[2]], onShirt = (a0, y0, col, geo, g = 0.013) => wrap(t, col, geo, (x, y, z) => body(a0 + x / 0.17, y0 + y, g + z), outward);
     const sunny = (a, y, s, col, mid) => { onShirt(a, y, col, disc(s, low ? 12 : 18, a => 0.62 + 0.38 * Math.cos(a * 6))); onShirt(a, y, mid, disc(s * 0.36, 7), 0.018); };
     for (const s of [-1, 1]) { sunny(s * 0.98, 0.2, 0.042, SUN, PINK); sunny(s * 0.72, 0.09, 0.034, WHITE, SUN); sunny(s * 1.4, 0.07, 0.036, PINK, SUN); sunny(s * 2.05, 0.09, 0.036, SUN, PINK); sunny(s * 2.5, 0.275, 0.034, PINK, SUN); }
-    t.sweep(TEAL2, [[-0.062, 0.1, -0.158], [-0.112, 0.24, -0.152], [-0.128, 0.335, -0.09], [-0.122, 0.375, 0.01], [0, 0.39, 0.082], [0.122, 0.375, 0.01], [0.128, 0.335, -0.09], [0.112, 0.24, -0.152], [0.062, 0.1, -0.158]], [0.012, 0.036, 0.036, 0.034, 0.036, 0.034, 0.036, 0.036, 0.012], { segs: 16, sides: 6, flat: 0.34, up: [0, 0.35, -1] });
+    t.mark('collar'); t.sweep(TEAL2, [[-0.062, 0.1, -0.158], [-0.112, 0.24, -0.152], [-0.128, 0.335, -0.09], [-0.122, 0.375, 0.01], [0, 0.39, 0.082], [0.122, 0.375, 0.01], [0.128, 0.335, -0.09], [0.112, 0.24, -0.152], [0.062, 0.1, -0.158]], [0.012, 0.036, 0.036, 0.034, 0.036, 0.034, 0.036, 0.036, 0.012], { segs: 16, sides: 6, flat: 0.34, up: [0, 0.35, -1] });
     // gold chain
-    trimmed(t, () => { const chain = Array.from({ length: 13 }, (_, i) => { const a = (i / 12 - 0.5) * 2.7; return [Math.sin(a) * 0.118, 0.345 - Math.cos(a) * 0.055, -0.1 - Math.cos(a) * 0.112]; }); t.tube(GOLD, chain, 0.0085, { segs: 12, sides: 4 }); t.ball(GOLD, 0.021, 0.024, 0.009, 0, 0.262, -0.222, { segs: 9 }); t.ball(0x2f7bff, 0.011, 0.012, 0.007, 0, 0.262, -0.23, { segs: 7 }); }, (x, y, z) => z > 0.3);
+    t.mark('chain'); trimmed(t, () => { const chain = Array.from({ length: 13 }, (_, i) => { const a = (i / 12 - 0.5) * 2.7; return [Math.sin(a) * 0.118, 0.345 - Math.cos(a) * 0.055, -0.1 - Math.cos(a) * 0.112]; }); t.tube(GOLD, chain, 0.0085, { segs: 12, sides: 4 }); t.ball(GOLD, 0.021, 0.024, 0.009, 0, 0.262, -0.222, { segs: 9 }); t.ball(0x2f7bff, 0.011, 0.012, 0.007, 0, 0.262, -0.23, { segs: 7 }); }, (x, y, z) => z > 0.3);
 
     // arms: loose sleeves, woolly forearms, hands on the wheel
-    const A = { shoulder: [0.175, 0.265, 0.005], elbow: [0.295, 0.125, -0.105], wrist: [0.192, 0.25, -0.33] }, i2 = count(t);
+    t.mark('arms'); const A = { shoulder: [0.175, 0.265, 0.005], elbow: [0.295, 0.125, -0.105], wrist: [0.192, 0.25, -0.33] }, i2 = count(t);
     trimmed(t, () => arm(t, { ...A, color: COAT, radii: [0.07, 0.062, 0.058, 0.06, 0.044], segs: 8 }), (x, y, z, X, Y, Z) => Z > -0.055); airbrush(t, i2, (x, y, z) => [CREAM, 0.4 * st(-0.18, -0.32, z)]);
-    t.sweep(TEAL, [[0.13, 0.285, 0.008], [0.19, 0.258, -0.002], [0.245, 0.205, -0.04], [0.285, 0.155, -0.082]], [0.062, 0.081, 0.083, 0.09], { segs: 7, sides: 10, both: true, color: (i, j) => i === 6 ? SUN : i === 5 ? TEAL2 : i > 1 && (i + j * 2) % 5 === 0 ? WHITE : (i + j * 2) % 5 === 3 && i > 1 ? PINK : TEAL });
-    if (!low) for (const [k, a, c] of [[0.12, 0.2, CURL2], [0.62, 0.6, CURL2]]) { const p = A.elbow.map((v, i) => v + (A.wrist[i] - v) * k), ox = Math.cos(a), oy = -Math.sin(a) * 0.6 - 0.25, r = 0.046; t.sweep(c, [[p[0] + ox * r * 0.8, p[1] + oy * r * 0.8, p[2]], [p[0] + ox * r * 1.25, p[1] + oy * r * 1.25 - 0.008, p[2] + 0.028], [p[0] + ox * r * 1.35, p[1] + oy * r * 1.35 - 0.02, p[2] + 0.066]], [0.012, 0.018, 0.001], { segs: 4, sides: 4, both: true }); }
-    mitt(t, 0xc4884a, 0x7a4a26, [0.182, 0.285, -0.372]);
+    t.mark('sleeves'); t.sweep(TEAL, [[0.13, 0.285, 0.008], [0.19, 0.258, -0.002], [0.245, 0.205, -0.04], [0.285, 0.155, -0.082]], [0.062, 0.081, 0.083, 0.09], { segs: 7, sides: 10, both: true, color: (i, j) => i === 6 ? SUN : i === 5 ? TEAL2 : i > 1 && (i + j * 2) % 5 === 0 ? WHITE : (i + j * 2) % 5 === 3 && i > 1 ? PINK : TEAL });
+    t.mark('arms'); if (!low) for (const [k, a, c] of [[0.12, 0.2, CURL2], [0.62, 0.6, CURL2]]) { const p = A.elbow.map((v, i) => v + (A.wrist[i] - v) * k), ox = Math.cos(a), oy = -Math.sin(a) * 0.6 - 0.25, r = 0.046; t.sweep(c, [[p[0] + ox * r * 0.8, p[1] + oy * r * 0.8, p[2]], [p[0] + ox * r * 1.25, p[1] + oy * r * 1.25 - 0.008, p[2] + 0.028], [p[0] + ox * r * 1.35, p[1] + oy * r * 1.35 - 0.02, p[2] + 0.066]], [0.012, 0.018, 0.001], { segs: 4, sides: 4, both: true }); }
+    t.mark('hands'); mitt(t, 0xc4884a, 0x7a4a26, [0.182, 0.285, -0.372]);
     // simple wooden bead bracelet on one wrist, gold on the other
-    if (!low) for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; t.add(i % 3 ? 0x8a3f1f : 0x2fb8c9, new THREE.IcosahedronGeometry(0.0175, 0).translate(0.2 + Math.cos(a) * 0.047, 0.238 + Math.sin(a) * 0.045, -0.312 - Math.sin(a) * 0.014)); }
+    t.mark('beads'); if (!low) for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; t.add(i % 3 ? 0x8a3f1f : 0x2fb8c9, new THREE.IcosahedronGeometry(0.0175, 0).translate(0.2 + Math.cos(a) * 0.047, 0.238 + Math.sin(a) * 0.045, -0.312 - Math.sin(a) * 0.014)); }
     t.tube(GOLD, Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2; return [-0.2 + Math.cos(a) * 0.05, 0.238 + Math.sin(a) * 0.05, -0.312 - Math.sin(a) * 0.014]; }), 0.0095, { segs: 14, sides: 5, closed: true });
   },
 };

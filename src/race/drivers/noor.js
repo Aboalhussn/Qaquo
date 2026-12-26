@@ -93,20 +93,20 @@ export const noor = {
       for (const [dx, dy, a, b] of [[0, 0, 0.03, 0.0062], [0.004, -0.014, 0.021, 0.005], [-0.016, 0.006, 0.01, 0.006]]) { g.beginPath(); g.ellipse(dx, dy, a, b, 0.08, 0, 7); g.fill(); }
       g.restore();
     });
-    h.ball(SKIN, 0.017, 0.04, 0.028, 0.194, -0.015, 0.012, { both: true, segs: 9, rot: [0.15, 0.35, 0] });
+    h.mark('ears'); h.ball(SKIN, 0.017, 0.04, 0.028, 0.194, -0.015, 0.012, { both: true, segs: 9, rot: [0.15, 0.35, 0] });
     const hoop = Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2; return [0.212 + Math.cos(a) * 0.008, -0.092 + Math.sin(a) * 0.034, -0.004 + Math.cos(a) * 0.034]; });
     h.tube(GOLD, hoop, 0.0065, { segs: 12, sides: 4, closed: true, both: true });
-    h.capShell(HAIR[0], { grow: 0.006, faceY: 0.165, sideY: 0.02, backY: -0.1 });
+    h.mark('hair'); h.capShell(HAIR[0], { grow: 0.006, faceY: 0.165, sideY: 0.02, backY: -0.1 });
     curls(h);
     // scarf: pink with yellow edges and a row of aqua and white diamonds
-    h.sheet(PINK, (u, v) => scarf((u * 2 - 1) * 1.75, (v - 0.5) * 0.36, 0.021 + 0.012 * Math.sin(v * Math.PI)).toArray(), { nu: 22, nv: 5, thick: 0.006, color: (i, j) => j === 0 || j === 4 ? SUN : j === 2 ? (i % 2 ? AQUA : PINK) : (i + (j === 1)) % 4 === 0 ? SHIRT : PINK });
+    h.mark('scarf'); h.sheet(PINK, (u, v) => scarf((u * 2 - 1) * 1.75, (v - 0.5) * 0.36, 0.021 + 0.012 * Math.sin(v * Math.PI)).toArray(), { nu: 22, nv: 5, thick: 0.006, color: (i, j) => j === 0 || j === 4 ? SUN : j === 2 ? (i % 2 ? AQUA : PINK) : (i + (j === 1)) % 4 === 0 ? SHIRT : PINK });
     // knot and two perky ends on top, a little to one side
-    const k = scarf(-0.3, 0.02, 0.05), at = (x, y, z) => [k.x + x, k.y + y, k.z + z];
+    h.mark('knot'); const k = scarf(-0.3, 0.02, 0.05), at = (x, y, z) => [k.x + x, k.y + y, k.z + z];
     h.ball(PINK, 0.036, 0.03, 0.036, k.x, k.y, k.z, { segs: 10 });
     h.sweep(SUN, [at(-0.03, 0.022, -0.02), at(0.0, 0.034, -0.03), at(0.03, 0.02, -0.02)], [0.008, 0.01, 0.008], { segs: 5, sides: 5 });
     for (const s of [-1, 1]) h.sheet(PINK, (u, v) => { const w = (v - 0.5) * (0.035 + 0.12 * Math.sin(Math.min(1, u * 1.25) * 2.3)); return at(s * (0.02 + 0.115 * u) - w * 0.5 * s, 0.01 + 0.085 * u + w * 0.75, -0.012 - 0.02 * Math.sin(u * 3) + 0.25 * w * w * 4); }, { nu: 4, nv: 4, thick: 0.009, color: (i, j) => i === 3 || j === 0 || j === 3 ? SUN : (i + j) % 2 ? AQUA : PINK });
     // the ends of the scarf fly out from under the curls
-    for (const [s, L, ph] of [[-1, 0.36, 0], [1, 0.3, 1.3]]) h.sheet(PINK, (u, v) => { const w = (v - 0.5) * (0.05 + 0.08 * u); return [s * (0.05 + 0.2 * u) + w * 0.9, -0.2 - 0.05 * u + 0.03 * Math.sin(u * 5 + ph) * u + w * 0.35 * s, 0.2 + L * u]; }, { nu: 7, nv: 4, thick: 0.007, color: (i, j) => i === 6 || j === 0 || j === 3 ? SUN : (i + j) % 2 ? AQUA : PINK });
+    h.mark('ends'); for (const [s, L, ph] of [[-1, 0.36, 0], [1, 0.3, 1.3]]) h.sheet(PINK, (u, v) => { const w = (v - 0.5) * (0.05 + 0.08 * u); return [s * (0.05 + 0.2 * u) + w * 0.9, -0.2 - 0.05 * u + 0.03 * Math.sin(u * 5 + ph) * u + w * 0.35 * s, 0.2 + L * u]; }, { nu: 7, nv: 4, thick: 0.007, color: (i, j) => i === 6 || j === 0 || j === 3 ? SUN : (i + j) % 2 ? AQUA : PINK });
     return { geometry, texture };
   },
   body(t) {
@@ -115,29 +115,29 @@ export const noor = {
       const a = a0 + (a1 - a0) * u, y = y0 + (y1 - y0) * v, k = y < 0.12 ? 0.128 : y < 0.25 ? 0.128 + (y - 0.12) * 0.25 : 0.16 - (y - 0.25) * 0.5;
       return [Math.sin(a) * (k + grow), y, 0.008 - Math.cos(a) * (k * 0.7 + grow)];
     }, { nu: 8, nv: 2, thick: 0.006, ...o });
-    torso(t, { color: SHIRT, w: 0.158, waist: 0.122, depth: 0.11 });
+    t.mark('shirt'); torso(t, { color: SHIRT, w: 0.158, waist: 0.122, depth: 0.11 });
     // overalls: hips, bib, straps crossing at the back, belt
-    wrap(INK, -0.04, 0.12, -Math.PI, Math.PI, 0.012, { nu: 14, nv: 1 });
+    t.mark('overalls'); wrap(INK, -0.04, 0.12, -Math.PI, Math.PI, 0.012, { nu: 14, nv: 1 });
     wrap(INK, 0.1, 0.27, -0.85, 0.85, 0.014); wrap(INK, 0.1, 0.19, 2.3, 3.98, 0.014);
     wrap(LIME, 0.265, 0.282, -0.8, 0.8, 0.018, { nv: 1 }); wrap(LIME, 0.14, 0.215, -0.42, 0.42, 0.021, { nu: 4, nv: 1 }); wrap(INK2, 0.2, 0.218, -0.44, 0.44, 0.024, { nu: 4, nv: 1 });
-    wrap(BOOT, 0.025, 0.062, -Math.PI, Math.PI, 0.022, { nu: 14, nv: 1 }); t.box(GOLD, 0.05, 0.042, 0.014, 0, 0.044, -0.112, { r: 0.008 });
-    for (const s of [-1, 1]) t.sweep(LIME, [[s * 0.088, 0.262, -0.108], [s * 0.097, 0.325, -0.066], [s * 0.088, 0.35, 0.01], [s * 0.04, 0.3, 0.098], [s * -0.03, 0.2, 0.116]], [0.021, 0.021, 0.021], { segs: 7, sides: 5, flat: 0.42, up: [0, 0.6, -0.8] });
+    t.mark('belt'); wrap(BOOT, 0.025, 0.062, -Math.PI, Math.PI, 0.022, { nu: 14, nv: 1 }); t.box(GOLD, 0.05, 0.042, 0.014, 0, 0.044, -0.112, { r: 0.008 });
+    t.mark('straps'); for (const s of [-1, 1]) t.sweep(LIME, [[s * 0.088, 0.262, -0.108], [s * 0.097, 0.325, -0.066], [s * 0.088, 0.35, 0.01], [s * 0.04, 0.3, 0.098], [s * -0.03, 0.2, 0.116]], [0.021, 0.021, 0.021], { segs: 7, sides: 5, flat: 0.42, up: [0, 0.6, -0.8] });
     t.ball(GOLD, 0.015, 0.015, 0.008, 0.088, 0.262, -0.122, { both: true, segs: 8 });
     // shirt: open collar, rolled sleeves
-    t.sweep(SKIN, [[0, 0.3, 0.0], [0, 0.42, -0.015]], [0.062, 0.054], { segs: 2, sides: 10 });
-    t.sheet(SHIRT, (u, v) => { const a = 0.32 + u * (Math.PI * 2 - 0.64), r = 0.07 + 0.026 * v; return [Math.sin(a) * r, 0.385 - 0.045 * v - 0.02 * Math.cos(a) * v, -0.006 - Math.cos(a) * r * 0.92]; }, { nu: 10, nv: 2, thick: 0.008 });
-    const A = { shoulder: [0.142, 0.27, 0.005], elbow: [0.262, 0.125, -0.085], wrist: [0.2, 0.245, -0.3] };
+    t.mark('neck'); t.sweep(SKIN, [[0, 0.3, 0.0], [0, 0.42, -0.015]], [0.062, 0.054], { segs: 2, sides: 10 });
+    t.mark('collar'); t.sheet(SHIRT, (u, v) => { const a = 0.32 + u * (Math.PI * 2 - 0.64), r = 0.07 + 0.026 * v; return [Math.sin(a) * r, 0.385 - 0.045 * v - 0.02 * Math.cos(a) * v, -0.006 - Math.cos(a) * r * 0.92]; }, { nu: 10, nv: 2, thick: 0.008 });
+    t.mark('arms'); const A = { shoulder: [0.142, 0.27, 0.005], elbow: [0.262, 0.125, -0.085], wrist: [0.2, 0.245, -0.3] };
     arm(t, { ...A, color: SKIN, radii: [0.05, 0.05, 0.043, 0.042, 0.034], segs: 10 });
-    t.sweep(SHIRT, [[0.12, 0.29, 0.008], [0.178, 0.245, -0.012], [0.232, 0.17, -0.052]], [0.062, 0.071, 0.064], { segs: 5, sides: 10, both: true });
+    t.mark('sleeves'); t.sweep(SHIRT, [[0.12, 0.29, 0.008], [0.178, 0.245, -0.012], [0.232, 0.17, -0.052]], [0.062, 0.071, 0.064], { segs: 5, sides: 10, both: true });
     t.sweep(SHIRT, [[0.217, 0.188, -0.042], [0.246, 0.15, -0.064]], [0.071, 0.068], { segs: 2, sides: 10, both: true });
-    t.sweep(GLOVE, [[0.21, 0.225, -0.262], [0.198, 0.256, -0.315]], [0.047, 0.04], { segs: 2, sides: 9, both: true });
+    t.mark('gloves'); t.sweep(GLOVE, [[0.21, 0.225, -0.262], [0.198, 0.256, -0.315]], [0.047, 0.04], { segs: 2, sides: 9, both: true });
     hand(t, GLOVE, [0.19, 0.275, -0.35], { size: 1.0 });
     // legs reach down to the pedals: rolled cuffs, stitched pocket, boots
-    t.sweep(INK, [[0.07, -0.0, 0.0], [0.105, 0.03, -0.16], [0.125, 0.035, -0.29], [0.125, -0.06, -0.37], [0.125, -0.13, -0.42]], [0.082, 0.076, 0.07, 0.058, 0.054], { segs: 6, sides: 7, both: true });
+    t.mark('legs'); t.sweep(INK, [[0.07, -0.0, 0.0], [0.105, 0.03, -0.16], [0.125, 0.035, -0.29], [0.125, -0.06, -0.37], [0.125, -0.13, -0.42]], [0.082, 0.076, 0.07, 0.058, 0.054], { segs: 6, sides: 7, both: true });
     t.ball(LIME, 0.05, 0.026, 0.055, 0.124, 0.085, -0.275, { both: true, segs: 9, rot: [0.45, 0, 0] });
-    t.sweep(BOOT, [[0.125, -0.1, -0.4], [0.125, -0.155, -0.43], [0.127, -0.16, -0.52]], [0.055, 0.052, 0.04], { segs: 3, sides: 5, both: true });
+    t.mark('boots'); t.sweep(BOOT, [[0.125, -0.1, -0.4], [0.125, -0.155, -0.43], [0.127, -0.16, -0.52]], [0.055, 0.052, 0.04], { segs: 3, sides: 5, both: true });
     // wrench in the hip loop
-    const wx = 0.168, wz = 0.07;
+    t.mark('wrench'); const wx = 0.168, wz = 0.07;
     t.limb(SILVER, [wx, 0.0, wz], [wx + 0.03, 0.17, wz + 0.02], 0.014, 0.014, { sides: 6 });
     t.tube(SILVER, [[wx + 0.03, 0.235, wz - 0.012], [wx + 0.026, 0.195, wz - 0.012], [wx + 0.03, 0.175, wz + 0.02], [wx + 0.036, 0.195, wz + 0.052], [wx + 0.042, 0.235, wz + 0.052]], 0.0145, { segs: 7, sides: 5 });
     t.ball(DARK, 0.022, 0.03, 0.05, wx - 0.006, 0.045, wz, { segs: 8 });

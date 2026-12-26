@@ -5,6 +5,7 @@
 // A kart = paint, trim, lamps, brake lamps, 4 wheels, and a driver (body + head).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { dress, dressMaterials, live } from './skins/wear.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // quality 'low' builds every round part with fewer sides.
@@ -195,7 +196,10 @@ const DIRS = { front: [0, 0, 1], back: [0, 0, -1], left: [1, 0, 0], right: [-1, 
 
 // ----------------------------------------------------------------- builder
 export class KartBuilder {
-  constructor({ color, quality = 'high' }) { detail = quality === 'low' ? 0.62 : 1; this.color = color; this.quality = quality; this.bins = {}; this.wheelSpec = null; this.shells = []; }
+  constructor({ color, quality = 'high', look = null }) { this.look = look; this.section = ''; detail = quality === 'low' ? 0.62 : 1; this.color = color; this.quality = quality; this.bins = {}; this.wheelSpec = null; this.shells = []; }
+
+  // Names the parts that follow, so that a skin can recolour or replace them (skins/wear.js).
+  mark(section) { this.section = section; return this; }
 
   // name: 'paint' | 'glass' | 'lamp:hex' | 'brake:hex' | colour number (trim)
   add(name, g) {
@@ -204,7 +208,7 @@ export class KartBuilder {
     let bin = name, hex = 0xffffff;
     if (typeof name === 'number') { bin = 'trim'; hex = name; }
     else if (name.includes(':')) { const [b, h] = name.split(':'); bin = b; hex = Number(h); }
-    (this.bins[bin] ??= []).push(g.userData.keepColor ? g : paintVerts(g, hex));
+    (this.bins[bin] ??= []).push(g.userData.keepColor ? g : paintVerts(g, hex)); if (this.look) g.userData = { ...g.userData, part: this.section, tag: name };
     return this;
   }
   both(name, g) { return this.add(name, g).add(name, mirrored(g)); } // same part on left and right
@@ -355,17 +359,18 @@ export class KartBuilder {
   wheels(spec) { this.wheelSpec = { r: 0.38, rBack: spec.r ?? 0.38, width: 0.3, spokes: 5, rim: COLORS.white, hub: this.color, ...spec }; return this; }
 
   // Everything built so far as one plain mesh (used for driver parts).
-  mesh() { const m = new THREE.Mesh(mergeGeometries(Object.values(this.bins).flat()), materials(this.color, this.quality).trim); m.castShadow = true; m.receiveShadow = true; return m; }
+  mesh() { if (this.look) dress(this); const m = new THREE.Mesh(mergeGeometries(Object.values(this.bins).flat()), materials(this.color, this.quality).trim); m.castShadow = true; m.receiveShadow = true; return m; }
 
   build(driver = null) {
-    const mats = materials(this.color, this.quality), group = new THREE.Group(), body = new THREE.Group(); group.add(body);
+    if (this.look) dress(this);
+    const mats = this.look ? dressMaterials(this.look, materials(this.color, this.quality), this.quality) : materials(this.color, this.quality), group = new THREE.Group(), body = new THREE.Group(); group.add(body);
     let brakeMaterial = null;
     for (const [bin, gs] of Object.entries(this.bins)) {
       let mat = mats[bin]; if (bin === 'brake') mat = brakeMaterial = mats.brake.clone();
       const g = mergeGeometries(gs); if (bin === 'paint' || bin === 'glass') g.deleteAttribute('color');
-      const m = new THREE.Mesh(g, mat); m.name = bin; m.castShadow = bin !== 'lamp' && bin !== 'brake'; m.receiveShadow = bin === 'paint' || bin === 'trim'; body.add(m);
+      const m = new THREE.Mesh(g, mat); m.name = bin; m.castShadow = bin !== 'lamp' && bin !== 'brake'; m.receiveShadow = bin === 'paint' || bin === 'trim'; body.add(m); if (this.look) live(m);
     }
-    const s = this.wheelSpec, wheels = [];
+    const s = this.look ? { ...this.wheelSpec, ...this.look.wheels } : this.wheelSpec, wheels = [];
     const gf = wheelGeometry(s, s.r, s.width), gb = s.rBack === s.r && !s.widthBack ? gf : wheelGeometry(s, s.rBack, s.widthBack ?? s.width);
     for (const [sx, z, r, g] of [[-1, s.front, s.r, gf], [1, s.front, s.r, gf], [-1, s.back, s.rBack, gb], [1, s.back, s.rBack, gb]]) {
       const steer = new THREE.Group(), spin = new THREE.Mesh(g, mats.trim); // steer.rotation.y turns it, spin.rotation.x rolls it
@@ -406,5 +411,6 @@ function wheelGeometry(s, R, W) {
     parts.push(paintVerts(g, s.rim));
   }
   lathe([[rr * 0.27, h - 0.05], [rr * 0.27, h - 0.005], [rr * 0.2, h + 0.018], [0.001, h + 0.022]], s.hub, 16);
+  for (const [r0, r1, hex, out = 0.01] of s.rings ?? []) lathe([[r1 * R, h + out], [r0 * R, h + out]], hex, 24); // painted rings on the tyre, from r0 to r1 of its size
   return mergeGeometries(parts.map(g => { if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); return g; }));
 }

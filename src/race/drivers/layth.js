@@ -15,9 +15,9 @@ export const layth = {
       mouth(g, { smile: 0.016, side: 0.01 });
     });
     // ears
-    h.ball(SKIN, 0.018, 0.042, 0.03, 0.198, -0.01, 0.015, { both: true, segs: 10, rot: [0.15, 0.35, 0] });
+    h.mark('ears'); h.ball(SKIN, 0.018, 0.042, 0.03, 0.198, -0.01, 0.015, { both: true, segs: 10, rot: [0.15, 0.35, 0] });
     // hair: close cap, then big locks swept up and back
-    h.capShell(HAIR, { grow: 0.012, faceY: 0.15, sideY: 0.02, backY: -0.13 });
+    h.mark('hair'); h.capShell(HAIR, { grow: 0.012, faceY: 0.15, sideY: 0.02, backY: -0.13 });
     const R = [0.205, 0.25, 0.225];
     const lock = (az, el, len, lift, r, col = HAIR, drop = 0) => {
       const ce = Math.cos(el), d = [Math.sin(az) * ce, Math.sin(el), -Math.cos(az) * ce], a = d.map((v, i) => v * R[i] * 0.94);
@@ -32,7 +32,7 @@ export const layth = {
     // back of the head, layered down to the nape
     for (const [az, el, len, c] of [[2.3, 0.75, 0.12, HAIR], [-2.3, 0.75, 0.12, HAIR], [Math.PI, 0.8, 0.12, HAIR2], [2.75, 0.35, 0.09, HAIR2], [-2.75, 0.35, 0.09, HAIR2], [2.2, 0.2, 0.1, HAIR], [-2.2, 0.2, 0.1, HAIR], [Math.PI, 0.1, 0.07, HAIR], [2.7, -0.12, 0.05, HAIR], [-2.7, -0.12, 0.05, HAIR]]) lock(az, el, len, 0.03, 0.062, c, 0.17);
     // goggles on the forehead
-    const ring = Array.from({ length: 16 }, (_, i) => { const a = i / 16 * Math.PI * 2; return [Math.sin(a) * 0.222, 0.118 - Math.cos(a) * -0.022, -Math.cos(a) * 0.232]; });
+    h.mark('goggles'); const ring = Array.from({ length: 16 }, (_, i) => { const a = i / 16 * Math.PI * 2; return [Math.sin(a) * 0.222, 0.118 - Math.cos(a) * -0.022, -Math.cos(a) * 0.232]; });
     h.tube(0x7a4425, ring, 0.0165, { segs: 24, sides: 6, closed: true });
     for (const s of [-1, 1]) {
       const c = [s * 0.075, 0.15, -0.212], loop = Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2; return [c[0] + Math.cos(a) * 0.056, c[1] + Math.sin(a) * 0.045, c[2] + Math.sin(a) * 0.022 + Math.abs(c[0] + Math.cos(a) * 0.056) * 0.28 - 0.028]; });
@@ -43,21 +43,21 @@ export const layth = {
     return { geometry, texture };
   },
   body(t) {
-    torso(t, { color: NAVY, w: 0.175 });
+    t.mark('jacket'); torso(t, { color: NAVY, w: 0.175 });
     // jacket: red chest band with white edges, zip, collar, belt
     const band = (y0, y1, col, g) => t.sheet(col, (u, v) => { const a = (u * 2 - 1) * 2.0, y = y0 + (y1 - y0) * v, k = y > 0.24 ? 1 - (y - 0.24) * 1.6 : 0.8 + (y / 0.24) * 0.2; return [Math.sin(a) * (0.172 * k + g), y, -Math.cos(a) * (0.113 * k + g)]; }, { nu: 14, nv: 2, thick: 0.004 });
     band(0.13, 0.215, RED, 0.008); band(0.215, 0.232, WHITE, 0.01); band(0.113, 0.13, WHITE, 0.01);
     t.box(COLORS.silver, 0.012, 0.25, 0.012, 0, 0.14, -0.118, { r: 0.004 });
     // arms: shoulder pads, stripe, cuffs, gloves with fingers
-    const A = { shoulder: [0.165, 0.275, 0.005], elbow: [0.275, 0.125, -0.1], wrist: [0.175, 0.26, -0.325] };
+    t.mark('arms'); const A = { shoulder: [0.165, 0.275, 0.005], elbow: [0.275, 0.125, -0.1], wrist: [0.175, 0.26, -0.325] };
     arm(t, { ...A, color: NAVY, radii: [0.072, 0.068, 0.057, 0.054, 0.046], segs: 14, paint: i => i === 2 || i === 4 ? WHITE : i === 3 || i === 13 ? RED : null });
     t.ball(NAVY, 0.074, 0.062, 0.074, 0.166, 0.284, 0.003, { both: true, segs: 12 });
-    hand(t, GLOVE, [0.158, 0.285, -0.365], { size: 1.05 });
-    t.sweep(SKIN, [[0, 0.32, 0.005], [0, 0.45, -0.015]], [0.066, 0.06], { segs: 2, sides: 10 });
+    t.mark('gloves'); hand(t, GLOVE, [0.158, 0.285, -0.365], { size: 1.05 });
+    t.mark('neck'); t.sweep(SKIN, [[0, 0.32, 0.005], [0, 0.45, -0.015]], [0.066, 0.06], { segs: 2, sides: 10 });
     // shemagh wrapped twice, checked, with two ends flying behind
-    const wrap = (y, r, k, ph) => t.sweep(WHITE, Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI * 2 + ph; return [Math.sin(a) * r, y + Math.cos(a) * 0.022 + Math.sin(a * 2 + ph) * 0.008, -0.005 - Math.cos(a) * r * 0.93]; }), [k, k * 1.12, k, k * 1.1, k], { segs: 34, sides: 9, color: (i, j) => (i + j) % 2 ? CHECK : WHITE });
+    t.mark('shemagh'); const wrap = (y, r, k, ph) => t.sweep(WHITE, Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI * 2 + ph; return [Math.sin(a) * r, y + Math.cos(a) * 0.022 + Math.sin(a * 2 + ph) * 0.008, -0.005 - Math.cos(a) * r * 0.93]; }), [k, k * 1.12, k, k * 1.1, k], { segs: 34, sides: 9, color: (i, j) => (i + j) % 2 ? CHECK : WHITE });
     wrap(0.355, 0.125, 0.045, Math.PI); wrap(0.405, 0.108, 0.04, Math.PI + 0.6);
-    t.sheet(WHITE, (u, v) => { const w = (v - 0.5) * (0.17 + 0.05 * u); return [w * (1 - 0.2 * u), 0.36 - u * 0.13 - Math.abs(w) * 0.35 * (1 - u), -0.135 - 0.02 * Math.sin(u * 3)]; }, { nu: 5, nv: 6, thick: 0.007, color: (i, j) => (i + j) % 2 ? CHECK : WHITE });
-    for (const [x, dx, L, p] of [[0.05, 0.13, 0.6, 0], [-0.05, -0.12, 0.5, 1.4]]) t.sheet(WHITE, (u, v) => { const w = (v - 0.5) * (0.1 + 0.07 * u); return [x + dx * u + w, 0.4 + 0.045 * Math.sin(u * 6 + p) * u + 0.03 * u + 0.02 * Math.sin(v * 5 + u * 4), 0.1 + L * u]; }, { nu: 13, nv: 4, thick: 0.007, color: (i, j) => i === 12 ? CHECK : (i + j) % 2 ? CHECK : WHITE });
+    t.mark('bib'); t.sheet(WHITE, (u, v) => { const w = (v - 0.5) * (0.17 + 0.05 * u); return [w * (1 - 0.2 * u), 0.36 - u * 0.13 - Math.abs(w) * 0.35 * (1 - u), -0.135 - 0.02 * Math.sin(u * 3)]; }, { nu: 5, nv: 6, thick: 0.007, color: (i, j) => (i + j) % 2 ? CHECK : WHITE });
+    t.mark('ends'); for (const [x, dx, L, p] of [[0.05, 0.13, 0.6, 0], [-0.05, -0.12, 0.5, 1.4]]) t.sheet(WHITE, (u, v) => { const w = (v - 0.5) * (0.1 + 0.07 * u); return [x + dx * u + w, 0.4 + 0.045 * Math.sin(u * 6 + p) * u + 0.03 * u + 0.02 * Math.sin(v * 5 + u * 4), 0.1 + L * u]; }, { nu: 13, nv: 4, thick: 0.007, color: (i, j) => i === 12 ? CHECK : (i + j) % 2 ? CHECK : WHITE });
   },
 };

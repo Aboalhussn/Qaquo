@@ -137,10 +137,10 @@ export const antar = {
         g.strokeStyle = '#8a4a2ebb'; g.lineWidth = 0.004; for (const [y, a] of [[0.02, 0.012], [0.008, -0.004]]) { g.beginPath(); g.moveTo(0.124, y); g.lineTo(0.14, y + a); g.stroke(); } // laugh lines
       });
     });
-    h.ball(SKIN, 0.022, 0.044, 0.034, 0.203, -0.008, 0.022, { both: true, segs: 10, rot: [0.15, 0.45, 0] });
+    h.mark('ears'); h.ball(SKIN, 0.022, 0.044, 0.034, 0.203, -0.008, 0.022, { both: true, segs: 10, rot: [0.15, 0.45, 0] });
     h.ball(0xa9613c, 0.007, 0.022, 0.013, 0.222, -0.002, 0.012, { both: true, segs: 7, rot: [0.15, 0.45, 0] });
     // short thick top, combed up and back, sculpted as one piece
-    const locks = [];
+    h.mark('hair'); const locks = [];
     for (const [x, lift, r, to] of [[-0.66, 0.0, 0.03, 2.2], [0.66, 0.0, 0.03, 2.2], [-0.42, 0.026, 0.038, 2.35], [0.44, 0.026, 0.038, 2.35], [-0.15, 0.05, 0.043, 2.5], [0.17, 0.058, 0.044, 2.45]]) {
       const N = 8, pts = Array.from({ length: N + 1 }, (_, i) => { const k = i / N, f = 0.74 + (to - 0.74) * k, X = x * (1 - 0.35 * k) + 0.05 * sin(k * 3), w = sqrt(1 - X * X), g = 1 + (lift * sin(min(1, k * 0.95 + 0.12) * PI) ** 0.8 + 0.006) / 0.22; return [X * 0.2 * (1 + lift), sin(f) * 0.24 * w * g, -cos(f) * 0.212 * w * g]; });
       const R = i => r * (0.7 + 0.38 * sin((i / N) ** 0.8 * PI) - 0.5 * (i / N) ** 4); for (let i = 0; i < N; i++) locks.push(cap(pts[i], pts[i + 1], R(i), R(i + 1), i ? 0.004 : 0.012));
@@ -160,13 +160,13 @@ export const antar = {
     const fh = new THREE.BufferGeometry(); fh.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); fh.setAttribute('normal', new THREE.Float32BufferAttribute(q.n, 3)); fh.setAttribute('color', new THREE.Float32BufferAttribute(q.c, 3)); fh.setIndex(q.i); fh.userData.keepColor = true; h.add(0, fh);
     const hs = skinOf(hf, [-0.2, 0.1, -0.24], [0.2, 0.36, 0.26], low ? 0.031 : 0.0235); h.add(0, toGeometry(trimTo(hs, (x, y, z) => hypot(x / 0.2, y / 0.24, z / 0.212) - 1.0, null), hf, { base: 0x2e1b13, dark: 0x120a07, light: 0x7a5238, reach: 0.02, gain: 1.4 }));
     // moustache: thick waves with curled ends, and finer strands on top
-    for (const [dy, dz, r, c, seg] of [[0, 0, [0.02, 0.028, 0.026, 0.018, 0.012, 0.008, 0.003], HAIR, 17], [0.006, -0.014, [0.007, 0.0115, 0.01, 0.007, 0.005, 0.004, 0.002], 0x4d3122, 13]])
+    h.mark('whiskers'); for (const [dy, dz, r, c, seg] of [[0, 0, [0.02, 0.028, 0.026, 0.018, 0.012, 0.008, 0.003], HAIR, 17], [0.006, -0.014, [0.007, 0.0115, 0.01, 0.007, 0.005, 0.004, 0.002], 0x4d3122, 13]])
       h.sweep(c, [[0.003, -0.08 + dy, -0.244 + dz], [0.042, -0.092 + dy, -0.238 + dz], [0.09, -0.102 + dy, -0.214 + dz], [0.137, -0.088 + dy * 0.8, -0.184 + dz], [0.163, -0.052 + dy * 0.3, -0.17 + dz], [0.15, -0.022, -0.18 + dz * 0.8], [0.127, -0.03, -0.194 + dz * 0.7], [0.128, -0.05, -0.197 + dz * 0.6]], r, { segs: seg, sides: 6, both: true, up: [0, 0.2, 1] });
     // cloth headband with a gold stripe, knotted behind, two flying ends
-    const skull = new THREE.Mesh(whole, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), ray = new THREE.Raycaster(); whole.computeBoundingSphere();
+    h.mark('band'); const skull = new THREE.Mesh(whole, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), ray = new THREE.Raycaster(); whole.computeBoundingSphere();
     const hit = (o, d) => { ray.set(new THREE.Vector3(...o), new THREE.Vector3(...d)); return ray.intersectObject(skull)[0]?.distance ?? 0.3; };
     wrap(h, [[0.094, 0.002, CLOTH2], [0.098, 0.017, CLOTH], [0.112, 0.022, GOLD], [0.128, 0.022, CLOTH], [0.143, 0.017, CLOTH2], [0.148, 0.002, CLOTH]], low ? 16 : 24, (k, a) => { const y = k + 0.012 * cos(a); return [[sin(a) * 0.5, y, -cos(a) * 0.5], [-sin(a), 0, cos(a)]]; }, hit);
-    h.ball(CLOTH, 0.036, 0.034, 0.028, 0, 0.108, 0.228, { segs: 10 });
+    h.mark('knot'); h.ball(CLOTH, 0.036, 0.034, 0.028, 0, 0.108, 0.228, { segs: 10 });
     for (const [s, L, p] of [[1, 0.36, 0], [-1, 0.3, 1.5]]) h.sheet(CLOTH, (u, v) => { const w = (v - 0.5) * (0.045 + 0.06 * u); return [s * (0.015 + 0.13 * u) + w * 0.75, 0.106 - 0.1 * u + 0.03 * sin(u * 6 + p) * u + w * 0.6 * s, 0.23 + L * u]; }, { nu: 8, nv: 2, thick: 0.007, color: i => i === 6 ? GOLD : i === 7 ? CLOTH2 : CLOTH });
     // a big man's head looks small on his shoulders
     const K = 0.92; geometry.scale(K, K, K); for (const g of Object.values(h.bins).flat()) g.scale(K, K, K);
@@ -177,11 +177,11 @@ export const antar = {
     const cuts = (m, fs, rim = 0) => fs.reduce((q, f, i) => trimTo(q, f, gc, i === 0 ? rim : 0), m);
     // singlet: cloth, gold edge, star on the back
     const chest = field([...TORSO, ...DELT]), gc = gradOf(chest), cloth = skinOf((x, y, z) => chest(x, y, z) - 0.013, [-0.42, 0.03, -0.3], [0.42, 0.8, 0.32], sv);
-    const lift = (m, g) => ({ P: m.P.map(p => { const n = gc(p); return p.map((v, i) => v + n[i] * g); }), T: m.T }), side = x => 0.37 - abs(x), E = 0.022;
+    t.mark('vest'); const lift = (m, g) => ({ P: m.P.map(p => { const n = gc(p); return p.map((v, i) => v + n[i] * g); }), T: m.T }), side = x => 0.37 - abs(x), E = 0.022;
     const inside = cuts(cloth, [side, (x, y) => y - 0.1]);
     t.add(0, toGeometry(cuts(inside, [(x, y, z) => vestLine(x, y, z) - E * 0.7]), chest, { base: VEST, dark: 0x120d2b, light: 0x4a3f86 }));
-    t.add(0, toGeometry(cuts(lift(inside, 0.004), [vestLine, (x, y, z) => E - vestLine(x, y, z)], 0.024), chest, { base: GOLD, dark: 0xb86d10 }));
-    const onBack = (hex, R, r2, up, n = 16) => { // flat outline laid on the curved back
+    t.mark('edge'); t.add(0, toGeometry(cuts(lift(inside, 0.004), [vestLine, (x, y, z) => E - vestLine(x, y, z)], 0.024), chest, { base: GOLD, dark: 0xb86d10 }));
+    t.mark('star'); const onBack = (hex, R, r2, up, n = 16) => { // flat outline laid on the curved back
       const p = [], ix = [], put = (x, y) => { let z = 0.42; for (let i = 0; i < 20; i++) z -= chest(x, y, z) * 0.9; p.push(x, y, z + up); }; put(0, 0.4);
       for (const k of [0.5, 1]) for (let i = 0; i < n; i++) { const a = i / n * PI * 2, q = k * (i % 2 ? r2 : R); put(sin(a) * q, 0.4 + cos(a) * q); }
       for (let i = 0; i < n; i++) { const j = (i + 1) % n; ix.push(0, 1 + j, 1 + i, 1 + i, 1 + j, 1 + n + i, 1 + j, 1 + n + j, 1 + n + i); }
@@ -189,20 +189,20 @@ export const antar = {
     };
     onBack(GOLD, 0.122, 0.086, 0.02); onBack(VEST, 0.098, 0.069, 0.0235); onBack(CLOTH, 0.08, 0.05, 0.027); onBack(GOLD, 0.03, 0.03, 0.031);
     // skin, open under the singlet and inside the wrist guards
-    const whole = skinOf(all, [-0.72, 0.0, -0.44], [0.72, 0.84, 0.34], s), ax = WR.map((v, i) => v - EL[i]), aL = hypot(...ax), along = p => ((abs(p[0]) - EL[0]) * ax[0] + (p[1] - EL[1]) * ax[1] + (p[2] - EL[2]) * ax[2]) / aL / aL;
+    t.mark('arms'); const whole = skinOf(all, [-0.72, 0.0, -0.44], [0.72, 0.84, 0.34], s), ax = WR.map((v, i) => v - EL[i]), aL = hypot(...ax), along = p => ((abs(p[0]) - EL[0]) * ax[0] + (p[1] - EL[1]) * ax[1] + (p[2] - EL[2]) * ax[2]) / aL / aL;
     t.add(0, toGeometry(cuts(whole, [(x, y, z) => max(0.03 - vestLine(x, y, z), abs(x) - 0.33, -0.27 - z), (x, y, z) => max(0.68 - along([x, y, z]), hypot(abs(x) - WR[0], y - WR[1], z - WR[2]) - 0.2)]), all, skin));
     void G;
-    const fist = field(HAND, false); t.both(0, toGeometry(trimTo(skinOf(fist, [0.09, 0.24, -0.62], [0.36, 0.5, -0.38], low ? 0.031 : 0.0235), (x, y, z) => 1.04 - along([x, y, z]) + 0.0 > 0 && z > -0.45 ? -1 : 1, null), fist, { ...skin, reach: 0.02, gain: 1.3 }));
+    t.mark('fists'); const fist = field(HAND, false); t.both(0, toGeometry(trimTo(skinOf(fist, [0.09, 0.24, -0.62], [0.36, 0.5, -0.38], low ? 0.031 : 0.0235), (x, y, z) => 1.04 - along([x, y, z]) + 0.0 > 0 && z > -0.45 ? -1 : 1, null), fist, { ...skin, reach: 0.02, gain: 1.3 }));
 
     // champion's belt: wide leather, gold rims, embroidered diamonds, round buckle
-    const waist = march(chest), W0 = 0.05, round = (k, a) => [[sin(a) * 0.5, k, 0.01 - cos(a) * 0.5], [-sin(a), 0, cos(a)]], n = low ? 18 : 26;
+    t.mark('belt'); const waist = march(chest), W0 = 0.05, round = (k, a) => [[sin(a) * 0.5, k, 0.01 - cos(a) * 0.5], [-sin(a), 0, cos(a)]], n = low ? 18 : 26;
     wrap(t, [[W0 - 0.004, 0.004, GOLD], [W0, 0.03, GOLD], [W0 + 0.024, 0.034, LEATHER], [W0 + 0.027, 0.028, LEATHER], [W0 + 0.143, 0.028, GOLD], [W0 + 0.146, 0.034, GOLD], [W0 + 0.17, 0.03, GOLD], [W0 + 0.174, 0.004, GOLD]], n, round, waist);
     for (let i = 1; i < 12; i++) { const a = i / 12 * PI * 2, [o, d] = round(W0 + 0.085, a), r = waist(o, d) - 0.031, p = o.map((v, e) => v + d[e] * r); for (const [z, hex, g] of [[0.036, CREAM, 0], [0.021, i % 2 ? TEAL : CLOTH, 0.004]]) { const b = new THREE.OctahedronGeometry(1, 0); b.scale(z, z * 1.25, 0.009); b.rotateY(-a); b.translate(p[0] - d[0] * g, p[1], p[2] - d[2] * g); t.add(hex, b); } }
     { const [o, d] = round(W0 + 0.085, 0), z = o[2] + d[2] * (waist(o, d) - 0.036); t.cyl(GOLD, 0.088, 0.03, 0, W0 + 0.085, z, { segs: 18, r2: 0.078 }); t.ball(CLOTH, 0.045, 0.045, 0.022, 0, W0 + 0.085, z - 0.016, { segs: 10 }); }
-    t.sweep(0x3a1f5e, [[0.12, 0.0, 0.0], [0.12, 0.03, -0.16], [0.13, 0.02, -0.36]], [0.12, 0.125, 0.09], { segs: 4, sides: 8, both: true }); // trousers
+    t.mark('trousers'); t.sweep(0x3a1f5e, [[0.12, 0.0, 0.0], [0.12, 0.03, -0.16], [0.13, 0.02, -0.36]], [0.12, 0.125, 0.09], { segs: 4, sides: 8, both: true }); // trousers
 
     // leather wrist guards with gold rims
-    const arm = field([...ARMS, HAND[0]], false), am = march(arm), dir = ax.map(v => v / aL), u = new THREE.Vector3(...dir).cross(new THREE.Vector3(0, 1, 0)).normalize(), v = new THREE.Vector3(...dir).cross(u).normalize();
+    t.mark('guards'); const arm = field([...ARMS, HAND[0]], false), am = march(arm), dir = ax.map(v => v / aL), u = new THREE.Vector3(...dir).cross(new THREE.Vector3(0, 1, 0)).normalize(), v = new THREE.Vector3(...dir).cross(u).normalize();
     const around = (k, a) => { const d = [u.x * cos(a) + v.x * sin(a), u.y * cos(a) + v.y * sin(a), u.z * cos(a) + v.z * sin(a)]; return [EL.map((e, i) => e + ax[i] * k + d[i] * 0.2), d.map(q => -q)]; };
     wrap(t, [[0.565, 0.0, GOLD], [0.575, 0.017, GOLD], [0.615, 0.016, LEATHER], [0.76, 0.011, LEATHER2], [0.775, 0.02, LEATHER2], [0.885, 0.02, LEATHER], [0.9, 0.011, LEATHER], [1.02, 0.015, GOLD], [1.06, 0.017, GOLD], [1.07, 0.0, GOLD]], low ? 9 : 13, around, am, { both: true });
   },

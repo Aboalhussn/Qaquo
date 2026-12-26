@@ -101,9 +101,9 @@ export function torso(t, { color, w = 0.17, depth = 0.115, waist = 0.125, height
 }
 
 // spec: { head(h) -> { geometry, texture } painted head, body(t), neck: [x, y, z], seat: [x, y, z], scale }
-export function buildDriver(spec, quality) {
+export function buildDriver(spec, quality, look = null) { // look: { body, head } of a skin
   const group = new THREE.Group(), lean = new THREE.Group(), neck = new THREE.Group();
-  const t = new KartBuilder({ color: 0xffffff, quality }), h = new KartBuilder({ color: 0xffffff, quality });
+  const t = new KartBuilder({ color: 0xffffff, quality, look: look?.body }), h = new KartBuilder({ color: 0xffffff, quality, look: look?.head });
   spec.body(t); const face = spec.head(h);
   const skin = new THREE.Mesh(face.geometry, new THREE.MeshStandardMaterial({ map: face.texture, roughness: 0.62 })); skin.castShadow = skin.receiveShadow = true;
   neck.position.set(...(spec.neck ?? [0, 0.62, -0.02])); neck.add(skin); if (Object.keys(h.bins).length) neck.add(h.mesh());
