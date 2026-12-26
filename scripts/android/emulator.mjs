@@ -217,7 +217,7 @@ async function all() {
   // Every mode after every other one, without closing the app: in 1.4 the bomb mode's styles stayed on and hid the thumbs' controls of the war and the paint mode.
   await step('11 the controls after every other mode', 480000, async () => {
     const order = ['war', 'bomb', 'war', 'paint', 'bomb', 'paint', 'war', 'race', 'bomb', 'race', 'paint', 'race', 'war'], said = []; await draw(false);
-    const WANT = { race: ['.qr-tb.gas'], war: ['.wb-stick', '.wb-b-fire', '.wb-b-jump', '.wb-b-aim', '.wb-b-reload'], paint: ['.wb-stick', '.pw-b-fire', '.pw-b-dive', '.pw-b-jump', '.pw-b-bomb'], bomb: ['.wb-stick', '.bb-b-jump', '.bb-b-slide'] };
+    const WANT = { race: ['.qr-tb.gas'], war: ['.wb-stick', '.wb-b-fire', '.wb-b-jump', '.wb-b-aim', '.wb-b-reload', '.wb-b-slide'], paint: ['.wb-stick', '.pw-b-fire', '.pw-b-dive', '.pw-b-jump', '.pw-b-bomb'], bomb: ['.wb-stick', '.bb-b-jump', '.bb-b-slide'] };
     for (const [i, m] of order.entries()) {
       const what = `${m}${i ? ' after ' + order[i - 1] : ''}`; await run(m => { const g = window.game; g.go('front'); g.go('solo', m); const b = document.querySelector(`.solo-${m} .go`); b.click(); b.click(); return true; }, m);
       await inPage(m => { const g = window.game; return m === 'race' ? !!g.race.sim && !!document.querySelector('.qr-tb.gas') : g.where === 'war' && !!g.war?.state?.w && (g.warNet?.race?.kind || 'war') === m; }, 80000, what, m); await sleep(1200);
