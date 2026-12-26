@@ -195,7 +195,14 @@ export function stepKart(k, input, dt, state, env, events) {
   p.z += (-Math.cos(k.travel) * v + k.push.z) * dt;
   const fadePush = Math.exp(-5 * dt); k.push.x *= fadePush; k.push.z *= fadePush;
   if (Math.abs(k.push.x) + Math.abs(k.push.z) < 0.01) k.push.x = k.push.z = 0;
-  const g = env.ground(p.x, p.z, k.hint);
+  let g = env.ground(p.x, p.z, k.hint);
+  // The high end and the flanks of a ramp are solid: nobody dives into the wedge from behind or from the side.
+  if (k.grounded && g.ramp && g.cut < 0 && g.y - p.y > 0.5) {
+    const r = g.ramp, off = g.d - r.d;
+    if (Math.abs(k.d - r.d) > r.width / 2 - 0.05) { const a = env.track.at(g.s), out = Math.sign(off) * (r.width / 2 - Math.abs(off) + 0.06); p.x -= Math.cos(a.h) * out; p.z += Math.sin(a.h) * out; k.speed = v *= 0.985; }
+    else { p.x += Math.sin(k.travel) * v * dt * 1.5; p.z += Math.cos(k.travel) * v * dt * 1.5; k.push.x = k.push.z = 0; k.speed = v *= -0.25; }
+    g = env.ground(p.x, p.z, k.hint);
+  }
   k.s = g.s; k.d = g.d; k.hint = g.i; k.surface = g.surface;
 
   if (k.grounded) {

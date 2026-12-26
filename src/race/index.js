@@ -33,8 +33,8 @@ import { createOnline } from './online.js';
 import { createRaceSound } from './sound.js';
 
 const PICS = import.meta.glob('./karts/pics/*.webp', { eager: true, query: '?url', import: 'default' });
-// tracks: src/world/tracks.js, when the page has more than the island. onLoad(true | false): a track is being fetched and built.
-export async function createRaceMode({ renderer, scene, camera, world, tracks = null, onLoad = null, root = document.body, quality = 'high', net = null, onQuit = null }) {
+// tracks: src/world/tracks.js, when the page has more than the island. onLoad(true | false): a track is being fetched and built. onStart(): a race has begun.
+export async function createRaceMode({ renderer, scene, camera, world, tracks = null, onLoad = null, onStart = null, root = document.body, quality = 'high', net = null, onQuit = null }) {
   const envOf = world => createEnv({ track: world.track.data, groundAt: world.groundAt, confine: world.confine, walls: world.walls, startSlots: world.startSlots, pickupSpots: world.pickupSpots, boosts: world.boosts, ramps: world.ramps, shortcuts: world.shortcuts, movers: world.movers ?? [] });
   let env = envOf(world);
   if (!scene.environment) { const p = new THREE.PMREMGenerator(renderer); scene.environment = p.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5; p.dispose(); }
@@ -83,7 +83,7 @@ export async function createRaceMode({ renderer, scene, camera, world, tracks = 
       effects = createEffects({ scene, camera, env, root, quality: look, eyes: n > 1 ? split.eyes : null });
       acc = 0; paused = false; shownResults = false; pending = [];
       sound.start(); if (couch) return hud.show('none', {});
-      chase.snap(sim.state.karts.find(k => k.id === localId)); hud.show('race', {}); input.setTouchVisible(true);
+      chase.snap(sim.state.karts.find(k => k.id === localId)); hud.show('race', {}); input.setTouchVisible(true); onStart?.();
     },
     stop() {
       asked++; calm(); sound.stop();

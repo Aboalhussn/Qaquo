@@ -144,7 +144,7 @@ for (const r of env.features.ramps) for (const [v, mult] of [[31, 1], [43, 1.4]]
   check('pose follows hills smoothly', off < 0.03 && gap < 0.02 && shake < 0.006 && norm < 1e-6, `slope error ${off.toFixed(3)}, height error ${gap.toFixed(4)} m, biggest change per step ${shake.toFixed(4)}`);
   for (const [name, d, turn, v] of [['side of a ramp', 3.4, 0.35, 25], ['ramp the wrong way', 0, Math.PI, 25], ['slowly off a ramp', 0, 0, 3]]) {
     const r = env.features.ramps[0], s2 = make(), c = place(s2.karts[0], name.includes('wrong') ? r.s + 20 : r.s - 4, r.d + (turn === 0.35 ? d : 0), turn, v); let rise = 0;
-    for (let i = 0; i < 240; i++) { const y = c.position.y; step(s2, env, { k0: { ...emptyInput(), throttle: v < 10 ? 0.02 : 1 } }); rise = Math.max(rise, c.position.y - y); }
+    for (let i = 0; i < 240; i++) { const y = c.position.y; step(s2, env, { k0: { ...emptyInput(), throttle: v < 10 ? 0.02 : 1 } }); if (c.respawn <= 0) rise = Math.max(rise, c.position.y - y); } // from behind a ramp is a wall; standing there puts the kart back on the road
     check(name, finite(c) && rise < 0.35, `biggest rise per step ${f2(rise)} m`);
   }
 }

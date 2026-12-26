@@ -58,7 +58,7 @@ async function build() {
   await loading.step(0.75, 'نبني الجزيرة', 6000); world = await createWorld(scene, { quality, renderer });
   await loading.step(0.95, 'نجهّز السيارات', 2500); const { createRaceMode } = await import('./race/index.js');
   tracks = createTracks({ scene, renderer, quality, island: world });
-  race = await createRaceMode({ renderer, scene, camera, world, tracks, quality, net, onQuit: quitRace, onLoad: on => loading.busy(on ? 'نجهّز الحلبة' : null) });
+  race = await createRaceMode({ renderer, scene, camera, world, tracks, quality, net, onQuit: quitRace, onStart: () => queueMicrotask(curtain), onLoad: on => loading.busy(on ? 'نجهّز الحلبة' : null) });
   couch = await createCouch({ race, onOpen: () => up && where === 'front' && !net.room && go('couch'), onClose: () => go('front') });
 }
 // After a page reload inside a room: wait a little for the room, so the first screen is the right one.
