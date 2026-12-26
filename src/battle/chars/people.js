@@ -136,16 +136,22 @@ function baker(M) {
 }
 
 export const MECH = { skin: 0xe0a880, hair: 0x3b211c };
-export function mechFace(M, { skin, hair } = MECH) {
+export function mechFace(M, { skin, hair, iris = 0x7a4a20, smudge = 0x6b4a40, bare } = MECH) {
   const H = headProf({ jaw: -0.07, chin: 0.0, wide: 0.99 });
-  neck(M, skin, 0.047); skull(M, H, { skin, blush: 0.8 }); face(M, H, { skin, iris: 0x7a4a20, lash: 0x1c1012, lashes: 1, lid: 34, brow: { col: hair, thick: 0.0082, tilt: 0.03, y: 0.25, arch: 0.014 }, nose: 0.82, mouth: 'grin', mw: 0.043, lip: 0xc95a58 });
-  M.def = { w: 'head', part: 'head' }; M.spot(H, 40 * D, HEAD + 0.122, 0.024, 0.0085, { col: 0x6b4a40, edge: flour, off: 0.002, seg: 11 }); M.spot(H, -30 * D, HEAD + 0.288, 0.016, 0.007, { col: 0x6b4a40, edge: flour, off: 0.002 });
+  neck(M, skin, 0.047); skull(M, H, { skin, blush: 0.8 }); face(M, H, { skin, iris, lash: 0x1c1012, lashes: 1, lid: 34, brow: { col: hair, thick: 0.0082, tilt: 0.03, y: 0.25, arch: 0.014 }, nose: 0.82, mouth: 'grin', mw: 0.043, lip: 0xc95a58 });
+  M.def = { w: 'head', part: 'head' }; M.spot(H, 40 * D, HEAD + 0.122, 0.024, 0.0085, { col: smudge, edge: flour, off: 0.002, seg: 11 }); M.spot(H, -30 * D, HEAD + 0.288, 0.016, 0.007, { col: smudge, edge: flour, off: 0.002 });
+  if (bare) return H;
   overHead(M, H, [[0, 0.3], [18, 0.292], [40, 0.262], [60, 0.215], [74, 0.13], [84, 0.08], [94, 0.15], [106, 0.205], [122, 0.14], [150, 0.085], [180, 0.075]], { rows: 8, seg: 23, off: (t, h) => 0.004 + 0.02 * sm(0, 0.35, t) + 0.0035 * Math.sin(h * 13), rim: true, inner: -0.002, col: hair, g: 0.5 });
   M.tube([[-0.02, 0.33, 0.028], [-0.06, 0.3, 0.018], [-0.095, 0.25, 0.012], [-0.118, 0.185, 0.008]].map(([x, y, o]) => [x, HEAD + y, H.z(x, HEAD + y) - o]), [0.012, 0.021, 0.018, 0.003], { col: hair, g: 0.5, seg: 6, up: [0, 0, 1], flat2: 0.6 });
   return H;
 }
 export function mechTail(M, hair = MECH.hair, tie = 0xffb84a) {
   M.def = { w: 'tail', limb: true }; M.tube([[0, 0.3, 0.12], [0, 0.345, 0.185], [0.004, 0.33, 0.245], [0.008, 0.25, 0.285], [0.004, 0.14, 0.285], [0, 0.04, 0.262], [0, -0.03, 0.275]].map(p => [p[0], HEAD + p[1], p[2]]), [0.026, 0.04, 0.054, 0.062, 0.056, 0.036, 0.003], { col: hair, g: 0.5, seg: 9 }); M.ball(0, HEAD + 0.335, 0.165, 0.036, 0.034, 0.02, { col: tie, seg: 9, rows: 5, rot: [-0.5, 0, 0] });
+}
+export function wrench(M, steel = 0xc6d0de, grip = 0xf2553d, gl = 0.8) {
+  // the big wrench across the back
+  const w = T(-0.005, 1.07, 0.178, 0.0, 0, -0.66), o = { w: 'prop', limb: true, m: w, g: gl, seg: 10 }, me = steel; M.tube([[0, -0.2, 0], [0, 0, 0], [0, 0.19, 0]], [0.022, 0.018, 0.024], { ...o, col: r => me, flat2: 0.6, up: [0, 0, 1] }); M.tube([[0, -0.13, 0], [0, 0.03, 0]], 0.0235, { ...o, col: grip, flat2: 0.72, up: [0, 0, 1], g: 0.4 });
+  for (const [y, r, op, dir] of [[0.235, 0.05, 48, 1], [-0.235, 0.042, 0, -1]]) { const pts = [], n = 10; for (let i = 0; i <= n; i++) { const h = (90 + op + ((360 - 2 * op) * i) / n) * D; pts.push([Math.cos(h) * r, y + dir * Math.sin(h) * r, 0]); } M.tube(pts, 0.019, { ...o, col: me, flat2: 0.9, up: [0, 0, 1], seg: 7 }); }
 }
 function mechanic(M) {
   const { skin } = MECH, den = 0x2f6fc4, dk = 0x24539a, st = 0xffb84a, tee = 0xfff1d6, P = new Prof(torsoRows({ w: 0.93, bust: 0.02, hip: 1.1, sh: 0.95 })), H = mechFace(M);
@@ -161,20 +167,18 @@ function mechanic(M) {
   arms(M, { skin, cloth: tee, sleeve: 0.15, cuff: st, cuffW: 0.02, loose: 1.45, r: 0.93, handS: 1.08, band: null }); M.def = { w: 'armL', limb: true }; M.lathe([[0.05, -0.018], [0.058, -0.018], [0.06, 0], [0.058, 0.018], [0.05, 0.018]], { col: 'T', seg: 12, m: T(-SH[0], SH[1] - 0.175, 0) });
   for (const [S, s] of SIDES) { M.lathe([[0.038, -0.012], [0.045, -0.012], [0.044, 0.02], [0.038, 0.02]], { col: s > 0 ? 0x5b3a2a : 'T', w: 'fore' + S, limb: true, seg: 11, m: T(s * SH[0], SH[1] - 0.405, 0) }); M.ball(s * (SH[0] + 0.036), SH[1] - 0.3, -0.012, 0.007, 0.03, 0.017, { col: 0x6b4a40, w: 'fore' + S, limb: true, seg: 7, rows: 5 }); }
   legs(M, { cloth: den, flare: 1.18, r: 0.97, cuff: 0x9cc4f2, knee: dk, to: 0.135 }); M.def = { part: 'x' }; shoes(M, { col: 0xb8743a, sole: 0x5b3a2a, toe: 0x9a5c2c, lace: 0xffe3b5, high: 0.165 });
-  // the big wrench across the back
-  const w = T(-0.005, 1.07, 0.178, 0.0, 0, -0.66), o = { w: 'prop', limb: true, m: w, g: 0.8, seg: 10 }, me = 0xc6d0de; M.tube([[0, -0.2, 0], [0, 0, 0], [0, 0.19, 0]], [0.022, 0.018, 0.024], { ...o, col: r => me, flat2: 0.6, up: [0, 0, 1] }); M.tube([[0, -0.13, 0], [0, 0.03, 0]], 0.0235, { ...o, col: 0xf2553d, flat2: 0.72, up: [0, 0, 1], g: 0.4 });
-  for (const [y, r, op, dir] of [[0.235, 0.05, 48, 1], [-0.235, 0.042, 0, -1]]) { const pts = [], n = 10; for (let i = 0; i <= n; i++) { const h = (90 + op + ((360 - 2 * op) * i) / n) * D; pts.push([Math.cos(h) * r, y + dir * Math.sin(h) * r, 0]); } M.tube(pts, 0.019, { ...o, col: me, flat2: 0.9, up: [0, 0, 1], seg: 7 }); }
+  wrench(M);
 }
 
 export const GAME = { skin: 0xf3c6a2, hair: 0x241a22 };
-export function gameFace(M, { skin, hair, tufts = 1 } = GAME) {
+export function gameFace(M, { skin, hair, tufts = 1, tip = hair } = GAME) {
   const H = headProf({ jaw: -0.05 });
   neck(M, skin, 0.05); skull(M, H, { skin, blush: 0.9, ears: 0 }); face(M, H, { skin, iris: 0x3f6a4a, lid: 22, brow: { col: hair, thick: 0.0095, tilt: 0.0, y: 0.243, arch: 0.008 }, nose: 0.88, mouth: 'smirk', mw: 0.05 });
   M.def = { w: 'head', part: 'head' };
   overHead(M, H, [[0, 0.285], [50, 0.255], [68, 0.19], [84, 0.11], [100, 0.11], [130, 0.07], [180, 0.04]], { rows: 7, seg: 22, off: (t, h) => 0.005 + 0.028 * sm(0, 0.35, t) + 0.006 * Math.sin(h * 8 + t * 6), rim: true, inner: -0.002, col: hair, g: 0.45 });
-  const tuft = (x0, y0, x1, y1, o0, o1, r) => M.tube([[x0, HEAD + y0, H.z(Math.min(0.14, Math.max(-0.14, x0)), HEAD + y0) - o0], [(x0 + x1) / 2 + 0.006, HEAD + (y0 + y1) / 2 + 0.006, H.z((x0 + x1) / 2, HEAD + (y0 + y1) / 2) - (o0 + o1) / 2 - 0.013], [x1, HEAD + y1, H.z(x1, HEAD + y1) - o1]], [r * 0.7, r, 0.002], { col: hair, g: 0.45, seg: 6, flat2: 0.6, up: [0, 0, 1] });
+  const tuft = (x0, y0, x1, y1, o0, o1, r) => M.tube([[x0, HEAD + y0, H.z(Math.min(0.14, Math.max(-0.14, x0)), HEAD + y0) - o0], [(x0 + x1) / 2 + 0.006, HEAD + (y0 + y1) / 2 + 0.006, H.z((x0 + x1) / 2, HEAD + (y0 + y1) / 2) - (o0 + o1) / 2 - 0.013], [x1, HEAD + y1, H.z(x1, HEAD + y1) - o1]], [r * 0.7, r, 0.002], { col: r => (r >= 2 ? tip : hair), g: 0.45, seg: 6, flat2: 0.6, up: [0, 0, 1] });
   tuft(0.03, 0.335, -0.03, 0.235, 0.02, 0.01, 0.026); tuft(-0.02, 0.33, -0.088, 0.225, 0.02, 0.01, 0.026); tuft(0.06, 0.32, 0.03, 0.243, 0.018, 0.008, 0.023); tuft(0.09, 0.3, 0.098, 0.215, 0.015, 0.008, 0.021);
-  if (!M.low) for (const [h, y, l, r] of [[180, 0.08, 0.05, 0.03], [150, 0.09, 0.05, 0.028], [-150, 0.09, 0.05, 0.028], [165, 0.2, 0.035, 0.03], [-160, 0.22, 0.04, 0.03], [128, 0.13, 0.04, 0.026], [-128, 0.13, 0.04, 0.026]]) { const p = H.pt(h * D, HEAD + y, 0.018), q = H.pt(h * D, HEAD + y - l, 0.036), z = H.pt(h * D, HEAD + y - l * 1.9, 0.046); M.tube([p, q, z], [r * 0.8, r * 0.75, 0.002], { col: hair, g: 0.45, seg: 6, flat2: 0.6 }); }
+  if (!M.low) for (const [h, y, l, r] of [[180, 0.08, 0.05, 0.03], [150, 0.09, 0.05, 0.028], [-150, 0.09, 0.05, 0.028], [165, 0.2, 0.035, 0.03], [-160, 0.22, 0.04, 0.03], [128, 0.13, 0.04, 0.026], [-128, 0.13, 0.04, 0.026]]) { const p = H.pt(h * D, HEAD + y, 0.018), q = H.pt(h * D, HEAD + y - l, 0.036), z = H.pt(h * D, HEAD + y - l * 1.9, 0.046); M.tube([p, q, z], [r * 0.8, r * 0.75, 0.002], { col: r => (r >= 2 ? tip : hair), g: 0.45, seg: 6, flat2: 0.6 }); }
   if (tufts) M.tube([[0.0, HEAD + 0.37, 0.0], [0.025, HEAD + 0.41, 0.012], [0.055, HEAD + 0.425, 0.0]], [0.028, 0.018, 0.002], { col: hair, g: 0.45, seg: 6 });
   return H;
 }
