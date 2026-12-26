@@ -25,7 +25,7 @@ import { keepInk } from './paint/backlog.js';
 import { createSoloCup } from './cup/solo.js';
 import { createCupScreens } from './cup/index.js';
 
-const net = createNet({ look: () => wallet.look }), lobby = createLobby(net, { phone, onSolo: (name, mode) => { myName = name; go('solo', mode); }, onNames: () => music.names() }); createResults(net); keepInk(net); const prizes = createPrizes(wallet); prizes.watch(net); lobby.visible(false);
+const net = createNet({ look: () => wallet.look }), lobby = createLobby(net, { phone, onSolo: (name, mode) => { myName = name; go('solo', mode); }, onNames: () => music.names() }); createResults(net); keepInk(net); const prizes = createPrizes(wallet, { spot: () => cups.spot }); prizes.watch(net); lobby.visible(false);
 const menu = createSoloMenu({ onRace: o => { go('race'); race.solo(o.kart, o.laps, o.track, o.bots); }, onWar: o => soloWar(o), onPaint: o => soloWar(o, 'paint'), onBomb: o => soloWar(o, 'bomb'), onCup: o => cup.start(o), onBack: () => go('front') });
 const music = createMusic({ front: lobby.root, solo: menu.root });
 let stage = null, myName = '', where = 'front', world = null, tracks = null, race = null, raceDone = false, war = null, warNet = null, warKind = '', warNo = 0, warResults = null, up = false, couch = null, tour = null, ahead = 0; // ahead: the number of a war or paint client that is made ready behind the cup's table
@@ -43,7 +43,7 @@ const cup = createSoloCup({ name: () => myName, look: () => wallet.look, toTable
 const alone = { view: () => cup.view(), next: () => cup.next(), again: () => cup.again(), leave: () => { cup.stop(); go('solo', 'cup'); }, home: () => { cup.stop(); go('front'); } };
 // The map that the war or paint client stands in, taken out of it before it goes: { kind, id, enter(scene), leave(scene), update(dt, camera), dispose() } or null
 const handOver = kind => { const k = onFoot(kind) && warKind === kind ? war?.takePlace?.() ?? null : null; if (k) { warNo++; war.dispose(); if (warNet !== net) warNet.close(); war = warNet = null; warResults?.root.remove(); warResults = null; } return k; };
-const cups = createCupScreens({ net, stage: () => stage, tracks: () => tracks, handOver, quality, onChange: () => { cover(); curtain(); }, onAhead: k => { if (warNet !== net || warKind !== k) startWar(net, k, true); } });
+const cups = createCupScreens({ net, stage: () => stage, tracks: () => tracks, handOver, quality, onChange: () => { cover(); curtain(); prizes.place(); }, onAhead: k => { if (warNet !== net || warKind !== k) startWar(net, k, true); } });
 const tellRound = (kind, place) => { const { round, modes } = cup.on ? cup.view() : net.room.cup; announce(kind, place, () => T`${T('كأس قاقو')}، ${T`جولة ${round + 1} من ${modes.length}`}`); };
 
 // where: front (the start menu, room) | cup (between the rounds of a cup alone) | solo (the pages with the choices for playing alone) | race (alone) | war (a war, a paint match or a round with the bomb alone) | couch (phones are the joysticks) | shop (the skins). Online matches start on top of 'front' by themselves.

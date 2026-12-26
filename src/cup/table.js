@@ -105,7 +105,7 @@ export function createCupTable({ parent = document.body, on = {} } = {}) {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); v.over ? on.back?.() : out(); } else if (e.key === 'Enter' && !e.target.closest?.('button')) { e.preventDefault(); if (v.over) on.back?.(); else if (!go.hidden && !go.disabled) go.click(); }
   });
   return {
-    root, draw, out, get shown() { return !root.hidden; },
+    root, side: root.querySelector('.ct-side'), draw, out, get shown() { return !root.hidden; },
     show(view) {
       const fresh = root.hidden, ids = view.rows.map(p => p.id).join(), was = v && v.rows.map(p => p.id).join(), key = `${view.round}:${view.quit ? 1 : 0}:${view.rows.map(p => `${p.id}=${p.total}`)}`; v = view;
       old = view.round > 0 ? before(view) : null; const news = fresh && view.round > 0 && !view.over && !view.quit && seen !== key; // over: the podium has told it already

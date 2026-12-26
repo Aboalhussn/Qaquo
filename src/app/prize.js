@@ -1,5 +1,6 @@
 // Beads and points after a match: a small strip over the results, for a few seconds. Real matches only (a minute of play or more), each one once.
 //   const prizes = createPrizes(wallet); prizes.watch(net)      a room, or a war / paint match alone
+//   spot() in the options: where the cup wants it now: an element (the column beside its table), 'pod' (on its podium), 'wait' (nowhere yet, it is loading), 'gone' (the next round is drawn) or null; prizes.place() after that changed
 //   prizes.race(results, ids, seconds, couch)   the end of a race that is not online: ids = the players here (phones on the couch share this wallet, the best of them counts)
 import './prize.css';
 import { T } from '../lang/index.js';
@@ -7,18 +8,20 @@ import { STEPS, prize } from '../../shared/skins/index.js';
 import { present } from '../skins/icons.js';
 const el = (cls, html = '') => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; return e; };
 
-export function createPrizes(wallet, { now = () => performance.now(), parent = document.body } = {}) {
-  let box = null, hiding = 0; const hide = () => { clearTimeout(hiding); box?.remove(); box = null; };
+export function createPrizes(wallet, { now = () => performance.now(), parent = document.body, spot = () => null } = {}) {
+  let box = null, hiding = 0, at = null; const hide = () => { clearTimeout(hiding); box?.remove(); box = null; at = null; };
+  // Into its place, where its seven seconds begin anew
+  function place() { const to = spot(); if (!box || to === at) return; if (to === 'gone' || (!to && at)) return hide(); at = to; clearTimeout(hiding); box.remove(); if (to === 'wait') return; box.classList.toggle('pz-side', to instanceof Element); box.classList.toggle('pz-pod', to === 'pod'); (to instanceof Element ? to : parent).append(box); hiding = setTimeout(hide, 7000); }
   function show(got, before, top) {
-    hide(); const next = wallet.next, chest = got.chests[0], at = chest ? STEPS : next.points, c = present(chest || next.chest); box = el('pz' + (chest ? ' pz-chest' : '')); box.setAttribute('role', 'status');
+    hide(); const next = wallet.next, chest = got.chests[0], full = chest ? STEPS : next.points, c = present(chest || next.chest); box = el('pz' + (chest ? ' pz-chest' : '')); box.setAttribute('role', 'status');
     const beads = el('pz-beads', c.beads), b = document.createElement('bdi'); b.dir = 'ltr'; b.textContent = `+${got.beads}`; beads.append(b); beads.setAttribute('aria-label', T`+${got.beads} خرزة`);
-    const way = el('pz-way', c.svg), dots = el('pz-dots'); for (let i = 0; i < STEPS; i++) dots.append(el(i < at ? (i >= before ? 'on new' : 'on') : '')); const say = document.createElement('p'); say.textContent = chest ? T`صندوق ببلاش: ${c.name}` : T`${at} من ${STEPS} للصندوق الجاي`; way.append(dots); box.append(beads, way, say);
-    if (top || (document.querySelector('.fin:not([hidden])') && matchMedia('(max-height:560px) and (orientation:landscape)').matches)) box.classList.add('pz-top'); parent.append(box); hiding = setTimeout(hide, 7000);
+    const way = el('pz-way', c.svg), dots = el('pz-dots'); for (let i = 0; i < STEPS; i++) dots.append(el(i < full ? (i >= before ? 'on new' : 'on') : '')); const say = document.createElement('p'); say.textContent = chest ? T`صندوق ببلاش: ${c.name}` : T`${full} من ${STEPS} للصندوق الجاي`; way.append(dots); box.append(beads, way, say);
+    if (top || (document.querySelector('.fin:not([hidden])') && matchMedia('(max-height:560px) and (orientation:landscape)').matches)) box.classList.add('pz-top'); at = undefined; place();
   }
   // { place, of, won, ms }: what was played -> what was given, or null
   function give({ ms, top = false, ...how }) { const p = prize({ ...how, minutes: ms / 60000 }); if (!p) return null; const before = wallet.next.points, got = wallet.give({ ...p, why: 'match' }); if (got) show(got, before, top); return got; }
   return {
-    give, hide,
+    give, hide, place,
     watch(net) {
       // The time really played, by the match's own clock: neither the countdown nor a pause counts. After a reload in the middle the first part still counts,
       // when this page was in the match before; somebody who comes late starts now.

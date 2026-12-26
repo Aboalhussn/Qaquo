@@ -25,7 +25,7 @@ export function createCupScreens({ net, stage, tracks, handOver, quality, onChan
     load().then(() => { const kept = map; map = null; if (stale()) return void kept?.dispose(); return podium.show(look(), { kind, id: v.places[kind], kept }); }).then(() => { loading.busy(null); if (stale()) { podium.hide(); if (from) show(); } onChange(); }, e => { console.warn(e); loading.busy(null); if (stale()) return; map?.dispose(); map = null; if (from) { table.show(look()); onChange(); } });
   }
   const api = {
-    get shown() { return !!from; }, get covers() { return table.shown || draw.shown; }, get podium() { return podium; }, table, draws: draw,
+    get shown() { return !!from; }, get covers() { return table.shown || draw.shown; }, get podium() { return podium; }, /* where the strip with a round's beads may stand, see app/prize.js */ get spot() { return !from ? null : draw.shown ? 'gone' : table.shown && !full ? table.side : podium?.shown && !full ? 'pod' : 'wait'; }, table, draws: draw,
     open(source, kept = null) { if (from !== source) { run++; asked = 0; } from = source; full = false; map?.dispose(); map = kept; const v = from.view(); show(); if (!v.over && v.round === v.modes.length - 1) load().catch(() => {}); },
     close() { if (!from) return; from = null; run++; asked = 0; clearTimeout(soon); clearTimeout(turn); table.hide(); draw.hide(); if (podium?.shown) podium.hide(); onChange(); },
     update(dt) { if (!podium?.shown) return false; if (!full) podium.update(dt); return true; },
