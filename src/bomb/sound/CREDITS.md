@@ -17,7 +17,8 @@ Steps and landings (ShoeConcrete), clothes, punches, swooshes, toon boings, cloc
 | fuse | Simple Fuse Sound (`fuse`) | themightyglider | opengameart.org/content/simple-fuse-sound |
 | fuse | Fire Crackling (`fire-crackling`) | AntumDeluge | opengameart.org/content/fire-crackling |
 | near | Heartbeat, single sound (`heart`) | qubodup | opengameart.org/content/heartbeat-single-sound |
-| boom, sky | 25 CC0 bang / firework SFX (`bang_* cannon_* fw_*`) | rubberduck | opengameart.org/content/25-cc0-bang-firework-sfx |
+| boom | "Dynamite explosion in the mountain" and, quieter under it, "Big dynamite explosion in an open mine (Chile)": two real blasts, cut, eq, levelled | felix.blume (CC0 1.0) | freesound.org/people/felix.blume/sounds/251401 , /475780 |
+| sky | 25 CC0 bang / firework SFX (`bang_* cannon_* fw_*`) | rubberduck | opengameart.org/content/25-cc0-bang-firework-sfx |
 | pass, back, sky, lose, box, fall | Slide Whistle, Aug 2021 (`sw_*`) | Ben Burnes (Abstraction) | github.com/lavenderdotpet/CC0-Public-Domain-Sounds |
 | go | Bicycle Horn (`horn`) | AntumDeluge | opengameart.org/content/bicycle-horn |
 | slide | Scrapes (`scrape*`) | AntumDeluge | opengameart.org/content/scrapes |
