@@ -6,7 +6,7 @@ import './ui.css';
 import { PADS } from '../../shared/pads.js';
 import { COLORS } from '../../shared/config.js';
 import { CARS } from '../net/cars.js';
-import { placeOf } from '../../shared/places/index.js';
+import { choiceOf } from '../../shared/places/index.js';
 import { placePic } from '../app/places.js';
 import { createPages, placePicker, radios, row } from '../app/pages.js';
 import { LAP_CHOICES } from '../race/sim/config.js';
@@ -85,7 +85,7 @@ export function createCouchUi({ session, link, qrSvg, lan = null, onOpen = () =>
     for (const [k, e] of Object.entries(pages)) e.hidden = k !== phase; root.classList.toggle('cc-dim', phase === 'paused');
     if (phase === 'lobby') {
       seats.forEach((s, i) => s.draw(players.find(p => p.seat === i))); for (const r of [placeR, lapR, cpuR]) r.draw();
-      const p = placeOf('race', session.track), src = placePic('race', p.id); if (briefPic.getAttribute('src') !== src) briefPic.src = src; set(briefT, 'textContent', p.name); set(briefS, 'textContent', `${lapText(laps)}، ${cpu ? 'ويه' : 'بدون'} سيارات كمبيوتر`);
+      const p = choiceOf('race', session.track), src = placePic('race', p.id); if (briefPic.getAttribute('src') !== src) briefPic.src = src; set(briefT, 'textContent', p.name); set(briefS, 'textContent', `${lapText(laps)}، ${cpu ? 'ويه' : 'بدون'} سيارات كمبيوتر`);
       startB.disabled = !canStart; startWhy.hidden = canStart; set(startWhy, 'textContent', players.length ? 'كل التلفونات منقطعة' : 'ننتظر أول تلفون');
     } else if (phase === 'paused') {
       const off = players.filter(p => !p.on); onB.disabled = !canStart; pausedQr.hidden = canStart && !off.length; set(alone, 'textContent', !canStart ? 'ماكو ولا تلفون مربوط. صوّروا الكود وارجعوا.' : off.length === 1 ? `انقطع تلفون ${off[0].name}. يصوّر الكود ويرجع.` : 'اكو تلفونات انقطعت. يصوّرون الكود ويرجعون.');

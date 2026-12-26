@@ -4,7 +4,7 @@ import './pad.css';
 import { isKey, PADS } from '../../shared/pads.js';
 import { CFG, COLORS } from '../../shared/config.js';
 import { CARS as NAMES } from '../net/cars.js';
-import { PLACES, placeOf } from '../../shared/places/index.js';
+import { PLACES, RANDOM, choiceOf } from '../../shared/places/index.js';
 import { placePic } from '../app/places.js';
 import { css, el, inkOn, setClass, setText } from '../race/ui/dom.js';
 import { UI } from '../race/ui/icons.js';
@@ -78,8 +78,8 @@ const late = el('p', 'late', '', lobby), grid = el('div', 'karts', '', lobby); g
 const tiles = CARS.map(c => { const b = btn('kart', '', grid, () => up({ k: 'kart', kart: c.id })); b.style.setProperty('--p', c.color); b.append(pic(c)); el('span', '', c.name, b); b.who = el('small', '', '', b); b.car = c; return b; });
 const side = el('div', 'side', '', lobby), people = el('ul', 'people', '', side), brief = btn('brief', '<img alt=""><span><b></b><small></small></span><em>غيّر</em>', side, () => turn('rules'));
 // The rules are a page before the cars. Whoever comes first starts there; the others land on the cars and may open it.
-const rules = el('div', 'rules', '', lobby), n = PLACES.race.length, cols = n < 2 ? 1 : n < 5 ? 2 : 3, spare = (cols - n % cols) % cols, tracks = el('div', 'tracks', '', rules); tracks.style.setProperty('--c', cols); tracks.setAttribute('role', 'group'); tracks.setAttribute('aria-label', 'الحلبة');
-const trackB = PLACES.race.map((p, i) => { const b = btn('', `<img src="${placePic('race', p.id)}" alt="" draggable="false">`, tracks, () => up({ k: 'track', track: p.id })); el('span', '', p.name, b); b.id_ = p.id; if (!i && spare) b.style.gridColumn = `span ${spare + 1}`; return b; });
+const rules = el('div', 'rules', '', lobby), places = [...PLACES.race, RANDOM], n = places.length, cols = n < 2 ? 1 : n < 5 ? 2 : 3, spare = (cols - n % cols) % cols, tracks = el('div', 'tracks', '', rules); tracks.style.setProperty('--c', cols); tracks.setAttribute('role', 'group'); tracks.setAttribute('aria-label', 'الحلبة');
+const trackB = places.map((p, i) => { const b = btn('', `<img src="${placePic('race', p.id)}" alt="" draggable="false">`, tracks, () => up({ k: 'track', track: p.id })); el('span', '', p.name, b); b.id_ = p.id; if (!i && spare) b.style.gridColumn = `span ${spare + 1}`; return b; });
 const opts = el('div', 'opts', '', rules), nextB = btn('big go', 'التالي', rules, () => turn('car')); let page = null; const turn = p => { page = p; draw(); lobby.scrollTop = 0; };
 const lapBox = el('div', 'seg', '', opts); lapBox.setAttribute('role', 'group'); lapBox.setAttribute('aria-label', 'كم لفة');
 el('span', '', 'لفات', lapBox);
@@ -135,7 +135,7 @@ function draw() {
 }
 function drawLobby(s) {
   const running = s.phase !== 'lobby', ruling = !running && (page ||= s.players.filter(p => p.on).length > 1 ? 'car' : 'rules') === 'rules'; setClass(lobby, 'ruling', ruling); rules.hidden = !ruling; grid.hidden = side.hidden = ruling; setText(outB, running || ruling ? 'اطلع' : 'القواعد');
-  const T = placeOf('race', s.track), [bi, bs] = brief.children, src = placePic('race', T.id); if (bi.getAttribute('src') !== src) bi.src = src; setText(bs.firstChild, T.name); setText(bs.lastChild, LAPT(s.laps)); for (const b of trackB) b.setAttribute('aria-pressed', b.id_ === T.id);
+  const T = choiceOf('race', s.track), [bi, bs] = brief.children, src = placePic('race', T.id); if (bi.getAttribute('src') !== src) bi.src = src; setText(bs.firstChild, T.name); setText(bs.lastChild, LAPT(s.laps)); for (const b of trackB) b.setAttribute('aria-pressed', b.id_ === T.id);
   setText(title, ruling ? '1 من 2: القواعد' : running ? 'اختار سيارتك' : `${s.players.filter(p => p.on).length} لاعبين`.replace(/^1 لاعبين/, 'لاعب واحد').replace(/^2 لاعبين/, 'لاعبين اثنين'));
   late.hidden = !running; setText(late, 'السباق ماشي هسه، تدخل بالسباق الجاي. اختار سيارتك بين ما يخلص');
   for (const b of tiles) {

@@ -1,0 +1,7 @@
+/* over everything, the loading picture too; never in the way of a finger */
+.drawn{position:fixed;z-index:120;inset:calc(env(safe-area-inset-top,0px) + 15vh) 0 auto;margin:auto;width:max-content;max-width:92vw;display:flex;align-items:center;gap:12px;padding:7px;padding-inline-end:22px;border-radius:20px;background:#fffdf6;color:#2a3160;box-shadow:0 6px 0 rgba(20,26,66,.35);font-family:Cairo,system-ui,sans-serif;pointer-events:none;animation:drawn 3.6s both}
+.drawn img{width:104px;height:58px;object-fit:cover;border-radius:14px}.drawn span{display:grid;line-height:1.3}.drawn small{font-size:14px;font-weight:700}.drawn b{font-size:21px;font-weight:900}
+/* the war's shop opens at once: one small line in its head, off the prices */
+body:has(.wb-shop:not([hidden])) .drawn{top:calc(env(safe-area-inset-top,0px) + 14px);padding:4px;padding-inline-end:12px;gap:8px;border-radius:13px;background:#5b3fe0;color:#fff;box-shadow:none}body:has(.wb-shop:not([hidden])) .drawn img{width:48px;height:27px;border-radius:9px}body:has(.wb-shop:not([hidden])) .drawn small{display:none}body:has(.wb-shop:not([hidden])) .drawn b{font-size:16px}
+@keyframes drawn{0%{opacity:0;transform:translateY(-26px) scale(.9)}8%{opacity:1;transform:scale(1.04)}13%,90%{opacity:1;transform:none}to{opacity:0;transform:translateY(-14px)}}
+@media (prefers-reduced-motion:reduce){.drawn{animation:none}}

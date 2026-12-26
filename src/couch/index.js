@@ -3,6 +3,7 @@
 import { KARTS } from '../race/karts/index.js';
 import { createScreenLink } from './link.js';
 import { createSession } from './session.js';
+import { announce } from '../app/drawn.js';
 import { createCouchUi } from './ui.js';
 import { qrSvg } from './qr.js';
 
@@ -30,7 +31,7 @@ export async function createCouch({ race, onOpen, onClose }) {
       for (const id of e.type === 'bump' ? [e.kart, e.other] : [e.kart]) if (/^s\d$/.test(id) && session.isOn(id)) link.down({ k: 'buzz', ms }, +id[1]);
     }
   }
-  session.on('start', ({ locals, ...o }) => { huds.clear(); race.start({ ...o, couch: { locals, read: session.read, onFrame: tell, onFinish: r => session.finish(r) } }); });
+  session.on('start', ({ locals, ...o }) => { huds.clear(); if (o.pick === 'random') announce('race', o.track); race.start({ ...o, couch: { locals, read: session.read, onFrame: tell, onFinish: r => session.finish(r) } }); });
   session.on('pause', on => { race.pause(on); if (!on) huds.clear(); }); session.on('stop', () => race.stop());
   document.addEventListener('visibilitychange', () => { if (document.hidden) session.pause(); });
 

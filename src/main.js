@@ -4,6 +4,8 @@ import { loading } from './app/loading.js';
 import { createStage } from './app/stage.js';
 import { createBack } from './app/back.js';
 import { phone } from './app/phone.js';
+import { announce } from './app/drawn.js';
+import { PLACE_KEY } from '../shared/places/index.js';
 import { createSoloMenu } from './app/solo.js';
 import { createMusic } from './app/music.js';
 import { createWorld } from './world/index.js';
@@ -45,20 +47,20 @@ async function soloWar(o, kind = 'war') {
   go('war'); loading.busy('نجهّز الساحة'); let solo; try { solo = kind === 'paint' ? (await import('./paint/solo.js')).createPaintSolo : (await import('./battle/solo.js')).createSolo; } catch (e) { return loading.fail('load', e); } if (where !== 'war') return;
   const n = solo({ name: myName, ...o }), hold = n.pause; warResults = createResults(n); n.on('left', () => go('solo', kind));
   n.pause = on => hold(on || !!document.querySelector('.wb-play:not([hidden])')); // the countdown waits behind "press to play"
-  if (!await startWar(n, kind)) return; n.on('start', () => war?.input.play()); /* the press on start or rematch also takes the mouse, when the browser still counts it */ n.start();
+  if (!await startWar(n, kind)) return; n.on('start', r => { if (n.room.drawn) announce(kind, r[PLACE_KEY[kind]]); }); n.on('start', () => war?.input.play()); /* the press on start or rematch also takes the mouse, when the browser still counts it */ n.start();
 }
 function endSoloWar() { if (!warNet || warNet === net) return; const n = warNet; warNo++; loading.busy(null); war?.dispose(); war = warNet = null; n.close(); warResults?.root.remove(); warResults = null; }
 
 let ready = null;
 const meet = r => { const other = () => warNet !== net || warKind !== r.kind; if (onFoot(r?.kind) && other()) ready.then(() => { if (online() === r.kind && other()) startWar(net, r.kind); }); curtain(); };
-net.on('start', meet); net.on('joined', ({ race: r }) => { if (where !== 'front') go('front'); meet(r); }); for (const e of ['room', 'left', 'results']) net.on(e, curtain);
+net.on('start', r => { const k = r?.kind || 'race'; if (net.room?.[PLACE_KEY[k]] === 'random') announce(k, r[PLACE_KEY[k]]); }); net.on('start', meet); net.on('joined', ({ race: r }) => { if (where !== 'front') go('front'); meet(r); }); for (const e of ['room', 'left', 'results']) net.on(e, curtain);
 
 async function build() {
   const { renderer, scene, camera } = stage;
   await loading.step(0.75, 'نبني الجزيرة', 6000); world = await createWorld(scene, { quality, renderer });
   await loading.step(0.95, 'نجهّز السيارات', 2500); const { createRaceMode } = await import('./race/index.js');
   tracks = createTracks({ scene, renderer, quality, island: world });
-  race = await createRaceMode({ renderer, scene, camera, world, tracks, quality, net, onQuit: quitRace, onStart: () => queueMicrotask(curtain), onLoad: on => loading.busy(on ? 'نجهّز الحلبة' : null) });
+  race = await createRaceMode({ renderer, scene, camera, world, tracks, quality, net, onQuit: quitRace, onDraw: id => announce('race', id), onStart: () => queueMicrotask(curtain), onLoad: on => loading.busy(on ? 'نجهّز الحلبة' : null) });
   couch = await createCouch({ race, onOpen: joined => up && where === 'front' && !net.room && go('couch', joined), onClose: () => go('front') });
 }
 // After a page reload inside a room: wait a little for the room, so the first screen is the right one.

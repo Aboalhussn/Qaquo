@@ -3,13 +3,13 @@
 import { BTN, PADS } from '../../shared/pads.js';
 import { emptyInput } from '../race/sim/state.js';
 import { createLatch } from '../race/input/latch.js';
-import { PLACES, isPlace } from '../../shared/places/index.js';
+import { PLACES, isChoice, drawPlace } from '../../shared/places/index.js';
 import { LAP_CHOICES, DEFAULT_LAPS } from '../race/sim/config.js';
 
 const NAMES = Object.keys(BTN), cleanName = s => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f<>]/g, '').trim().slice(0, 14);
 export function createSession({ link, karts, now = () => performance.now() }) {
   const subs = {}, fire = (k, v) => (subs[k] || []).slice().forEach(f => f(v));
-  const seats = new Map(); let phase = 'lobby', opened = false, laps = DEFAULT_LAPS, track = PLACES.race[0].id, cpu = true, results = null;
+  const seats = new Map(); let phase = 'lobby', opened = false, laps = DEFAULT_LAPS, track = PLACES.race[0].id, cpu = true, results = null, played = null;
   const freeKart = () => { const used = [...seats.values()].map(p => p.kart); return karts.find(k => !used.includes(k)) ?? karts[0]; };
   const list = () => [...seats.values()].sort((a, b) => a.seat - b.seat);
   const brief = p => ({ seat: p.seat, name: p.name, kart: p.kart, on: p.on });
@@ -44,7 +44,7 @@ export function createSession({ link, karts, now = () => performance.now() }) {
     get canStart() { return list().some(p => p.on); },
     // open: the couch screens are up. close: back to the front page; the phones stay seated.
     open() { opened = true; changed(); }, close() { if (phase !== 'lobby') s.lobby(); opened = false; changed(); },
-    setLaps(n) { if (LAP_CHOICES.includes(n) && (phase === 'lobby' || phase === 'results')) laps = n; changed(); }, setTrack(id) { if (isPlace('race', id) && (phase === 'lobby' || phase === 'results')) track = id; changed(); }, setCpu(on) { if (phase === 'lobby' || phase === 'results') cpu = !!on; changed(); },
+    setLaps(n) { if (LAP_CHOICES.includes(n) && (phase === 'lobby' || phase === 'results')) laps = n; changed(); }, setTrack(id) { if (isChoice('race', id) && (phase === 'lobby' || phase === 'results')) track = id; changed(); }, setCpu(on) { if (phase === 'lobby' || phase === 'results') cpu = !!on; changed(); },
     // A kart somebody else has stays theirs. A phone that is gone does not hold one back: the two swap.
     setKart(seat, id) { const p = seats.get(seat), other = list().find(q => q.kart === id && q.seat !== seat); if (p && karts.includes(id) && (phase === 'lobby' || phase === 'results' || p.late) && !other?.on) { if (other) other.kart = p.kart; p.kart = id; } changed(); },
     kick(seat) { seats.delete(seat); link.kick(seat); changed(); },
@@ -53,7 +53,7 @@ export function createSession({ link, karts, now = () => performance.now() }) {
       results = null; for (const p of seats.values()) p.late = !p.on;
       go('race'); const mine = list().filter(p => !p.late), players = mine.map(p => ({ id: 's' + p.seat, kart: p.kart, name: p.name }));
       if (cpu) for (const k of karts) if (!mine.some(p => p.kart === k) && players.length < PADS.max) players.push({ id: 'cpu-' + k, kart: k, cpu: true });
-      fire('start', { laps, track, seed: (Math.random() * 1e9) | 0, players, locals: mine.map(p => 's' + p.seat) });
+      played = drawPlace('race', track, played); fire('start', { laps, track: played, pick: track, seed: (Math.random() * 1e9) | 0, players, locals: mine.map(p => 's' + p.seat) });
     },
     pause() { if (phase === 'race') { go('paused'); fire('pause', true); } }, resume() { if (phase === 'paused' && s.canStart) { go('race'); fire('pause', false); } },
     again() { if (phase === 'results') s.start(); },

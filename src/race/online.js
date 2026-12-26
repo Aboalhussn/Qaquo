@@ -48,7 +48,7 @@ export function createOnline(net, mode) {
   on('finish', m => { if (!active) return; const k = mode.sim.state.karts.find(q => q.id === m.id); if (!k) return; k.finished = true; k.finishTime = m.ms / 1000; k.place = m.pos; mode.push({ type: 'finish', kart: k.id, place: m.pos, time: k.finishTime }); });
   function end() { if (active) { active = false; mode.stop(); mode.hud.show('none'); } }
   // In the lobby the chosen track is fetched already, so the race starts without a wait.
-  let soon = 0; on('room', r => { clearTimeout(soon); if (r.kind === 'race' && r.state !== 'racing') soon = setTimeout(() => { if (net.room?.kind !== 'race' || net.room.state === 'racing' || net.room.track !== r.track) return; if (mode.has(r.track)) return net.ready(r.track); mode.load(r.track, true).then(ok => ok && net.ready(r.track)).catch(() => {}); }, 900); });
+  let soon = 0; on('room', r => { clearTimeout(soon); if (r.kind === 'race' && r.state !== 'racing' && r.track !== 'random') soon = setTimeout(() => { if (net.room?.kind !== 'race' || net.room.state === 'racing' || net.room.track !== r.track) return; if (mode.has(r.track)) return net.ready(r.track); mode.load(r.track, true).then(ok => ok && net.ready(r.track)).catch(() => {}); }, 900); });
   on('results', end); on('left', end); on('room', r => { if (r.state !== 'racing') end(); });
   begin(net.race);                                                   // it started while the page was still loading
 

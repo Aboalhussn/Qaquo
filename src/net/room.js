@@ -5,7 +5,7 @@ import { MODES } from '../app/modes.js';
 import { CFG, COLORS } from '../../shared/config.js';
 import { RULES, TEAMS, CHARACTERS } from '../../shared/battle/config.js';
 import { RULES as PAINT, TEAMS as SIDES, WEAPONS as ARMS, PAINTERS } from '../../shared/paint/config.js';
-import { PLACE_KEY, placeOf } from '../../shared/places/index.js';
+import { PLACE_KEY, choiceOf } from '../../shared/places/index.js';
 import { placePic } from '../app/places.js';
 import { personPic } from '../app/people.js';
 import { createPages, el, placePicker, radios, row } from '../app/pages.js';
@@ -50,7 +50,7 @@ export function createRoom({ net, share, linkP, noWifi, onLeave }) {
     ui.only(host ? null : 1); ui.text(ready ? START[kind] : 'كل فريق يحتاج لاعب'); codeB.textContent = chip.lastChild.textContent = r.code; ui.root.dataset.kind = kind; ui.root.classList.toggle('split', split);
     for (const k of KINDS) { blocks[k].hidden = k !== kind; who[k].box.hidden = k !== kind; } arms.hidden = !paint; teams.hidden = !split;
     for (const c of all) if (!c.kind || c.kind === kind) c.draw(c.rules ? !host : false);
-    const p = placeOf(kind, r[PLACE_KEY[kind]]), src = placePic(kind, p.id); if (briefPic.getAttribute('src') !== src) briefPic.src = src; briefT.textContent = p.name; briefS.textContent = [MODES.find(x => x.id === kind).name, kind === 'race' ? (r.laps === 2 ? 'لفتين' : `${r.laps} لفات`) : paint ? sizeText(r.size) : MODE[r.mode], foot && `${paint ? r.pminutes : r.minutes} دقايق`].filter(Boolean).join('، '); brief.disabled = !host;
+    const p = choiceOf(kind, r[PLACE_KEY[kind]]), src = placePic(kind, p.id); if (briefPic.getAttribute('src') !== src) briefPic.src = src; briefT.textContent = p.name; briefS.textContent = [MODES.find(x => x.id === kind).name, kind === 'race' ? (r.laps === 2 ? 'لفتين' : `${r.laps} لفات`) : paint ? sizeText(r.size) : MODE[r.mode], foot && `${paint ? r.pminutes : r.minutes} دقايق`].filter(Boolean).join('، '); brief.disabled = !host;
     const seat = q => { const i = el('i'), li = el('li', { className: q.on ? '' : 'off' }, i, el('div', {}, el('span', { textContent: q.name, title: q.name, dir: 'auto' }), el('small', { textContent: [foot ? '' : CARS[q.color]?.name, !q.on ? 'انقطع' : q.id === net.me ? 'إنت' : q.id === r.host ? 'المضيف' : ''].filter(Boolean).join('، ') })));
       if (paint) i.innerHTML = painterFace(q.char, hex(TEAM[q.team]?.color)); else if (foot) i.innerHTML = face(CHARACTERS[q.char]?.key); else i.append(el('img', { src: personPic('race', CARS[q.color]?.id), alt: '', draggable: false })); li.style.setProperty('--p', hex(split ? TEAM[q.team]?.color : COLORS[q.color])); return li; }, none = () => el('li', { className: 'empty', textContent: 'مكان فارغ' });
     if (split) { // a column for each team

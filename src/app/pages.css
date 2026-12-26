@@ -28,6 +28,9 @@
 .places button[aria-checked=true]:after{content:"";position:absolute;top:8px;inset-inline-end:8px;width:32px;height:32px;border-radius:50%;background:var(--yellow) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5.500 12.500 4.500 4.500 9-9.500' fill='none' stroke='%232a3160' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/76%}
 .places button:active{transform:scale(.98)}.qq .places button:focus-visible,.qq .who-grid button:focus-visible{outline:4px solid #fff;outline-offset:5px}
 .places button:disabled{cursor:default}
+/* a full grid of places: the random choice is a low strip under it */
+.places.strip{grid-template-rows:repeat(var(--rows),minmax(var(--low,92px),1fr));grid-auto-rows:var(--strip,58px)}.places.strip button:last-child{grid-column:1/-1}
+.places.strip button:last-child>span{inset:0;display:flex;align-items:center;justify-content:center;gap:12px;padding:0 44px;background:rgba(16,22,64,.5)}.places .die{flex:none;height:82%;width:auto}.places.strip button:last-child[aria-checked=true]>span{background:rgba(255,197,49,.9)}.places.strip button:last-child:after{top:50%;translate:0 -50%}
 .qq .pages .rules{align-content:space-evenly;gap:14px;padding:20px 22px}
 .rule{display:grid;gap:7px;font-size:17px}
 .qq .pages .pick{gap:7px}.qq .pages .pick button{flex:1 1 0;min-width:0;height:54px;padding:0 3px;font-size:20px;white-space:nowrap}
@@ -53,7 +56,7 @@
 /* a phone held upright: one column */
 @media (max-width:859px) and (min-height:561px){
  .qq .pages{width:min(100%,560px);height:100%;gap:11px}.pages>header{gap:9px;min-height:50px}.pages h2{font-size:28px}.steps{flex:1;min-width:0;margin:0;padding:4px;border-radius:19px;gap:3px}.qq .steps button{flex:1 1 auto;min-width:0;padding:0 4px;gap:5px;min-height:44px;font-size:16px;border-radius:15px}.steps i{width:24px;height:24px;font-size:15px}
- .p-rules{display:flex;flex-direction:column;gap:14px}.places{flex:1 0 auto;max-height:560px;grid-auto-rows:minmax(80px,1fr);gap:10px}.qq .places button{border-radius:16px}.places button>span{padding:18px 7px 4px;justify-items:center;text-align:center}.places b{font-size:14.500px;line-height:1.25}.places small{display:none}.places button[aria-checked=true]:after{width:25px;height:25px;top:5px;inset-inline-end:5px}
+ .p-rules{display:flex;flex-direction:column;gap:14px}.places{flex:1 0 auto;max-height:560px;grid-auto-rows:minmax(80px,1fr);gap:10px}.qq .places button{border-radius:16px}.places button>span{padding:18px 7px 4px;justify-items:center;text-align:center}.places b{font-size:14.500px;line-height:1.25}.places small{display:none}.places button[aria-checked=true]:after{width:25px;height:25px;top:5px;inset-inline-end:5px}.places.strip{--low:70px;--strip:46px}
  .qq .pages .rules{flex:none;padding:13px 14px;gap:9px}.rule{grid-template-columns:62px minmax(0,1fr);align-items:center;font-size:16px}.qq .pages .pick{gap:6px}.qq .pages .pick button{height:48px;font-size:18px}.qq .pages .seg button{height:46px;font-size:16px}
  .p-who,.p-who.with-arms{display:flex;flex-direction:column;gap:12px}.hero{flex:1 1 120px;min-height:120px;max-height:380px}.hero>b{font-size:22px;padding:1px 22px;margin-top:-16px;border-radius:16px}
  .who-grid{flex:none;grid-auto-rows:clamp(96px,15vh,150px);gap:10px}.who-grid.four{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:clamp(84px,13vh,130px);gap:8px}.qq .who-grid button{border-radius:16px}.who-grid b{font-size:14.500px;padding:1px 3px}
@@ -70,7 +73,7 @@
  .steps{padding:3px;border-radius:17px;justify-self:center}.qq .steps button{min-height:44px;padding:0 13px;gap:7px;font-size:16px;border-radius:14px}.steps i{width:24px;height:24px;font-size:15px}
  .qq .pages .back{min-height:48px;padding:3px 7px 3px 14px;font-size:16px;margin-bottom:5px;border-radius:16px}.qq .pages .go{min-height:48px;min-width:176px;padding:3px 18px;font-size:20px;margin-bottom:5px;gap:9px}.pages .mu-b{margin-bottom:5px}.pages .steps{margin-bottom:4px}
  .p-rules{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:12px}
- .places{grid-auto-rows:minmax(72px,1fr);gap:9px}.qq .places button{border-radius:14px}.places button>span{padding:13px 4px 3px;justify-items:center;text-align:center}.places b{font-size:13.500px;line-height:1.25}.places small{display:none}.places button[aria-checked=true]:after{width:23px;height:23px;top:4px;inset-inline-end:4px}.qq .places button[aria-checked=true]{box-shadow:0 0 0 4px var(--yellow)}
+ .places{grid-auto-rows:minmax(72px,1fr);gap:9px}.qq .places button{border-radius:14px}.places button>span{padding:13px 4px 3px;justify-items:center;text-align:center}.places b{font-size:13.500px;line-height:1.25}.places small{display:none}.places button[aria-checked=true]:after{width:23px;height:23px;top:4px;inset-inline-end:4px}.qq .places button[aria-checked=true]{box-shadow:0 0 0 4px var(--yellow)}.places.strip{--low:58px;--strip:40px}
  .qq .pages .rules{padding:8px 11px;gap:5px;border-radius:18px;align-content:space-evenly}.rule{grid-template-columns:55px minmax(0,1fr);align-items:center;gap:5px;font-size:14.500px}.qq .pages .pick{gap:4px}.qq .pages .pick button{height:clamp(44px,15vh,58px);font-size:18px}.qq .pages .seg{padding:3px;gap:3px}.qq .pages .seg button{height:clamp(44px,14vh,54px);font-size:16px}
  .p-who{grid-template-columns:minmax(0,.55fr) minmax(0,1.6fr);gap:14px}.p-who.with-arms{grid-template-columns:minmax(0,.5fr) minmax(0,.86fr) minmax(0,1.42fr);gap:11px}
  .hero>b{font-size:19px;padding:1px 17px;margin-top:-15px;border-radius:14px}

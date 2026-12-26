@@ -14,7 +14,7 @@
 // race.online says whether one is running. Lobby and results screens belong to src/net.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { PLACES } from '../../shared/places/index.js';
+import { PLACES, drawPlace } from '../../shared/places/index.js';
 import { STEP, MAX_KARTS, DEFAULT_LAPS } from './sim/config.js';
 import { createEnv } from './sim/env.js';
 import { createSim } from './sim/index.js';
@@ -33,8 +33,8 @@ import { createOnline } from './online.js';
 import { createRaceSound } from './sound.js';
 
 const PICS = import.meta.glob('./karts/pics/*.webp', { eager: true, query: '?url', import: 'default' });
-// tracks: src/world/tracks.js, when the page has more than the island. onLoad(true | false): a track is being fetched and built. onStart(): a race has begun.
-export async function createRaceMode({ renderer, scene, camera, world, tracks = null, onLoad = null, onStart = null, root = document.body, quality = 'high', net = null, onQuit = null }) {
+// tracks: src/world/tracks.js, when the page has more than the island. onLoad(true | false): a track is being fetched and built. onStart(): a race has begun. onDraw(id): this track came out of the random choice.
+export async function createRaceMode({ renderer, scene, camera, world, tracks = null, onLoad = null, onStart = null, onDraw = null, root = document.body, quality = 'high', net = null, onQuit = null }) {
   const envOf = world => createEnv({ track: world.track.data, groundAt: world.groundAt, confine: world.confine, walls: world.walls, startSlots: world.startSlots, pickupSpots: world.pickupSpots, boosts: world.boosts, ramps: world.ramps, shortcuts: world.shortcuts, movers: world.movers ?? [] });
   let env = envOf(world);
   if (!scene.environment) { const p = new THREE.PMREMGenerator(renderer); scene.environment = p.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5; p.dispose(); }
@@ -42,14 +42,14 @@ export async function createRaceMode({ renderer, scene, camera, world, tracks = 
   const input = createInput({ root }), chase = createChaseCamera(camera), views = new Map(), sound = createRaceSound();
   let movers = null, asked = 0, busy = false; const calm = () => { if (busy) onLoad?.(busy = false); }; const features = env.ownFeatures ? createFeatureViews({ scene, env, quality }) : { update() {}, dispose() {} };
   const kartInfo = Object.fromEntries(KARTS.map(k => [k.meta.id, k.meta]));
-  let sim = null, items = null, effects = null, localId = null, setup = null, acc = 0, time = 0, paused = false, pending = [], shownResults = false, tags = null, online = null, split = null, couch = null;
+  let sim = null, items = null, effects = null, localId = null, setup = null, played = null, acc = 0, time = 0, paused = false, pending = [], shownResults = false, tags = null, online = null, split = null, couch = null;
   const thumbs = Object.fromEntries(KARTS.map(k => [k.meta.id, PICS[`./karts/pics/${k.meta.id}.webp`]])); // made once from the karts themselves with pictures()
 
   const hud = createHud({
     root, track: env.track, karts: kartInfo, thumbs,
     on: {
       start: ({ kart, laps }) => solo(kart, laps),
-      rematch: () => setup && !setup.online && mode.start({ ...setup, seed: (setup.seed ?? 1) + 7 }),
+      rematch: () => setup && !setup.online && mode.start({ ...setup, ...drawn(setup.pick ?? setup.track), seed: (setup.seed ?? 1) + 7 }),
       quit: () => { if (online?.active) { online.leave(); onQuit?.(); return; } mode.stop(); hud.show(onQuit ? 'none' : 'menu', {}); onQuit?.(); },
       pause: on => { paused = on; },
       lang: () => {},
@@ -57,9 +57,11 @@ export async function createRaceMode({ renderer, scene, camera, world, tracks = 
     },
   });
 
+  // pick: the choice, track: the place it became. onDraw(id): it was drawn just now
+  const drawn = pick => { const track = played = drawPlace('race', pick, played); if (pick === 'random') onDraw?.(track); return { pick, track }; };
   function solo(kart, laps = DEFAULT_LAPS, track = PLACES.race[0].id, bots = MAX_KARTS - 1) {
     const others = KARTS.filter(k => k.meta.id !== kart).slice(0, Math.max(1, Math.min(MAX_KARTS - 1, bots)));
-    mode.start({ track, laps, localId: 'me', seed: (Math.random() * 1e9) | 0, players: [...others.map(k => ({ id: 'cpu-' + k.meta.id, kart: k.meta.id, cpu: true })), { id: 'me', kart }] });
+    mode.start({ ...drawn(track), laps, localId: 'me', seed: (Math.random() * 1e9) | 0, players: [...others.map(k => ({ id: 'cpu-' + k.meta.id, kart: k.meta.id, cpu: true })), { id: 'me', kart }] });
   }
 
   // Another world stands now: new rules, new small map. Only between races.

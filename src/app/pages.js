@@ -1,11 +1,13 @@
 // The choices before a match, one page after the other: first the rules (with the place), then the person or the car. Used alone (solo.js) and in rooms (net/lobby.js).
 import './pages.css';
-import { PLACES } from '../../shared/places/index.js';
+import { PLACES, RANDOM } from '../../shared/places/index.js';
 import { placePic } from './places.js';
 import { STAR } from './modes.js';
 
 export const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) k in e ? (e[k] = v) : e.setAttribute(k, v); e.append(...kids.filter(Boolean)); return e; };
 const ARROW = '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+const DIE = '<svg class="die" viewBox="-116 -120 232 240" aria-hidden="true"><g transform="rotate(-9)"><path d="M0-104 92-51V53L0 106-92 53V-51Z" fill="#1c2352" stroke="#1c2352" stroke-width="18" stroke-linejoin="round"/><rect width="100" height="100" rx="17" transform="matrix(.866 .5 -.866 .5 0 -100)" fill="#fffdf6"/><rect width="100" height="100" rx="17" transform="matrix(.866 .5 0 1 -86.6 -50)" fill="#ffc531"/><rect width="100" height="100" rx="17" transform="matrix(.866 -.5 0 1 0 0)" fill="#f08a1d"/><g fill="#2a3160"><circle cx="50" cy="50" r="12" transform="matrix(.866 .5 -.866 .5 0 -100)"/><circle cx="24" cy="24" r="12" transform="matrix(.866 .5 0 1 -86.6 -50)"/><circle cx="76" cy="76" r="12" transform="matrix(.866 .5 0 1 -86.6 -50)"/><circle cx="24" cy="76" r="12" transform="matrix(.866 .5 0 1 -86.6 -50)"/><circle cx="76" cy="24" r="12" transform="matrix(.866 .5 0 1 -86.6 -50)"/><circle cx="50" cy="50" r="12" transform="matrix(.866 .5 0 1 -86.6 -50)"/><circle cx="24" cy="24" r="12" transform="matrix(.866 -.5 0 1 0 0)"/><circle cx="50" cy="50" r="12" transform="matrix(.866 -.5 0 1 0 0)"/><circle cx="76" cy="76" r="12" transform="matrix(.866 -.5 0 1 0 0)"/></g></g></svg>';
 
 // One choice out of several. items: the values; fill(button, value) puts the content in. get() is read at every draw, set(v) is told about a press.
 // Arrow keys go to the neighbour one sees in that direction, and choose it.
@@ -22,10 +24,10 @@ export function radios({ label, className = 'pick', items, fill, get, set, block
   return { box, draw, all, focus: () => (all.find(b => b.tabIndex === 0) || all[0]).focus() };
 }
 
-// The places of a mode as pictures. Any number: up to nine are all in view, more of them scroll.
+// The places of a mode as pictures, and the random choice at the end. Up to nine places are all in view, more of them scroll.
 export function placePicker(kind, { get, set }) {
-  const list = PLACES[kind], n = list.length, c = n < 2 ? 1 : n < 5 ? 2 : 3, spare = (c - n % c) % c;
-  const p = radios({ label: 'المكان', className: `places${n > 9 ? ' many' : ''}`, items: list.map(x => x.id), get, set, fill(b, id) { const x = list.find(q => q.id === id), src = placePic(kind, id); if (src) b.append(el('img', { src, alt: '', draggable: false })); b.append(el('span', {}, el('b', { textContent: x.name }), el('small', { textContent: x.line }))); b.setAttribute('aria-label', `${x.name}، ${x.line}`); } });
+  const real = PLACES[kind], full = real.length > 5 && real.length % 3 === 0, list = [...real, RANDOM], n = full ? real.length : list.length, c = n < 5 ? 2 : 3, spare = (c - n % c) % c; // full: the places fill the grid, so random is a low strip under them
+  const p = radios({ label: 'المكان', className: `places${n > 9 ? ' many' : ''}${full ? ' strip' : ''}`, items: list.map(x => x.id), get, set, fill(b, id) { const x = list.find(q => q.id === id), src = placePic(kind, id); if (src) b.append(el('img', { src, alt: '', draggable: false })); b.append(el('span', {}, el('b', { textContent: x.name }), el('small', { textContent: x.line }))); if (full && x === RANDOM) b.lastChild.insertAdjacentHTML('afterbegin', DIE); b.setAttribute('aria-label', `${x.name}، ${x.line}`); } });
   p.box.style.setProperty('--c', c); p.box.style.setProperty('--rows', Math.ceil(n / c)); if (spare) p.all[0].style.gridColumn = `span ${spare + 1}`; return p; // no hole in the grid
 }
 export const row = (label, box) => el('div', { className: 'rule' }, el('span', { textContent: label }), box);

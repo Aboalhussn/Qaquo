@@ -5,7 +5,7 @@ import '../net/lobby.css';
 import { CFG } from '../../shared/config.js';
 import { RULES, CHARACTERS } from '../../shared/battle/config.js';
 import { RULES as PAINT, WEAPONS as ARMS, PAINTERS } from '../../shared/paint/config.js';
-import { PLACES } from '../../shared/places/index.js';
+import { PLACES, RANDOM } from '../../shared/places/index.js';
 import { CARS } from '../net/cars.js';
 import { armPic, LINES } from '../paint/pics.js';
 import { MODES, STAR } from './modes.js';
@@ -37,13 +37,13 @@ export function createSoloMenu({ onRace, onWar, onPaint, onBack }) {
       { name: 'القواعد', focus: place.focus, body: el('div', { className: 'p-rules' }, place.box, el('div', { className: 'card rules' }, ...rules)) },
       { name: id === 'race' ? 'السيارة' : 'الشخصية', focus: who.focus, body: el('div', { className: 'p-who' + (extra ? ' with-arms' : '') }, h.box, who.box, extra) }] }); m.draw();
   };
-  { const m = memory('qaquo-solo-race', { track: ids(PLACES.race), laps: CFG.lapChoices, bots: BOTS, kart: ids(CARS) }, { track: PLACES.race[0].id, laps: CFG.laps, bots: 5, kart: CARS[0].id }), name = id => CARS.find(c => c.id === id).name;
+  { const m = memory('qaquo-solo-race', { track: [...ids(PLACES.race), RANDOM.id], laps: CFG.lapChoices, bots: BOTS, kart: ids(CARS) }, { track: PLACES.race[0].id, laps: CFG.laps, bots: 5, kart: CARS[0].id }), name = id => CARS.find(c => c.id === id).name;
     make('race', m, m.places('track', 'race'), [row('اللفات', m.pick('laps', 'كم لفة', laps).box), row('الخصوم', m.pick('bots', 'كم سيارة كمبيوتر', words({})).box)],
       m.pick('kart', 'سيارتك', (b, v) => tile(b, personPic('race', v), name(v)), 'who-grid cars-grid'), () => [personPic('race', m.now.kart), name(m.now.kart)], null, 'ابدي السباق', () => onRace({ ...m.now })); }
-  { const m = memory('qaquo-solo-war', { char: ids(CHARACTERS), mode: RULES.modes, arena: ids(PLACES.war), minutes: RULES.minutes, bots: BOTS, level: Object.keys(SKILL) }, { char: 0, mode: 'ffa', arena: PLACES.war[0].id, minutes: 3, bots: 5, level: 'medium' });
+  { const m = memory('qaquo-solo-war', { char: ids(CHARACTERS), mode: RULES.modes, arena: [...ids(PLACES.war), RANDOM.id], minutes: RULES.minutes, bots: BOTS, level: Object.keys(SKILL) }, { char: 0, mode: 'ffa', arena: PLACES.war[0].id, minutes: 3, bots: 5, level: 'medium' });
     make('war', m, m.places('arena', 'war'), [m.pick('mode', 'شلون تلعبون', words({ ffa: 'كل واحد ضد الكل', teams: 'فريقين' }), 'pick seg').box, row('الوقت', m.pick('minutes', 'الوقت بالدقايق', minutes).box), row('الخصوم', m.pick('bots', 'كم لاعب كمبيوتر', words({})).box), row('الصعوبة', m.pick('level', 'الصعوبة', words(LEVEL)).box)],
       m.pick('char', 'شخصيتك', (b, v) => tile(b, personPic('war', CHARACTERS[v].key), CHARACTERS[v].name), 'who-grid'), () => [personPic('war', CHARACTERS[m.now.char].key), CHARACTERS[m.now.char].name], null, 'ابدي الحرب', () => { const { level, ...o } = m.now; onWar({ ...o, skill: SKILL[level] }); }); }
-  { const m = memory('qaquo-solo-paint', { char: ids(PAINTERS), weapon: ids(ARMS), map: ids(PLACES.paint), minutes: PAINT.minutes, size: PAINT.sizes, level: Object.keys(SKILL) }, { char: 0, weapon: 0, map: PLACES.paint[0].id, minutes: PAINT.defaultMinutes, size: PAINT.defaultSize, level: 'medium' });
+  { const m = memory('qaquo-solo-paint', { char: ids(PAINTERS), weapon: ids(ARMS), map: [...ids(PLACES.paint), RANDOM.id], minutes: PAINT.minutes, size: PAINT.sizes, level: Object.keys(SKILL) }, { char: 0, weapon: 0, map: PLACES.paint[0].id, minutes: PAINT.defaultMinutes, size: PAINT.defaultSize, level: 'medium' });
     const line = el('p', { className: 'arm-line', 'aria-hidden': 'true' }); m.draws.push(() => { line.textContent = LINES[m.now.weapon]; });
     make('paint', m, m.places('map', 'paint'), [row('الوقت', m.pick('minutes', 'الوقت بالدقايق', minutes).box), row('الفريق', m.pick('size', 'كم لاعب بكل فريق', (b, v) => { b.textContent = `${v} ضد ${v}`; }).box), row('الصعوبة', m.pick('level', 'الصعوبة', words(LEVEL)).box)],
       m.pick('char', 'شخصيتك', (b, v) => tile(b, personPic('paint', PAINTERS[v].key), PAINTERS[v].name), 'who-grid four'), () => [personPic('paint', PAINTERS[m.now.char].key), PAINTERS[m.now.char].name],

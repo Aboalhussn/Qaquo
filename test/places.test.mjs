@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { PLACES, isPlace, placeOf } from '../shared/places/index.js';
+import { PLACES, PLACE_KEY, RANDOM, choiceOf, drawPlace, isPlace, placeOf } from '../shared/places/index.js';
 import { ARENAS } from '../shared/battle/config.js';
 import { Hub } from '../netlify/server/rooms.js';
 
@@ -18,6 +18,26 @@ for (const [kind, list] of Object.entries(PLACES)) test(`${kind}: names, ids and
     assert.match(p.id, /^[a-z0-9-]{1,24}$/); assert.ok(p.name && p.name.length <= 16, p.name); assert.ok(p.line && p.line.length <= 28, p.line);
     const f = new URL(`../src/app/places/${kind}/${p.id}.webp`, import.meta.url), b = fs.readFileSync(f); assert.deepEqual(webpSize(b), [640, 360], p.id); assert.ok(b.length <= 60 * 1024, `${p.id} is ${b.length} bytes`);
   }
+});
+test('the random choice: a picture per mode, no place has its id, and it never gives the same place twice in a row', () => {
+  assert.equal(choiceOf('war', RANDOM.id), RANDOM); assert.equal(choiceOf('war', 'x').id, PLACES.war[0].id);
+  for (const [kind, list] of Object.entries(PLACES)) {
+    const b = fs.readFileSync(new URL(`../src/app/places/${kind}/${RANDOM.id}.webp`, import.meta.url)); assert.deepEqual(webpSize(b), [640, 360]); assert.ok(b.length <= 60 * 1024); assert.ok(!isPlace(kind, RANDOM.id));
+    const seen = new Set(); let last = null; for (let i = 0; i < 400; i++) { const id = drawPlace(kind, RANDOM.id, last); assert.ok(isPlace(kind, id)); assert.notEqual(id, last); seen.add(last = id); } assert.equal(seen.size, list.length);
+    assert.equal(drawPlace(kind, list[1].id, list[1].id), list[1].id, 'a chosen place may come again'); assert.equal(drawPlace(kind, 'x'), list[0].id);
+  }
+});
+test('random in a room: everybody hears one real place, a rematch another one, and the choice stays random', () => {
+  const hub = new Hub(), box = () => { const got = []; return { got, ws: { readyState: 1, bufferedAmount: 0, send: s => typeof s === 'string' && got.push(JSON.parse(s)), close() {} }, room: null, p: null }; }, a = { ip: 'a', ...box() }, b = { ip: 'b', ...box() };
+  hub.onMsg(a, { t: 'create', token: 'a'.repeat(16), name: 'أ' }); hub.onMsg(b, { t: 'join', code: a.room.code, token: 'b'.repeat(16), name: 'ب' }); const r = a.room;
+  for (const kind of ['race', 'war', 'paint']) {
+    const key = PLACE_KEY[kind]; hub.onMsg(a, { t: 'cfg', kind, mode: 'ffa', [key]: 'random' }); let last = null;
+    for (let i = 0; i < 12; i++) {
+      hub.onMsg(a, { t: 'start' }); const [x, y] = [a, b].map(c => c.got.findLast(m => m.t === 'start')); assert.ok(isPlace(kind, x.race[key]), kind + ' ' + x.race[key]); assert.equal(x.race[key], y.race[key]); assert.notEqual(x.race[key], last); assert.equal(x.room[key], 'random');
+      if (kind === 'race') assert.equal(r.road.id, x.race.track); else assert.equal(r.raceInfo(b.p)[key], x.race[key]); last = x.race[key]; r.stop(); r.battle = null; r.state = 'results';
+    }
+  }
+  hub.close();
 });
 test('every war map has its data', () => { for (const p of PLACES.war) assert.ok(Object.hasOwn(ARENAS, p.id), p.id); });
 test('the host picks the places, nobody else, and only real ones', () => {

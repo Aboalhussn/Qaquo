@@ -3,12 +3,14 @@
 import { RULES, CHARACTERS, BODY, WEAPONS, BALLOON, TEAMS, WF, SLOWED, shotSpec } from '../../shared/battle/config.js';
 import { newWalker, stepWalker, knock, muzzle, aimDirs, stepShot } from '../../shared/battle/sim.js';
 import { createBot, botBuys } from '../../shared/battle/bots.js';
+import { drawPlace } from '../../shared/places/index.js';
 import { norm } from '../../shared/protocol.js';
 import { Battle } from '../../netlify/server/battle.js';
-const NAMES = ['حمودي', 'زهراء', 'كرار', 'نور', 'سجاد', 'مريم', 'علاوي', 'رسل'], ME = 0;
+const NAMES = ['حمودي', 'زهراء', 'كرار', 'نور', 'سجاد', 'مريم', 'علاوي', 'رسل'], ME = 0; let played = null; // the arena before this one, also of the match before
 
 export function createSolo({ name = 'إنت', char = 0, mode = 'ffa', arena = 'city', minutes = RULES.defaultMinutes, bots = 5, skill = 0.5, team = 0, clock = () => performance.now(), manual = false } = {}) {
   const subs = {}, fire = (k, v) => (subs[k] || []).slice().forEach(f => f(v)); let time = 0, last = clock(), held = false, battle = null, no = 0, loop = 0, shotNo = 0, waiting = [], done = 0;
+  const pick = arena; arena = played = drawPlace('war', pick, played); // stands already while the first match is made ready
   const minds = new Map(), flying = []; bots = Math.max(1, Math.min(5, Math.round(bots) || 1)); if (mode !== 'teams') mode = 'ffa';
   // A hidden or stuck page stops the match instead of skipping ahead.
   const now = () => { const t = clock(), d = t - last; last = t; if (!held) time += d > 400 ? 50 : Math.max(0, d); return time; };
@@ -16,11 +18,11 @@ export function createSolo({ name = 'إنت', char = 0, mode = 'ffa', arena = 'c
   for (let k = 1; k <= bots; k++) { const n = t => players.filter(p => p.team === t).length; players.push({ id: k, name: names[k - 1], color: k, on: true, racing: false, team: n(0) <= n(1) ? 0 : 1, char: chars[(k - 1) % chars.length], bot: true }); }
   const net = {
     solo: true, me: ME, isHost: true, status: 'on', ping: 0, race: null, last: null, lastKind: 'war', lastWar: null, canStart: true,
-    room: { code: '', state: 'lobby', host: ME, laps: 3, max: 6, players, kind: 'war', mode, arena, minutes },
+    room: { code: '', state: 'lobby', host: ME, laps: 3, max: 6, players, kind: 'war', mode, arena, minutes, drawn: pick === 'random' },
     on(k, f) { (subs[k] ||= []).push(f); return () => { subs[k] = subs[k].filter(g => g !== f); }; },
     now, raceTime: () => (net.race ? now() - net.race.at : 0),
     start() {
-      stop(); minds.clear(); flying.length = 0; waiting = []; done = 0; const mine = battle = new Battle({ mode, arena, minutes, send: (e, only) => { if (battle === mine) heard(e, only); } }); battle.addAll(players);
+      stop(); minds.clear(); flying.length = 0; waiting = []; done = 0; if (no) net.room.arena = arena = played = drawPlace('war', pick, played); const mine = battle = new Battle({ mode, arena, minutes, send: (e, only) => { if (battle === mine) heard(e, only); } }); battle.addAll(players);
       for (const p of players) { p.racing = true; if (p.bot) minds.set(p.id, mind(p, battle.players.get(p.id).spawn)); }
       net.room.state = 'racing'; const at = now() + RULES.countdownMs; net.race = { kind: 'war', no: ++no, at, late: false, racing: true, ...battle.info(), spawn: battle.players.get(ME).spawn, me: null };
       if (!manual) loop = setInterval(tick, 1000 / 30); fire('room', net.room); fire('start', net.race);
