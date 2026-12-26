@@ -18,7 +18,7 @@ export const packKart = k => ({
 export function applyRemote(k, c, dt, env, events) {
   const f = c.flags, p = k.position, id = k.id, was = { drift: k.drift.on, level: k.drift.level, boost: k.boost.time > 0, spin: k.spinning, air: !k.grounded };
   p.x = c.x; p.y = c.y; p.z = c.z; k.heading = k.travel = c.h; k.speed = c.v; k.steer = c.steer;
-  const g = env.ground(p.x, p.z, k.hint); k.hint = g.i; k.s = g.s; k.d = g.d; k.surface = g.surface;
+  let g = env.ground(p.x, p.z, k.hint); if (Math.abs(g.d) > env.track.wall + 8) g = env.ground(p.x, p.z, -1); /* we just came back and it is far from where we saw it last */ k.hint = g.i; k.s = g.s; k.d = g.d; k.surface = g.surface;
   // tilt with the road
   const sin = Math.sin(c.h), cos = Math.cos(c.h), y = (a, b) => env.ground(p.x + a, p.z + b, g.i).y;
   const cl = v => Math.max(-0.5, Math.min(0.5, v)), fwd = f & F.air ? 0 : cl((y(-sin * 0.8, -cos * 0.8) - y(sin * 0.8, cos * 0.8)) / 1.6), side = f & F.air ? 0 : cl((y(cos * 0.8, -sin * 0.8) - y(-cos * 0.8, sin * 0.8)) / 1.6);

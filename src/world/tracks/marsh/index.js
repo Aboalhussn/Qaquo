@@ -2,14 +2,14 @@
 import * as THREE from 'three';
 import { G, join, rng, shade } from '../../core/kit.js';
 import { buildDeck } from '../../core/deck.js';
-import { hall, hut, boat, reedGeo, palmGeo, buffalo, lantern } from './things.js';
+import { hall, hut, boat, reedGeo, palmGeo, buffalo, lantern, heronMonument, sailboat, market, egret } from './things.js';
 
 const C = { reed: 0xd9b45c, reedDark: 0xa67c36, reedLight: 0xf0d58a, green: 0x7fa646, greenLight: 0xb4c95a, greenDeep: 0x4d7c3e, mud: 0xa98459, wood: 0xa9713f, woodDark: 0x6b4327, plank: 0xc99a63, plankB: 0xb98650, coral: 0xff6f59, teal: 0x17a79b, cream: 0xfff0d2, gold: 0xffc64a };
 const dir = new THREE.Vector3(-0.62, 0.4, -0.52).normalize();
 export const look = {
   sky: { top: 0x5a8fd6, mid: 0xf6b9a4, low: 0xffe3b0, sun: 0xffe2a0, dir, veil: 0.55, disc: 2.6 }, haze: 0xffd6b0, fog: [120, 760], haze2: { 2: [110, 700], 3: [100, 620], 4: [100, 620], 5: [90, 540], 6: [90, 540] },
   clouds: { top: 0xffe9d6, low: 0xe39aa6, count: 14, lift: 10 }, light: { sun: 0xffc98a, power: 3.3, sky: 0xffd9d0, earth: 0x8f8a5a, fill: 1.35 }, floor: 0x9a8a5c, reflect: 0.4, exposure: 1.02,
-  road: { asphalt: 0xb98f62, line: 0xf3dfae, shoulder: 0x94714b, dash: 0xe7cd98, kerbA: C.teal, kerbB: C.cream, start: false }, fx: { dirt: 0x9c7a4c, path: C.reed, log: C.reed, logDark: C.reedDark, stone: C.reedLight, stoneDark: C.reedDark, ramp: C.teal, rampAlt: C.cream, rampEdge: C.coral, flag: C.gold },
+  road: { asphalt: 0xcaa677, line: 0xb48d5c, shoulder: 0x9c7a50, dash: null, kerbA: C.teal, kerbB: C.cream, start: false }, fx: { dirt: 0x9c7a4c, path: C.reed, log: C.reed, logDark: C.reedDark, stone: C.reedLight, stoneDark: C.reedDark, ramp: C.teal, rampAlt: C.cream, rampEdge: C.coral, flag: C.gold },
   water: { col: 0x57b9b4, deep: 0x1f7f8f, foam: 0xfff1da, sky: 0xffc9b0 },
 };
 const c0 = new THREE.Color(), c1 = new THREE.Color(), mix = (a, b, t) => c0.set(a).lerp(c1.set(b), Math.max(0, Math.min(1, t))).getHex();
@@ -27,6 +27,11 @@ export default async function build(k) {
     for (const e of [1, -1]) k.along(s0, s1, [[e * (T.half - 0.1), 0.05], [e * (T.half - 0.5), 0.05]].sort((a, b) => b[0] - a[0]), C.cream, { mat: 'road', step: 4, cast: false });
     buildDeck(k, [s0, s1], { beam: C.wood, under: C.woodDark, pillar: 0x86583a, pillarDark: 0x4a3020, gap: 13 });
   }
+  // ---- the road on land: beaten earth with cart ruts, reed mats laid across it, and a woven border
+  const T2 = T.length, land = s => !deck(s), ruts = [[-5.1, 0.55], [-2.5, 0.62], [2.5, 0.62], [5.1, 0.55]];
+  for (const [d, w] of ruts) k.along(0, T2, [[d + w, 0.034], [d - w, 0.034]], (s, i) => [0xb58e5e, 0xae8757, 0xba9465][(i * 5 + (i >> 1)) % 3], { mat: 'road', step: 4, cast: false, gaps: s => !land(s) });
+  for (let s = 30; s < T2 - 10; s += 30) { if (!land(s) || !land(s + 4) || !land(s - 1)) continue; const half = T.half - 0.75; k.along(s, s + 3.6, [[half, 0.05], [half - 0.7, 0.055], [half - 1.4, 0.055], [1.4, 0.06], [-1.4, 0.06], [-half + 1.4, 0.055], [-half + 0.7, 0.055], [-half, 0.05]], (q, i, j) => (j === 0 || j === 6 ? C.teal : j === 1 || j === 5 ? C.cream : i % 2 ? C.reedLight : 0xdcb869), { mat: 'road', step: 0.6, cast: false }); }
+  for (const e of [1, -1]) { const a = e * (T.half - 0.02), b = e * (T.half - 0.62), pr = e > 0 ? [[a, 0.045], [b, 0.045]] : [[b, 0.045], [a, 0.045]]; k.along(0, T2, pr, (s, i) => [C.coral, C.cream, C.teal, C.cream][i % 4], { mat: 'road', step: 1.5, cast: false, gaps: s => !land(s) }); }
   // ---- the edge: posts with two ropes on land, a railing on bridges
   const post = join([G.cyl(0.17, 0.13, 1.5, 7, C.wood, C.woodDark), G.cyl(0.21, 0.21, 0.24, 7, C.cream).translate(0, 1.18, 0)]), posts = [];
   for (const e of [1, -1]) {
@@ -44,7 +49,7 @@ export default async function build(k) {
   // ---- plants
   const big = reedGeo(rng(3), low ? 7 : 13, 3.4, C, true), small = reedGeo(rng(5), low ? 5 : 9, 1.7, C, false), palm = palmGeo(rng(8), C), tall = [], bush = [], palms = [], lily = [];
   const put = (n, near, far, list, s0, s1, min) => { for (let i = 0; i < n; i++) { const s = r(0, T.length), e = r() < 0.5 ? -1 : 1, d = W + near + (far - near) * r() ** 1.7, p = T.at(s, e * d), g = L.terrainY(p.x, p.z); if (g < min || crossing(p.x, p.z, near - 0.3)) continue; const y = Math.max(g, -0.7); list.push([p.x, y - 0.1, p.z, r(0, 6.28), r(s0, s1), [0xffffff, 0xfff0c8, 0xe4f0c0, 0xffe2b0][Math.floor(r(0, 4))]]); } };
-  put(1500 * k.dense, 1.8, 34, tall, 0.75, 1.35, -1.6); put(1300 * k.dense, 1.2, 11, bush, 0.7, 1.3, -0.5);
+  put(1500 * k.dense, 1.6, 9, tall, 0.8, 1.5, -1.6); put(1500 * k.dense, 6, 40, tall, 0.85, 1.6, -1.6); for (let i = 0; i < 170 * k.dense; i++) { const s = r(0, T.length), p = T.at(s, (r() < 0.5 ? -1 : 1) * (W + r(5, 24))), g = L.terrainY(p.x, p.z); if (g > 0.5 && !crossing(p.x, p.z, 4)) palms.push([p.x, g - 0.1, p.z, r(0, 6.28)]); } put(1300 * k.dense, 1.2, 11, bush, 0.7, 1.3, -0.5);
   for (let i = 0; i < 1900 * k.dense; i++) { const x = r(L.WORLD.minX + 20, L.WORLD.maxX - 20), z = r(L.WORLD.minZ + 20, L.WORLD.maxZ - 20), g = L.terrainY(x, z); if (g < -1.3 || crossing(x, z, 3)) continue; (g > 0.9 && r() < 0.05 ? palms : tall).push([x, Math.max(g, -0.7) - 0.1, z, r(0, 6.28), r(0.8, 1.5), 0xffffff]); }
   for (let i = 0; i < 900 * k.dense; i++) { const s = r(0, T.length), p = T.at(s, (r() < 0.5 ? -1 : 1) * (W + r(3, 40))), g = L.terrainY(p.x, p.z); if (g > -0.8 || crossing(p.x, p.z, 1.5)) continue; lily.push([p.x, 0.03, p.z, r(0, 6.28), r(0.6, 1.5)]); }
   k.scatter(big, tall, 'leafcard', { cast: !low }); k.scatter(small, bush, 'leafcard', { cast: false }); k.scatter(palm, palms.map(p => [p[0], p[1], p[2], p[3], r(0.85, 1.3)]), 'leafcard');
@@ -54,13 +59,18 @@ export default async function build(k) {
     const q = rng(seed); for (let i = 0, t = 0; i < n && t < 60; t++) { const a = q(0, 6.283), d = Math.sqrt(q()) * spread, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (!free(X, Z, 9) || floats.some(f => Math.hypot(f[0] - X, f[1] - Z) < 15)) continue; floats.push([X, Z]); const g = Math.max(0.35, L.terrainY(X, Z) + 0.2), h = q(0, 6.28), s = q(0.85, 1.25);
       k.add(G.cyl(8.5 * s, 7.6 * s, g + 1.6, 12, C.reedLight, C.reedDark), X, -1.3, Z, h, 'ground'); k.add(hut(q, C), X, g, Z, h, 'solid', { s }); lantern(k, X + Math.cos(h) * 5.8 * s, g, Z - Math.sin(h) * 5.8 * s, C); boat(k, X + Math.cos(h + 2) * 11 * s, 0.05, Z - Math.sin(h + 2) * 11 * s, q(0, 6.28), C, q); i++; } };
   village(-190, 60, 4, 34, 1); village(-140, 130, 5, 46, 2); village(170, 20, 6, 48, 3); village(205, 82, 3, 28, 4); village(20, 130, 4, 34, 5); village(-20, -110, 6, 52, 6); village(90, -190, 4, 40, 7); village(345, -40, 4, 34, 8); village(-350, 20, 4, 40, 9); village(-90, 285, 5, 46, 10); village(330, 130, 3, 30, 11);
+  village(-92, 176, 4, 30, 12); village(-20, 175, 4, 32, 13); village(150, -150, 3, 26, 14); village(240, -160, 4, 34, 15); village(-300, -140, 4, 34, 16); village(-150, -20, 4, 30, 17); village(130, 165, 4, 30, 18); village(320, 40, 3, 26, 19);
+  // landmarks: the woven heron by the crossing, sails far and near, the floating market along the start
+  k.add(heronMonument(C), -52, 0, 66 - 74, 2.5); for (const [x, z, h] of [[60, 118, 0.8], [215, -20, 2.2], [-120, 40, 1.2], [-20, -190, 0.3], [330, -170, 1.9], [-360, 110, 2.8], [150, 230, 1.1], [-200, 300, 0.2], [370, 120, 2.4], [20, 260, 1.7], [-330, -190, 0.9], [185, 60, 0.4]]) if (free(x, z, 8) && L.terrainY(x, z) < -1) k.add(sailboat(C, r), x, 0.1, z, h);
+  for (const e of [1, -1]) for (let s = 22; s < 128; s += 15) { const p = T.at(s + e * 3, e * (W + 9 + r(0, 4))); if (!free(p.x, p.z, 4)) continue; k.add(market(C, r), p.x, Math.max(0.15, L.terrainY(p.x, p.z) + 0.3), p.z, p.h + r(-0.3, 0.3)); }
+  const wade = []; for (let i = 0; i < 150 * k.dense; i++) { const s = r(0, T.length), p = T.at(s, (r() < 0.5 ? -1 : 1) * (W + r(4, 28))), g = L.terrainY(p.x, p.z); if (g > -0.9 && g < 0.5 && !crossing(p.x, p.z, 3)) wade.push([p.x, Math.max(g, -0.5), p.z, r(0, 6.28), r(1, 1.5)]); } k.scatter(egret(), wade, 'solid', { cast: false });
   // boats and anglers' poles near the road
   for (let i = 0; i < 26; i++) { const s = r(0, T.length), p = T.at(s, (r() < 0.5 ? -1 : 1) * (W + r(9, 26))); if (L.terrainY(p.x, p.z) > -1 || !free(p.x, p.z, 6)) continue; boat(k, p.x, 0.05, p.z, r(0, 6.28), C, r); }
   // lanterns along the high bridge and through the bends
   for (const [s0, s1] of L.DECKS) for (let s = s0 + 5; s < s1; s += 16) for (const e of [1, -1]) { const p = T.at(s, e * (W + 0.8)); lantern(k, p.x, p.y - 0.2, p.z, C); }
   // bend signs: woven boards with an arrow
   const arrow = G.extrude([[-0.9, -0.28], [0.1, -0.28], [0.1, -0.75], [1, 0], [0.1, 0.75], [0.1, 0.28], [-0.9, 0.28]], 0.1, C.cream);
-  for (let i = 0; i < T.N; i += 5) { const cv = T.curv[i]; if (Math.abs(cv) < 0.022) continue; const s = i * T.ds, e = cv > 0 ? -1 : 1, p = T.at(s, e * (W + 2)); if (deck(s) || crossing(p.x, p.z, 1) || L.cutDist(p.x, p.z) < 8) continue; const h = p.h + (e > 0 ? -Math.PI / 2 : Math.PI / 2); k.add(G.round(3, 2.1, 0.25, 0.1, C.coral, shade(C.coral, -0.2)), p.x, p.y + 0.7, p.z, h); k.add(e > 0 ? arrow : arrow.clone().rotateZ(Math.PI), p.x + Math.sin(h) * 0.17, p.y + 1.75, p.z + Math.cos(h) * 0.17, h, 'solid', { cast: false }); for (const a of [-1.1, 1.1]) k.add(G.cyl(0.12, 0.1, 1.4, 6, C.woodDark), p.x + Math.cos(h) * a, p.y - 0.4, p.z - Math.sin(h) * a); }
+  for (let i = 0; i < T.N; i += 5) { const cv = T.curv[i]; if (Math.abs(cv) < 0.022) continue; const s = i * T.ds, e = cv > 0 ? -1 : 1, p = T.at(s, e * (W + 2)); if (deck(s) || crossing(p.x, p.z, 1) || L.cutDist(p.x, p.z) < 8) continue; const h = p.h + e * (Math.PI / 2 + 0.55); k.add(G.round(3, 2.1, 0.25, 0.1, C.coral, shade(C.coral, -0.2)), p.x, p.y + 0.7, p.z, h); k.add(e < 0 ? arrow : arrow.clone().rotateZ(Math.PI), p.x + Math.sin(h) * 0.17, p.y + 1.75, p.z + Math.cos(h) * 0.17, h, 'solid', { cast: false }); for (const a of [-1.1, 1.1]) k.add(G.cyl(0.12, 0.1, 1.4, 6, C.woodDark), p.x + Math.cos(h) * a, p.y - 0.4, p.z - Math.sin(h) * a); }
   // ---- buffalo that only look on, and birds in the sunrise
   const still = buffalo(C).object; still.updateMatrixWorld(true); const parts = []; still.traverse(o => { if (o.isMesh) parts.push(o.geometry.clone().applyMatrix4(o.matrixWorld)); }); const cow = join(parts), herd = [];
   for (const [x, z] of [[-205, 40], [110, 40], [235, 60], [-60, -90], [20, 170], [-260, 60]]) for (let i = 0; i < 3; i++) { const X = x + r(-14, 14), Z = z + r(-14, 14); if (!free(X, Z, 5)) continue; herd.push([X, Math.max(L.terrainY(X, Z), -0.95), Z, r(0, 6.28), r(0.9, 1.1)]); }
