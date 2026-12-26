@@ -27,6 +27,12 @@ export function dye(g, fn) { const q = g.index ? g.toNonIndexed() : g, p = q.att
 export function sheet(at, nu, nv, col, two = false) {
   const pos = [], cc = []; for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = at(i / nu, j / nv), b = at((i + 1) / nu, j / nv), c = at(i / nu, (j + 1) / nv), d = at((i + 1) / nu, (j + 1) / nv), k = rgb(typeof col === 'function' ? col(i, j) : col), l = two ? [a, b, c, b, d, c, a, c, b, b, c, d] : [a, b, c, b, d, c]; for (const p of l) { pos.push(...p); cc.push(...k); } } return raw(pos, cc);
 }
+// Much lighter than core/lod.js for many small coloured things in one mesh: points in one box become one, whatever their colour or side. For far away only.
+export function crude(g, size) {
+  const P = g.attributes.position.array, src = g.index.array, n = P.length / 3, seen = new Map(), rep = new Uint32Array(n); for (let i = 0; i < n; i++) { const k = (Math.round(P[i * 3] / size) + 2048) * 16777216 + (Math.round(P[i * 3 + 1] / size) + 512) * 4096 + Math.round(P[i * 3 + 2] / size) + 2048, r = seen.get(k); if (r === undefined) { seen.set(k, i); rep[i] = i; } else rep[i] = r; }
+  const out = [], had = new Set(); for (let i = 0; i < src.length; i += 3) { const a = rep[src[i]], b = rep[src[i + 1]], c = rep[src[i + 2]]; if (a === b || b === c || a === c) continue; const x = Math.min(a, b, c), z = Math.max(a, b, c), y = a + b + c - x - z, h = (x * 1048576 + y) * 4096 + ((z * 2654435761) >>> 20); if (had.has(h)) continue; had.add(h); out.push(a, b, c); }
+  if (!out.length) return null; const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(n > 65535 ? new THREE.BufferAttribute(new Uint32Array(out), 1) : new THREE.BufferAttribute(new Uint16Array(out), 1)); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; return q;
+}
 // ---- plants
 export function reedGeo(r, n, h, { tails = 2, plume = 1, far = false } = {}) { // a clump: broad bent blades, brown cattails, pale plumes
   const pos = [], col = [], nor = [], list = [], put = (p, c) => { pos.push(...p); col.push(...c); nor.push(0.25, 0.95, 0.1); };
@@ -37,12 +43,12 @@ export function reedGeo(r, n, h, { tails = 2, plume = 1, far = false } = {}) { /
   for (let i = 0; i < plume; i++) { const a = r(0, 6.28); list.push(G.cone(0.2, 1.2, 4, C.cream, 0xe9cf97).translate(Math.cos(a) * 0.4, h * 1.02, Math.sin(a) * 0.4), G.cyl(0.03, 0.03, h * 1.05, 3, C.greenLight).translate(Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4)); }
   return join(list);
 }
-export function palmGeo(r, H = 9.5, fronds = 11) {
+export function palmGeo(r, H = 9.5, fronds = 11, nuts = true) {
   const pts = Array.from({ length: 7 }, (_, i) => { const u = i / 6; return [Math.sin(u * 1.5) * 1.3, u * H, 0]; }), list = [tube(pts, i => 0.46 - i * 0.03, 6, (i, j) => (i % 2 ? 0xa87f5a : 0x8a6446))], top = pts[6];
   for (let i = 0; i < fronds; i++) { const a = (i / fronds) * 6.283, len = r(4, 4.9), up = [2.3, 1.2, 1.8][i % 3], pos = [], col = [], n = 4, at = u => [Math.cos(a) * len * u, up * Math.sin(u * 2.4) - u * u * 1.9, Math.sin(a) * len * u], c0 = rgb(i % 3 ? 0x4f9e48 : 0x84c04e), c1 = rgb(i % 3 ? 0x3b8646 : 0x63ab49);
     for (let j = 0; j < n; j++) for (const e of [1, -1]) { const p = at(j / n), q = at((j + 1) / n), w = 0.95 * Math.sin(Math.PI * (0.12 + 0.86 * (j / n))), w1 = 0.95 * Math.sin(Math.PI * (0.12 + 0.86 * ((j + 1) / n))), sx = -Math.sin(a) * e, sz = Math.cos(a) * e, P = [p[0] + sx * w, p[1] - 0.45 * w, p[2] + sz * w], Q = [q[0] + sx * w1, q[1] - 0.45 * w1, q[2] + sz * w1]; for (const v of [p, q, P, q, Q, P]) { pos.push(...v); col.push(...(e > 0 ? c0 : c1)); } }
     list.push(raw(pos, col, pos.map((_, k) => (k % 3 === 1 ? 0.95 : 0.2))).translate(...top)); }
-  for (let i = 0; i < 4; i++) list.push(ball(0.42, [1, 1.5, 1], [top[0] + Math.cos(i * 1.6) * 0.6, H - 0.7, Math.sin(i * 1.6) * 0.6], 0xf08a35, 0xb95a25, 0)); return join(list);
+  if (nuts) for (let i = 0; i < 4; i++) list.push(ball(0.42, [1, 1.5, 1], [top[0] + Math.cos(i * 1.6) * 0.6, H - 0.7, Math.sin(i * 1.6) * 0.6], 0xf08a35, 0xb95a25, 0)); return join(list);
 }
 export function lilyPad(R = 1) { // a round leaf with a slit and a raised rim
   const n = 13, pos = [], col = [], c = rgb(0x6cc258), d = rgb(0x4aa65a), e = rgb(0xb9de74), P = (i, q, y) => { const a = 0.22 + (i / n) * 5.85; return [Math.cos(a) * R * q, y, Math.sin(a) * R * q]; };
@@ -52,5 +58,5 @@ export function lotus(a = C.pink, b = C.rose, tall = 0) { // three rings of peta
   const pos = [], col = [], tip = rgb(a), foot = rgb(b); for (const [n, len, up, off, w] of [[8, 1.5, 0.32, 0, 0.42], [7, 1.3, 0.85, 0.4, 0.42], [5, 1.05, 1.35, 0.1, 0.36]]) for (let i = 0; i < n; i++) { const t = off + (i / n) * 6.283, cx = Math.cos(t), cz = Math.sin(t), cu = Math.cos(up), su = Math.sin(up), at = (u, v) => [cx * cu * len * u - cz * v, su * len * u + 0.12 * Math.abs(v) + u * u * 0.18, cz * cu * len * u + cx * v], A = at(0.05, 0), L = at(0.55, -w), R = at(0.55, w), T = at(1, 0), M = at(0.55, 0); M[1] -= 0.08; for (const [p, c] of [[A, foot], [M, foot], [L, foot], [A, foot], [R, foot], [M, foot], [L, foot], [M, foot], [T, tip], [M, foot], [R, foot], [T, tip]]) { pos.push(...p); col.push(...c); } }
   const list = [raw(pos, col, pos.map((_, k) => (k % 3 === 1 ? 0.95 : 0.2))).translate(0, tall, 0), G.cyl(0.3, 0.4, 0.4, 7, C.gold, 0xe59a2b).translate(0, tall + 0.1, 0)]; if (tall) list.push(G.cyl(0.13, 0.11, tall + 0.2, 5, 0x6fbf5a, C.greenDeep)); return join(list);
 }
-export function flowers(r, cols) { const list = []; for (let i = 0; i < 5; i++) { const a = r(0, 6.28), d = r(0.1, 0.85), h = r(0.5, 1.15), c = cols[i % cols.length], x = Math.cos(a) * d, z = Math.sin(a) * d; list.push(G.cyl(0.05, 0.03, h, 3, C.green, null, true).translate(x, 0, z), G.cone(0.25, 0.2, 5, C.gold, c).rotateX(Math.PI + r(-0.3, 0.3)).translate(x, h + 0.15, z), G.cone(0.42, 0.55, 3, C.greenLight, C.green).translate(x * 1.3, 0, z * 1.3)); } return join(list); }
+export function flowers(r, cols, n = 5) { const list = []; for (let i = 0; i < n; i++) { const a = r(0, 6.28), d = r(0.1, 0.85), h = r(0.5, 1.15), c = cols[i % cols.length], x = Math.cos(a) * d, z = Math.sin(a) * d; list.push(G.cyl(0.05, 0.03, h, 3, C.green, null, true).translate(x, 0, z), G.cone(0.25, 0.2, 5, C.gold, c).rotateX(Math.PI + r(-0.3, 0.3)).translate(x, h + 0.15, z), G.cone(0.42, 0.55, 3, C.greenLight, C.green).translate(x * 1.3, 0, z * 1.3)); } return join(list); }
 export { G, join, paint };
