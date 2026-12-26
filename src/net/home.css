@@ -56,7 +56,7 @@
 @media (max-aspect-ratio:1/1){.qq .home{--k:clamp(.7px,min(100vw/640,100vh/1000),1.5px)}.qq .home>.err{top:62px;left:0;translate:none;max-width:44%}
  .qq .pickmode{padding-top:calc(130*var(--k))}.qq .modes{flex-direction:column;flex:0 1 calc(640*var(--k))}.tile .art{inset:calc(-6*var(--k)) 50% 0 2%}.tile .star{left:26%;top:50%;width:auto;height:130%}
  .tile .say{inset:0 6% 0 50%;height:auto;background:none;align-content:center;justify-items:start;padding:0;text-align:start}.tile .say small{white-space:normal}.qq .t-paint{background:linear-gradient(112deg,#ffa114 0 29%,var(--paint) 29.4%)}.foot{flex-wrap:wrap}}
-@media (max-height:270px){.qq.front{overflow:hidden auto}.qq .home>.list,.qq .home>.card{position:relative;margin-top:50px;max-height:none}.qq .home>.logo{display:none}} /* the keyboard is open */
+@media (max-height:270px){.qq.front{overflow:hidden auto}.qq .home>.list,.qq .home>.card{position:relative;margin-top:50px;margin-right:auto;max-height:none}.qq .home>.logo{display:none}} /* the keyboard is open */
 @media (prefers-reduced-motion:no-preference){
  .in .logo{animation:home-pop .55s var(--e) backwards}.home .list .it{animation:home-in .34s var(--e) backwards}.list .it:nth-child(2){animation-delay:.05s}.list .it:nth-child(3){animation-delay:.1s}.list .it:nth-child(4){animation-delay:.15s}
  .pickmode .tile{animation:home-up .38s var(--e) backwards}.pickmode .tile:nth-child(2){animation-delay:.06s}.pickmode .tile:nth-child(3){animation-delay:.12s}
