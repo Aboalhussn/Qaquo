@@ -41,7 +41,7 @@ export default function station({ r }) {
     low(-24, 26.9, 4.4, 1.5, 1.45, { t: 'logs' }); low(-7.4, 22.4, 4.4, 1, 1.15, { t: 'snowwall' }); low(-17.6, 19.6, 1, 3.4, 1.15, { t: 'snowwall' }); low(-5.6, 30, 1.1, 4, 1.15, { t: 'snowwall' }); low(1.6, 24.4, 1.1, 3.8, 2.2, { t: 'woodpile' }); low(4.4, 33.2, 4, 1, 1.15, { t: 'snowwall' }); low(-0.8, 19.6, 1.3, 1.3, 1.2, { t: 'crate' });
     low(29.4, 18.6, 3.6, 1, 1.15, { t: 'snowwall' }); low(31.4, 24.6, 1.2, 1.2, 1.2, { t: 'crate' }); low(34.6, 1.4, 1, 4.2, 1.15, { t: 'snowwall' }); low(32.4, -6.2, 3.4, 1, 1.15, { t: 'snowwall' }); low(36.2, 13, 1.4, 1.4, 1.25, { t: 'crate' }); low(31.6, 6.6, 0.3, 0.3, 5.4, { t: 'signal' });
     for (const [x, z] of [[-18.4, 3.2], [24.6, 3.2], [-7, 17.4], [6, 18.2], [28.6, 27], [-29.4, 17.4], [35.4, 9.4]]) { const y = Math.abs(z) < 8 && Math.abs(x) < 26 ? PLAT : on(x, z); P.box(x, z, 0.28, 0.28, y - 0.2, 4.0, { t: 'lamp', vis: y }); }
-    P.spawn(14, 34.5).spawn(-9.6, 35).spawn(-29.6, 24.4).spawn(37.2, 6.6).spawn(32, 20.9).spawn(-19, 33);
+    P.spawn(14, 34.5, 1.2).spawn(-9.6, 35).spawn(-29.6, 24.4, -1.42).spawn(37.2, 6.6).spawn(32, 20.9).spawn(-19, 33);
     P.crate('ammo', 9.6, 0.5, FLOOR).crate('ammo', 14.4, 24.6, 0).crate('health', -25, 20.4, 0).crate('balloon', -10.6, 4.4, BRIDGE);
   });
   P.crate('ammo', 0, 0, 0);
