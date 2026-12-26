@@ -29,7 +29,7 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   const canvas = renderer.domElement, group = new THREE.Group(); group.name = 'battle'; scene.add(group);
   const bystanders = []; const sendAway = () => { if (!bystanders.length) world.root?.traverse(o => { if (o.userData.bystander && o.visible) { bystanders.push(o); o.visible = false; } }); }, bringBack = () => { for (const o of bystanders.splice(0)) o.visible = true; }; // nobody but players in the arena; a race wants them back
   const hud = createHud({ onLeave: () => net.leave(), onPlay: () => { sound?.unlock(); input.play(); }, onMenu: () => input.openMenu(), onMute: m => sound?.mute(m), onMusic, onShop: () => openShop() }), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const input = createInput({ canvas, layer: hud.touch }), st = input.st; const shop = createShop({ icon, look: () => people.get(net.me)?.look, onBuy: w => { sound?.unlock(); net.war.buy(w); }, onHold: w => { S.second = w || S.second; if (S.w && !S.back) take(w); say('swap'); shop.set({ main: w }); if (net.raceTime() > 0) closeShop(); }, onUndo: () => net.war.undo(), onClose: () => closeShop(true) }); input.onShop = v => (v ? openShop() : closeShop()); let uiState = ''; input.onState = s => { uiState = s; hud.state(s, st.touch); };
+  const input = createInput({ canvas, layer: hud.touch }), st = input.st; const shop = createShop({ icon, onBuy: w => { sound?.unlock(); net.war.buy(w); }, onHold: w => { S.second = w || S.second; if (S.w && !S.back) take(w); say('swap'); shop.set({ main: w }); if (net.raceTime() > 0) closeShop(); }, onUndo: () => net.war.undo(), onClose: () => closeShop(true) }); input.onShop = v => (v ? openShop() : closeShop()); let uiState = ''; input.onState = s => { uiState = s; hud.state(s, st.touch); };
   const offs = [], on = (k, f) => { const o = net.on(k, (...a) => S && f(...a)); if (o) offs.push(o); };
   let P = null, fx, sound, match = null, S = null, gone = false; // S = the running match
   const people = new Map(), shots = [], v3 = new THREE.Vector3(), fwd = new THREE.Vector3(), right = new THREE.Vector3(), head = new THREE.Vector3(), shoulder = new THREE.Vector3(), aimAt = new THREE.Vector3(), camPos = new THREE.Vector3();
@@ -81,7 +81,7 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
 
   const full = w => ({ clip: WEAPONS[w].clip, spare: WEAPONS[w].clip * SHOP.extraClips });
   // ---- the shop
-  function openShop() { if (!S?.me || S.over || S.shop) return; S.shop = true; input.shop(true); const t = net.raceTime(); shop.show({ money: S.money, own: S.own, main: S.second > 0 ? S.second : S.cur, balloons: S.balloons, before: t < 0, bills: S.bills }); shop.clock(t < 0 && !net.solo ? Math.ceil(-t / 1000) : null); }
+  function openShop() { if (!S?.me || S.over || S.shop) return; S.shop = true; input.shop(true); const t = net.raceTime(); shop.show({ look: S.me.look, money: S.money, own: S.own, main: S.second > 0 ? S.second : S.cur, balloons: S.balloons, before: t < 0, bills: S.bills }); shop.clock(t < 0 && !net.solo ? Math.ceil(-t / 1000) : null); }
   function closeShop(done) { if (!S?.shop) return; S.shop = false; shop.hide(); if (done && net.raceTime() < 0) net.war.ready(); if (!S.over) input.shop(false); }
   function wallet(e) { // what the match says I own now
     S.money = e.money ?? S.money; S.balloons = e.balloons; S.own = e.own || []; for (const w in S.arms) if (Number(w) && !S.own.includes(Number(w))) delete S.arms[w];

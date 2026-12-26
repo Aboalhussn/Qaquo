@@ -12,7 +12,7 @@ export const money = n => n.toLocaleString('en-US');
 const ABOUT = words(() => ({ pistol: [T('مسدس'), 2, 3, 3], smg: [T('رشاش خفيف'), 2, 5, 2], shotgun: [T('شوزن'), 5, 1, 1], frost: [T('يبطّئ العدو'), 2, 3, 3], ricochet: [T('طلقته ترتد'), 3, 3, 3], shock: [T('موجة تدفع'), 3, 2, 2], blade: [T('شفرة ترجعلك'), 4, 1, 2], rifle: [T('رشاش'), 3, 4, 4], launcher: [T('قاذف انفجار'), 5, 1, 3], sniper: [T('قناص'), 5, 1, 5], balloon: [T('انفجار باليد'), 4, 1, 2] }));
 const LIST = [WEAPONS.find(w => w.start), ...WEAPONS.filter(w => !w.start).sort((a, b) => priceOf(a.id) - priceOf(b.id)), BALLOON];
 
-export function createShop({ parent = document.body, icon, look = () => null, onBuy, onHold, onUndo, onClose }) {
+export function createShop({ parent = document.body, icon, onBuy, onHold, onUndo, onClose }) {
   const purse = el('b', { dir: 'ltr' }), clock = el('span', { className: 'ws-clock', dir: 'ltr' }), title = el('h2', { textContent: T('متجر الأسلحة') }), hint = el('p', { className: 'ws-hint', role: 'status' });
   const undo = el('button', { type: 'button', className: 'ws-undo', textContent: T('رجّع آخر شي') }), go = el('button', { type: 'button', className: 'ws-go' });
   const cards = LIST.map(w => {
@@ -30,7 +30,7 @@ export function createShop({ parent = document.body, icon, look = () => null, on
   function paint() {
     text(purse, money(now.money)); undo.hidden = !now.before || !now.bills; text(go, now.before ? T('جاهز') : T('رجوع للعب'));
     for (const c of cards) {
-      const { w, b, tag, own } = c, n = w.id === BALLOON.id ? 0 : worn(look(), 'gun', w.id); if (n !== c.n) { c.n = n; if (n) c.pic.replaceChildren(el('img', { src: skinPic('gun', w.id, n), alt: '', draggable: false })); else c.pic.innerHTML = icon(w.id); } // the skin that one wears on it
+      const { w, b, tag, own } = c, n = w.id === BALLOON.id ? 0 : worn(now.look, 'gun', w.id); if (n !== c.n) { c.n = n; if (n) c.pic.replaceChildren(el('img', { src: skinPic('gun', w.id, n), alt: '', draggable: false })); else c.pic.innerHTML = icon(w.id); } // the skin that one wears on it
       const cost = priceOf(w.id), nade = w.id === BALLOON.id, mine = w.start || now.own.includes(w.id), full = nade && now.balloons >= BALLOON.carry, hand = !nade && (now.main > 0 ? now.main === w.id : !!w.start);
       const s = hand ? 'hand' : mine ? 'own' : full ? 'full' : now.money >= cost ? 'buy' : 'poor'; b._s = s; b.dataset.s = s; text(tag, s === 'hand' ? T('بيدك') : s === 'own' ? (w.start ? T('مجاني') : T('عندك')) : s === 'full' ? T('مليان') : money(cost)); text(own, nade && now.balloons ? `×${now.balloons}` : '');
       b.setAttribute('aria-disabled', s === 'full'); b.setAttribute('aria-label', T`${w.name}، ${ABOUT[w.key][0]}، ${s === 'hand' ? T('بيدك') : s === 'own' ? T('عندك، اضغط حتى تشيله') : T`السعر ${cost}`}`);
