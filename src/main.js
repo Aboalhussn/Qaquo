@@ -30,10 +30,13 @@ let scanning = false; const cover = () => { if (stage) stage.covered = scanning 
 // Only in the app: this phone as a joystick for the race on the computer. Its code comes when the button is pressed.
 let scan = null; const openScan = async () => { try { scan ||= (await import('./app/scan.js')).createScan({ phone, onChange: on => { scanning = on; cover(); } }); if (where === 'front' && !net.room) scan.open(); } catch (e) { console.warn(e); lobby.error(T('صار خطأ. سد اللعبة وافتحها وجرّب مرة ثانية.')); } };
 
-// where: front (the start menu, room) | solo (the pages with the choices for playing alone) | race (alone) | war (a war or a paint match alone) | couch (phones are the joysticks). Online matches start on top of 'front' by themselves.
+// The skin shop, over the start menu: openShop('chests' | 'arms' | 'who'). Its code comes when it is opened first.
+let shop = null, shopping = 0; const openShop = async tab => { const no = ++shopping; try { shop ||= (await import('./skins/shop.js')).createSkinShop({ stage, wallet, quality, phone, onClose: () => go('front') }); if (no === shopping && up && where === 'front' && !net.room) go('shop', tab); } catch (e) { console.warn(e); lobby.error(T('صار خطأ. سد اللعبة وافتحها وجرّب مرة ثانية.')); } };
+
+// where: front (the start menu, room) | solo (the pages with the choices for playing alone) | race (alone) | war (a war or a paint match alone) | couch (phones are the joysticks) | shop (the skins). Online matches start on top of 'front' by themselves.
 function go(to, mode, page) {
   const was = where; where = to; if (to !== 'front') tour?.stop(); if (was === 'couch' && to !== 'couch') couch.show(false); if (to !== 'war') endSoloWar(); if (to !== 'race') { race?.stop(); race?.hud.show('none', {}); }
-  if (to === 'solo') menu.show(mode, page); else menu.hide(); if (to === 'couch') couch.show(true, mode); curtain();
+  if (to === 'solo') menu.show(mode, page); else menu.hide(); if (to === 'couch') couch.show(true, mode); if (to === 'shop') shop.show(mode); else shop?.hide(); curtain();
 }
 const onFoot = k => k === 'war' || k === 'paint'; // these two share one place: `war` is the client of either
 const online = () => (net.race && net.room?.state === 'racing' ? net.race.kind || 'race' : null);
@@ -57,7 +60,7 @@ async function soloWar(o, kind = 'war') {
 function endSoloWar() { if (!warNet || warNet === net) return; const n = warNet; warNo++; loading.busy(null); war?.dispose(); war = warNet = null; n.close(); warResults?.root.remove(); warResults = null; }
 
 let ready = null;
-const meet = r => { const other = () => warNet !== net || warKind !== r.kind; if (onFoot(r?.kind) && other()) ready.then(() => { if (online() === r.kind && other()) startWar(net, r.kind); }); curtain(); };
+const meet = r => { if (where === 'shop') go('front'); const other = () => warNet !== net || warKind !== r.kind; if (onFoot(r?.kind) && other()) ready.then(() => { if (online() === r.kind && other()) startWar(net, r.kind); }); curtain(); };
 net.on('start', r => { const k = r?.kind || 'race'; if (net.room?.[PLACE_KEY[k]] === 'random') announce(k, r[PLACE_KEY[k]]); }); net.on('start', meet); net.on('joined', ({ race: r }) => { tour?.stop(); if (where !== 'front') go('front'); meet(r); }); for (const e of ['room', 'left', 'results']) net.on(e, curtain);
 
 async function build() {
@@ -79,6 +82,7 @@ let playing = null; const tellPhone = () => { const on = !!(war?.state || (race.
 function run() {
   const { camera } = stage;
   stage.run(dt => {
+    if (shop?.open) { music.follow({ race, war, warNet }); if (phone) tellPhone(); return shop.update(dt); } // the shop has a scene of its own, the world rests
     race.frame(dt); war?.update(dt); raceDone = race.sim?.state.phase === 'finished'; music.follow({ race, war, warNet }); if (phone) tellPhone(); let focus;
     if (war?.state) focus = war.state.w || camera.position; else if (race.sim) focus = race.focus;
     else if (where !== 'front' || net.room) { tour.stop(); focus = camera.position; } else { if (tracks.world !== world) tracks.home(); focus = tour.update(dt); }
@@ -91,5 +95,5 @@ function run() {
 (async () => {
   try { stage = createStage({ quality }); } catch (e) { return loading.fail('webgl', e); }
   try { ready = build(); await ready; await back(); run(); cover(); up = true; curtain(); loading.done(); } catch (e) { return loading.fail('load', e); }
-  Object.assign(window, { game: { get where() { return where; }, go, get race() { return race; }, get war() { return war; }, get warNet() { return warNet; }, get couch() { return couch; }, world, tracks, stage, lobby, menu, music, tour }, net, ready: true });
+  Object.assign(window, { game: { get where() { return where; }, go, get race() { return race; }, get war() { return war; }, get warNet() { return warNet; }, get couch() { return couch; }, world, tracks, stage, lobby, menu, music, tour, openShop, get shop() { return shop; } }, net, ready: true });
 })();
