@@ -2,9 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ARENA_IDS, getArena } from '../shared/battle/arenas.js';
-import { RULES, BODY, WEAPONS, BALLOON, CRATES, WF, SLOWED, shotSpec } from '../shared/battle/config.js';
+import { RULES, BODY, SLIDE, WEAPONS, BALLOON, CRATES, WF, SLOWED, shotSpec } from '../shared/battle/config.js';
 import { floorY, newWalker, stepWalker, push, knock, rayHit, aimDirs, muzzle, stepShot, damageAt, standAt, isFree, sees, rng } from '../shared/battle/sim.js';
-import { createBot, findPath } from '../shared/battle/bots.js';
+import { createBot, findPath, runway } from '../shared/battle/bots.js';
+import { createSolo } from '../src/battle/solo.js';
+import { Battle } from '../netlify/server/battle.js';
 import { groundAt } from '../shared/layout.js';
 
 // Written apart from sim.js on purpose. How deep the body is in a solid it could not have stepped on, and whether its middle is inside one.
@@ -143,4 +145,39 @@ test('slow: half the way in the same time; bots know every weapon', () => {
     for (let t = 0; t < 12; t += 1 / 30) { const o = bot.think(me, [foe], 1 / 30, t * 1000); assert.equal(o.wantWeapon, W.id); me.yaw = o.input.yaw; me.pitch = o.input.pitch; if (o.fire && t >= next) { next = t + 1 / W.rate; fired++; for (const v of aimDirs(W.id, me.yaw, me.pitch, fired)) shots.push({ w: W.id, ...muzzle(me), vx: v.x * W.speed, vy: v.y * W.speed, vz: v.z * W.speed, age: 0, from: 1 }); } for (let k = shots.length - 1; k >= 0; k--) { const e = stepShot(shots[k], 1 / 30, a, [foe]); if (e) { shots.splice(k, 1); if (e.target === 2 || damageAt(W, e, foe, a).dmg) hits++; } } }
     assert.ok(fired > 5 && hits > fired * (W.pellets || 1) * 0.4, `${W.key}: ${hits} of ${fired}`);
   }
+});
+
+test('bots slide where there is room: no wall, edge, step or water in the way', () => {
+  const y0 = FY, flat = o => ({ ...flatArena([]), id: 'flat', ground: () => ({ y: y0, surface: 'grass' }), ...o }), go = (a, y = y0) => runway(a, -175, y, 130, 0, -1, 6, 9.5), wall = z => ({ x: -175, z, hx: 4, hz: 0.2, rot: 0, y0: y0 - 1, y1: y0 + 3 });
+  assert.ok(go(flat())); assert.ok(!go(flat({ walls: [wall(126)] })), 'a wall 4 m ahead'); assert.ok(go(flat({ walls: [wall(121.5)] })), 'a wall where it ends anyway'); assert.ok(!go(flat({ walls: [{ ...wall(126), y1: y0 + 0.4 }] })), 'a step up');
+  assert.ok(!go(flat({ walls: [{ x: -175, z: 128, hx: 3, hz: 6, rot: 0, y0: y0 - 1, y1: y0 + 2 }] }), y0 + 2), 'over the edge of a roof'); assert.ok(!go(flat({ ground: (x, z) => ({ y: y0, surface: z < 124 ? 'water' : 'grass' }) })), 'into water');
+});
+test('a bot under fire slides to its crate, once in a while; between walls or with nobody about it does not', () => {
+  const run = (walls, hurt, skill = 0.9) => { // -> the moments a slide began
+    const a = { ...flatArena(walls), id: 'run', ground: () => ({ y: FY, surface: 'grass' }), covers: [], spawns: [], crates: [{ id: 0, kind: 'health', x: -175, y: FY, z: 90 }] }, bot = createBot(1, a, skill, 4), me = { ...newWalker({ x: -175, y: FY, z: 170 }), id: 1, team: -1, hp: 40, item: 0, balloons: 0, crates: [0], arms: { 0: { clip: 9, spare: 9, reload: 0 } } }, at = []; let low = false;
+    for (let t = 0; t < 40 && me.z > 92; t += 1 / 30) { if (hurt) me.hp = 40 - (Math.floor(t * 2) % 2); const o = bot.think(me, [], 1 / 30, t * 1000); stepWalker(me, o.input, 1 / 30, a); if (me.slide > 0 && !low) at.push(t); low = me.slide > 0; assert.equal(trouble(a, me), null); } assert.ok(me.z <= 92, 'never arrived ' + me.z); return at;
+  };
+  const l = run([], true); assert.ok(l.length >= 1 && l.length <= 4, 'slides ' + l); for (let k = 1; k < l.length; k++) assert.ok(l[k] - l[k - 1] > 3, 'too soon again'); assert.equal(run([], false).length, 0);
+  const posts = [-1, 1].map(k => ({ x: -175 + k * 4, z: 130, hx: 0.3, hz: 60, rot: 0, y0: FY - 1, y1: FY + 3 })); for (let z = 93; z < 169; z += 3) posts.push({ x: -175 + (z % 2 ? 1 : -1) * 1.2, z, hx: 2.6, hz: 0.3, rot: 0, y0: FY - 1, y1: FY + 3 }); assert.equal(run(posts, true).length, 0, 'between walls');
+});
+test('bots see somebody go low a moment late, then aim at the low body, from a low gun when low themselves', () => {
+  const a = { ...flatArena([]), id: 'aim', ground: () => ({ y: FY, surface: 'grass' }), crates: [], covers: [], spawns: [] }, N = 60, late = {}, mean = l => l.reduce((x, y) => x + y) / l.length;
+  const run = (skill, low) => { // -> how high the gun points at the other one, for each step, the mean of many hands that all shake
+    const sum = new Array(150).fill(0);
+    for (let seed = 1; seed <= N; seed++) { const bot = createBot(1, a, skill, seed), me = { ...newWalker({ x: -175, y: FY, z: 130 }), id: 1, team: -1, hp: 100, item: 5, balloons: 0, crates: [], arms: { 5: { clip: 99, spare: 99, reload: 0 } }, flags: low ? WF.SLIDE : 0 }, foe = { id: 2, team: -1, x: -175, y: FY, z: 118, flags: 0, hp: 100 };
+      for (let k = 0; k < 150; k++) { foe.flags = k >= 90 ? WF.SLIDE : 0; const o = bot.think(me, [foe], 1 / 30, 0); me.yaw = o.input.yaw; me.pitch = o.input.pitch; sum[k] += (muzzle(me).y - FY + Math.tan(me.pitch) * 11.7) / N; } }
+    return sum;
+  };
+  for (const skill of [0.2, 0.9]) for (const low of [false, true]) {
+    const h = run(skill, low), up = mean(h.slice(60, 90)), down = mean(h.slice(120)), when = h.findIndex((y, k) => k >= 90 && y < (up + down) / 2) - 90; late[skill] = when;
+    assert.ok(up > SLIDE.height && up < BODY.height, 'at the upper body before: ' + up); assert.ok(down > 0.3 && down < SLIDE.height - 0.1, 'at the low one after: ' + down); assert.ok(when >= 4 && when <= 18, 'late by steps: ' + when);
+  }
+  assert.ok(late[0.9] < late[0.2], 'the good one is quicker');
+});
+test('a match alone: bots slide, never while slowed, and the rules never put one back', async () => {
+  const fix = Battle.prototype.fix, move = Battle.prototype.move; let fixes = 0, slides = 0, slow = 0, B = null, T = 0, over = false; const was = new Map();
+  Battle.prototype.fix = function (p) { fixes++; return fix.call(this, p); };
+  Battle.prototype.move = function (id, u) { B = this; const r = move.call(this, id, u), p = this.players.get(id), low = !!(u.flags & WF.SLIDE); if (low && !was.get(id)) { slides++; if (this.now < p.slowTill - 50) slow++; } if (low && !p.out && !r) assert.ok(p.flags & WF.SLIDE, 'the rules took the slide away'); was.set(id, low); return r; };
+  try { for (const arena of ['city', 'marsh']) { over = false; T = 0; const n = createSolo({ arena, mode: 'ffa', minutes: 2, bots: 5, skill: 0.9, clock: () => T, manual: true }); n.on('results', () => { over = true; }); n.start(); while (!over && T < 140000) { T += 33.33; n.tick(); await null; } assert.ok(over); } } finally { Battle.prototype.fix = fix; Battle.prototype.move = move; }
+  assert.ok(B && slides > 10, 'slides ' + slides); assert.equal(fixes, 0); assert.equal(slow, 0);
 });
