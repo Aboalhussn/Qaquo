@@ -28,3 +28,5 @@ Last 20 s (`shrinkMs`): the outer pieces fall in three waves (each shakes for `w
 `net.race` = `{ kind: 'bomb', no, at, late, racing, spawn, me, yard, level, boomAt, over, lost, bombs: [{ n, id, guard, guardTill, fly }], stars: [i], boxes: [i], clouds, states: [{ id, name, color, char, look, bot, out, watch, stars, passes, item, spawn }] }`.
 
 `net.on('results', list)`: `{ id, name, color, char, look, bot, pos, win, lost, away, stars, passes, held }`, winners first, all winners `pos` 1. `net.lastKind === 'bomb'`, `net.lastWar = { kind: 'bomb', level }`. This list is what the cup reads.
+
+People are the six toys of `cast.js` (`char` = id there), not the war mode's. `MODE_NAME` in the same file is the name of the mode, the only place it is written. `look` = skin of the shop for this person, or null: whatever builds a body or a hand takes `(char, look)` and reads its colours and pieces from one table per toy, so a skin can replace entries of it.
