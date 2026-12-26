@@ -20,7 +20,8 @@ function createReader() {
 // onChange(open): the page stops drawing the world behind it. go: opens the joystick's page
 export function createScan({ phone, onChange = () => {}, go = url => { location.href = url; }, parent = document.body }) {
   let open = false, cam = 'off', turn = 0, job = 0, stream = null, timer = 0, reader = null, back = null, toSettings = false, sayT = 0; // cam: off | asking | on | away (stopped because the app went to the background)
-  const video = el('video', { muted: true, playsInline: true, 'aria-hidden': 'true' }), canvas = el('canvas', { width: SIDE, height: SIDE }), pen = canvas.getContext('2d', { willReadFrequently: true });
+  // An empty poster: Android otherwise draws a big play sign until the camera's first picture.
+  const video = el('video', { poster: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', muted: true, playsInline: true, 'aria-hidden': 'true' }), canvas = el('canvas', { width: SIDE, height: SIDE }), pen = canvas.getContext('2d', { willReadFrequently: true });
   const why = el('p'), again = el('button', { className: 'small', textContent: 'جرّب مرة ثانية', on: { click: () => start() } }), settings = el('button', { className: 'small', textContent: 'إعدادات التطبيق', on: { click: () => { toSettings = true; phone.settings(); } } }), off = el('div', { className: 'off', hidden: true }, why, el('div', {}, again, settings));
   const say = el('p', { className: 'say', role: 'status', textContent: SAY }), tell = el('p', { className: 'tell', role: 'status', hidden: true }), err = el('p', { className: 'err', role: 'alert', hidden: true }), pcs = el('div', { className: 'pcs', hidden: true });
   const enter = e => { if (e.key === 'Enter' && !e.isComposing) typed(); };
