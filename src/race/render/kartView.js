@@ -1,6 +1,7 @@
 // Draws one kart from its plain state, smoothed between physics steps.
 import * as THREE from 'three';
 import { SPIN_TIME } from '../sim/config.js';
+import { lighter } from '../../world/core/lod.js';
 
 const lerpAngle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
@@ -12,6 +13,7 @@ export function createKartView(def, { quality = 'high', shadow = quality !== 'lo
   const prev = { p: new THREE.Vector3(), q: new THREE.Quaternion(), h: 0 }, next = { p: new THREE.Vector3(), q: new THREE.Quaternion(), h: 0 };
   let roll = 0, pitch = 0, squash = 0, squashV = 0, lean = 0, look = 0, lastSpeed = 0, cheer = 0, trick = -1, scale = 1, fresh = true;
 
+  let thin = null, isThin = false; // the lighter copy of each part
   let bits = null; // lamps, glass and the like: too small to see from afar
   const view = {
     group, model, position: group.position, heading: 0,
@@ -50,7 +52,13 @@ if (trick >= 0) { trick += dt / 0.62; const t = Math.min(1, trick); tilt.positio
     },
     // For one of several views: d metres away, without lamps and glass beyond `near`, without wheels and faces well beyond that, nothing at all beyond `far`.
     detail(d, near, far) { if (!bits) { bits = [[], []]; model.group.traverse(o => { if (o.isMesh && !['paint', 'trim'].includes(o.name)) bits[['glass', 'lamp', 'brake', 'clear'].includes(o.name) ? 0 : 1].push(o); }); } group.visible = d < far; for (const o of bits[0]) o.visible = d < near; for (const o of bits[1]) o.visible = d < near * 2.6; },
-    dispose() { model.dispose(); group.removeFromParent(); },
+    // One picture on a weak phone: from `at` metres on, two or three pixels at most are lost.
+    light(d, at) {
+      const on = d > (isThin ? at - 2 : at); if (on === isThin) return; isThin = on;
+      if (!thin) { thin = []; model.group.traverse(o => { if (!o.isMesh) return; const q = lighter(o.geometry, 0.09); if (q) thin.push([o, o.geometry, q]); }); }
+      for (const [o, full, less] of thin) o.geometry = on ? less : full;
+    },
+    dispose() { for (const [o, full, less] of thin ?? []) { o.geometry = full; less.dispose(); } model.dispose(); group.removeFromParent(); },
   };
   return view;
 }

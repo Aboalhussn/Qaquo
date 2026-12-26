@@ -120,6 +120,7 @@ export async function createRaceMode({ renderer, scene, camera, world, tracks = 
       chase.update(d, me, env, { x: v.position.x, y: v.position.y, z: v.position.z, heading: v.heading });
       sound.update(d, st, pending, localId, camera, still);
       items.update(d, st, pending, time); effects.update(d, st, views, pending, localId); hud.update(st, localId, d, pending);
+      if (quality === 'low') for (const w of views.values()) { const far = camera.position.distanceTo(w.position); w.detail(far, 45, 420); w.light(far, 22); }
       tags?.update(st, views, camera, k => kartInfo[k.kart].color);
       if (st.phase === 'finished' && !shownResults) { shownResults = true; input.setTouchVisible(false); hud.show('results', { results: st.results, localId, laps: st.laps }); }
       pending.length = 0;
