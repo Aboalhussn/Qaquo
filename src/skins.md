@@ -36,3 +36,8 @@
 - `acts.js`: one `{ time, build(k, low), step(o, t, s) }` for each skin. `build` puts shapes (`shapes.js`) into at most 64 pieces of one geometry, `step` places the pieces from the time alone. One draw call for each effect and one for the soft lights of all of them.
 - An effect in front of a living foe turns thin round that foe; nobody behind a wall or hidden in paint is given away. With `prefers-reduced-motion` things grow and fade in their place (`s.calm`).
 - Workbench: `paint-splat.html`, `window.strip({ list: [2, 12], times: [0.3, 0.8], team: 1, floor: 'own', q: 'low', calm: true })`.
+## Boosts of the karts (src/skins/boost.js)
+- `boostOf(of, n)`: the recipe of a kart skin (flame, ribbons, trail, drift bits, the shows of a legend), only data; the words of a recipe are explained there. `src/race/render/fx-skins.js` draws it: flame forms in `fx-flames.js`, ribbons in `fx-ribbons.js`, the small pictures in `fx-pictures.js` (one sheet, 512 x 256).
+- What tells something stays: the light at the pipes, the pool on the road and the ring of a new boost keep the colour of the boost, a bigger boost gives a longer flame and more bits, drift sparks keep the colour of their level.
+- One more draw call (ribbons) for all karts together, only while one of them boosts. With nobody in a skin none of it is made, not even compiled.
+- For a stage: `createBoostShow(scene, { quality, speed })`, `play(await makeModel('racer', of, n), of, n, seconds)`, `update(dt)`. Show the kart from behind (yaw about 0.7), its trail flows away behind it. Workbench: `boost.html`.

@@ -1,8 +1,10 @@
 // Exhaust flames (one instanced draw) and the screen speed lines (one ring near the edges, nothing in the middle).
 import * as THREE from 'three';
 import { SS } from './fx-glsl.js';
+import { FORM, PAINT } from './fx-flames.js';
 
-export function createFlames(scene, max = 16) {
+// skins: karts in a skin are about; their flames have forms of their own (fx-flames.js), in the same draw call.
+export function createFlames(scene, max = 16, skins = false) {
   // Two nested teardrops, open at the nozzle, pointing back along +z. x = layer: 0 outer, 1 core
   const pos = [], layer = [], idx = [], A = 18, Z = 9;
   for (let l = 0; l < 2; l++) for (let j = 0; j <= Z; j++) for (let i = 0; i <= A; i++) {
@@ -10,24 +12,35 @@ export function createFlames(scene, max = 16) {
     pos.push(Math.cos(a) * r, Math.sin(a) * r, t * (l ? 0.72 : 1)); layer.push(l);
     if (j < Z && i < A) { const o = l * (Z + 1) * (A + 1) + j * (A + 1) + i; idx.push(o, o + A + 1, o + 1, o + 1, o + A + 1, o + A + 2); }
   }
-  const S = 16, data = new Float32Array(max * S), g = new THREE.InstancedBufferGeometry();
+  const S = skins ? 20 : 16, data = new Float32Array(max * S), g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('layer', new THREE.Float32BufferAttribute(layer, 1)); g.setIndex(idx);
   const buf = new THREE.InstancedInterleavedBuffer(data, S, 1); buf.setUsage(THREE.DynamicDrawUsage);
-  for (let i = 0; i < 4; i++) g.setAttribute('f' + i, new THREE.InterleavedBufferAttribute(buf, 4, i * 4));
+  for (let i = 0; i < S / 4; i++) g.setAttribute('f' + i, new THREE.InterleavedBufferAttribute(buf, 4, i * 4));
   const uniforms = { uTime: { value: 0 } };
   const mat = new THREE.ShaderMaterial({
-    uniforms, transparent: true, depthWrite: false, premultipliedAlpha: true, side: THREE.DoubleSide,
-    // f0 nozzle, seed / f1 quaternion / f2 radius, length, power / f3 colour
+    uniforms, defines: skins ? { SKINS: 1 } : {}, transparent: true, depthWrite: false, premultipliedAlpha: true, side: THREE.DoubleSide,
+    // f0 nozzle, seed / f1 quaternion / f2 radius, length, power, form / f3 colour, how much it covers / f4 second colour, side
     vertexShader: `attribute vec4 f0, f1, f2, f3; attribute float layer; uniform float uTime; varying vec3 vN, vV, vCol; varying vec3 vK;
       vec3 turn(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
-      void main() { float z = position.z, s = f0.w, w = 1.0 + z * (0.22 * sin(z * 13.0 - uTime * 46.0 + s) + 0.12 * sin(z * 23.0 - uTime * 71.0 + s * 3.0));
+      ${FORM}void main() { float z = position.z, s = f0.w, w = 1.0 + z * (0.22 * sin(z * 13.0 - uTime * 46.0 + s) + 0.12 * sin(z * 23.0 - uTime * 71.0 + s * 3.0));
         vec3 p = vec3(position.xy * f2.x * w, z * f2.y * (0.9 + 0.1 * sin(uTime * 57.0 + s)));
         p.x += z * z * f2.x * 0.7 * sin(uTime * 31.0 + s - z * 5.0); p.y += z * z * f2.x * 0.5 * sin(uTime * 37.0 + s * 2.0 - z * 6.0) + z * z * 0.06;
-        vec4 mv = viewMatrix * vec4(f0.xyz + turn(f1, p), 1.0);
-        vN = (viewMatrix * vec4(turn(f1, vec3(normalize(position.xy + 1e-4), 0.25)), 0.0)).xyz; vV = -mv.xyz; vCol = f3.rgb; vK = vec3(layer, z, f2.z);
+        vec3 side = vec3(normalize(position.xy + 1e-4), 0.25);
+#ifdef SKINS
+        #define VIEW modelViewMatrix
+        vF = vec4(side.xy, f2.w, f3.w); vB = f4.rgb; if (f2.w > 0.5) { if (layer > 0.5) z /= 0.72; p = form(f2.w, side.xy, z, layer, uTime, s, f4.w) * vec3(f2.x, f2.x, f2.y); if (f2.w > 1.5 && f2.w < 2.5) side = vec3(0.1, 1.0, 0.0); }
+#else
+        #define VIEW viewMatrix
+#endif
+        vec4 mv = VIEW * vec4(f0.xyz + turn(f1, p), 1.0);
+        vN = (VIEW * vec4(turn(f1, side), 0.0)).xyz; vV = -mv.xyz; vCol = f3.rgb; vK = vec3(layer, z, f2.z);
         gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `${SS}varying vec3 vN, vV, vCol; varying vec3 vK;
-      void main() { float f = abs(dot(normalize(vN), normalize(vV))), z = vK.y, a; vec3 c;
+      ${PAINT}void main() {
+#ifdef SKINS
+        if (vF.z > 0.5) { paint(); return; }
+#endif
+        float f = abs(dot(normalize(vN), normalize(vV))), z = vK.y, a; vec3 c;
         if (vK.x < 0.5) { a = 0.95 * f * sqrt(f) * ss(1.0, 0.6, z); c = mix(mix(vCol, vec3(1.0, 0.86, 0.35), 0.45 * (1.0 - z)), vCol, z); }
         else { a = 0.95 * ss(0.72, 0.42, z) * ss(0.0, 0.5, f); c = mix(vec3(1.0, 0.99, 0.9), vec3(1.0, 0.85, 0.35), z * 1.4); }
         a *= vK.z; gl_FragColor = vec4(c * a, a * 0.55); }`,
@@ -35,10 +48,11 @@ export function createFlames(scene, max = 16) {
   const mesh = new THREE.Mesh(g, mat); mesh.name = 'fx-flames'; mesh.frustumCulled = false; mesh.renderOrder = 10; scene.add(mesh); let n = 0;
   return {
     mesh, begin(t) { n = 0; uniforms.uTime.value = t; },
-    add(x, y, z, q, radius, length, power, color, seed) {
+    add(x, y, z, q, radius, length, power, color, seed, form = 0, solid = 0, second = 0, side = 1) {
       if (n >= max) return; const o = n++ * S;
       data[o] = x; data[o + 1] = y; data[o + 2] = z; data[o + 3] = seed; data[o + 4] = q.x; data[o + 5] = q.y; data[o + 6] = q.z; data[o + 7] = q.w; data[o + 8] = radius; data[o + 9] = length; data[o + 10] = power;
       data[o + 12] = (color >> 16 & 255) / 255; data[o + 13] = (color >> 8 & 255) / 255; data[o + 14] = (color & 255) / 255;
+      if (skins) { data[o + 11] = form; data[o + 15] = solid; data[o + 16] = (second >> 16 & 255) / 255; data[o + 17] = (second >> 8 & 255) / 255; data[o + 18] = (second & 255) / 255; data[o + 19] = side; }
     },
     end() { g.instanceCount = n; mesh.visible = n > 0; if (n) { buf.addUpdateRange(0, n * S); buf.needsUpdate = true; } },
     dispose() { scene.remove(mesh); g.dispose(); mat.dispose(); },

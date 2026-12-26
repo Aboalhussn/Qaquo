@@ -1,5 +1,5 @@
 // One weapon, person or kart in its skin, ready to stand on a stage: used by the shop, the chests, the pictures (scripts/skins) and skins.html.
-//   const m = await makeModel('gun', 5, 3, { quality }) -> { root, mid: [x, y, z], span: metres, update(dt), dispose() }. n = 0 is the original.
+//   const m = await makeModel('gun', 5, 3, { quality }) -> { root, mid: [x, y, z], span: metres, update(dt), dispose() }; a kart also has rig, the places for createBoostShow (boost.js). n = 0 is the original.
 // The front looks to -Z, like in the game; mid is the middle of what one sees and span its longest side.
 import * as THREE from 'three';
 import { TEAMS } from '../../shared/paint/config.js';
@@ -8,7 +8,7 @@ export async function makeModel(kind, of, n = 0, { quality = 'high', team = 0 } 
   if (kind === 'arm') { const { createArm } = await import('../paint/arms.js'), a = createArm(of, TEAMS[team].color, { skin: n, quality }); return done(a.root, dt => a.update(dt, { tank: 1, charge: of === 2 ? 1 : 0 }), () => a.dispose?.()); }
   if (kind === 'hero') { const { createCharacter } = await import('../battle/characters.js'), c = createCharacter(of, { skin: n, quality }); return done(c.root, (dt, s) => c.update(dt, s), () => c.dispose(), c.height); }
   if (kind === 'painter') { const { createPainter } = await import('../paint/people.js'), c = createPainter(of, { skin: n, quality, teamColor: TEAMS[team].color, ring: false, seed: 1 }); return done(c.root, (dt, s) => c.update(dt, s), () => c.dispose(), c.height); }
-  const { KARTS } = await import('../race/karts/index.js'), { KART_BY_COLOR } = await import('../race/online.js'), k = KARTS.find(k => k.meta.id === KART_BY_COLOR[of]).build({ quality, skin: n }); k.setBrake?.(false); return done(k.group, null, () => k.dispose());
+  const { KARTS } = await import('../race/karts/index.js'), { KART_BY_COLOR } = await import('../race/online.js'), k = KARTS.find(k => k.meta.id === KART_BY_COLOR[of]).build({ quality, skin: n }); k.setBrake?.(false); return { ...done(k.group, null, () => k.dispose()), rig: k.rig };
 }
 function done(root, update, dispose, tall = 0) {
   for (let i = 0; i < 3; i++) update?.(1 / 60); root.updateMatrixWorld(true); const box = new THREE.Box3(), s = new THREE.Vector3(), c = new THREE.Vector3();

@@ -1,10 +1,12 @@
 // All driving effects for all karts. State says what is going on, events say what just happened.
-// Draw calls: particles 1, skid marks 1, decals 1, flames 1, speed lines 1.
+// Draw calls: particles 1, skid marks 1, decals 1, flames 1, speed lines 1; ribbons 1 more while a kart in a skin boosts (fx-skins.js).
 import * as THREE from 'three';
 import { DRIFT, STEP } from '../sim/config.js';
 import { createParticles, SHAPE } from './fx-particles.js';
 import { createSkids, createDecals } from './fx-surface.js';
 import { createFlames, createSpeedLines } from './fx-boost.js';
+import { createSkinFx } from './fx-skins.js';
+import { pictures } from './fx-pictures.js';
 
 const LEVEL = DRIFT.levels.map(l => l.color), WHITE = 0xfffaf0, YELLOW = 0xffd23f;
 const HOT = [0, 0x064a40, 0x9a6a08, 0xa82462]; // colour of fresh rubber by drift level, darker = fainter
@@ -21,11 +23,12 @@ const DIRT = {
 const RIG = { exhaust: [0.32, 0.42, 1.05], rearWheel: [0.62, 0.3, 0.62], halfWidth: 0.75, length: 2.1, height: 1.5 };
 const rnd = (a, b) => a + (b - a) * Math.random(), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-export function createEffects({ scene, camera, env, quality = 'high', eyes = null }) { // eyes: [{ id, camera }] on a divided screen; then call view(i) before each is drawn
+// skins: somebody wears one that brings effects (view.boost, from src/skins/boost.js); without it nothing of theirs is made.
+export function createEffects({ scene, camera, env, quality = 'high', eyes = null, skins = false }) { // eyes: [{ id, camera }] on a divided screen; then call view(i) before each is drawn
   const low = quality === 'low', amount = low ? 0.5 : 1;
-  const parts = createParticles(scene, { max: low ? 700 : 1400, fixed: low ? 60 : 96 });
+  const parts = createParticles(scene, { max: low ? 700 : 1400, fixed: low ? 60 : 96, pics: skins ? pictures() : null });
   const skids = createSkids(scene, { max: low ? 420 : 900, life: low ? 5 : 7 });
-  const decals = createDecals(scene, 24), flames = createFlames(scene, 16), lines = createSpeedLines(scene);
+  const decals = createDecals(scene, 24), flames = createFlames(scene, skins ? 24 : 16, skins), lines = createSpeedLines(scene);
   const still = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   const mem = new Map(), q0 = new THREE.Quaternion(), v = new THREE.Vector3(), looks = (eyes ?? [{ camera }]).map(e => ({ camera: e.camera, id: e.id, last: new THREE.Vector3(NaN, 0, 0), vel: new THREE.Vector3(), rush: 0, tint: undefined }));
   let time = 0;
@@ -36,14 +39,14 @@ export function createEffects({ scene, camera, env, quality = 'high', eyes = nul
     if (!m) {
       const wheel = () => ({ on: false, has: false, x: 0, y: 0, z: 0, a: 0, b: 0, c: 0, d: 0 });
       mem.set(k.id, m = { k, p: new THREE.Vector3(), q: new THREE.Quaternion(), up: new THREE.Vector3(0, 1, 0), right: new THREE.Vector3(1, 0, 0), back: new THREE.Vector3(0, 0, 1), vx: 0, vz: 0, floor: 0, near: true,
-        wheels: [wheel(), wheel()], spark: 0, smoke: 0, dirt: 0, fire: 0, flame: 0, air: 0, ring: 1, ringSize: 1, ringColor: WHITE, tint: YELLOW, ex: 0, ey: 0, ez: 0, wx: 0, wz: 0, hw: 0, len: 0, top: 0, seed: mem.size * 2.4 + 1, seen: 0 });
+        wheels: [wheel(), wheel()], spark: 0, smoke: 0, dirt: 0, fire: 0, flame: 0, air: 0, look: null, party: 0, ring: 1, ringSize: 1, ringColor: WHITE, tint: YELLOW, ex: 0, ey: 0, ez: 0, wx: 0, wz: 0, hw: 0, len: 0, top: 0, seed: mem.size * 2.4 + 1, seen: 0 });
     }
     return m;
   };
   const fit = (m, rig) => { const e = rig?.exhaust ?? RIG.exhaust, w = rig?.rearWheel ?? RIG.rearWheel; m.ex = Math.abs(e[0]); m.ey = e[1]; m.ez = e[2]; m.wx = Math.abs(w[0]); m.wz = w[2]; m.hw = rig?.halfWidth ?? RIG.halfWidth; m.len = rig?.length ?? RIG.length; m.top = rig?.height ?? RIG.height; };
   // Local kart point -> world, into v
   const at = (m, x, y, z) => v.set(x, y, z).applyQuaternion(m.q).add(m.p);
-  const due = (m, key, rate, dt) => { m[key] += rate * amount * dt; const n = Math.floor(m[key]); m[key] -= n; return Math.min(n, 12); };
+  const due = (m, key, rate, dt) => { m[key] = (m[key] || 0) + rate * amount * dt; const n = Math.floor(m[key]); m[key] -= n; return Math.min(n, 12); };
   const count = n => Math.max(1, Math.round(n * amount));
 
   const puff = (m, x, y, z, vx, vy, vz, life, s0, s1, color, alpha) => parts.emit(x, y, z, vx, vy, vz, life, s0, s1, color, alpha, SHAPE.puff, 0, 2.2, -0.6, m.floor - 0.05, 0, 1);
@@ -57,6 +60,7 @@ export function createEffects({ scene, camera, env, quality = 'high', eyes = nul
     n = count(n);
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = speed * rnd(0.45, 1); parts.emit(x, y, z, m.vx * keep + Math.cos(a) * s, rnd(0.4, 1.2) * speed * 0.55 * up, m.vz * keep + Math.sin(a) * s, rnd(0.25, 0.5), size, size * 0.4, i % 4 ? color : WHITE, 1, SHAPE.streak, 0.35, 1.2, 14, m.floor + 0.04, 0.035); }
   };
+  const own = skins ? createSkinFx(scene, { parts, flames, at, due, count, low }) : null;
   const ring = (m, size, color) => { m.ring = 0; m.ringSize = size; m.ringColor = color; };
 
   function driftSparks(m, k, dt) {
@@ -65,7 +69,7 @@ export function createEffects({ scene, camera, env, quality = 'high', eyes = nul
     let n = due(m, 'smoke', lv ? 22 : 34, dt);
     while (n--) {
       const w = Math.random() < 0.5 ? -1 : 1; at(m, w * m.wx, 0, m.wz + 0.3);
-      puff(m, v.x, m.floor + 0.2, v.z, m.vx * 0.7 - r.x * side * 1.4 + rnd(-0.6, 0.6), rnd(0.4, 1), m.vz * 0.7 - r.z * side * 1.4 + rnd(-0.6, 0.6), rnd(0.4, 0.65), 0.14, lv === 3 ? 0.62 : 0.5, lv === 3 ? 0xffc4e2 : lv === 2 ? 0xfff0cf : 0xf3f4f7, lv ? 0.34 : 0.46);
+      puff(m, v.x, m.floor + 0.2, v.z, m.vx * 0.7 - r.x * side * 1.4 + rnd(-0.6, 0.6), rnd(0.4, 1), m.vz * 0.7 - r.z * side * 1.4 + rnd(-0.6, 0.6), rnd(0.4, 0.65), 0.14, lv === 3 ? 0.62 : 0.5, m.look?.smoke ?? (lv === 3 ? 0xffc4e2 : lv === 2 ? 0xfff0cf : 0xf3f4f7), lv ? 0.34 : 0.46);
     }
     if (!lv) return;
     const col = LEVEL[lv - 1];
@@ -74,6 +78,7 @@ export function createEffects({ scene, camera, env, quality = 'high', eyes = nul
       const w = Math.random() < 0.5 ? -1 : 1; at(m, w * (m.wx + 0.06), 0, m.wz + 0.24);
       const out = rnd(-0.9, 1) * w * (lv === 1 ? 2 : lv === 2 ? 3.2 : 4.4) - side * (lv === 1 ? 0.8 : 1.6), away = rnd(1.5, 4) + lv * 1.3, up = lv === 1 ? rnd(0.6, 2.2) : lv === 2 ? rnd(1.2, 3.8) : rnd(1.6, 5.2);
       const vx = m.vx * 0.86 + r.x * out + b.x * away, vz = m.vz * 0.86 + r.z * out + b.z * away, roll = Math.random();
+      if (m.look && roll > 0.8 && roll < 0.93) { own.drift(m, v, lv, col, vx, up * 0.8 + 0.5, vz); continue; }
       if (lv > 1 && roll < (lv === 2 ? 0.16 : 0.12)) parts.emit(v.x, m.floor + 0.16, v.z, vx, up * 0.9, vz, rnd(0.3, 0.5), lv === 2 ? 0.17 : 0.2, 0.05, roll < 0.05 ? WHITE : col, 1, SHAPE.star, 0.2, 1.5, 7, m.floor + 0.05);
       else {
         const s = lv === 1 ? rnd(0.026, 0.042) : lv === 2 ? rnd(0.036, 0.064) : rnd(0.042, 0.08);
@@ -99,11 +104,13 @@ export function createEffects({ scene, camera, env, quality = 'high', eyes = nul
     }
     if (m.flame < 0.03) return;
     const p = m.flame * clamp((k.boost.mult - 1) / 0.36, 0.55, 1.1), hiss = 0.93 + 0.07 * Math.sin(time * 61 + m.seed);
-    for (let w = -1; w <= 1; w += 2) {
-      at(m, w * m.ex, m.ey, m.ez); flames.add(v.x, v.y, v.z, m.q, 0.25 * (0.6 + 0.4 * p), 1.5 * p * hiss, Math.min(1, m.flame * 1.3), m.tint, m.seed + w);
+    if (m.look) own.boost(m, dt, p, on, hiss);
+    for (const [x, y, z, size = 1] of m.look?.from ?? []) for (let w = x ? -1 : 1; w <= 1; w += 2) { at(m, w * x, y, z + 0.15); parts.place(v.x, v.y, v.z, 0.62 * p * size, 0, m.tint, 0.6 * m.flame, SHAPE.glow, 0.85, m.floor - 0.05); }
+    if (!m.look?.from) for (let w = -1; w <= 1; w += 2) {
+      if (!m.look) { at(m, w * m.ex, m.ey, m.ez); flames.add(v.x, v.y, v.z, m.q, 0.25 * (0.6 + 0.4 * p), 1.5 * p * hiss, Math.min(1, m.flame * 1.3), m.tint, m.seed + w); }
       at(m, w * m.ex, m.ey, m.ez + 0.15); parts.place(v.x, v.y, v.z, 0.62 * p, 0, m.tint, 0.6 * m.flame, SHAPE.glow, 0.85, m.floor - 0.05);
     }
-    if (!on || !m.near) return;
+    if (!on || !m.near || m.look) return; // a skin brings bits of its own
     let n = due(m, 'fire', 46, dt);
     while (n--) { // embers and little stars torn off the flame
       const w = Math.random() < 0.5 ? -1 : 1, s = rnd(0.025, 0.045); at(m, w * m.ex + rnd(-0.1, 0.1), m.ey + rnd(-0.08, 0.1), m.ez + 0.45);
@@ -154,11 +161,13 @@ export function createEffects({ scene, camera, env, quality = 'high', eyes = nul
       }
       case 'boost': {
         const c = ev.kind === 'drift' ? m.tint : BOOST_COLOR[ev.kind] ?? YELLOW; at(m, 0, m.ey, m.ez + 0.25); const x = v.x, y = v.y, z = v.z;
-        parts.emit(x, y, z, m.vx * 0.9, 0, m.vz * 0.9, 0.3, 0.3, 1.5, c, 0.9, SHAPE.ring, 0.3, 0.1, 0, m.floor, 0, 1); burst(m, x, y, z, 14, 5, 0.075, c, 0.8, 0.7);
+        parts.emit(x, y, z, m.vx * 0.9, 0, m.vz * 0.9, 0.3, 0.3, 1.5, c, 0.9, SHAPE.ring, 0.3, 0.1, 0, m.floor, 0, 1); burst(m, x, y, z, 14, 5, 0.075, c, 0.8, 0.7); if (m.look) own.pop(m, ev.kind);
         for (let i = count(ev.kind === 'rocket' ? 14 : 6); i--;) puff(m, x + rnd(-0.5, 0.5), m.floor + rnd(0.15, 0.5), z + rnd(-0.5, 0.5), m.vx * 0.4 + m.back.x * rnd(1, 4) + rnd(-1.5, 1.5), rnd(0.3, 1.2), m.vz * 0.4 + m.back.z * rnd(1, 4) + rnd(-1.5, 1.5), rnd(0.4, 0.7), 0.3, rnd(0.6, 1), 0xf5f1ea, 0.6);
         break;
       }
+      case 'finish': if (m.look?.show && ev.place <= 3) m.party = 2.6; break;
       case 'trick':
+        if (m.look?.show) own.trick(m); else
         for (let i = count(16); i--;) { const a = i / 16 / amount * 6.283, s = rnd(2, 3.6); parts.emit(m.p.x, m.p.y + 0.8, m.p.z, m.vx * 0.97 + m.right.x * Math.cos(a) * s, Math.sin(a) * s + 0.6, m.vz * 0.97 + m.right.z * Math.cos(a) * s, rnd(0.4, 0.7), rnd(0.14, 0.26), 0.05, [YELLOW, 0x35b6ff, WHITE, 0x19e3c2][i & 3], 1, i % 3 ? SHAPE.star : SHAPE.toon, 0, 1.6, 2.5); }
         parts.emit(m.p.x, m.p.y + 0.7, m.p.z, m.vx * 0.98, m.k.vy * 0.5, m.vz * 0.98, 0.35, 0.5, 1.9, YELLOW, 0.9, SHAPE.ring, 0.2, 0.1, 0, -1e6, 0, 1); break;
       case 'bump': case 'wall': {
@@ -195,11 +204,11 @@ export function createEffects({ scene, camera, env, quality = 'high', eyes = nul
       dt = clamp(dt, 0, 0.1); time += dt;
       if (!eyes) looks[0].id = localId;
       if (dt > 0) for (const { camera: { position: cp }, last, vel } of looks) { if (last.distanceToSquared(cp) < 400) vel.copy(cp).sub(last).divideScalar(Math.max(dt, STEP / 2)).clampLength(0, 60); else vel.set(0, 0, 0); last.copy(cp); }
-      parts.begin(time); skids.begin(time); decals.begin(); flames.begin(time);
+      own?.begin(time); parts.begin(time); skids.begin(time); decals.begin(); flames.begin(time);
 
       for (const l of looks) l.want = 0;
       for (const k of state.karts) {
-        const m = memory(k), view = views?.get?.(k.id), p = view?.position ?? k.position; m.k = k; fit(m, view?.model?.rig); m.p.set(p.x, p.y, p.z);
+        const m = memory(k), view = views?.get?.(k.id), p = view?.position ?? k.position; m.k = k; m.look = view?.boost ?? null; fit(m, view?.model?.rig); m.p.set(p.x, p.y, p.z);
         const q = view?.group?.quaternion ?? k.quaternion; m.q.copy(q ? q0.set(q.x, q.y, q.z, q.w) : q0.setFromAxisAngle(v.set(0, 1, 0), k.heading));
         m.right.set(1, 0, 0).applyQuaternion(m.q); m.back.set(0, 0, 1).applyQuaternion(m.q);
         m.vx = -Math.sin(k.travel) * k.speed + (k.push?.x || 0); m.vz = -Math.cos(k.travel) * k.speed + (k.push?.z || 0);
@@ -207,7 +216,7 @@ export function createEffects({ scene, camera, env, quality = 'high', eyes = nul
         ground(m, k);
         const down = k.grounded && k.respawn <= 0;
         if (m.near) { if (k.drift.on && down) driftSparks(m, k, dt); offRoad(m, k, dt); dizzy(m, k); }
-        boostTrail(m, k, dt);
+        boostTrail(m, k, dt); if (m.look && m.near) own.frame(m, dt);
         // Rubber: drifting, spinning or braking hard, on anything paved
         const paved = k.surface === 'road' || k.surface === 'shoulder' || !k.surface, slide = down && paved && (k.drift.on || k.spin > 0) && Math.abs(k.speed) > 3;
         for (let i = 0; i < 2; i++) { at(m, (i ? 1 : -1) * m.wx, 0.022, m.wz); skids.draw(m.wheels[i], slide, v.x, v.y, v.z, 0.15, k.drift.on ? 0.62 : 0.5, k.drift.on ? HOT[k.drift.level] : 0); }
@@ -218,7 +227,7 @@ export function createEffects({ scene, camera, env, quality = 'high', eyes = nul
       for (const l of looks) l.rush += (l.want - l.rush) * (1 - Math.exp(-(l.want > l.rush ? 12 : 4) * dt)); if (!eyes) view(0);
       parts.end(); skids.end(); decals.end(); flames.end();
     },
-    view,
-    dispose() { for (const o of [parts, skids, decals, flames, lines]) o.dispose(); mem.clear(); },
+    view, still: v => { parts.uniforms.uGo?.value.copy(v); own?.ribbons.uniforms.uGo.value.copy(v); parts.uniforms.uCamVel.value.copy(v); }, // the karts are shown standing: everything they leave behind moves away with this speed instead
+    dispose() { for (const o of [parts, skids, decals, flames, lines, own]) o?.dispose(); mem.clear(); },
   };
 }
