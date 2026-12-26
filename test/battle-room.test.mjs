@@ -9,7 +9,7 @@ import { solve, meet, helped } from '../shared/battle/aim.js';
 import { Battle } from '../netlify/server/battle.js';
 import { RULES, WEAPONS, BALLOON, CRATES, SHOP, ARENAS, WF, shotSpec } from '../shared/battle/config.js';
 import { getArena } from '../shared/battle/arenas.js';
-import { newWalker, stepWalker, knock, muzzle, aimDirs, stepShot, standAt, sees } from '../shared/battle/sim.js';
+import { newWalker, stepWalker, canSlide, knock, muzzle, aimDirs, stepShot, standAt, sees } from '../shared/battle/sim.js';
 import { packUp, readSnap } from '../shared/protocol.js';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (f, what = '', ms = 8000) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw new Error('timeout ' + what); await sleep(5); } };
@@ -20,10 +20,10 @@ class Walker {
   constructor(url, name, now, o = {}) { Object.assign(this, { url, name, now, token: 'war' + Math.random().toString(36).slice(2).padEnd(14, 'x'), log: [], war: [], fixes: 0, n: 0, shots: [], play: false }, o); }
   open(first) {
     return new Promise((ok, bad) => {
-      const ws = this.ws = new WebSocket(this.url); ws.binaryType = 'arraybuffer'; ws.on('error', bad); ws.on('open', () => ws.send(JSON.stringify({ name: this.name, token: this.token, v: 3, ...first }))); ws.on('close', c => { this.closed = c; clearInterval(this.loop); });
+      const ws = this.ws = new WebSocket(this.url); ws.binaryType = 'arraybuffer'; ws.on('error', bad); ws.on('open', () => ws.send(JSON.stringify({ name: this.name, token: this.token, v: 4, ...first }))); ws.on('close', c => { this.closed = c; clearInterval(this.loop); });
       const later = (f, q) => { if (!this.lag) return f(); q.push(f); setTimeout(() => q.shift()(), this.lag * (0.6 + Math.random() * 0.8)); }, inn = [], outq = [], raw = ws.send.bind(ws); ws.send = d => later(() => ws.readyState === 1 && raw(d), outq); // an uneven line, in order
       ws.on('message', (d, bin) => later(() => {
-        if (bin) { this.last = readSnap(d); return; } const m = JSON.parse(d); this.log.push(m); if (m.room) this.room = m.room;
+        if (bin) { this.last = readSnap(d); if (this.glide) for (const c of this.last.cars) if (c.flags & WF.SLIDE) (this.saw ||= []).push([c.id, c.t]); return; } const m = JSON.parse(d); this.log.push(m); if (m.room) this.room = m.room;
         if (m.t === 'joined') { this.me = m.you; this.code = m.code; this.room = m; if (m.race) this.begin(m.race); ok(m); } if (m.t === 'err') ok(m); if (m.t === 'room') this.room = m;
         if (m.t === 'start') { this.results = null; this.begin(m.race); } if (m.t === 'results') { this.results = m; clearInterval(this.loop); } if (m.t === 'fix') { this.fixes++; if (this.w) Object.assign(this.w, { x: m.x, y: m.y, z: m.z, vx: 0, vy: 0, vz: 0 }); }
         if (m.t === 'war') this.heard(m.e);
@@ -42,6 +42,7 @@ class Walker {
   step(t) {
     const others = (this.last?.cars || []).filter(c => c.id !== this.me).map(c => ({ id: c.id, x: c.x, y: c.y, z: c.z, flags: c.flags, team: this.room.players.find(p => p.id === c.id)?.team })); if (this.race.mode !== 'teams') for (const o of others) o.team = -1;
     this.shots = this.shots.filter(s => { const h = stepShot(s, 0.05, this.arena, others); if (h && h.target >= 0) this.claims = (this.claims || 0) + 1; if (h && (h.target >= 0 || shotSpec(s.w).splash)) this.say({ t: 'war', k: 'hit', shot: s.id, target: h.target, x: h.x, y: h.y, z: h.z, head: h.head }); return !h; });
+    if (this.glide) return this.wander(t);
     if (this.out) return; const w = this.w, foe = others.filter(o => !(o.flags & (WF.OUT | WF.SAFE)) && (o.team < 0 || o.team !== this.team)).sort((a, b) => Math.hypot(a.x - w.x, a.z - w.z) - Math.hypot(b.x - w.x, b.z - w.z))[0]; let input = { mx: 0, mz: 0, yaw: w.yaw, pitch: 0 };
     if (this.play && foe) {
       const a = aimAt(w, foe), d = Math.hypot(foe.x - w.x, foe.z - w.z), clear = sees(this.arena, w.x, w.y + 1.4, w.z, foe.x, foe.y + 1, foe.z); if (this.stuck > 6) { this.turn = t + 900; this.side = Math.random() * 5 - 2.5; }
@@ -51,6 +52,14 @@ class Walker {
     const x = w.x, z = w.z; stepWalker(w, input, 0.05, this.arena); this.stuck = input.mz && Math.hypot(w.x - x, w.z - z) < 0.1 ? (this.stuck || 0) + 1 : 0;
     if (this.ws.readyState === 1) this.ws.send(packUp(this.race.no, t, { x: w.x, y: w.y, z: w.z, h: w.yaw, v: w.pitch, steer: 0, item: 0, flags: w.flags }));
     for (const c of this.arena.crates) if (this.crates.has(c.id) && Math.hypot(c.x - w.x, c.z - w.z) < 1.3) { this.crates.delete(c.id); this.say({ t: 'war', k: 'crate', c: c.id }); }
+  }
+  // Runs about and slides as soon as the rules let anybody, with frames of 16 to 100 ms; keeps every slide of its own and every one it sees
+  wander(t) {
+    const w = this.w, A = this.arena, own = this.glide, r = Math.random; let left = 0.05 + (this.rest || 0); while (left > 0.016) {
+      const dt = Math.min(left, [1 / 60, 1 / 30, 0.1][Math.floor(r() * 3)]); left -= dt; if (r() < dt * 1.5 || this.stuck > 3) { this.way = (this.way ?? w.yaw) + (r() - 0.5) * 3; this.stuck = 0; } if (Math.hypot(w.x - A.x, w.z - A.z) > A.r - 4) this.way = Math.atan2(w.x - A.x, w.z - A.z);
+      const was = w.slide, x = w.x, z = w.z; stepWalker(w, { mx: 0, mz: 1, yaw: this.way ?? w.yaw, sprint: true, jump: r() < dt * 0.4, slide: !w.slideHeld && canSlide(w) }, dt, A); this.stuck = Math.hypot(w.x - x, w.z - z) < dt ? (this.stuck || 0) + 1 : 0; if (w.slide && (!was || w.slide < was)) own.push([t, t]); else if (w.slide) own.at(-1)[1] = t;
+    }
+    this.rest = left; this.ws.send(packUp(this.race.no, t, { x: w.x, y: w.y, z: w.z, h: w.yaw, v: 0, steer: 0, item: 0, flags: w.flags }));
   }
   shoot(g, o = {}) {
     const w = this.w, m = muzzle(w), seed = (Math.random() * 1e9) | 0, n = ++this.n, spec = shotSpec(g), id = this.me * 1e7 + n; this.say({ t: 'war', k: 'shoot', w: g, ...m, yaw: w.yaw, pitch: w.pitch, seed, n, ...o });
@@ -83,6 +92,27 @@ for (const [mode, arena] of [['ffa', 'city'], ['teams', 'oldtown']]) test(`a who
   assert.equal(r.list.reduce((n, p) => n + p.score, 0), kinds.out); assert.equal(r.list.reduce((n, p) => n + p.outs, 0), kinds.out); for (let k = 1; k < 4; k++) assert.ok(r.list[k - 1].score >= r.list[k].score);
   if (mode === 'teams') { assert.equal(r.teams[0] + r.teams[1], kinds.out); const top = Math.max(...r.teams); for (const p of r.list) assert.equal(p.win, r.teams[p.team] === top); } else assert.ok(r.list[0].win && r.list[0].pos === 1);
   await s.go(l); assert.equal(s.roomOf.raceNo, 2); s.roomOf.startAt = s.now() - 1000; l[0].say({ t: 'end' }); await until(() => l[2].results, 'the host stops it', 9000); l[0].say({ t: 'cfg', kind: 'race' }); l[0].say({ t: 'start' }); await until(() => s.roomOf.state === 'racing' && !s.roomOf.battle, 'racing after a war');
+});
+test('slides over real lines of 0, 80 and 200 ms: nobody is ever put back, everybody sees every slide', { timeout: 30000 }, async t => {
+  const speed = 4, s = await setup(t, speed), all = []; for (const [lag, arena] of [[0, 'city'], [80, 'mountain'], [200, 'ziggurat']]) { const l = await s.group(3, { arena }, { lag: lag / speed }); for (const b of l) b.glide = []; await s.go(l); const room = s.roomOf; room.stop(); room.loop = setInterval(() => room.tick(), 50 / speed); /* its pictures go out as fast as the time runs */ all.push({ lag, arena, l, room }); }
+  await until(() => all.every(q => q.room.clock() > 28000), 'time', 20000);
+  for (const { lag, arena, l, room } of all) {
+    const end = room.clock() - 2500; let n = 0, seen = 0, due = 0; for (const b of l) for (const [from, to] of b.glide) { if (to - from < 350 || to > end) continue; n++; for (const o of l) if (o !== b) { const k = o.saw.filter(q => q[0] === b.me && q[1] >= from && q[1] <= to + 50); assert.ok(k.length, `${arena}, ${lag} ms: nobody saw a slide of ${to - from} ms`); seen += k.length; due += (to - from) / 50 + 1; } }
+    console.log(arena, lag, 'ms: slides', n, 'seen', Math.round(seen / due * 100) + '%', 'corrections', l.map(b => b.fixes)); assert.ok(seen > due * 0.5, 'only a moment of them'); assert.ok(n > 15, 'slides ' + n); assert.deepEqual(l.map(b => b.fixes), [0, 0, 0]);
+  }
+});
+test('no slide of an honest player is cut, refused or corrected: every map, any frame rate, a jerky line, stutters', () => {
+  let seed = 5, slides = 0; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (const arena of Object.keys(ARENAS)) for (const frames of [[16], [100], [16, 33, 80, 125, 250]]) {
+    const b = new Battle({ minutes: 99, arena, random: rnd }); b.addAll([{ id: 0 }]); const p = b.players.get(0), w = newWalker(p.spawn), mail = []; let t = 20, acc = 0, sent = 0, line = 0, way = w.yaw, bend = 0;
+    while (t < 40000) {
+      const f = frames.length > 1 && rnd() < 0.005 ? 300 + rnd() * 700 : frames[Math.floor(rnd() * frames.length)] * (0.8 + rnd() * 0.4); t += f; acc += Math.min(0.1, f / 1000); // the page moves its world 0.1 s a frame at the most
+      if (rnd() < f / 700) way += (rnd() - 0.5) * 2.5; if (Math.hypot(w.vx, w.vz) < 1.5 && rnd() < 0.1) way += 2; if (Math.hypot(w.x - b.arena.x, w.z - b.arena.z) > b.arena.r - 4) way = Math.atan2(w.x - b.arena.x, w.z - b.arena.z); if (rnd() < 0.02) bend = (rnd() - 0.5) * 40;
+      for (; acc >= 1 / 60; acc -= 1 / 60) { const was = w.slide; stepWalker(w, { mx: 0, mz: 1, yaw: way, sprint: true, jump: rnd() < 0.008, slide: !w.slideHeld && canSlide(w) }, 1 / 60, b.arena); if (!was && w.slide) slides++; }
+      if (t - sent >= 46) { sent = t; line = Math.max(line, t + 20 + rnd() * (rnd() < 0.15 ? 300 : 60)); mail.push([line, { x: Math.fround(w.x), y: Math.round(w.y * 100) / 100, z: Math.fround(w.z), h: 0, v: 0, item: 0, flags: w.flags, t: Math.round(t + bend) }]); }
+      while (mail.length && mail[0][0] <= t) { const [at, u] = mail.shift(); b.now = at; assert.equal(b.move(0, u), null, `put back in ${arena}, frames ${frames}`); if (p.t === u.t) assert.equal(p.flags & WF.SLIDE, u.flags & WF.SLIDE, `cut in ${arena}, frames ${frames}`); }
+    }
+  } console.log('honest slides', slides); assert.ok(slides > 300);
 });
 test('late friend plays at once; a dropped one keeps life and score; host moves; an empty team loses', async t => {
   const s = await setup(t), [a, b, c] = await s.group(3, { mode: 'teams' }), room = s.roomOf; await s.go([a, b, c]); room.startAt = s.now() - 3000; await until(() => room.battle.now > 2000);

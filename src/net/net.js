@@ -1,10 +1,12 @@
 // Connection to a room. No three.js and no page elements, so any part of the game can use it.
 // const net = createNet(); net.on('room' | 'joined' | 'start' | 'lap' | 'finish' | 'results' | 'event' | 'fix' | 'error' | 'outdated' | 'status' | 'left' | 'war' | 'paint' | 'bomb' | 'ink' | 'sheet', fn)
 import { CFG, FLAG } from '../../shared/config.js';
+import { WF } from '../../shared/battle/config.js';
 import { CUP } from '../../shared/cup.js';
 import { packUp, readSnap, norm } from '../../shared/protocol.js';
 import { learnBomb } from '../../shared/bomb/learn.js';
 
+const POSE = WF.AIR | WF.SPRINT | WF.AIM | WF.SLIDE; // how somebody's body is held in the war: it belongs to the place it was sent with
 const store = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { /* private mode */ } } };
 const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 
@@ -142,9 +144,9 @@ export function createNet({ look = null, url = `${location.protocol === 'https:'
     const a = l[i], b = l[i + 1], z = l[l.length - 1], o = b ? a : l[i - 1], q = b || a, T = o ? q.t - o.t : 0, far = o ? Math.hypot(q.x - o.x, q.z - o.z) : 99, ok = T > 0 && far < 1.5 + T * 0.025; let u = 0, x = a.x, y = a.y, zz = a.z, h = a.h, v = a.v, st = a.steer;
     if (ok && b) { u = Math.max(0, Math.min(1, (t - a.t) / T)); h = a.h + norm(b.h - a.h) * u; v = a.v + (b.v - a.v) * u; st += (b.steer - st) * u; } else if (ok) u = Math.max(0, Math.min(120, t - a.t)) / Math.max(T, 40);
     if (ok) { x += (q.x - o.x) * u; zz += (q.z - o.z) * u; if (b) y += (q.y - o.y) * u; }
-    const m = l.shown, p = shownAt; if (m && !m.b && b && ok) { m.ex = m.x - x; m.ez = m.z - zz; if (m.ex * m.ex + m.ez * m.ez > 9) m.ex = m.ez = 0; } // glide from the guess to the real place
-    const k = m ? Math.exp(-(p - m.now) / 100) : 0, ex = m ? m.ex * k : 0, ez = m ? m.ez * k : 0; x += ex; zz += ez; l.shown = { x, z: zz, ex, ez, b: !!b, now: p };
-    out.push({ id, x, y, z: zz, h, v, steer: st, item: a.item, flags: z.flags & 255, finished: false, offline: !!(z.flags & FLAG.OFFLINE), pos: z.pos, prog: z.prog, hp: z.prog, player: net.room?.players.find(p => p.id === id) || net.race?.states?.find(p => p.id === id) });
+    const m = l.shown, p = shownAt; if (m && !m.b && (b || m.from !== a.t) && ok) { m.ex = m.x - x; m.ez = m.z - zz; if (m.ex * m.ex + m.ez * m.ez > 9) m.ex = m.ez = 0; } // glide from the guess to the real place, or to a better guess
+    const k = m ? Math.exp(-(p - m.now) / 100) : 0, ex = m ? m.ex * k : 0, ez = m ? m.ez * k : 0; x += ex; zz += ez; l.shown = { x, z: zz, ex, ez, b: !!b, from: a.t, now: p };
+    out.push({ id, x, y, z: zz, h, v, steer: st, item: a.item, flags: (net.race.kind === 'war' ? (z.flags & ~POSE) | ((b && u >= 0.5 ? b : a).flags & POSE) : z.flags) & 255, finished: false, offline: !!(z.flags & FLAG.OFFLINE), pos: z.pos, prog: z.prog, hp: z.prog, player: net.room?.players.find(p => p.id === id) || net.race?.states?.find(p => p.id === id) });
   }
   addEventListener('online', wake); document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
   return net;

@@ -1,6 +1,6 @@
 // War mode physics: walking, shots, damage. Plain maths, the same in Node and in the browser. See README.md for the contract.
 import { groundAt } from '../layout.js';
-import { BODY, BALLOON, STEADY, WF, shotSpec } from './config.js';
+import { BODY, SLIDE, BALLOON, STEADY, WF, shotSpec, tallOf } from './config.js';
 
 export const SHOT_GRAVITY = 12;                 // m/s2 for a shot with drop 1
 const R = BODY.radius, H = BODY.height, FOOT = 0.3; // FOOT: how far from the middle a solid's top still carries you
@@ -44,8 +44,9 @@ const roughY = (c, x, z) => { // height at the nearest half metre, worked out on
 const boxDist = (b, x, z) => { const dx = x - b.x, dz = z - b.z, u = Math.max(0, Math.abs(b.c * dx - b.s * dz) - b.hx), q = Math.max(0, Math.abs(b.s * dx + b.c * dz) - b.hz); return Math.sqrt(u * u + q * q); };
 
 // ---------- walking ----------
-export const newWalker = (s = {}) => ({ x: s.x || 0, y: s.y || 0, z: s.z || 0, vx: 0, vy: 0, vz: 0, yaw: s.yaw || 0, pitch: 0, ground: true, flags: 0 });
+export const newWalker = (s = {}) => ({ x: s.x || 0, y: s.y || 0, z: s.z || 0, vx: 0, vy: 0, vz: 0, yaw: s.yaw || 0, pitch: 0, ground: true, flags: 0, slide: 0, slideRest: 0, slideBuf: 0, slideHeld: false, slideOwe: 0 }); // slide: seconds on the ground so far, 0 = not sliding. slideOwe: metres it is ahead of a sprint
 export function push(w, x, y, z) {
+  if (w.slide > 0) { if (num(y) > 0.5) endSlide(w); else y = 0; } // a small hit doesn't lift somebody who slides, a big one ends the slide
   w.vx = clamp(w.vx + num(x), -MAXV, MAXV); w.vy = clamp(w.vy + num(y), -MAXV, MAXV); w.vz = clamp(w.vz + num(z), -MAXV, MAXV);
   if (w.vy > 0.5) w.ground = false;
 }
@@ -108,20 +109,42 @@ function slopeAt(c, x, z) { // a real slope rises on both sides of a point; a ke
   const g = yAt(c, x, z), e = 0.4;
   S.x = least(yAt(c, x + e, z) - g, g - yAt(c, x - e, z)) / e; S.z = least(yAt(c, x, z + e) - g, g - yAt(c, x, z - e)) / e; S.m = Math.hypot(S.x, S.z); return g;
 }
+// Could a press start a slide right now? Also for the button on the screen.
+export const canSlide = w => w.ground && !w.wet && !(w.slide > 0) && !(w.slideRest > 0) && Math.hypot(w.vx, w.vz) >= SLIDE.from;
+export function endSlide(w) { // back on the feet, which brake what is left over a sprint
+  if (!(w.slide > 0)) return; w.slide = 0; w.slideRest = SLIDE.rest;
+}
+function leap(w) { endSlide(w); const v = Math.hypot(w.vx, w.vz); if (v > SLIDE.leap) { w.vx *= SLIDE.leap / v; w.vz *= SLIDE.leap / v; } } // off the ground by a jump or an edge, with most of the way kept
+// One short piece of a slide: the stick bends the way a little and the ground brakes. What a hill does is in rise(). ux, uz: where the stick points.
+function glide(w, ux, uz, h) {
+  const v = Math.hypot(w.vx, w.vz); if (v < 0.01) return; let dx = w.vx / v, dz = w.vz / v; if (ux * ux + uz * uz > 0.04 && dx * ux + dz * uz > -0.3) { const t = clamp(Math.atan2(dx * uz - dz * ux, dx * ux + dz * uz), -SLIDE.turn * h, SLIDE.turn * h), c = Math.cos(t), s = Math.sin(t), x = dx * c - dz * s; dz = dx * s + dz * c; dx = x; }
+  const sp = Math.max(0, v - (w.wet ? SLIDE.wet : v > SLIDE.top ? 24 : SLIDE.drag) * h); w.vx = dx * sp; w.vz = dz * sp; w.slide += h; // faster than any slide is a knock: the ground takes that as from feet
+  w.slideOwe += (Math.min(sp, SLIDE.speed - SLIDE.drag * w.slide) - BODY.sprint) * h; // a hill's gift is not counted
+}
+// Height gained or lost while sliding, by a slope, a ramp or stairs alike: speed for height, the same however long the time step is. jump: the part that was a step, not a slope.
+function rise(w, dy, jump) {
+  const v = Math.hypot(w.vx, w.vz); if (v < 0.01) return; const to = Math.max(0, v - dy * SLIDE.hill / Math.max(v, 4) - (jump > 0.06 ? jump * SLIDE.bump : 0)), q = (to > v ? Math.max(v, Math.min(to, SLIDE.top)) : to) / v; w.vx *= q; w.vz *= q;
+}
 export function stepWalker(w, input, dt, arena) {
   dt = Math.min(num(dt), 0.3); if (dt <= 0) return w;
   const c = ctxOf(arena); w.yaw = num(input.yaw ?? w.yaw); w.pitch = clamp(num(input.pitch ?? w.pitch), -1.5, 1.5);
   let mx = num(input.mx), mz = num(input.mz); const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
-  const aim = !!input.aim, sprint = !!input.sprint && !aim && mz > 0.4, sy = Math.sin(w.yaw), cy = Math.cos(w.yaw), top = aim ? BODY.aimSpeed : sprint ? BODY.sprint : BODY.speed;
-  const ux = -sy * mz + cy * mx, uz = -cy * mz - sy * mx, moving = l > 0.02;
-  let steep = false;
-  if (w.ground && w.y - slopeAt(c, w.x, w.z) < 0.05 && S.m > BODY.maxSlope * 1.12) { steep = true; }
+  w.slideRest = Math.max(0, (w.slideRest || 0) - dt); if (input.slide && !w.slideHeld) w.slideBuf = SLIDE.buffer; else w.slideBuf = Math.max(0, (w.slideBuf || 0) - dt); w.slideHeld = !!input.slide;
+  const sy = Math.sin(w.yaw), cy = Math.cos(w.yaw), ux = -sy * mz + cy * mx, uz = -cy * mz - sy * mx, moving = l > 0.02;
+  if (w.slideBuf > 0 && mz > -0.15 && l > 0.2 && canSlide(w) && w.vx * ux + w.vz * uz > 0) { w.slideBuf = 0; const g = yAt(c, w.x, w.z); if (w.y - g > 0.05 || (slopeAt(c, w.x, w.z), S.m <= BODY.maxSlope * 1.12)) { const v = Math.hypot(w.vx, w.vz), to = Math.max(v, Math.min(SLIDE.speed, v + SLIDE.boost)); w.vx *= to / v; w.vz *= to / v; w.slide = 1e-6; w.slideOwe = 0; } }
+  const aim = !!input.aim && !(w.slide > 0), sprint = !!input.sprint && !aim && mz > 0.4, top = aim ? BODY.aimSpeed : sprint ? BODY.sprint : BODY.speed;
+  let steep = false, base = 0;
+  if (w.ground && w.y - (base = slopeAt(c, w.x, w.z)) < 0.05 && S.m > BODY.maxSlope * 1.12) { steep = true; endSlide(w); }
   const v0 = Math.max(Math.hypot(w.vx, w.vz), top), n = Math.ceil(Math.max(dt / 0.02, v0 * dt / 0.2) - 1e-9), h = dt / n;
   for (let k = 0; k < n; k++) {
+    if (w.slide > 0) { if (k) base = slopeAt(c, w.x, w.z); if (w.y - base > 0.05) S.x = S.z = 0; else if (S.m > BODY.maxSlope * 1.12) { steep = true; endSlide(w); } }
     if (steep) { // too steep to stand: slide down, no jumping back up
       const a = BODY.gravity * 0.6 * h / S.m; w.vx = clamp(w.vx - S.x * a, -9, 9); w.vz = clamp(w.vz - S.z * a, -9, 9);
+    } else if (w.slide > 0) {
+      glide(w, ux, uz, h); const v = Math.hypot(w.vx, w.vz); if (input.jump) { leap(w); w.vy = BODY.jump; w.ground = false; } else if (w.slide >= SLIDE.max || (v < SLIDE.end && (w.slide >= SLIDE.min || v < 2))) endSlide(w);
     } else {
-      const wet = w.ground && w.wet ? 0.55 : 1, tx = ux * top * wet, tz = uz * top * wet, dx = tx - w.vx, dz = tz - w.vz, d = Math.sqrt(dx * dx + dz * dz), fast = w.vx * w.vx + w.vz * w.vz > top * top * 1.1;
+      const owe = w.slideRest > 0 && w.slideOwe > 0; if (owe) w.slideOwe += (Math.hypot(w.vx, w.vz) - BODY.sprint) * h; // a slide broken off early is ahead of a sprint: a slightly shorter stride gives that back before the next one
+      const wet = (w.ground && w.wet ? 0.55 : 1) * (owe && sprint ? 0.9 : 1), tx = ux * top * wet, tz = uz * top * wet, dx = tx - w.vx, dz = tz - w.vz, d = Math.sqrt(dx * dx + dz * dz), fast = w.vx * w.vx + w.vz * w.vz > top * top * 1.1;
       const a = (w.ground ? (fast ? 24 : BODY.accel) : moving ? (fast ? 7 : BODY.airAccel) : 2.5) * h; // a knock carries you before your feet win
       if (d <= a) { w.vx = tx; w.vz = tz; } else { w.vx += dx / d * a; w.vz += dz / d * a; }
       if (input.jump && w.ground) { w.vy = BODY.jump; w.ground = false; }
@@ -137,7 +160,7 @@ export function stepWalker(w, input, dt, arena) {
       }
     }
     P.x = ox + w.vx * h; P.z = oz + w.vz * h; resolve(w, c, arena, w.y);
-    const nx = P.x, nz = P.z; if (place(w, c, arena, nx, nz, h)) continue;
+    const nx = P.x, nz = P.z, y0 = w.y; if (place(w, c, arena, nx, nz, h)) { if (w.slide > 0) { if (!w.ground) leap(w); /* over an edge */ else if (w.y !== y0) rise(w, w.y - y0, w.y - y0 - Math.max(0, S.x * (w.x - ox) + S.z * (w.z - oz))); } continue; }
     // The body doesn't fit: make room at the height it would have next, then slide along one axis, then stay.
     if (!w.ground) { P.x = nx; P.z = nz; resolve(w, c, arena, w.y + w.vy * h); if (Math.hypot(P.x - ox, P.z - oz) < 0.4 && place(w, c, arena, P.x, P.z, h)) continue; }
     if (place(w, c, arena, nx, oz, h)) { w.vz = 0; continue; }
@@ -145,7 +168,7 @@ export function stepWalker(w, input, dt, arena) {
     w.vx = w.vz = 0; if (place(w, c, arena, ox, oz, h)) continue;
     w.vy = 0; w.ground = true; // wedged in a gap: hold on, one can walk or jump back out
   }
-  w.flags = (w.flags & ~(WF.AIR | WF.SPRINT | WF.AIM)) | (w.ground ? 0 : WF.AIR) | (sprint && moving ? WF.SPRINT : 0) | (aim ? WF.AIM : 0);
+  w.flags = (w.flags & ~(WF.AIR | WF.SPRINT | WF.AIM | WF.SLIDE)) | (w.ground ? 0 : WF.AIR) | (w.slide > 0 ? WF.SLIDE : 0) | (sprint && moving && !(w.slide > 0) ? WF.SPRINT : 0) | (aim ? WF.AIM : 0);
   return w;
 }
 
@@ -199,12 +222,12 @@ export function aimDirs(weaponId, yaw, pitch, seed, aim = false) { // aim: taken
   return out;
 }
 // Beside the head and always within the body's own circle, so never in a wall.
-export const muzzle = w => { const s = Math.sin(w.yaw), c = Math.cos(w.yaw); return { x: w.x + c * 0.28 - s * 0.26, y: w.y + 1.42, z: w.z - s * 0.28 - c * 0.26 }; };
+export const muzzle = w => { const s = Math.sin(w.yaw), c = Math.cos(w.yaw); return { x: w.x + c * 0.28 - s * 0.26, y: w.y + (w.slide > 0 || w.flags & WF.SLIDE ? SLIDE.muzzle : 1.42), z: w.z - s * 0.28 - c * 0.26 }; };
 // When a straight piece of flight meets a person: 0..max or -1.
 function rayBody(t, ox, oy, oz, dx, dy, dz, max, fat = 0) {
   const r0 = HIT_R + fat, ex = ox - t.x, ez = oz - t.z, a = dx * dx + dz * dz, c = ex * ex + ez * ez - r0 * r0; let t0 = 0, t1 = max;
   if (a < 1e-9) { if (c > 0) return -1; } else { const b = ex * dx + ez * dz, q = b * b - a * c; if (q < 0) return -1; const r = Math.sqrt(q); t0 = Math.max(0, (-b - r) / a); t1 = Math.min(max, (-b + r) / a); }
-  const lo = t.y - 0.02 - fat, hi = t.y + H + 0.04 + fat;
+  const lo = t.y - 0.02 - fat, hi = t.y + tallOf(t.flags) + 0.04 + fat;
   if (Math.abs(dy) < 1e-9) { if (oy < lo || oy > hi) return -1; } else { let a0 = (lo - oy) / dy, a1 = (hi - oy) / dy; if (a0 > a1) { const s = a0; a0 = a1; a1 = s; } t0 = Math.max(t0, a0); t1 = Math.min(t1, a1); }
   return t0 <= t1 ? t0 : -1;
 }
@@ -212,7 +235,7 @@ const sameTeam = (a, b) => a !== undefined && a !== null && a >= 0 && a === b;
 // Does a shot flying from o along d touch this person? A fat shot reaches further, but never around the edge of a wall.
 function meets(arena, t, ox, oy, oz, dx, dy, dz, max, fat) {
   const a = rayBody(t, ox, oy, oz, dx, dy, dz, max, fat); if (!fat || a < 0) return a;
-  const x = ox + dx * a, y = oy + dy * a, z = oz + dz * a; return sees(arena, x, y, z, t.x, clamp(y, t.y + 0.1, t.y + H), t.z) ? a : rayBody(t, ox, oy, oz, dx, dy, dz, max);
+  const x = ox + dx * a, y = oy + dy * a, z = oz + dz * a; return sees(arena, x, y, z, t.x, clamp(y, t.y + 0.1, t.y + tallOf(t.flags)), t.z) ? a : rayBody(t, ox, oy, oz, dx, dy, dz, max);
 }
 // Shots go through the shooter, people who are out and team mates (shot.team, or the shooter's own entry in targets; -1/null = no team).
 // The flight is made of straight pieces of TICK seconds, counted from the start or from the last bounce (shot.t0), whatever dt is.
@@ -242,7 +265,7 @@ export function stepShot(shot, dt, arena, targets = []) {
     if (who || wall) {
       const x = shot.x + dx * best, y = shot.y + dy * best, z = shot.z + dz * best; shot.x = x; shot.y = y; shot.z = z; shot.age += h * best / len;
       if (!who) return { x, y, z, nx: wall.nx, ny: wall.ny, nz: wall.nz, target: -1, head: false, dx, dy, dz };
-      const ex = x - who.x, ez = z - who.z, l = Math.hypot(ex, ez) || 1; return { x, y, z, nx: ex / l, ny: 0, nz: ez / l, target: who.id, head: y - who.y >= HEAD_Y, dx, dy, dz };
+      const ex = x - who.x, ez = z - who.z, l = Math.hypot(ex, ez) || 1; return { x, y, z, nx: ex / l, ny: 0, nz: ez / l, target: who.id, head: y - who.y >= (who.flags & WF.SLIDE ? SLIDE.head : HEAD_Y), dx, dy, dz };
     }
     shot.x += dx * len; shot.y += dy * len; shot.z += dz * len; shot.vx += ax * h; shot.vy += ay * h; shot.vz += az * h; shot.age += h;
   }
@@ -257,8 +280,8 @@ export function damageAt(spec, hit, target, arena = null) {
   let ax = target.x - hit.x, az = target.z - hit.z, f = 0;
   if (hit.target === target.id) { out.dmg = Math.round(spec.dmg * (hit.head ? spec.head || 1 : 1)); f = 1; if (hit.dx !== undefined && Math.hypot(hit.dx, hit.dz) > 0.1) { ax = hit.dx; az = hit.dz; } }
   else if (spec.splash > 0) {
-    const y = clamp(hit.y, target.y + 0.1, target.y + H - 0.1), d = Math.max(0, Math.hypot(ax, y - hit.y, az) - R); if (d >= spec.splash) return out;
-    if (arena) { const e = 0.08, x = hit.x + num(hit.nx) * e, yy = hit.y + (hit.ny === undefined ? e : hit.ny * e), z = hit.z + num(hit.nz) * e; if (!sees(arena, x, yy, z, target.x, target.y + 1, target.z) && !sees(arena, x, yy, z, target.x, target.y + 1.6, target.z) && !sees(arena, x, yy, z, target.x, target.y + 0.3, target.z)) return out; }
+    const y = clamp(hit.y, target.y + 0.1, target.y + tallOf(target.flags) - 0.1), d = Math.max(0, Math.hypot(ax, y - hit.y, az) - R); if (d >= spec.splash) return out;
+    if (arena) { const e = 0.08, x = hit.x + num(hit.nx) * e, yy = hit.y + (hit.ny === undefined ? e : hit.ny * e), z = hit.z + num(hit.nz) * e, k = tallOf(target.flags) / H; if (!sees(arena, x, yy, z, target.x, target.y + k, target.z) && !sees(arena, x, yy, z, target.x, target.y + 1.6 * k, target.z) && !sees(arena, x, yy, z, target.x, target.y + 0.3, target.z)) return out; }
     f = 1 - 0.75 * d / spec.splash; out.dmg = Math.max(1, Math.round(spec.dmg * f * 0.85));
   } else return out;
   const l = Math.hypot(ax, az), p = spec.push * f; if (l > 0.01) { out.px = ax / l * p; out.pz = az / l * p; } out.py = p * (spec.splash ? 0.45 : 0.2); return out;
