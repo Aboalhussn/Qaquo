@@ -107,6 +107,9 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
   };
   // Somebody hit with a skinned weapon leaves in that skin's way; a bomb or a special counts for the weapon in the hand. true = it plays, the usual splash stays open for it
   function leaves(p, by, w) { const of = WEAPONS[w] ? w : by.item, n = splat && p.seen && by.team !== p.team ? worn(by.look, 'arm', of) : 0; if (!n) return false; const fl = fx.floor?.(p.x, p.y + 0.2, p.z) ?? p.y, y = p.y - fl < 2.5 ? Math.min(fl, p.y + 0.35) : p.y; return splat.play({ of, n, x: p.x, y, z: p.z, yaw: p === S.me ? S.yaw : p.yaw || 0, color: by.color, victim: p.ch, high: p.y - y }) > 0; }
+  // Foes that can be seen now: no splat effect may hide them. Who is hidden in paint or behind a wall is not told.
+  const open = []; function alive() { open.length = 0; for (const p of people.values()) if (p.team !== S.team && p.seen && !p.out && !(p.dive && p.inPaint)) open.push(p); return open; }
+  function inSight(p) { v3.set(p.x - camera.position.x, p.y + 1.1 - camera.position.y, p.z - camera.position.z); const d = v3.length(); return !ray(camera.position, v3.divideScalar(d || 1), d - 0.3); }
   function push(e, from) { // a hit moves the one who is hit a little, a blast throws them
     const w = S.w, b = S.boomAt; if (!w || S.back || S.busy || e.hp <= 0) return; const blast = b && performance.now() - b.t < 120 && (e.w === BOMB.id || WEAPONS[e.w]?.splash); if (blast) sim.knock(w, w.x - b.x, w.z - b.z, 5.5, w.ground && !w.dive ? 3.4 : 0); else if (from) sim.knock(w, w.x - from.x, w.z - from.z, Math.min(3.6, 1.6 + (e.dmg || 0) * 0.03)); }
   function whirl(p) { fx.burst(p.x, p.y + 0.05, p.z, 0, 1, 0, p.color, 0.9); fx.burst(p.x, p.y + 0.7, p.z, 0, 1, 0, 0xffffff, 0.45); p.spin = 0.45; say('fling', p.x, p.y, p.z, 0.45); } // turned round in one leap
@@ -273,7 +276,7 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
     ready, camera, people, input, aim: aimAt, hidesWorld: true, get state() { return S; }, get arena() { return arena; },
     update(dt) {
       if (!S) { input.endFrame(); return; } if (net.pause) { const hold = !S.end && (uiState === 'menu' || (uiState === 'play' && net.raceTime() > 0)); net.pause(hold); if (hold) { input.endFrame(); return; } } dt = Math.max(0, Math.min(dt, 0.1)); /* alone, the menu stops the match */ S.frame++; const t = net.raceTime(), end = S.race.endAt || 0, live = t >= 0 && !S.end && (!end || t < end);
-      if (S.me) S.me.safe = t < Math.max(S.safeTo, S.me.shieldTill); others(dt); if (S.me) own(dt, live); else if (!S.end) watch(dt); flyShots(dt); if (S.end) ending(); fx.update(dt, camera, t); splat?.update(dt); arena.update(dt, camera); tags(dt); mapKeys();
+      if (S.me) S.me.safe = t < Math.max(S.safeTo, S.me.shieldTill); others(dt); if (S.me) own(dt, live); else if (!S.end) watch(dt); flyShots(dt); if (S.end) ending(); fx.update(dt, camera, t); if (splat) splat.update(dt, splat.busy() ? alive() : null, inSight); arena.update(dt, camera); tags(dt); mapKeys();
       const last = end ? Math.ceil((end - t) / 1000) : 99, c = t < 0 ? Math.ceil(-t / 1000) : t < 800 ? T('يلا') : last <= 10 && last > 0 ? last : null; if (!S.end) { hud.count(c, t > 800); if (c !== S.beep) { S.beep = c; if (typeof c === 'number' && (t > 0 || c <= 3)) say('count'); if (c === T('يلا')) say('go'); } } hud.time(end ? end - Math.max(0, t) : 0);
       if (end && t >= end && !S.end) finish(); S.tick -= dt; if (S.tick <= 0) { S.tick = quality === 'low' ? 0.33 : 0.22; if (!S.end) drawMap(); faces(); } hud.update(dt); input.endFrame();
     },

@@ -24,3 +24,9 @@
 - People: `src/paint/people/dress/`. A skin is `{ mats, remat, hide, press, iris, build(table, rig) }` (see index.js there). `sew.js` is the tailor: shapes (net, spin, rope, leaf, cloth, slab) that are sewn onto the baked body at run time, on the same bones, so a dressed person is one mesh as before. Nothing has to be loaded and `createPainter` stays synchronous. `press` flattens hair under a hat, `sway` lets cloth flutter in the shader. Patterns are numbers (`p`) in `look.js`; skin 0 never sees that shader.
 - Weapons: `src/paint/arms/skins.js`, `SKINS[id][n](low)` gives the same parts as `models.js`. New surfaces are kinds 7 to 20 in `kit.js`. Muzzle, hands, joint, drum radius and tuft length must stay those of the original.
 - To look at them: `paint-people.html` takes `skin` and `ws` (skin of the weapon) in `window.shot`, `paint-arms.html` takes `n`.
+
+## Splat effects of the paint weapons (src/skins/ko-paint.js, ko-paint/)
+- Whoever is splatted by a royal or legendary paint weapon leaves in the skin's own way. Only looks, 1.7 to 2 s, the ink of the scorer's team stays the main colour. How to call it stands at the top of `ko-paint.js`; the match does it in `leaves()` of `src/paint/index.js`, loaded only when somebody has such a skin. A bomb or a special counts for the weapon in the hand.
+- `acts.js`: one `{ time, build(k, low), step(o, t, s) }` for each skin. `build` puts shapes (`shapes.js`) into at most 64 pieces of one geometry, `step` places the pieces from the time alone. One draw call for each effect and one for the soft lights of all of them.
+- An effect in front of a living foe turns thin round that foe; nobody behind a wall or hidden in paint is given away. With `prefers-reduced-motion` things grow and fade in their place (`s.calm`).
+- Workbench: `paint-splat.html`, `window.strip({ list: [2, 12], times: [0.3, 0.8], team: 1, floor: 'own', q: 'low', calm: true })`.
