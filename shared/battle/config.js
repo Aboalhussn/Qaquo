@@ -42,6 +42,8 @@ export const ARENAS = {
   // own: a place of its own beside the island, from its plan in shared/battle/maps/ (see README.md there)
   ziggurat: { name: 'زقورة الغروب', x: 0, z: 0, r: 41, own: true },
   marsh: { name: 'قرية الهور', x: 0, z: 0, r: 41, own: true },
+  station: { name: 'محطة الثلج', x: 0, z: 0, r: 41, own: true },
+  funfair: { name: 'مدينة الألعاب', x: 0, z: 0, r: 41, own: true },
 };
 export const CHARACTERS = [
   { id: 0, key: 'chaichi', name: 'أبو الچاي' }, { id: 1, key: 'goalie', name: 'الگولچي' }, { id: 2, key: 'bibi', name: 'بيبي' },

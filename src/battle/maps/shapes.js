@@ -11,7 +11,7 @@ export class Shapes {
   // geo: a geometry of G (painted) or any other with `color`; o: { x, y, z, ry, rx, rz, s, color, pat, mat, cast }
   add(geo, o = {}) {
     const x = o.x || 0, y = o.y || 0, z = o.z || 0, s = o.s ?? 1; _e.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); _q.setFromEuler(_e); if (o.q) _q.copy(o.q); Array.isArray(s) ? _s.set(...s) : _s.setScalar(s); _m.compose(_p.set(x, y, z), _q, _s); _n.getNormalMatrix(_m);
-    const key = `${o.mat || 'stuff'}|${o.cast === false ? 0 : 1}|${Math.floor(x / CELL)}|${Math.floor(z / CELL)}`; let b = this.bins.get(key); if (!b) this.bins.set(key, b = { p: [], n: [], c: [], t: [], i: [], uv: [] });
+    const cell = !o.mat || o.mat === 'stuff' ? CELL : 100, key = `${o.mat || 'stuff'}|${o.cast === false ? 0 : 1}|${Math.floor(x / cell + 0.5)}|${Math.floor(z / cell + 0.5)}`; let b = this.bins.get(key); if (!b) this.bins.set(key, b = { p: [], n: [], c: [], t: [], i: [], uv: [] });
     const P = geo.attributes.position, N = geo.attributes.normal, C = geo.attributes.color, U = geo.attributes.uv, at = b.p.length / 3, pat = o.pat || 0; if (o.color !== undefined) _c.set(o.color);
     for (let k = 0; k < P.count; k++) {
       _v.fromBufferAttribute(P, k).applyMatrix4(_m); b.p.push(_v.x, _v.y, _v.z); _v.fromBufferAttribute(N, k).applyMatrix3(_n).normalize(); b.n.push(_v.x, _v.y, _v.z);

@@ -7,4 +7,6 @@ export default [
   { id: 'mountain', name: 'مرج الجبل', line: 'صخور وعلوّ' },
   { id: 'ziggurat', name: 'زقورة الغروب', line: 'معبد مدرّج ونفق وسطوح' },
   { id: 'marsh', name: 'قرية الهور', line: 'جزر وجسور وبيوت قصب' },
+  { id: 'station', name: 'محطة الثلج', line: 'قطار تدخله وجسر فوگ السكة' },
+  { id: 'funfair', name: 'مدينة الألعاب', line: 'نيون وسيارات تصادم وسطوح' },
 ];
