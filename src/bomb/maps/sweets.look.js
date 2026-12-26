@@ -76,7 +76,7 @@ function ground(plan, size, low, podium) {
 }
 
 export default {
-  signs, ground, floor: FLOOR,
+  signs, ground, floor: FLOOR, soon: true,
   mood: {
     sky: { top: 0x3b93e0, mid: 0x93cdf0, low: 0xfbe9cc, glow: 0xffe6b8, cloud: 0xffffff, cloudShade: 0xd3dbe8, clouds: 0.36, disc: 1, haze: 0.34 },
     sun: { dir: [0.5, 0.78, 0.5], color: 0xffeccb, power: 3.0, shade: 0.88 }, fill: { sky: 0xd4e6fb, ground: 0xe9c6a6, power: 1.6 }, fog: { color: 0xf3e2cb, near: 46, far: 220 }, env: 0.6,

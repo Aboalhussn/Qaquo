@@ -7,7 +7,7 @@ import { PAT, SWAY, sides } from './stuff.js';
 import { board, disc } from './signs.js';
 import { ROOF, OFFICE, BALCONY, TOP, TX, TZ, R } from '../../../shared/bomb/maps/garage.js';
 const C = 32, YEL = 0xffba24, BRICK = 0xe0b172, CREAM = 0xf3dfb8, TEAL = 0x17868d, DTEAL = 0x0e5a66, RED = 0xcf3527, WOOD = 0xb57a45, DWOOD = 0x7a4d2c, STEEL = 0x8f98a3, DARK = 0x2b2d38, RUBBER = 0x33323c, GLASS = 0x4f93a8, WHITE = 0xf6f0e2, ORANGE = 0xf0812a, GREY = 0xb9b2a6;
-export default {
+export default { soon: true,
   mood: {
     sky: { top: 0x2f86dc, mid: 0x86c4ee, low: 0xf8e6c4, glow: 0xffe2ab, cloud: 0xffffff, cloudShade: 0xc9d3e2, clouds: 0.42, disc: 1, haze: 0.34 },
     sun: { dir: [0.56, 0.74, 0.46], color: 0xffe9c4, power: 3.1, shade: 0.9 }, fill: { sky: 0xbfdcff, ground: 0xe0b98a, power: 1.55 }, fog: { color: 0xeed9b8, near: 42, far: 210 }, env: 0.55,
