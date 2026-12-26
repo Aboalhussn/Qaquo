@@ -18,7 +18,7 @@ const uvIn = (r, a, b) => [r[0] + r[2] * lerp(0.004, 0.996, a), r[1] + r[3] * le
 // ---- neck: a gentle S. t = 0 at the shoulders, 1 inside the skull. phi = 0 at the throat (front), pi at the mane.
 const LINE = new THREE.CatmullRomCurve3([V(0, -0.035, 0), V(0, 0.13, 0.035), V(0, 0.36, 0.09), V(0, 0.62, 0.085), V(0, 0.86, 0.02), V(0, 1.07, -0.035)]);
 const THICK = curve([0, 0.104], [0.16, 0.103], [0.4, 0.09], [0.7, 0.078], [0.88, 0.082], [1, 0.09]);
-function neckAt(t, phi, lift = 0) {
+export function neckAt(t, phi, lift = 0) {
   const c = LINE.getPoint(t), d = LINE.getTangent(t), f = V(0, d.z, -d.y).normalize(), r = THICK(t) + lift; // f points forward
   return c.add(V(-Math.sin(phi) * r, 0, 0)).addScaledVector(f, Math.cos(phi) * r * 1.1);
 }
@@ -129,32 +129,32 @@ export const zarafa = {
     const geometry = mergeGeometries([neck, skull, ...eyes, ...bands]);
 
     // Parts on the head, built in head space.
-    const k = tidy(new KartBuilder({ color: 0xffffff, quality: h.quality }), low ? 0.52 : 0.61);
+    const k = tidy(new KartBuilder({ color: 0xffffff, quality: h.quality, look: h.look }), low ? 0.52 : 0.61);
     const solid = new THREE.Mesh(grid((u, v) => headAt((u - 0.5) * TAU, zs[Math.round(v * RINGS)]), () => [0, 0], 32, RINGS), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), ray = new THREE.Raycaster();
     const on = (o, d, lift = 0) => { const D = V(...d).normalize(), O = V(...o); ray.set(O.clone().addScaledVector(D, 0.6), D.clone().negate()); const p = ray.intersectObject(solid)[0]?.point ?? O; return p.clone().addScaledVector(D, lift).toArray(); };
     // smile: around the lips, corners curling up on the cheeks
-    const lip = Array.from({ length: 25 }, (_, i) => { const s = i / 12 - 1, a = Math.abs(s), y = -0.109 + 0.05 * a * a * (1.3 - 0.8 * a) + 0.022 * Math.max(0, a - 0.62) ** 1.4 * 4; return a > 0.49 ? on([0, y, lerp(-0.37, -0.262, (a - 0.5) * 2)], [Math.sign(s), 0, -0.02], 0.001) : on([0, y, -0.35], [Math.sin(s * Math.PI) + 0.002, 0, -Math.cos(s * Math.PI)], 0.003); });
+    k.mark('smile'); const lip = Array.from({ length: 25 }, (_, i) => { const s = i / 12 - 1, a = Math.abs(s), y = -0.109 + 0.05 * a * a * (1.3 - 0.8 * a) + 0.022 * Math.max(0, a - 0.62) ** 1.4 * 4; return a > 0.49 ? on([0, y, lerp(-0.37, -0.262, (a - 0.5) * 2)], [Math.sign(s), 0, -0.02], 0.001) : on([0, y, -0.35], [Math.sin(s * Math.PI) + 0.002, 0, -Math.cos(s * Math.PI)], 0.003); });
     k.sweep(0x9b4a35, lip, [0.002, 0.0054, 0.0048, 0.0054, 0.002], { segs: low ? 44 : 40, sides: 5 });
     for (const s of [0, 24]) k.ball(0xc9764f, 0.009, 0.011, 0.012, ...lip[s], { segs: 8 });
     // nostrils with a soft rim
     { const p = on([0.0, -0.045, -0.36], [0.5, 0.32, -0.8], 0); k.ball(0xf3d3ae, 0.024, 0.02, 0.016, ...p, { both: true, segs: 12, rot: [-0.4, -0.55, -0.5] }); k.ball(0x7a3a2c, 0.0145, 0.0105, 0.008, p[0] + 0.005, p[1] + 0.0045, p[2] - 0.0095, { both: true, segs: 13, rot: [-0.4, -0.55, -0.5] }); }
     // eyelids and lashes
-    const lid = V0 => k.sheet(LID, (u, v) => flip(eyeAt((u - 0.5) * 3.2, lerp(lidEdge((u - 0.5) * 3.2), 1.5, v), 1.07)).toArray(), { nu: q(9, 7), nv: q(3, 2), thick: 0.004, both: V0 }); lid(true);
+    k.mark('lids'); const lid = V0 => k.sheet(LID, (u, v) => flip(eyeAt((u - 0.5) * 3.2, lerp(lidEdge((u - 0.5) * 3.2), 1.5, v), 1.07)).toArray(), { nu: q(9, 7), nv: q(3, 2), thick: 0.004, both: V0 }); lid(true);
     k.sheet(LID, (u, v) => flip(eyeAt((u - 0.5) * 3.0, lerp(-0.72 + 0.22 * Math.abs(u * 2 - 1) ** 2, -1.4, v), 1.05)).toArray(), { nu: q(8, 6), nv: 1, thick: 0.003, both: true });
     k.sweep(INK, Array.from({ length: 9 }, (_, i) => { const a = lerp(-1.45, 1.62, i / 8); return flip(eyeAt(a, lidEdge(a) - 0.02, 1.1)).toArray(); }), [0.003, 0.0062, 0.0075, 0.0085, 0.004], { segs: q(16, 10), sides: 6, both: true });
     [0.1, 0.45, 0.78, 1.08, 1.36].forEach((a, i) => { const e = lidEdge(a), L = [0.3, 0.42, 0.52, 0.56, 0.5][i], p = [[a, e, 1.08], [a + L * 0.35, e + 0.02, 1.32], [a + L * 0.62, e + 0.26, 1.5 + L * 0.2]].map(v => flip(eyeAt(...v)).toArray()); k.sweep(INK, p, [0.0068, 0.0056, 0.001], { segs: 5, sides: 5, both: true }); });
     // slim brows
-    k.sweep(MANE, [[0.045, 0.142, -0.142], [0.08, 0.157, -0.13], [0.122, 0.146, -0.098]], [0.004, 0.0085, 0.003], { segs: 7, sides: 6, both: true });
+    k.mark('brows'); k.sweep(MANE, [[0.045, 0.142, -0.142], [0.08, 0.157, -0.13], [0.122, 0.146, -0.098]], [0.004, 0.0085, 0.003], { segs: 7, sides: 6, both: true });
     // leaf ears, cupped forward
-    const ear = (u, v, g = 0) => { const w = (v - 0.5) * 2, B = 0.052 * Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.1) ** 0.72) ** 0.8 + 0.002, a = 0.34 - 0.25 * u; return [0.135 + 0.205 * u * Math.cos(a) - w * B * Math.sin(a) * 0.6, 0.075 + 0.205 * u * Math.sin(a) + w * B * (1 - g), 0.045 + 0.05 * u + (1 - w * w) * 0.032 * Math.sin(Math.PI * Math.min(1, u + 0.12)) - g * 0.012]; };
+    k.mark('ears'); const ear = (u, v, g = 0) => { const w = (v - 0.5) * 2, B = 0.052 * Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.1) ** 0.72) ** 0.8 + 0.002, a = 0.34 - 0.25 * u; return [0.135 + 0.205 * u * Math.cos(a) - w * B * Math.sin(a) * 0.6, 0.075 + 0.205 * u * Math.sin(a) + w * B * (1 - g), 0.045 + 0.05 * u + (1 - w * w) * 0.032 * Math.sin(Math.PI * Math.min(1, u + 0.12)) - g * 0.012]; };
     k.sheet(COAT, (u, v) => ear(u, v), { nu: q(8, 6), nv: q(5, 4), thick: 0.006, both: true });
     k.sheet(0xf09a7c, (u, v) => { const p = ear(lerp(0.12, 0.88, u), lerp(0.2, 0.8, v)); p[2] -= 0.0085; return p; }, { nu: q(6, 4), nv: 3, thick: 0.002, both: true });
     k.sheet(PATCH, (u, v) => { const p = ear(lerp(0.45, 0.93, u), lerp(0.22, 0.78, v)); p[2] += 0.0075; return p; }, { nu: 4, nv: 3, thick: 0.002, both: true });
     // ossicones
-    k.sweep(COAT, [[0.058, 0.12, 0.025], [0.066, 0.2, 0.032], [0.076, 0.285, 0.046]], [0.034, 0.022, 0.021], { segs: 7, sides: 11, both: true, color: null });
+    k.mark('horns'); k.sweep(COAT, [[0.058, 0.12, 0.025], [0.066, 0.2, 0.032], [0.076, 0.285, 0.046]], [0.034, 0.022, 0.021], { segs: 7, sides: 11, both: true, color: null });
     k.sweep(TIP, [[0.073, 0.258, 0.041], [0.076, 0.286, 0.046], [0.0795, 0.318, 0.052], [0.081, 0.332, 0.054]], [0.021, 0.036, 0.034, 0.008], { segs: 9, sides: 18, both: true });
     // sunglasses pushed up on the forehead
-    const G = tidy(new KartBuilder({ color: 0xffffff, quality: h.quality }), low ? 0.52 : 0.61);
+    const G = tidy(new KartBuilder({ color: 0xffffff, quality: h.quality, look: h.look }), low ? 0.52 : 0.61); G.mark('glasses');
     const rim = (r, n = 14) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU, c = Math.cos(a), s = Math.sin(a), wing = Math.max(0, c * 0.7 + s * 0.7) ** 4 * 0.24; return [0.064 + c * r * (1.1 + wing), s * r * (0.92 + wing), 0.018 * (c + 0.3) ** 2 * 0.6]; });
     G.tube(WHITE, rim(0.05), 0.0095, { segs: q(24, 16), sides: 7, closed: true, both: true });
     G.ball(0x2a1c4a, 0.055, 0.047, 0.014, 0.066, 0.001, 0.004, { both: true, segs: 14 });
@@ -163,14 +163,14 @@ export const zarafa = {
     G.sweep(WHITE, [[0.122, 0.02, 0.012], [0.146, 0.0, 0.05], [0.158, -0.055, 0.125]], [0.008, 0.007, 0.005], { segs: 7, sides: 6, both: true });
     move(G, k, new THREE.Matrix4().compose(V(0, 0.184, -0.098), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.62, 0, 0)), V(1, 1, 1)));
     // round earrings
-    k.ball(GOLD, 0.012, 0.012, 0.012, 0.163, 0.052, 0.03, { both: true, segs: 8 });
+    k.mark('rings'); k.ball(GOLD, 0.012, 0.012, 0.012, 0.163, 0.052, 0.03, { both: true, segs: 8 });
     k.tube(GOLD, Array.from({ length: 12 }, (_, i) => { const a = i / 12 * TAU; return [0.178 + Math.sin(a) * 0.006, 0.006 + Math.cos(a) * 0.041, 0.03 + Math.sin(a) * 0.041]; }), 0.0065, { segs: q(20, 12), sides: 6, closed: true, both: true });
     // forelock between the ossicones, then the crown
-    for (const [x, z, a, c, L] of [[-0.022, 0.0, -0.5, MANE2, 0.075], [0.022, -0.004, 0.45, MANE, 0.07], [0, -0.012, 0.05, MANE, 0.085], [-0.014, 0.045, -0.3, MANE, 0.08], [0.016, 0.05, 0.3, MANE2, 0.08], [0, 0.09, 0, MANE, 0.075]]) { const y = CY(z) + UP(z) - 0.02; k.sweep(c, [[x, y, z], [x + a * 0.02, y + L * 0.6, z + 0.006], [x + a * 0.06, y + L, z + 0.035]], [0.02, 0.021, 0.002], { segs: 5, sides: 7, flat: 0.7 }); }
+    k.mark('forelock'); for (const [x, z, a, c, L] of [[-0.022, 0.0, -0.5, MANE2, 0.075], [0.022, -0.004, 0.45, MANE, 0.07], [0, -0.012, 0.05, MANE, 0.085], [-0.014, 0.045, -0.3, MANE, 0.08], [0.016, 0.05, 0.3, MANE2, 0.08], [0, 0.09, 0, MANE, 0.075]]) { const y = CY(z) + UP(z) - 0.02; k.sweep(c, [[x, y, z], [x + a * 0.02, y + L * 0.6, z + 0.006], [x + a * 0.06, y + L, z + 0.035]], [0.02, 0.021, 0.002], { segs: 5, sides: 7, flat: 0.7 }); }
     move(k, h, pose);
 
     // Brush mane down the back of the neck (skips the scarf).
-    const N = low ? 11 : 13;
+    h.mark('mane'); const N = low ? 11 : 13;
     for (let i = 0; i < N; i++) for (const s of [-1, 1]) {
       const t = lerp(0.99, 0.275, (i + (s > 0 ? 0.5 : 0)) / N); if (t > 0.755 && t < 0.835) continue;
       const L = 0.066 + 0.016 * Math.sin(i * 2.4 + s), ph = Math.PI + s * 0.13, a = neckAt(t, ph, -0.012), b = neckAt(Math.min(1, t + 0.016), ph + s * 0.05, L * 0.55), c = neckAt(Math.min(1, t - 0.012), ph + s * 0.1, L);
@@ -178,7 +178,7 @@ export const zarafa = {
     }
 
     // Silk scarf tied high: two rolls, a side knot, two tails on the wind.
-    const silk = (i, j) => (i + j * 2) % 7 < 2 ? WHITE : CORAL;
+    h.mark('scarf'); const silk = (i, j) => (i + j * 2) % 7 < 2 ? WHITE : CORAL;
     const roll = (t, r, k2, tilt, o) => h.sweep(CORAL, Array.from({ length: 13 }, (_, i) => { const a = i / 12 * TAU + o; return neckAt(t + tilt * Math.cos(a), a, r).toArray(); }), [k2, k2 * 1.15, k2 * 0.95, k2 * 1.1, k2], { segs: q(24, 20), sides: q(7, 6), color: silk });
     roll(0.783, 0.012, 0.031, 0.02, 2.4); roll(0.816, 0.008, 0.027, 0.004, 2.1);
     const kn = neckAt(0.797, Math.PI - 0.5, 0.05); h.ball(CORAL, 0.04, 0.036, 0.034, kn.x, kn.y, kn.z, { segs: 11, rot: [0.3, 0.4, 0] });
@@ -190,14 +190,14 @@ export const zarafa = {
   },
   body(t) {
     const low = t.quality === 'low'; tidy(t, low ? 0.55 : 0.64);
-    torso(t, { color: TEAL, w: 0.152, depth: 0.13, waist: 0.12, height: 0.335 });
+    t.mark('torso'); torso(t, { color: TEAL, w: 0.152, depth: 0.13, waist: 0.12, height: 0.335 });
     // cream collar standing around the neck, chest and back stripe, gold buttons
-    t.sweep(WHITE, Array.from({ length: 13 }, (_, i) => { const a = i / 12 * TAU; return [Math.sin(a) * 0.122, 0.298 + 0.014 * Math.cos(a), -0.004 - Math.cos(a) * 0.13]; }), [0.028, 0.028], { segs: 24, sides: 8 });
-    const band = (y0, y1, col, g) => t.sheet(col, (u, v) => { const a = u * TAU, y = lerp(y0, y1, v), k = lerp(0.95, 1.02, v); return [Math.sin(a) * (0.146 * k + g), y, 0.004 - Math.cos(a) * (0.125 * k + g)]; }, { nu: low ? 12 : 16, nv: 1, thick: 0.003 });
+    t.mark('collar'); t.sweep(WHITE, Array.from({ length: 13 }, (_, i) => { const a = i / 12 * TAU; return [Math.sin(a) * 0.122, 0.298 + 0.014 * Math.cos(a), -0.004 - Math.cos(a) * 0.13]; }), [0.028, 0.028], { segs: 24, sides: 8 });
+    t.mark('bands'); const band = (y0, y1, col, g) => t.sheet(col, (u, v) => { const a = u * TAU, y = lerp(y0, y1, v), k = lerp(0.95, 1.02, v); return [Math.sin(a) * (0.146 * k + g), y, 0.004 - Math.cos(a) * (0.125 * k + g)]; }, { nu: low ? 12 : 16, nv: 1, thick: 0.003 });
     band(0.165, 0.225, WHITE, 0.012); band(0.182, 0.208, CORAL, 0.016);
     for (const y of [0.27, 0.14, 0.09]) t.ball(GOLD, 0.011, 0.011, 0.007, 0, y, -0.14, { segs: 8 });
     // slim arms: short sleeve with cream cuff, bare forearm with patches, two-toed hooves on the wheel
-    const S = [0.135, 0.27, 0.005], E = [0.245, 0.135, -0.105], W = [0.172, 0.27, -0.335];
+    t.mark('arms'); const S = [0.135, 0.27, 0.005], E = [0.245, 0.135, -0.105], W = [0.172, 0.27, -0.335];
     t.sweep(TEAL, [S, [0.2, 0.215, -0.045], E, [0.236, 0.158, -0.155]], [0.062, 0.058, 0.053, 0.051], { segs: 9, sides: 11, both: true });
     t.sweep(WHITE, [[0.238, 0.152, -0.143], [0.231, 0.17, -0.178]], [0.056, 0.052], { segs: 4, sides: 11, both: true });
     t.limb(COAT, E, W, 0.04, 0.031, { both: true, sides: 11 });
@@ -209,10 +209,10 @@ export const zarafa = {
       const m = g.attributes.normal, o = V(p[0], p[1], p[2]).sub(a.clone().addScaledVector(d, s)); if (o.dot(V(m.getX(0), m.getY(0), m.getZ(0))) < 0) { for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]]; g.setIndex(ix); g.computeVertexNormals(); }
       t.both(PATCH, g);
     }
-    t.sweep(HOOF, [W, [0.17, 0.283, -0.36], [0.166, 0.292, -0.385]], [0.034, 0.041, 0.034], { segs: 5, sides: 10, both: true });
+    t.mark('hooves'); t.sweep(HOOF, [W, [0.17, 0.283, -0.36], [0.166, 0.292, -0.385]], [0.034, 0.041, 0.034], { segs: 5, sides: 10, both: true });
     for (const v of [0.024, -0.02]) t.sweep(v > 0 ? HOOF : 0x5d3628, [[0.182, 0.288 + v, -0.365], [0.176, 0.29 + v, -0.408], [0.142, 0.29 + v, -0.418], [0.12, 0.288 + v, -0.388]], [0.026, 0.0275, 0.026, 0.017], { segs: 8, sides: 8, both: true });
     // tail flicking out over the seat, with a dark tuft
-    t.sweep(COAT, [[-0.06, 0.06, 0.13], [-0.14, 0.2, 0.27], [-0.25, 0.27, 0.33], [-0.31, 0.22, 0.41]], [0.022, 0.017, 0.013, 0.011], { segs: 12, sides: 7 });
+    t.mark('tail'); t.sweep(COAT, [[-0.06, 0.06, 0.13], [-0.14, 0.2, 0.27], [-0.25, 0.27, 0.33], [-0.31, 0.22, 0.41]], [0.022, 0.017, 0.013, 0.011], { segs: 12, sides: 7 });
     for (const [x, y, z] of [[-0.35, 0.13, 0.46], [-0.375, 0.16, 0.43], [-0.32, 0.13, 0.47]]) t.sweep(TIP, [[-0.305, 0.225, 0.405], [(x - 0.32) / 2 - 0.005, 0.185, 0.45], [x, y, z]], [0.012, 0.024, 0.002], { segs: 6, sides: 7 });
   },
 };

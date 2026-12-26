@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sculpt, paintFace, twice, soft, eye, shade } from '../karts/driver.js';
 
 const SKIN = 0x93a7c6, DEEP = 0x64769c, LIGHT = 0xbccbe0, PINK = 0xe79a9c, NAIL = 0xf6ead2, IVORY = 0xfff4dc, GOLD = 0xffb81f, HAIR = 0x3a3f5c;
+const TONES = { SKIN, DEEP, LIGHT, PINK, NAIL }; // a skin may bring its own (look.tones)
 const RED = 0xd4202f, ORANGE = 0xff7d1c, YELLOW = 0xffc930, GREEN = 0x159a68, NAVY = 0x1d2348, CREAM = 0xfff2d8, TEAL = 0x18b5b0;
 const css = hex => '#' + hex.toString(16).padStart(6, '0');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -74,7 +75,7 @@ function trunk(low) { // same painted skin as the face, so the join is invisible
 export const dahham = {
   neck: [0, 0.812, -0.06], seat: [0, 0.99, 0.2], scale: 1,
   head(h) {
-    const low = h.quality === 'low';
+    const low = h.quality === 'low', { SKIN, DEEP, LIGHT, PINK } = h.look?.tones ?? TONES;
     const skull = sculpt({
       size: [0.25, 0.262, 0.235], U: low ? 20 : 27, V: low ? 15 : 19,
       shape: (q, d) => { const dn = Math.max(0, -d.y); q.x *= 1 - 0.2 * dn ** 1.6; },
@@ -121,7 +122,7 @@ export const dahham = {
     }, { crop: 0.8 });
 
     // ears: wide fans with a folded top edge, waves along the rim and a small notch in one
-    const nu = low ? 4 : 5, nv = low ? 15 : 22;
+    h.mark('ears'); const nu = low ? 4 : 5, nv = low ? 15 : 22;
     const edge = new THREE.CatmullRomCurve3([[0.255, 0.215], [0.4, 0.315], [0.56, 0.3], [0.672, 0.17], [0.69, -0.02], [0.63, -0.175], [0.5, -0.275], [0.375, -0.275], [0.235, -0.135]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
     for (const s of [-1, 1]) {
       h.sheet(SKIN, (u, vv) => {
@@ -137,17 +138,17 @@ export const dahham = {
     }
     // tusks with polished tips, one with gold bands
     for (const s of [-1, 1]) {
-      const a = [[s * 0.105, -0.165, -0.15], [s * 0.138, -0.235, -0.23], [s * 0.168, -0.265, -0.325], [s * 0.185, -0.215, -0.42]];
+      h.mark('tusks'); const a = [[s * 0.105, -0.165, -0.15], [s * 0.138, -0.235, -0.23], [s * 0.168, -0.265, -0.325], [s * 0.185, -0.215, -0.42]];
       rope(h, IVORY, a, [0.038, 0.04, 0.032, 0.005], { segs: 7, sides: 8 });
       airbrush(h, 1, (x, y, z) => mix(0xe8c48e, IVORY, ss(-0.2, -0.29, z)));
       rope(h, SKIN, [[s * 0.09, -0.12, -0.12], [s * 0.115, -0.19, -0.175], [s * 0.128, -0.217, -0.206]], [0.066, 0.055, 0.047], { segs: 3, sides: 8 }); airbrush(h, 1, () => shade(SKIN, 0.93));
     }
-    const cv = new THREE.CatmullRomCurve3([[-0.105, -0.165, -0.15], [-0.138, -0.235, -0.23], [-0.168, -0.265, -0.325], [-0.185, -0.215, -0.42]].map(p => new THREE.Vector3(...p)));
+    h.mark('bands'); const cv = new THREE.CatmullRomCurve3([[-0.105, -0.165, -0.15], [-0.138, -0.235, -0.23], [-0.168, -0.265, -0.325], [-0.185, -0.215, -0.42]].map(p => new THREE.Vector3(...p)));
     for (const [u, w, r] of [[0.5, 0.05, 0.0425], [0.64, 0.016, 0.0355]]) rope(h, GOLD, [cv.getPoint(u - w).toArray(), cv.getPoint(u).toArray(), cv.getPoint(u + w).toArray()], [r, r * 1.04, r * 0.95], { segs: 2, sides: 10 });
     h.ball(RED, 0.012, 0.012, 0.012, ...cv.getPoint(0.5).add(new THREE.Vector3(-0.03, 0.022, -0.004)).toArray(), { segs: 7 });
 
     // small round embroidered cap, tipped to one side, with a tassel
-    const M = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.16, 0, -0.1)).setPosition(0.012, 0.205, 0.045), v3 = new THREE.Vector3(), nc = low ? 20 : 32, cr = 8;
+    h.mark('cap'); const M = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.16, 0, -0.1)).setPosition(0.012, 0.205, 0.045), v3 = new THREE.Vector3(), nc = low ? 20 : 32, cr = 8;
     const dome = (u, v) => { const a = -u * Math.PI * 2, wall = v > 0.5, r = wall ? 0.168 + 0.012 * (v - 0.5) * 2 : 0.168 * Math.sin(v * Math.PI) ** 0.8, y = wall ? 0.075 - 0.095 * (v - 0.5) * 2 : 0.075 + 0.034 * Math.cos(v * Math.PI); return v3.set(Math.sin(a) * r, y, -Math.cos(a) * r).applyMatrix4(M).toArray(); };
     weave(h, dome, nc, cr, (i, q) => { const k = i % 4, d = k === 1 || k === 2; return [GOLD, i % 8 < 4 ? RED : ORANGE, d ? CREAM : RED, GOLD, d ? NAVY : TEAL, d ? CREAM : NAVY, d ? RED : NAVY, NAVY][q]; });
     const W = p => v3.set(...p).applyMatrix4(M).toArray();
@@ -156,18 +157,18 @@ export const dahham = {
     rope(h, YELLOW, [W([0, 0.12, 0]), W([-0.05, 0.13, 0.06]), W([-0.09, 0.1, 0.13]), W([-0.11, 0.045, 0.178])], [0.007, 0.006, 0.006, 0.007], { segs: 8, sides: 5 });
     rope(h, ORANGE, [W([-0.11, 0.05, 0.178]), W([-0.117, 0.005, 0.193]), W([-0.122, -0.055, 0.2])], [0.013, 0.02, 0.026], { segs: 4, sides: 8 });
     // tuft of hair escaping in front of the cap
-    for (const [x, dx, up, l] of [[0, 0.02, 0.075, 0.05], [-0.028, -0.055, 0.058, 0.04], [0.03, 0.07, 0.05, 0.035], [-0.012, -0.02, 0.05, 0.075], [0.016, 0.045, 0.035, 0.07]]) rope(h, HAIR, [[x, 0.235, -0.105], [x + dx * 0.4, 0.25 + up * 0.7, -0.135 - l * 0.4], [x + dx, 0.235 + up, -0.14 - l]], [0.015, 0.013, 0.001], { segs: 4, sides: 5 });
+    h.mark('tuft'); for (const [x, dx, up, l] of [[0, 0.02, 0.075, 0.05], [-0.028, -0.055, 0.058, 0.04], [0.03, 0.07, 0.05, 0.035], [-0.012, -0.02, 0.05, 0.075], [0.016, 0.045, 0.035, 0.07]]) rope(h, HAIR, [[x, 0.235, -0.105], [x + dx * 0.4, 0.25 + up * 0.7, -0.135 - l * 0.4], [x + dx, 0.235 + up, -0.14 - l]], [0.015, 0.013, 0.001], { segs: 4, sides: 5 });
     return { geometry, texture };
   },
 
   body(t) {
-    const low = t.quality === 'low', B = { y: 0.34, rx: 0.335, ry: 0.375, rz: 0.3 };
+    const { SKIN, DEEP, LIGHT, NAIL } = t.look?.tones ?? TONES, low = t.quality === 'low', B = { y: 0.34, rx: 0.335, ry: 0.375, rz: 0.3 };
     // round belly, lighter in front
-    t.ball(SKIN, B.rx, B.ry, B.rz, 0, B.y, 0, { segs: 13 });
+    t.mark('belly'); t.ball(SKIN, B.rx, B.ry, B.rz, 0, B.y, 0, { segs: 13 });
     airbrush(t, 1, (x, y, z) => mix(mix(SKIN, DEEP, ss(0.3, 0.02, y)), LIGHT, ss(-0.1, -0.29, z) * 0.75));
     rope(t, SKIN, [[0, 0.58, 0.01], [0, 0.74, -0.04]], [0.165, 0.16], { segs: 2, sides: 12 }); airbrush(t, 1, () => shade(SKIN, 0.8));
     // cape: saddle cloth over the shoulders and back, open in front
-    const cols = low ? 30 : 40, rows = 15, open = 0.62;
+    t.mark('cape'); const cols = low ? 30 : 40, rows = 15, open = 0.62;
     const drape = (u, v, off = 0) => {
       const a = open + (Math.PI * 2 - 2 * open) * u, y = 0.665 - (0.385 + 0.03 * Math.cos(a)) * v, e = clamp((y - B.y) / B.ry, 0, 0.99), k = Math.sqrt(1 - e * e), hang = ss(0.5, 1, v);
       const r = k * 1.0 + 0.055 + 0.05 * hang + 0.018 * hang * Math.sin(a * 12); return [Math.sin(a) * (B.rx * r + off), y, -Math.cos(a) * (B.rz * r + off)];
@@ -180,22 +181,22 @@ export const dahham = {
     weave(t, (u, v) => { const p = drape(u, v); return [p[0] * 0.985, p[1], p[2] * 0.985]; }, 16, 2, () => 0x8c1626); // lining
     t.tube(GOLD, Array.from({ length: 21 }, (_, i) => drape(i / 20, 1)), 0.009, { segs: 22, sides: 4 });
     t.tube(GOLD, Array.from({ length: 21 }, (_, i) => drape(i / 20, 0)), 0.017, { segs: 18, sides: 5 });
-    const nt = low ? 11 : 18; for (let i = 0; i <= nt; i++) { const p = drape(i / nt, 1), q = drape(i / nt, 1, 0.012), col = [RED, YELLOW, TEAL, ORANGE][i % 4]; const cone = new THREE.ConeGeometry(0.026, 0.08, 5); cone.translate(q[0], q[1] - 0.042, q[2]); t.add(col, cone); }
+    t.mark('fringe'); const nt = low ? 11 : 18; for (let i = 0; i <= nt; i++) { const p = drape(i / nt, 1), q = drape(i / nt, 1, 0.012), col = [RED, YELLOW, TEAL, ORANGE][i % 4]; const cone = new THREE.ConeGeometry(0.026, 0.08, 5); cone.translate(q[0], q[1] - 0.042, q[2]); t.add(col, cone); }
     // clasp: gold disc with a turquoise stone and a chain
-    for (const s of [-1, 1]) t.ball(GOLD, 0.03, 0.03, 0.016, s * 0.15, 0.6, -0.225, { segs: 9, rot: [0.6, s * -0.5, 0] });
+    t.mark('clasp'); for (const s of [-1, 1]) t.ball(GOLD, 0.03, 0.03, 0.016, s * 0.15, 0.6, -0.225, { segs: 9, rot: [0.6, s * -0.5, 0] });
     t.tube(GOLD, [[-0.15, 0.6, -0.23], [-0.07, 0.545, -0.268], [0, 0.53, -0.276], [0.07, 0.545, -0.268], [0.15, 0.6, -0.23]], 0.009, { segs: 12, sides: 5 });
     t.ball(GOLD, 0.04, 0.04, 0.014, 0, 0.5, -0.286, { segs: 12, rot: [0.35, 0, 0] }); t.ball(TEAL, 0.026, 0.026, 0.014, 0, 0.501, -0.296, { segs: 10, rot: [0.35, 0, 0] });
     // arms with soft creases, bracelets, big hands with toenails around the wheel
-    const n0 = t.bins.trim.length;
+    t.mark('arms'); const n0 = t.bins.trim.length;
     rope(t, SKIN, [[0.235, 0.46, -0.04], [0.355, 0.39, -0.1], [0.385, 0.33, -0.22], [0.31, 0.32, -0.36], [0.215, 0.345, -0.47]], [0.09, 0.1, 0.094, 0.08, 0.068], { segs: 9, sides: 9, both: true });
     t.ball(SKIN, 0.078, 0.07, 0.085, 0.2, 0.348, -0.525, { both: true, segs: 9 });
     rope(t, SKIN, [[0.16, 0.4, -0.5], [0.125, 0.4, -0.54], [0.12, 0.365, -0.575]], [0.03, 0.03, 0.02], { segs: 5, sides: 7, both: true });
     airbrush(t, t.bins.trim.length - n0, (x, y, z) => mix(mix(SKIN, DEEP, ss(0.42, 0.24, y) * 0.75), LIGHT, ss(0.38, 0.5, y) * 0.45));
-    for (const [x, y, z, ry] of [[0.268, 0.352, -0.548, -1.0], [0.248, 0.346, -0.585, -0.55], [0.208, 0.342, -0.606, -0.08], [0.168, 0.34, -0.598, 0.4]]) t.ball(NAIL, 0.0205, 0.026, 0.013, x, y, z, { both: true, segs: 6, rot: [-0.1, ry, 0] });
-    const cuff = (col, u, r, k) => { const c = new THREE.CatmullRomCurve3([[0.31, 0.32, -0.36], [0.215, 0.345, -0.47]].map(p => new THREE.Vector3(...p))), a = c.getPoint(u), d = new THREE.Vector3(-0.095, 0.035, -0.095).normalize(), s = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 1, 0)).normalize(), w = new THREE.Vector3().crossVectors(s, d); t.tube(col, oval(12, q => a.clone().addScaledVector(s, Math.cos(q) * r).addScaledVector(w, Math.sin(q) * r).toArray()), k, { segs: 10, sides: 4, closed: true, both: true }); };
+    t.mark('nails'); for (const [x, y, z, ry] of [[0.268, 0.352, -0.548, -1.0], [0.248, 0.346, -0.585, -0.55], [0.208, 0.342, -0.606, -0.08], [0.168, 0.34, -0.598, 0.4]]) t.ball(NAIL, 0.0205, 0.026, 0.013, x, y, z, { both: true, segs: 6, rot: [-0.1, ry, 0] });
+    t.mark('cuffs'); const cuff = (col, u, r, k) => { const c = new THREE.CatmullRomCurve3([[0.31, 0.32, -0.36], [0.215, 0.345, -0.47]].map(p => new THREE.Vector3(...p))), a = c.getPoint(u), d = new THREE.Vector3(-0.095, 0.035, -0.095).normalize(), s = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 1, 0)).normalize(), w = new THREE.Vector3().crossVectors(s, d); t.tube(col, oval(12, q => a.clone().addScaledVector(s, Math.cos(q) * r).addScaledVector(w, Math.sin(q) * r).toArray()), k, { segs: 10, sides: 4, closed: true, both: true }); };
     cuff(GOLD, 0.5, 0.076, 0.012); cuff(RED, 0.27, 0.079, 0.012);
     // tail over the load bed, with a tuft
-    rope(t, SKIN, [[-0.08, 0.22, 0.24], [-0.12, 0.36, 0.4], [-0.19, 0.5, 0.5], [-0.3, 0.53, 0.6], [-0.365, 0.46, 0.7], [-0.375, 0.36, 0.77]], [0.04, 0.03, 0.026, 0.023, 0.02, 0.018], { segs: 11, sides: 6 });
+    t.mark('tail'); rope(t, SKIN, [[-0.08, 0.22, 0.24], [-0.12, 0.36, 0.4], [-0.19, 0.5, 0.5], [-0.3, 0.53, 0.6], [-0.365, 0.46, 0.7], [-0.375, 0.36, 0.77]], [0.04, 0.03, 0.026, 0.023, 0.02, 0.018], { segs: 11, sides: 6 });
     airbrush(t, 1, (x, y) => mix(SKIN, DEEP, ss(-0.2, -0.38, x) * 0.6));
     for (const [dx, dz, l, r] of [[0, 0.07, 0.15, 0.04], [-0.045, 0.04, 0.12, 0.028], [0.04, 0.085, 0.115, 0.026]]) rope(t, HAIR, [[-0.375, 0.355, 0.78], [-0.375 + dx * 0.7, 0.355 - l * 0.5, 0.79 + dz * 0.5], [-0.375 + dx, 0.355 - l, 0.79 + dz]], [0.018, r, 0.002], { segs: 5, sides: 6 });
     t.ball(RED, 0.026, 0.02, 0.026, -0.376, 0.37, 0.765, { segs: 9 });
