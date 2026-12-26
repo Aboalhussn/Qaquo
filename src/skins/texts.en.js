@@ -9,7 +9,13 @@ export default {
   'صندوق القصب': 'Reed Chest', 'صندوق الصفافير': 'Copper Chest', 'صندوق بابل': 'Babylon Chest', 'سكن واحد وخرز': '1 skin and beads', 'سكنين وخرز': '2 skins and beads', '{} سكنات وخرز': '{} skins and beads', 'واحد أسطوري مضمون': '1 legendary for sure', 'سكن أسطوري مضمون': 'One legendary skin for sure',
   'شنو بيه؟': 'What is inside?', 'شنو بـ{}؟': 'What is in the {}?', 'من {} إلى {} خرزة': '{} to {} beads', 'فرصة السكن اللي يطلعلك:': 'Chances of the skin you get:', 'فرصة كل سكن منهم:': 'Chances of each skin:', 'فرصة كل سكن من الباقين:': 'Chances of each of the others:',
   'ما يتكرر سكن عندك إلا إذا كملت كل سكنات نوعه، ووقتها يصير خرز.': 'You never get a skin twice until you own every skin of its kind. After that it turns into beads.',
-  'الجاي ببلاش: {}': 'Next free one: {}', 'كل مباراة نقطة، والفوز نقطتين': '1 point a match, 2 for a win', 'الصندوق الجاي: {}، {} من {} نقاط': 'Next chest: {}, {} of {} points', 'افتح': 'Open', 'تمام': 'OK',
+  // the page of all skins
+  'الكل': 'All', 'السيارات': 'Cars', 'السيارات وسواقهن': 'Cars and drivers', 'شخصيات الحرب': 'War characters', 'شخصيات الصبغ': 'Paint characters', 'أسلحة الحرب': 'War weapons', 'أسلحة الصبغ': 'Paint weapons', 'اختار السيارة': 'Pick a car', 'كل السكنات': 'All skins', 'عندي': 'Mine', 'سكناتي': 'My skins', 'أگدر أشتريه': 'I can buy', 'شنو تريد تشوف؟': 'What do you want to see?', 'جديد عليك': 'New for you',
+  'عندك صندوق ينتظرك!': 'A chest is waiting!', 'عندك صندوقين ينتظروك!': '2 chests are waiting!', 'عندك {} صناديق تنتظرك!': '{} chests are waiting!', 'صناديق بيها سكنات مميزة': 'Chests with special skins', 'شوفهن': 'See them', '{} من {} نقاط': '{} of {} points',
+  'بعد ما عندك سكنات': 'You have no skins yet', 'خرزك ما يكفي هسه': 'Not enough beads right now', 'افتح أول صندوق، بيه سكن أكيد.': 'Open your first chest, there is a skin in it for sure.', 'كل مباراة تكملها تجيبلك خرز.': 'Every match you finish brings you beads.', 'للصناديق': 'To the chests',
+  // skins with an effect
+  'حركة خاصة': 'Special knock-out', 'بوست خاص': 'Special boost', 'شوف الحركة': 'Watch it', 'شوف البوست': 'Watch it', 'السكن شكل بس، القوة والسرعة نفسها': 'Skins are looks only: same power, same speed',
+  'الجاي ببلاش: {}': 'Next free one: {}', 'كل مباراة نقطة، والفوز نقطتين': '1 point a match, 2 for a win', 'افتح': 'Open', 'تمام': 'OK',
   // the opening
   'فتح الصندوق': 'Opening the chest', 'دوس حتى تفتح الصندوق': 'Tap to open the chest', 'دوس وشوف الباقي': 'Tap for the next one', 'دوس حتى تكمل': 'Tap to go on', 'أسرع': 'Faster', 'سرّع فتح الصندوق': 'Open the chest faster', 'باقي {}': '{} left', 'خلص الصندوق': 'The chest is empty', 'سكن جديد!': 'New skin!',
   'عندك إياه، صار خرز': 'You own it: now beads', 'عندك إياه، صار {} خرزة': 'You own it, it became {} beads', 'طلعلك من الصندوق': 'You got', 'استخدمه هسه': 'Use it now', 'افتح واحد ثاني': 'Open another', 'للمتجر': 'To the shop',

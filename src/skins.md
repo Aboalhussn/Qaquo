@@ -41,3 +41,7 @@
 - What tells something stays: the light at the pipes, the pool on the road and the ring of a new boost keep the colour of the boost, a bigger boost gives a longer flame and more bits, drift sparks keep the colour of their level.
 - One more draw call (ribbons) for all karts together, only while one of them boosts. With nobody in a skin none of it is made, not even compiled.
 - For a stage: `createBoostShow(scene, { quality, speed })`, `play(await makeModel('racer', of, n), of, n, seconds)`, `update(dt)`. Show the kart from behind (yaw about 0.7), its trail flows away behind it. Workbench: `boost.html`.
+## The shop (src/skins)
+- `shelf.js` is the one table of what is sold: a line for each kind (section, how it stands, names, headings). A new kind needs that line, its list in `shared/skins`, its model in `model.js` and its pictures; the page of all skins, the sections and the stand follow.
+- `shop.js`: the page of all skins is built once for each visit and then only touched where something changed; every row of it is equally high, so cards out of sight cost nothing (`content-visibility`).
+- `effects.js`: skins with an effect of their own. `ko.js`, `ko-paint.js` and `boost.js` are loaded through `import.meta.glob` when the shop opens; without them no skin has a badge or a button. `createDemo` shows an effect on the stand and, once, after a skin came out of a chest; `loadModel(...).raw` is what the effects get (`who`, `kart`, `rig`, `root`).
