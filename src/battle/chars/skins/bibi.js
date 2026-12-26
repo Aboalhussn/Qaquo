@@ -39,7 +39,7 @@ const weddingArt = [
 
 // Granny of the marshes: woven stripes, a hat of reeds, the basket with today's fish
 function marshBibi(M) {
-  const ind = 0x34406f, dk = 0x222b52, red = 0xc8412f, och = 0xf0ab35, cr = 0xfff0d2, reed = 0xdcb566, grn = 0x5f8f3e, { skin } = F.BIBI, P = bibiBody(), H = F.bibiFace(M), dots = { ch: 1, c: 0xf2c777, size: 0.15 };
+  const ind = 0x34406f, dk = 0x222b52, red = 0x93305c /* berry: a true red would read as the red team */, och = 0xf0ab35, cr = 0xfff0d2, reed = 0xdcb566, grn = 0x5f8f3e, { skin } = F.BIBI, P = bibiBody(), H = F.bibiFace(M), dots = { ch: 1, c: 0xf2c777, size: 0.15 };
   scarf(M, H, P, { col: ind, edge: cr, pat: dots, end: 0.24 });
   // hat of reeds
   const o0 = { m: T(0, HEAD + 0.29, 0.012, 0.1, 0, 0.04), w: 'head', part: 'x' }, S = 34, wv = { ch: 2, c: 0xa87b34, size: 0.1, n: 14 }; for (const f of M.low ? [1] : [1, -1]) M.lathe([[0.166, 0.012], [0.2, 0.0], [0.255, -0.016], [0.305, -0.04]], { ...o0, seg: S, col: f > 0 ? reed : 0xb98f48, face: [0, f, 0], pat: wv, limb: f < 0 });
@@ -48,7 +48,7 @@ function marshBibi(M) {
   // the skirt is a carpet: bands of weaving, one under the other
   const bands = ['T', cr, red, cr, grn, cr, ind, ind, ind]; skirt(M, DRESS, { ys: [0.26, 0.285, 0.31, 0.405, 0.43, 0.525, 0.55, 0.7, 0.86, 0.97], seg: M.low ? 30 : 25, lining: dk, fold: 0.012, waves: 9, col: r => bands[r], pat: { ch: 0, c: cr, size: 0.13, only: r => r === 2 || r === 4 } });
   if (!M.low) skirt(M, [[0.55, 0.234, 0.205, 0.228], [0.7, 0.205, 0.172, 0.19], [0.97, 0.153, 0.14, 0.11]], { ys: [0.575, 0.6, 0.685, 0.71], off: (t, h, y) => 0.005 + 0.012 * Math.sin(h * 9) * sm(0.97, 0.26, y), rim: false, seg: 25, col: r => (r === 1 ? och : red), pat: { ch: 0, c: red, size: 0.11, only: r => r === 1 } });
-  const n = M.seg(22) - 1; M.def = W; M.shell(P, { seg: 22, rows: 7, a0: 24 * D, a1: 336 * D, lo: 0.86, hi: h => 1.255 - 0.08 * sm(0.5, 0.9, Math.cos(h)), rim: true, off: (t, h) => 0.016 + 0.0025 * Math.sin(h * 11), inner: 0.002, col: (r, k) => (r === 0 || k === 0 || k === n ? cr : red), pat: { ch: 0, c: och, size: 0.21, only: (r, k) => r > 0 && k > 0 && k < n } });
+  const n = M.seg(22) - 1; M.def = W; M.shell(P, { seg: 22, rows: 7, a0: 24 * D, a1: 336 * D, lo: 0.86, hi: h => 1.255 - 0.08 * sm(0.5, 0.9, Math.cos(h)), rim: true, off: (t, h) => 0.016 + 0.0025 * Math.sin(h * 11), inner: 0.002, col: (r, k) => (r === 0 || k === 0 || k === n ? cr : 'T'), pat: { ch: 0, c: och, size: 0.21, only: (r, k) => r > 0 && k > 0 && k < n } });
   belt(M, P, 0.89, 'T', null, 0.026, 0.045); arms(M, { skin, cloth: ind, pat: dots, sleeve: 0.33, cuff: red, cuffPat: { ch: 0, c: cr, size: 0.09 }, cuffW: 0.055, loose: 1.6, r: 1.05, handS: 1.08 });
   M.def = { w: 'foreR', limb: true }; for (const [d, c] of [[0.424, 'T'], [0.41, 0xffc531], [0.438, 0xffc531]].slice(0, M.low ? 1 : 3)) M.lathe([[0.034, -0.005], [0.043, -0.005], [0.043, 0.005], [0.034, 0.005]], { col: c, g: 0.9, seg: 11, m: T(SH[0], SH[1] - d, 0) });
   // the basket: round, woven, the team's cloth at the rim, the catch looks out
