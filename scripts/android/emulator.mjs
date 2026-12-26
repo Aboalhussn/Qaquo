@@ -94,7 +94,7 @@ const stopServer = () => { if (server) try { process.kill(-server.pid, 'SIGTERM'
 async function all() {
   await step('1 opens without internet', 330000, async () => {
     await sh('cmd connectivity airplane-mode enable'); await open(); await until(() => attach(20000), 90000, 'devtools', 3000); await draw(false);
-    const up = await inPage(() => { window.noRender = true; const l = document.querySelector('#load'); return l?.className === 'bad' ? 'the page says: ' + l.innerText : window.ready === true; }, 300000, 'window.ready'); need(up === true, up); await inPage(() => innerWidth > innerHeight, 10000, 'the first screen sideways');
+    const up = await inPage(() => { window.noRender = true; const l = document.querySelector('#load'); return l?.className === 'bad' ? 'the page says: ' + l.innerText : window.ready === true; }, 300000, 'window.ready'); need(up === true, up); need(await run(() => !window.qaquoSide), 'the app put the game in a frame'); await inPage(() => innerWidth > innerHeight, 10000, 'the first screen sideways');
     log('  ', await run(() => ({ agent: navigator.userAgent, version: window.QaquoApp?.version(), size: [innerWidth, innerHeight, devicePixelRatio] }))); await shot('1-home', true);
   });
   await step('5 finds the computer', 110000, async () => {

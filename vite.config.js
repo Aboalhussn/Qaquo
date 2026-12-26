@@ -18,4 +18,6 @@ const safeArea = { name: 'safe-area', enforce: 'pre', transformIndexHtml: { orde
 // Pages get src/app/ws-shim.js as `ws`: rooms.js also runs in the Android app. This file and npm start run in node, with the real one.
 const alias = [{ find: /^ws$/, replacement: fileURLToPath(new URL('./src/app/ws-shim.js', import.meta.url)) }];
 const pages = Object.fromEntries(['index', 'pad'].map(p => [p, fileURLToPath(new URL(`./${p}.html`, import.meta.url))]).filter(([, f]) => fs.existsSync(f)));
-export default defineConfig({ plugins: [rooms, safeArea], resolve: { alias }, server: { host: true }, preview: { host: true }, build: { target: 'es2022', rollupOptions: { input: pages } } });
+// Before anything is drawn: src/app/side.js, which lays the game on its side in a phone's browser
+const side = { name: 'side', transformIndexHtml: { order: 'pre', handler: s => wide(s.replace('<!-- side.js -->', () => `<script>${fs.readFileSync(new URL('./src/app/side.js', import.meta.url), 'utf8').replace(/^\s*\/\/.*\n/gm, '')}</script>`)) } };
+export default defineConfig({ plugins: [rooms, safeArea, side], resolve: { alias }, server: { host: true }, preview: { host: true }, build: { target: 'es2022', rollupOptions: { input: pages } } });

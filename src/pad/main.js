@@ -8,7 +8,6 @@ import { PLACES, RANDOM, choiceOf } from '../../shared/places/index.js';
 import { placePic } from '../app/places.js';
 import { css, el, inkOn, setClass, setText } from '../race/ui/dom.js';
 import { UI } from '../race/ui/icons.js';
-import { isPhone } from '../app/turn.js';
 import { createControls } from './controls.js';
 import { createPadLink } from './link.js';
 
@@ -22,14 +21,15 @@ const url = `${!at_ && location.protocol === 'https:' ? 'wss' : 'ws'}://${host}$
 const store = { get name() { try { return localStorage.getItem('qaquo-name') || ''; } catch { return ''; } }, set name(v) { try { localStorage.setItem('qaquo-name', v); } catch { /* private mode */ } } };
 const clean = s => s.replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 14);
 
+const held = (() => { try { return parent !== window && !!parent.qaquoSide; } catch { return false; } })(); // in the frame of side.js
 let key = digits(q.get('k')), name = clean(store.name), link = null, state = null, hud = {}, err = null, online = false, gone = false, slow = false, drove = false, editing = false;
 if (!isKey(key)) key = '';
 
-// ---- the stage: everything is drawn in it, and it lies on its side on an upright phone; only while one types it stands with the keyboard ----
+// ---- the stage: everything is drawn in it. A phone's browser lays the whole page on its side (src/app/side.js); on an upright tablet the stage does so for the race ----
 const root = document.getElementById('pad'), stage = el('div', 'stage', '', root);
 const box = { w: 1, h: 1, W: 1, turned: false };
 function fit() {
-  const W = root.clientWidth, H = root.clientHeight, turned = H > W && (racing() || (isPhone() && !!state && !err && !editing));
+  const W = root.clientWidth, H = root.clientHeight, turned = H > W && racing();
   box.W = W; box.turned = turned; box.w = turned ? H : W; box.h = turned ? W : H;
   stage.style.width = box.w + 'px'; stage.style.height = box.h + 'px'; stage.style.transform = turned ? `translateX(${W}px) rotate(90deg)` : '';
   stage.style.setProperty('--u', Math.max(0.66, Math.min(box.h / 360, box.w / 700, 1.45)) + 'px');
@@ -163,7 +163,7 @@ function drawHud() {
 let slowT = 0, quietT = 0;
 function join() {
   link?.close(); err = null; state = null; hud = {}; online = gone = drove = slow = false; page = null; painted = '';
-  try { const u = new URL(location); u.searchParams.set('k', key); history.replaceState(history.state, '', u); } catch { /* odd address */ }
+  try { const u = new URL(location); u.searchParams.set('k', key); history.replaceState(history.state, '', u); if (held) { u.searchParams.delete('side'); parent.history.replaceState(null, '', u); } } catch { /* odd address */ }
   const l = link = createPadLink({ url, key, name }), on = (k, f) => l.on(k, v => { if (l === link) f(v); });
   waiting();
   on('seat', () => { up_(true); draw(); });
@@ -182,7 +182,7 @@ function fail(e) { const l = link; controls.clear(); err = e || 'bad'; link = st
 const waiting = () => { clearTimeout(slowT); slowT = setTimeout(() => { slow = true; draw(); }, 6000); };
 // A hiccup of a few tenths is not worth covering the controls for.
 function up_(on) { clearTimeout(quietT); if (on) { clearTimeout(slowT); slow = false; if (!online) { online = true; draw(); } } else if (online) quietT = setTimeout(() => { online = false; waiting(); draw(); }, 500); }
-function leave() { controls.clear(); link?.leave(); link = null; state = null; awake(false); setTimeout(() => location.replace('index.html'), 90); }
+function leave() { controls.clear(); link?.leave(); link = null; state = null; awake(false); setTimeout(() => (held ? parent : window).location.replace('index.html'), 90); }
 
 // ---- the phone itself ----
 let lit = null, lock = null;
@@ -192,7 +192,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && li
 // Whole screen and sideways on Android's browser. Needs a tap, so it is tried again on later ones, but never under a driving thumb.
 let tries = 0, tried = -1e9;
 function big() {
-  const d = document.documentElement; if (app || document.fullscreenElement || !d.requestFullscreen || tries > 3 || performance.now() - tried < 1500) return; tried = performance.now();
+  const d = document.documentElement; if (app || held /* side.js does it */ || document.fullscreenElement || !d.requestFullscreen || tries > 3 || performance.now() - tried < 1500) return; tried = performance.now();
   try { d.requestFullscreen({ navigationUI: 'hide' }).then(() => { tries = 0; return screen.orientation?.lock?.('landscape'); }).catch(() => { tries++; }); } catch { tries++; }
 }
 addEventListener('click', e => { if (matchMedia('(pointer:coarse)').matches && !e.target.closest('input')) big(); });

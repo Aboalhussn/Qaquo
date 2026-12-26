@@ -4,7 +4,6 @@ import { loading } from './app/loading.js';
 import { createStage } from './app/stage.js';
 import { createBack } from './app/back.js';
 import { phone } from './app/phone.js';
-import { createTurn } from './app/turn.js';
 import { announce } from './app/drawn.js';
 import { PLACE_KEY } from '../shared/places/index.js';
 import { createSoloMenu } from './app/solo.js';
@@ -22,9 +21,7 @@ const net = createNet(), lobby = createLobby(net, { phone, onSolo: (name, mode) 
 const menu = createSoloMenu({ onRace: o => { go('race'); race.solo(o.kart, o.laps, o.track, o.bots); }, onWar: o => soloWar(o), onPaint: o => soloWar(o, 'paint'), onBack: () => go('front') });
 const music = createMusic({ front: lobby.root, solo: menu.root });
 let stage = null, myName = '', where = 'front', world = null, tracks = null, race = null, raceDone = false, war = null, warNet = null, warKind = '', warNo = 0, warResults = null, up = false, couch = null;
-// A phone's browser held upright: the page says to turn it, nothing is drawn below, and a match alone waits.
-let scanning = false; const cover = () => { if (stage) stage.covered = scanning || turn.on; };
-const turn = createTurn({ app: !!phone, onChange: () => queueMicrotask(cover) });
+let scanning = false; const cover = () => { if (stage) stage.covered = scanning; };
 
 // Only in the app: this phone as a joystick for the race on the computer. Its code comes when the button is pressed.
 let scan = null; const openScan = async () => { try { scan ||= (await import('./app/scan.js')).createScan({ phone, onChange: on => { scanning = on; cover(); } }); if (where === 'front' && !net.room) scan.open(); } catch (e) { console.warn(e); lobby.error('صار خطأ. سد اللعبة وافتحها وجرّب مرة ثانية.'); } };
@@ -50,7 +47,7 @@ async function startWar(n, kind = 'war') {
 async function soloWar(o, kind = 'war') {
   go('war'); loading.busy('نجهّز الساحة'); let solo; try { solo = kind === 'paint' ? (await import('./paint/solo.js')).createPaintSolo : (await import('./battle/solo.js')).createSolo; } catch (e) { return loading.fail('load', e); } if (where !== 'war') return;
   const n = solo({ name: myName, ...o }), hold = n.pause; warResults = createResults(n); n.on('left', () => go('solo', kind));
-  n.pause = on => hold(on || turn.on || !!document.querySelector('.wb-play:not([hidden])')); // the countdown waits behind "press to play"
+  n.pause = on => hold(on || !!document.querySelector('.wb-play:not([hidden])')); // the countdown waits behind "press to play"
   if (!await startWar(n, kind)) return; n.on('start', r => { if (n.room.drawn) announce(kind, r[PLACE_KEY[kind]]); }); n.on('start', () => war?.input.play()); /* the press on start or rematch also takes the mouse, when the browser still counts it */ n.start();
 }
 function endSoloWar() { if (!warNet || warNet === net) return; const n = warNet; warNo++; loading.busy(null); war?.dispose(); war = warNet = null; n.close(); warResults?.root.remove(); warResults = null; }
@@ -74,9 +71,8 @@ if (phone) createBack({ net, lobby, scan: () => scan, quitRace, quitWar: () => g
 let playing = null; const tellPhone = () => { const on = !!(war?.state || (race.sim && race.sim.state.phase !== 'finished')); if (on !== playing) phone.play(playing = on); }; // awake during a match
 
 function run() {
-  let tour = 0, held = false, was = false; const eye = { x: 0, y: 0, z: 0 }, { camera } = stage;
+  let tour = 0; const eye = { x: 0, y: 0, z: 0 }, { camera } = stage;
   stage.run(dt => {
-    if (turn.on && !held && race.sim && !race.online) { held = true; was = race.paused; race.pause(true); } else if (!turn.on && held) { held = false; race.pause(was); }
     race.frame(dt); war?.update(dt); raceDone = race.sim?.state.phase === 'finished'; music.follow({ race, war, warNet }); if (phone) tellPhone(); let focus;
     if (war?.state) focus = war.state.w || camera.position; else if (race.sim) focus = race.focus;
     else { const T = tracks.world.track.data; tour += dt * 9; const a = T.at(tour), b = T.at(tour + 30); camera.fov = 62; camera.updateProjectionMatrix(); camera.position.set(a.x, a.y + 11, a.z); camera.lookAt(b.x, b.y + 4, b.z); Object.assign(eye, { x: a.x, y: a.y, z: a.z }); focus = eye; }
