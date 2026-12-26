@@ -13,8 +13,8 @@ export function createBombSolo({ name = T('إنت'), char = 0, look = null, yard
   const pick = yard; yard = played = drawPlace('bomb', pick, played); // stands already while the first match is made ready
   const subs = {}, fire = (k, v) => (subs[k] || []).slice().forEach(f => f(v)); let time = 0, last = clock(), held = false, match = null, no = 0, loop = 0, waiting = [], done = 0;
   bots = RULES.bots.includes(bots) ? bots : RULES.defaultBots; const seen = new Map(); // id -> the last two places of everybody else
-  // A hidden or stuck page stops the match instead of skipping ahead.
-  const now = () => { const t = clock(), d = t - last; last = t; if (!held) time += d > 400 ? 50 : Math.max(0, d); return time; };
+  // A hidden or stuck page (a phone call) stops the match instead of skipping ahead.
+  const now = () => { const t = clock(), d = t - last; last = t; if (!held && !globalThis.document?.hidden) time += d > 400 ? 50 : Math.max(0, d); return time; };
   const player = { id: ME, name, color, on: true, racing: false, team: 0, char, look };
   const net = {
     solo: true, me: ME, isHost: true, status: 'on', ping: 0, race: null, last: null, lastKind: 'bomb', lastWar: null, canStart: true,

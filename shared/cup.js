@@ -23,7 +23,7 @@ const ROW = ['name', 'color', 'char', 'pchar', 'look']; // look: the skins someb
 
 // What one round gives. rows: the results of that mode, only of those who take part. -> [{ id, place, pts, bonus }]
 export function award(kind, rows, win = -1) {
-  if (kind === 'bomb') return rows.map(r => ({ id: r.id, place: r.lost ? 2 : 1, pts: r.lost ? -CUP.bomb : CUP.bomb, bonus: r.lost ? 0 : Math.max(0, Math.min(CUP.stars, r.stars | 0)) })); // rows: { id, lost, stars } with lost for the one in whose hand it went off
+  if (kind === 'bomb') return rows.map(r => ({ id: r.id, place: r.lost ? 2 : 1, pts: r.lost ? -CUP.bomb : r.away ? 0 : CUP.bomb, bonus: r.lost || r.away ? 0 : Math.max(0, Math.min(CUP.stars, r.stars | 0)) })); // rows: { id, lost, stars } with lost for the one in whose hand it went off
   const better = kind === 'war' ? (a, b) => a.score > b.score : kind === 'paint' ? (a, b) => a.points > b.points : (a, b) => a.pos < b.pos;
   return rows.map(r => { const place = 1 + rows.filter(q => better(q, r)).length, bonus = kind === 'paint' && win >= 0 && r.team === win ? CUP.teamBonus : 0; return { id: r.id, place, pts: CUP.points[place - 1] ?? 0, bonus }; });
 }

@@ -47,7 +47,7 @@ for k, x in enumerate((a, b, c, a, b)): j = int((.02 + k * .31) * R); q = peak(x
 L['whoosh'] = w[int(.31 * R):int(1.24 * R)] # whole turns, so it closes by itself
 S['back'] = [fade(onset(load('sw_Fast_Fall_Rise.wav', 1.12)), .68, .1)]
 S['no'] = [fade(onset(load('oc_UIAlert_WoodError_OS_01.ogg', 1, HI)), .34, .1)]
-S['boom'] = [fade(warm(mix((onset(load('cannon_01.ogg', .82)), 0, 1), (onset(load('bang_01.ogg', .6)), .012, 1), (onset(load('bang_06.ogg', 1.05)), 0, .55), (onset(load('fw_02.ogg', .9)), .3, .34), (onset(load('oc_WOODImpt_LargeWoodDrop_OS_01.ogg', .8)), .02, .5)), 1.7), 1.9, .9)]
+S['boom'] = [fade(load('boom-1.wav')[:int(4.3 * R)], None, .6)] # dynamite in the mountains with its own echo, picked by ear; kept as recorded
 S['sky'] = [fade(mix((onset(load('sw_Fast_Rise.wav', .82)), 0, .8), (onset(load('sw_Quick_High.wav', 1.12)), 1.0, .5), (onset(load('fw_05.ogg', 1.1, 'lowpass=f=3800')), 1.62, .75), (onset(load('fw_02.ogg', 1.1, 'lowpass=f=6000')), 1.7, .4)), 2.6, .5)]
 # ---- the round
 S['count'] = [fade(onset(load('oc_UIClick_WoodConfirm_OS_01.ogg', .94, 'highpass=f=160')), .2, .1)]

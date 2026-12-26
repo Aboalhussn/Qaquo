@@ -51,7 +51,7 @@ export function mouth(H, M, low) {
 }
 // ---- hands: palm, three fingers and a thumb, `st` says how they are made: { r, len, prof: [[t, radius]..], tint: t => hex, tile, gloss, metal, kind, ... , palm: {...}, knuckle(K, ...) }
 export function hands(K, R, st) {
-  const h = R.hand, [sx, sy] = R.SH, wy = sy - R.ELB - R.WR; { const c = crisp(st.prof, r => st.finger(r[0], 0)); st = { ...st, prof: c.L.filter((r, i, a) => !K.low || i % 2 === 0 || i === a.length - 1 || a.length < 7) }; }
+  const h = R.hand, [sx, sy] = R.SH, wy = sy - R.ELB - R.WR; { const c = crisp(st.prof, r => st.finger(r[0], 0)); st = { ...st, prof: c.L.filter((r, i, a) => !(K.low || K.mid) || i % 2 === 0 || i === a.length - 1 || a.length < 7) }; }
   for (const [S, s] of SIDES) {
     const X = s * sx, at = (x, y, z) => [X + s * x * h, wy + y * h, z * h], base = { tag: 'arm', ao: st.ao };
     // palm side is towards the body (-x of the right hand). The palm is a rounded block, a little wider at the knuckles

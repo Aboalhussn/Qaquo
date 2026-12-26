@@ -10,7 +10,7 @@ import { BODY } from '../../../shared/bomb/config.js';
 import { rayHit } from '../../../shared/bomb/sim.js';
 import { paletteOf } from '../cast/table.js';
 import { createBombModel } from '../bomb-model.js';
-import { Body } from './kit.js';
+import { Body, coarse } from './kit.js';
 import { buildHand, FAT } from './hands.js';
 import { buildLeg, buildTrunk, buildCan, SOLE } from './body.js';
 import { createSkin, createLight } from './skin.js';
@@ -27,7 +27,8 @@ const MX = new THREE.Matrix4().makeScale(-1, 1, 1);
 export function createEyes({ scene, camera, char = 0, look = null, quality = 'high', calm = false, yard = null }) {
   const low = quality === 'low', P = paletteOf(char, look), L = createLight(), root = new THREE.Group(); root.name = 'eyes'; scene.add(root); if (P.patina) L.uSecond.value.set(P.patina);
   // ---- the body: one mesh
-  const B = new Body(); buildHand(B, P, low); B.base = SIDE; B.flip = true; buildHand(B, P, low); B.lens = 0; for (const s of [0, 1]) { B.base = s * LEG; B.flip = !!s; buildLeg(B, P, low); } B.base = 0; B.flip = false; buildTrunk(B, P, low); B.lens = 1; for (const s of [0, 1]) { B.flip = !!s; buildCan(B, low, s * LEG + TOE); } B.flip = false; // the smoke can has a bone nobody else needs
+  const B = new Body(), ends = []; coarse(quality === 'medium' ? 0.66 : 1, () => { // hands, then what is seen only now and then: the smoke can (it has a bone nobody else needs), legs and trunk. `ends` = how much of the list to draw
+    buildHand(B, P, low); B.base = SIDE; B.flip = true; buildHand(B, P, low); ends.push(B.idx.length); B.base = 0; for (const s of [0, 1]) { B.flip = !!s; buildCan(B, low, s * LEG + TOE); } ends.push(B.idx.length); B.lens = 0; for (const s of [0, 1]) { B.base = s * LEG; B.flip = !!s; buildLeg(B, P, low); } B.base = 0; B.flip = false; buildTrunk(B, P, low); ends.push(B.idx.length); }); let part = 0;
   const skin = createSkin(L, low), bones = new Bones(), mesh = new THREE.SkinnedMesh(B.build(), skin); mesh.bindMode = 'detached'; mesh.bind(bones, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 4; root.add(mesh);
   const held = new THREE.Group(); held.matrixAutoUpdate = false; root.add(held); let bomb = null, bombs = [null, null]; const ballOf = n => (bombs[n] ||= (() => { const b = createBombModel({ n, quality, close: L }); b.root.scale.setScalar(BALL); b.mesh.renderOrder = 4; b.mesh.frustumCulled = false; b.sparks.renderOrder = 7; b.root.visible = false; held.add(b.root); return b; })()); ballOf(0);
   const mark = createMark(calm), shade = low ? null : createShade(P), over = createOverlay(), dust = createDust(low), lamp = low ? null : new THREE.PointLight(0xffa040, 0, 5.5, 1.6); root.add(mark.mesh, over.mesh, dust.mesh); if (shade) root.add(shade.mesh); if (lamp) { lamp.castShadow = false; root.add(lamp); }
@@ -104,7 +105,7 @@ export function createEyes({ scene, camera, char = 0, look = null, quality = 'hi
   }
   const hip = V(), ankle = V(), knee = V(), pole = V(), footQ = Q();
   function putLegs(v, tilt) { // body frame: eye at the origin, only the yaw of the camera taken out; lie = lying in a slide
-    const show = boom || sl > 0.02 || v.pitch < -0.45 || (air > 0.05 && v.pitch < -0.2); if (!show) { for (let k = THIGH; k <= TAIL; k++) bones.gone(k); return; }
+    const show = boom || sl > 0.02 || v.pitch < -0.45 || (air > 0.05 && v.pitch < -0.2); if (show) part = 2; else { for (let k = THIGH; k <= TAIL; k++) bones.gone(k); return; }
     toBody.copy(camera.quaternion).invert().multiply(q2.setFromEuler(e.set(0, v.yaw + slideYaw * sl, 0))); const g = boom ? -1.45 : -(eye + (headAt.y - eye - feetY)), W = sl;
     for (const i of TWO) {
       const s = i ? -1 : 1, p = ph + (i ? Math.PI : 0), base = i * LEG, st = Math.sin(p), lift = Math.max(0, Math.cos(p)); hip.set(0.095 * s, boom ? -0.36 : Math.min(-0.62, g + 0.84), boom ? 0.30 : 0.12); ankle.set(0.105 * s, g + SOLE + 0.20 * lift * run, -0.05 - 0.36 * st * run); let toe = -0.45 * run * lift + 0.22 * run * Math.max(0, st), out = -0.10 * s, turn = 0;
@@ -153,7 +154,7 @@ export function createEyes({ scene, camera, char = 0, look = null, quality = 'hi
     for (const i of TWO) { const o = now[i], h = hands[i], s = i ? -1 : 1; if (!boom) { h.p.x += lagX * s * 0.8; h.p.y -= lagY * 0.9; } o.to(h, kf); cuffs[i].v += clamp((h.p.y - o.p.y) * 30 + dy / dt * 0.12 * s, -1.2, 1.2) * dt * 60 * 0.12; cuffs[i].step(dt); cuffs[i].x = clamp(cuffs[i].x, -0.22, 0.22); }
     const showBall = !boom && (inHand || (act === 'gave' && actT < 0.14)); if (hold > 0.95 && showBall && !act && tossing < 0.02 && near < 0.02 && cl < 0.05) { // sits exactly in the hands although everything lags
       for (const i of TWO) { const o = now[i]; around(tmp, i); tmp.p.x += lagX * (i ? -1 : 1) * 0.8; tmp.p.y -= lagY * 0.9; o.p.lerp(tmp.p, 0.5); } }
-    putArm(0, dt); putArm(1, dt); putLegs(v, rl); bones.gone(TOE); bones.gone(TOE + LEG); if (act === 'smoke' && actT < 0.24) { const i = hold > 0.5 ? 1 : 0; m.compose(now[i].p, now[i].q, one); if (i) m.premultiply(MX).multiply(MX); bones.set(TOE + i * LEG, m); }  mesh.matrix.copy(camera.matrixWorld); mesh.matrixWorld.copy(camera.matrixWorld);
+    putArm(0, dt); putArm(1, dt); part = 0; putLegs(v, rl); bones.gone(TOE); bones.gone(TOE + LEG); if (act === 'smoke' && actT < 0.24) { const i = hold > 0.5 ? 1 : 0; m.compose(now[i].p, now[i].q, one); if (i) m.premultiply(MX).multiply(MX); bones.set(TOE + i * LEG, m); part ||= 1; } mesh.geometry.setDrawRange(0, ends[warm > 0 ? 2 : part]);  mesh.matrix.copy(camera.matrixWorld); mesh.matrixWorld.copy(camera.matrixWorld);
     // ---- the bomb and its light
     held.matrix.copy(camera.matrixWorld); for (const x of bombs) if (x) x.root.visible = false; let glow = 0; held.visible = showBall;
     if (showBall) { bomb = ballOf(nBomb); bomb.root.visible = true; bomb.root.position.set(ballP.x + lagX * 0.8, ballP.y - lagY * 0.9, ballP.z); bomb.root.quaternion.copy(ballQ); bomb.update(dt, B0 ? left : wasBall ?? 30000, HELD); if (B0) wasBall = left; glow = bomb.glow; a.copy(bomb.tip).multiplyScalar(BALL).applyQuaternion(ballQ).add(bomb.root.position); L.uGlow.value.set(a.x, a.y, a.z, glow * 0.62); }

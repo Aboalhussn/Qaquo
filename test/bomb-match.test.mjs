@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { BombMatch } from '../netlify/server/bomb.js';
 import { RULES, LEVELS, THROW, STARS, BOXES, ITEMS, BF, BOT_ID, BODY, shape, bombsFor } from '../shared/bomb/config.js';
 import { getYard } from '../shared/bomb/map.js';
+import { loadNav } from '../shared/bomb/nav.js';
 import { sees, standAt, rayHit, stepRunner, push, spring } from '../shared/bomb/sim.js';
 const B = RULES.countMs + RULES.fuseMs, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -40,6 +41,10 @@ test('a tap: near and in sight counts, too far, too high or behind a wall does n
 });
 test('a moment ago counts too: they were near on the screen of whoever tapped', () => {
   const g = round(3).lit(), h = holder(g), [a] = others(g, 3), [x, z] = OPEN; g.run(1000); g.put(h, x, z); const q = g.put(a, x - 5, z); q.hist = [[g.t - 300, x - 2, 0, z], [g.t, x - 5, 0, z]]; assert.equal(g.tap(h, a), 'pass'); const g2 = round(3).lit(), h2 = holder(g2), a2 = others(g2, 3)[0]; g2.run(1000); g2.put(h2, x, z); g2.put(a2, x - 5, z).hist = [[g2.t - 700, x - 2, 0, z], [g2.t, x - 5, 0, z]]; assert.equal(g2.tap(h2, a2), 'no');
+});
+test('a computer player hands it to a friend on a slow line, and a busy server does not make them blind', async () => {
+  const g = round(2); g.lit(); const h = holder(g), o = others(g, 2)[0]; g.run(RULES.stunMs + 100); g.put(h, ...OPEN); g.put(o, OPEN[0] - 1.5, OPEN[1]); g.P(o).hist[0][0] -= 400; assert.ok(g.m.can(g.P(h), g.P(o)), 'heard of 400 ms ago: that is still where they are'); g.P(o).hist = [[g.t - 400, OPEN[0] - 1.5, 0, OPEN[1]], [g.t - 300, 0, 40, 0]]; assert.ok(!g.m.can(g.P(h), g.P(o)), 'only the newest of the old places');
+  await loadNav(YARD); const count = ms => { let n = 0; for (let k = 0; k < 6; k++) { const m = new BombMatch({ level: 1, fill: 6, random: (a => () => (a = (a * 16807) % 2147483647) / 2147483647)(k + 11), send: e => { if (e.k === 'pass') n++; } }); m.addAll([]); for (let t = -300; !m.over; t += ms) m.tick(t); } return n; }; const often = count(50), seldom = count(240); assert.ok(seldom > often * 0.5, `handed over ${seldom} times with four looks a second, ${often} with twenty`);
 });
 test('stunned first, never straight back, and to somebody else at once', () => {
   const g = round(3).lit(), h = holder(g), [a, c] = others(g, 3), [x, z] = OPEN; g.run(1000); g.put(h, x, z); g.put(a, x - 1.5, z); g.put(c, x - 1.5, z + 1.5); assert.equal(g.tap(h, a), 'pass'); assert.ok(g.m.flagsOf(g.P(a)) & BF.STUN); assert.equal(g.tap(a, c), 'no', 'stunned'); g.run(RULES.stunMs); assert.equal(g.tap(a, h), 'no', 'guarded'); assert.equal(g.tap(a, c), 'pass'); assert.equal(g.tap(a, c), 'no', 'it is gone');
@@ -89,6 +94,10 @@ test('walking: a run, a slide and a pad are allowed; teleporting, flying, walls 
   const g = round(2), [x, z] = OPEN, home = () => { g.t += 900; return g.put(0, x, z); }, p = home(), go = (dx, dy, dz, n, flags = 0) => { let f = 0; for (let k = 0; k < n; k++) { g.t += 50; if (g.move(0, p.x + dx, p.z + dz, { y: p.y + dy, flags })) f++; } return f; };
   assert.equal(go(-0.37, 0, 0, 16), 0, 'running'); home(); assert.equal(go(-0.6, 0, 0, 10, BF.SLIDE), 0, 'sliding'); home(); assert.ok(go(-1.4, 0, 0, 6) > 0, 'three times too fast'); home(); const far = FAR.map(f => Math.hypot(f[0] - x, f[1] - z)), k = far.indexOf(Math.max(...far)); assert.ok(far[k] > 17); assert.ok(g.move(0, ...FAR[k]), 'across the map'); assert.equal(p.x, x); home(); assert.ok(go(0, 2.6, 0, 3, BF.AIR) > 0, 'straight up like a rocket');
   home(); go(0, 0.5, 0, 4, BF.AIR); assert.ok(go(0, 0, 0, 70, BF.AIR) > 0, 'nobody hangs in the air'); home(); Object.assign(p, { x: WALL[0], z: WALL[1] }); assert.ok(go(0, 0, -0.2, 12) > 0, 'through a wall'); assert.ok(p.z > WALL[1] - gap, 'still outside'); home(); assert.ok(g.move(0, x, z, { y: -3 })); for (const bad of [NaN, Infinity, 1e6, '1', null]) assert.doesNotThrow(() => g.move(0, bad, z)); assert.equal(p.x, x);
+});
+test('a correction on a very slow line: what was on its way still counts, coming back to the place is no second mistake', () => {
+  const g = round(2); g.to(500); const [x, z] = OPEN, p = g.put(0, x, z); g.t += 50; assert.ok(g.move(0, x - 30, z), 'sent back'); const from = g.t; g.t += 50; assert.equal(g.move(0, x - 0.4, z, { t: from - 20 }), null); assert.equal(p.x, x, 'older than the correction: not looked at');
+  for (let k = 1; k <= 11; k++) { g.t += 50; assert.equal(g.move(0, x - 0.45 * k, z), null); } assert.ok(p.x < x - 4.5); g.t += 50; assert.equal(g.move(0, x - 0.2, z), null, 'back where the correction put them'); assert.equal(p.x, x - 0.2); g.t += 50; assert.ok(g.move(0, x - 5, z), 'only once');
 });
 test('people who only run, climb, slide and fall by the rules are never sent back', () => { // the computer's brain moves them, the server checks them like friends
   for (const [level, seed] of [[1, 3], [3, 5], [5, 8]]) {

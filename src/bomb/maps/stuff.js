@@ -5,7 +5,7 @@ import { Shapes } from '../../battle/maps/shapes.js';
 import { paint } from '../../world/core/kit.js';
 export const PARTS = 40, SWAY = 39; // SWAY: corners with this part move in the wind
 // + 32 on a pattern: no dirt at its foot
-export const PAT = { plain: 0, brick: 1, boardsX: 2, boardsZ: 3, slats: 4, tin: 5, glaze: 6, paving: 7, paint: 8, edge: 9, clothX: 10, clothZ: 11, plaster: 12, roof: 13, hazard: 14, kilim: 15, glow: 16, glass: 17, steel: 18, rubber: 19, melon: 20, leaf: 21, slide: 22, net: 23, wicker: 24 };
+export const PAT = { plain: 0, brick: 1, boardsX: 2, boardsZ: 3, slats: 4, tin: 5, glaze: 6, paving: 7, paint: 8, edge: 9, clothX: 10, clothZ: 11, plaster: 12, roof: 13, hazard: 14, kilim: 15, glow: 16, glass: 17, steel: 18, rubber: 19, melon: 20, leaf: 21, slide: 22, net: 23, wicker: 24, baklava: 28, copper: 29, tile: 30, gloss: 31 };
 const RELIEF = `
 float bh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(bh(i),bh(i+vec2(1,0)),f.x),mix(bh(i+vec2(0,1)),bh(i+vec2(1,1)),f.x),f.y);}
@@ -39,13 +39,17 @@ vec3 surface(vec3 c,float t,vec3 p,vec3 n){
   if(t<21.5){return c*(.85+.3*bn(q*12.));}
   if(t<22.5){rough=.24;metal=.3;float s=bn(vec2(q.x*9.,q.y*1.2));return c*(.93+.12*s);}
   if(t<23.5){return c;}
+  if(t>27.5&&t<28.5){if(up<.5){float s=sin(p.y*120.);bump+=s*.002*near;return c*(.8+.12*s*near);}vec2 g=vec2(p.x/.62+p.z/.38,p.x/.62-p.z/.38),f=abs(fract(g)-.5);float ln=smoothstep(.40,.47,max(f.x,f.y)),nut=smoothstep(.2,.1,length(f)+.12*bn(p.xz*40.));bump+=(1.-ln)*.02;rough=.32;c*=.9+.2*bh(floor(g))+.12*(bn(q*30.)-.5);c=mix(c,vec3(.33,.52,.12)*(.75+.5*bn(p.xz*60.)),nut*.9);return mix(c,vec3(.36,.15,.04),ln*.8);}
+  if(t>28.5&&t<29.5){rough=.3;metal=.42;float a=bn(p.xy*11.+p.z*3.)*bn(p.zy*11.+p.x*3.);bump+=a*.012*near;return c*(.88+.34*a)*(1.-.16*(1.-up)*smoothstep(.9,.0,p.y));}
+  if(t>29.5&&t<30.5){vec3 o=cells(c,q,vec2(.3),.007,.74,.045,0.,aw,w);rough=.22;return o;}
+  if(t>30.5){rough=.25;metal=.12;return c;} // smooth and shining, also on something round
   vec3 o=c;float a=sin(q.x*70.),b=sin(q.y*70.);bump+=a*b*.006*near;return o*(1.+.2*a*b*near);
 }
 vec3 turnBump(vec3 pos,vec3 N,float h){vec3 sx=dFdx(pos),sy=dFdy(pos),r1=cross(sy,N),r2=cross(N,sx);float d=dot(sx,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*N-g);}
 `;
 const MOVE = `attribute float part;uniform mat4 uParts[${PARTS}];uniform float uTime;\nvec3 moved(vec3 p){int i=int(part+.5);if(i==${SWAY}){float a=uTime*2.1+p.x*.9+p.z*.7;return p+vec3(sin(a)*.07,abs(cos(a*1.3))*.02,cos(a*.8)*.08);}return i==0?p:(uParts[i]*vec4(p,1.)).xyz;}\n`;
 export function uniforms(size) { return { uParts: { value: Array.from({ length: PARTS }, () => new THREE.Matrix4()) }, uTime: { value: 0 }, uVol: { value: null }, uBox: { value: new THREE.Vector4(size, 12, 0, 0) }, uRing: { value: 999 }, uMap: { value: null }, uDust: { value: new THREE.Color(0xd9b98c) } }; }
-function dress(m, U, kind, low) { // kind: 'stuff' | 'sign' | 'ground' | 'far'
+function dress(m, U, kind, low, floor = '') { // kind: 'stuff' | 'sign' | 'ground' | 'far'
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); const pat = kind === 'stuff' || kind === 'far';
     s.vertexShader = `${pat ? 'attribute float pat;varying float vPat;' : ''}varying vec3 vRp;varying vec3 vRn;varying vec3 vWp;\n${kind === 'ground' ? '' : MOVE}` + s.vertexShader
@@ -54,18 +58,18 @@ function dress(m, U, kind, low) { // kind: 'stuff' | 'sign' | 'ground' | 'far'
     s.fragmentShader = `precision highp sampler3D;${pat ? 'varying float vPat;' : ''}varying vec3 vRp;varying vec3 vRn;varying vec3 vWp;uniform sampler3D uVol;uniform vec4 uBox;uniform float uRing;uniform vec3 uDust;${kind === 'ground' ? 'uniform sampler2D uMap;' : ''}\n${RELIEF}\n` + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 rn=normalize(vRn);${pat ? 'float pt=floor(vPat+.5),clean=step(31.5,pt);pt-=clean*32.;diffuseColor.rgb=surface(diffuseColor.rgb,pt,vRp,rn);' : ''}
         ${kind === 'sign' ? 'rough=.5;' : ''}
-        ${kind === 'ground' ? `{vec2 q=vRp.xz;float aw=max(fwidth(q.x),fwidth(q.y)),near=1.-smoothstep(.01,.07,aw);vec3 g=texture2D(uMap,q/uBox.x+.5).rgb;float s=bn(q*42.)*.5+bn(q*95.)*.5,m=bn(q*3.1)*.6+bn(q*.7)*.4;g*=1.+(s-.5)*.42*near;g*=.94+.12*m;float st=smoothstep(.8,.86,bn(q*33.+9.))*near;g=mix(g,g*1.35+.02,st*.5);bump+=(s*.5+st*.6)*.0045*near;float cr=abs(bn(q*.85+3.+bn(q*3.)*.35)-.5)+abs(bn(q*7.)-.5)*.05,cw=smoothstep(.016+aw*.3,.004,cr)*smoothstep(.6,.7,bn(q*.33+1.));g*=1.-.4*cw*(1.-smoothstep(.05,.3,aw));bump-=cw*.012*near;diffuseColor.rgb=g;rough=.93;}` : ''}
+        ${kind === 'ground' ? floor || `{vec2 q=vRp.xz;float aw=max(fwidth(q.x),fwidth(q.y)),near=1.-smoothstep(.01,.07,aw);vec3 g=texture2D(uMap,q/uBox.x+.5).rgb;float s=bn(q*42.)*.5+bn(q*95.)*.5,m=bn(q*3.1)*.6+bn(q*.7)*.4;g*=1.+(s-.5)*.42*near;g*=.94+.12*m;float st=smoothstep(.8,.86,bn(q*33.+9.))*near;g=mix(g,g*1.35+.02,st*.5);bump+=(s*.5+st*.6)*.0045*near;float cr=abs(bn(q*.85+3.+bn(q*3.)*.35)-.5)+abs(bn(q*7.)-.5)*.05,cw=smoothstep(.016+aw*.3,.004,cr)*smoothstep(.6,.7,bn(q*.33+1.));g*=1.-.4*cw*(1.-smoothstep(.05,.3,aw));bump-=cw*.012*near;diffuseColor.rgb=g;rough=.93;}` : ''}
         float far0=length(vWp.xz)-uRing;if(far0>0.&&lit<.5){float k=smoothstep(0.,.5,far0)*.55;float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l)*vec3(.62,.5,.62),k);}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metal;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${low ? '' : 'normal=turnBump(-vViewPosition,normal,bump*(1.-smoothstep(.003,.013,length(fwidth(vRp))*.7)));'}`)
       .replace('#include <aomap_fragment>', `${kind === 'far' ? '' : `{vec3 vp=vWp+normalize(vRn)*.42;vec3 vq=vec3(vp.x/uBox.x+.5,vp.y/uBox.y,vp.z/uBox.x+.5);vec2 lv=vq.y>=1.?vec2(1.,0.):texture(uVol,vq).rg;float ao=lv.r;vec3 sky=mix(vec3(ao*ao*.62+ao*.34+.04)*vec3(1.05,1.,.96),vec3(1.),ao);reflectedLight.indirectDiffuse*=sky;reflectedLight.indirectDiffuse+=diffuseColor.rgb*lv.g*vec3(1.,.83,.58)*.75;${low ? '' : 'reflectedLight.indirectSpecular*=ao*.8+.2;'}}`}if(lit>.5){reflectedLight.indirectDiffuse=diffuseColor.rgb;reflectedLight.directDiffuse=vec3(0.);${low ? '' : 'reflectedLight.indirectSpecular=reflectedLight.directSpecular=vec3(0.);'}}`);
   };
-  m.customProgramCacheKey = () => `bombmap-${kind}-${low}`; return m;
+  m.customProgramCacheKey = () => `bombmap-${kind}-${low}${floor}`; return m;
 }
-export function materials(U, low, map) {
+export function materials(U, low, map, floor) {
   const M = o => (low ? new THREE.MeshLambertMaterial(o) : new THREE.MeshStandardMaterial(o)), depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   depth.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = MOVE + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=moved(position);'); }; depth.customProgramCacheKey = () => 'bombmap-depth';
-  return { stuff: dress(M({ vertexColors: true }), U, 'stuff', low), sign: dress(M({ vertexColors: true, map, alphaTest: 0.5 }), U, 'sign', low), far: dress(M({ vertexColors: true }), U, 'far', low), ground: dress(M({}), U, 'ground', low), depth };
+  return { stuff: dress(M({ vertexColors: true }), U, 'stuff', low), sign: dress(M({ vertexColors: true, map, alphaTest: 0.5 }), U, 'sign', low), far: dress(M({ vertexColors: true }), U, 'far', low), ground: dress(M({}), U, 'ground', low, floor), depth };
 }
 // A box with cut edges whose light runs round them: 24 corners, 44 triangles. Base at y = 0.
 const CUT = (() => { const F = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]], v = [], id = {}, ix = []; for (const [a, s] of F) for (const p of [-1, 1]) for (const q of [-1, 1]) { const c = [0, 0, 0]; c[a] = s; c[(a + 1) % 3] = p; c[(a + 2) % 3] = q; id[a + ':' + c.join()] = v.length; v.push([a, c]); }
@@ -73,9 +77,10 @@ const CUT = (() => { const F = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1
   for (let f = 0; f < 6; f++) { const o = f * 4; tri(o, o + 1, o + 3); tri(o, o + 3, o + 2); } for (const [a, b, c] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) for (const s of [-1, 1]) for (const t of [-1, 1]) { const at = q => { const k = [0, 0, 0]; k[a] = s; k[b] = t; k[c] = q; return k.join(); }, q = [id[a + ':' + at(-1)], id[a + ':' + at(1)], id[b + ':' + at(1)], id[b + ':' + at(-1)]]; tri(q[0], q[1], q[2]); tri(q[0], q[2], q[3]); } for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) { const k = [x, y, z].join(); tri(id['0:' + k], id['1:' + k], id['2:' + k]); } return { v, ix }; })();
 export function cut(w, h, d, r, color, bottom = null) { const H = [w / 2, h / 2, d / 2], p = [], n = []; for (const [a, c] of CUT.v) { p.push(...c.map((q, k) => q * (H[k] - (k === a ? 0 : r)) + (k === 1 ? h / 2 : 0))); n.push(...c.map((q, k) => (k === a ? q : 0))); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(CUT.ix); return paint(g, color, bottom); }
 export class Bag extends Shapes {
-  constructor(low) { super(low); this.part = 0; this.clean = false; }
+  constructor(low, mid = false) { super(low); this.mid = mid; // mid: thin rounded edges become plain ones
+    this.part = 0; this.clean = false; }
   add(geo, o = {}) { super.add(geo, this.clean && !o.pat ? { ...o, pat: 32 } : o); const p = o.part ?? this.part; for (const b of this.bins.values()) { const n = b.p.length / 3; b.g ||= []; while (b.g.length < n) b.g.push(p); } return this; }
-  box(cx, y, cz, w, h, d, color, o = {}) { const r = Math.min(o.bevel ?? 0, w / 3, d / 3, h / 3), f = o.in; if (this.low || r <= 0.01) return super.box(cx, y, cz, w, h, d, color, { ...o, bevel: 0 }); let x = cx, z = cz, ry = o.ry || 0; if (f) { const c = Math.cos(f.rot), s = Math.sin(f.rot); x = f.x + c * cx + s * cz; z = f.z - s * cx + c * cz; ry += f.rot; } return this.add(cut(w, h, d, r, color, o.foot ?? null), { ...o, x, y, z, ry }); }
+  box(cx, y, cz, w, h, d, color, o = {}) { const r = Math.min(o.bevel ?? 0, w / 3, d / 3, h / 3), f = o.in; if (this.low || r <= (this.mid ? 0.024 : 0.01)) return super.box(cx, y, cz, w, h, d, color, { ...o, bevel: 0 }); let x = cx, z = cz, ry = o.ry || 0; if (f) { const c = Math.cos(f.rot), s = Math.sin(f.rot); x = f.x + c * cx + s * cz; z = f.z - s * cx + c * cz; ry += f.rot; } return this.add(cut(w, h, d, r, color, o.foot ?? null), { ...o, x, y, z, ry }); }
   build(mats, group, U) {
     for (const [key, b] of this.bins) {
       const [mat, cast] = key.split('|'), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.p), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(b.n.map(v => Math.round(v * 127))), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(b.c), 3)); g.setAttribute('pat', new THREE.BufferAttribute(new Uint8Array(b.t), 1)); g.setAttribute('part', new THREE.BufferAttribute(new Uint8Array(b.g), 1)); if (b.uv.length) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(b.uv), 2));
@@ -85,6 +90,8 @@ export class Bag extends Shapes {
     this.bins.clear(); return this;
   }
 }
+// Only some sides of a shape (keep(nx, ny, nz)), for what is far away and never seen from behind
+export function sides(g, keep) { const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, at = new Map(), p = [], n = [], c = [], ix = []; for (let k = 0; k < g.index.count; k++) { const i = g.index.getX(k); if (!keep(N.getX(i), N.getY(i), N.getZ(i))) continue; let j = at.get(i); if (j === undefined) { at.set(i, j = p.length / 3); p.push(P.getX(i), P.getY(i), P.getZ(i)); n.push(N.getX(i), N.getY(i), N.getZ(i)); if (C) c.push(C.getX(i), C.getY(i), C.getZ(i)); } ix.push(j); } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); if (C) o.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); o.setIndex(ix); return o; }
 // ---------- light: how much sky reaches every half metre of the yard (red), and the lamps under the roofs (green)
 export function createVolume(plan, size, low) {
   const cell = low ? 0.8 : 0.5, n = Math.ceil(size / cell), H = 12, m = Math.ceil(H / (low ? 0.6 : 0.4)), ch = H / m, N = n * n * m, solid = new Uint8Array(N), sky = new Float32Array(N), lampL = new Float32Array(N), data = new Uint8Array(N * 2), at = (i, k, j) => (j * m + k) * n + i;

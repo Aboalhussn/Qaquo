@@ -1,20 +1,20 @@
-/* Bomb mode HUD. Colours and shapes follow the war's hud.css; the middle of the screen belongs to the view. */
+/* Bomb mode HUD. Colours and shapes follow the war's hud.css, which the built game may load after this file: rules for shared pieces (.wb-...) start with .bb here; the middle of the screen belongs to the view. */
 .bb{--red:#ff4b3a}
 .bb i{font-style:normal}
-.bb-top{overflow:visible;border-radius:18px;align-items:flex-start;background:none;box-shadow:none}
-.bb-top .wb-side{height:44px;background:var(--cream);box-shadow:0 5px 0 rgba(20,26,66,.38)}.bb-top .wb-side:first-child{border-start-start-radius:16px;border-end-start-radius:16px}.bb-top .wb-side:last-child{border-start-end-radius:16px;border-end-end-radius:16px}
-.bb-top .wb-time{font-size:clamp(34px,5.4vh,52px);font-weight:900;min-width:104px;padding:7px 12px 9px;border-radius:0 0 16px 16px;box-shadow:0 5px 0 rgba(20,26,66,.38);position:relative;z-index:1;transform-origin:50% 0;transition:background .3s}
-.bb-top .wb-time.last{background:#d63a26}.bb-top .wb-time.ten{font-size:clamp(46px,7.4vh,72px);padding:3px 12px 5px;background:#e8301c}
+.bb .bb-top{overflow:visible;border-radius:18px;align-items:flex-start;background:none;box-shadow:none}
+.bb .bb-top .wb-side{height:44px;background:var(--cream);box-shadow:0 5px 0 rgba(20,26,66,.38)}.bb .bb-top .wb-side:first-child{border-start-start-radius:16px;border-end-start-radius:16px}.bb .bb-top .wb-side:last-child{border-start-end-radius:16px;border-end-end-radius:16px}
+.bb .bb-top .wb-time{font-size:clamp(34px,5.4vh,52px);font-weight:900;min-width:104px;padding:7px 12px 9px;border-radius:0 0 16px 16px;box-shadow:0 5px 0 rgba(20,26,66,.38);position:relative;z-index:1;transform-origin:50% 0;transition:background .3s}
+.bb .bb-top .wb-time.last{background:#d63a26}.bb .bb-top .wb-time.ten{font-size:clamp(46px,7.4vh,72px);padding:3px 12px 5px;background:#e8301c}
 .wb-time.beat{animation:bb-beat .5s ease-out}
-.bb-top .wb-side{min-width:64px}
+.bb .bb-top .wb-side{min-width:64px}
 
-.bb-top .bb-stars{font-size:22px}.bb-stars{grid-auto-flow:column;gap:5px;line-height:1}.bb-stars i{width:25px;height:25px}.bb-stars.up i{animation:bb-star .5s ease-out}
-.bb-top .wb-side{width:112px}.bb-top .bb-who{padding:3px 10px;gap:2px;justify-items:start}
-.bb-who:not(:has(.bb-row:not([hidden]))){visibility:hidden}
+.bb .bb-top .bb-stars{font-size:22px}.bb-stars{grid-auto-flow:column;gap:5px;line-height:1}.bb .bb-stars i{width:25px;height:25px}.bb .bb-stars.up i{animation:bb-star .5s ease-out}
+.bb .bb-top .wb-side{width:112px}.bb .bb-top .bb-who{padding:3px 10px;gap:2px;justify-items:start}
+.bb .bb-top .bb-who.none{visibility:hidden}
 .bb-row{display:flex;align-items:center;gap:5px;width:100%;line-height:1.35}.bb-row i{flex:none;width:21px;height:21px}
 .bb-row span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;border-bottom:3px solid var(--p);line-height:1.3}.bb-row.mine span{color:#d63a26}
-.bb-feed{right:auto;left:var(--sl);justify-items:start}.bb.touch .bb-feed{top:calc(var(--st) + 2px)}
-.bb-feed li{direction:ltr}.bb[dir=rtl] .bb-feed li{direction:rtl}/* the way it went: from the giver to the taker */.bb-feed li span+i:after{content:"";position:absolute;inset-inline-end:-9px;top:6px;border:5px solid transparent;border-inline-start:7px solid #ffc531}.bb-feed li i{position:relative;margin-inline-end:8px}.bb-feed li i{width:22px;height:22px;padding:0;background:none}.bb-feed li i.fly{animation:bb-spin .6s linear 2}.bb-feed li.mine{background:#d63a26}
+.bb .bb-feed{right:auto;left:var(--sl);justify-items:start}.wb.bb.touch .bb-feed{top:calc(var(--st) + 2px)}
+.bb .bb-feed li{direction:ltr}.bb[dir=rtl] .bb-feed li{direction:rtl}/* the way it went: from the giver to the taker */.bb-feed li span+i:after{content:"";position:absolute;inset-inline-end:-9px;top:6px;border:5px solid transparent;border-inline-start:7px solid #ffc531}.bb .bb-feed li i{position:relative;margin-inline-end:8px}.bb .bb-feed li i{width:22px;height:22px;padding:0;background:none}.bb .bb-feed li i.fly{animation:bb-spin .6s linear 2}.bb .bb-feed li.mine{background:#d63a26}
 /* I hold it: a red breath around the picture */
 .bb-edge{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 76px 14px rgba(255,60,38,.95);transition:opacity .25s}
 .bb-edge.on{opacity:.62;animation:bb-breath 1s ease-in-out infinite}.bb-edge.hot{opacity:.9;animation-duration:.42s}.bb-edge.lock{animation:none;opacity:1;box-shadow:inset 0 0 110px 34px rgba(255,40,20,.98)}
@@ -55,11 +55,11 @@
 .bb.dance .bb-end{top:auto;bottom:calc(var(--sb) + 2px);padding:5px 30px 8px}.bb.dance .bb-end h2{font-size:clamp(24px,8vh,52px)}.bb.dance .bb-end p{font-size:clamp(14px,4vh,22px)}
 .bb.over .bb-top,.bb.over .bb-say,.bb.over .bb-radar,.bb.over .bb-marks,.bb.over .bb-edge,.bb.over .bb-item,.bb.over .wb-pad,.bb.over .bb-feed,.bb.over .bb-watch,.bb.over .bb-cross{display:none!important}
 /* thumbs */
-.bb-b-jump{--s:92px;--x:4px;--y:52px;background:rgba(255,197,49,.94)}.bb-b-slide{--s:78px;--x:104px;--y:4px}.bb-b-use{--s:70px;--x:112px;--y:98px;background:rgba(122,92,255,.95);color:#fff;padding:14px}.bb-b-use.new{animation:bb-new .4s ease-out}
+.bb .bb-b-jump{--s:92px;--x:4px;--y:52px;background:rgba(255,197,49,.94)}.bb .bb-b-slide{--s:78px;--x:104px;--y:4px}.bb .bb-b-use{--s:70px;--x:112px;--y:98px;background:rgba(122,92,255,.95);color:#fff;padding:14px}.bb .bb-b-use.new{animation:bb-new .4s ease-out}
 .wb-pad [hidden]{display:none!important}.wb-touch:not(.bb-legs) .wb-stick,.wb-touch:not(.bb-legs) .wb-b{display:none}
 .bb .wb-b b{display:none}
-@media (orientation:landscape) and (max-height:480px){.bb.touch .bb-top .wb-time{font-size:29px;min-width:86px;padding:6px 9px}.bb.touch .bb-top .wb-time.ten{font-size:40px;padding:1px 9px 3px}.bb.touch .bb-top .wb-side{width:108px;padding:0 8px}.bb.touch .bb-top .bb-who{padding:2px 8px}.bb-row span{font-size:14px}.bb.touch .bb-top .bb-stars{font-size:19px}.bb-say{top:calc(var(--st) + 54px)}.bb.touch .bb-feed{right:auto;font-size:12px}.bb.touch .bb-feed li:nth-last-child(n+3){display:none}.bb-feed li{max-width:27vw}}
-@media (orientation:portrait){.bb.touch .wb-top{top:calc(var(--st) + 58px)}.bb-say{top:calc(var(--st) + 122px)}.bb.touch .bb-feed{top:calc(var(--st) + 2px)}.bb-radar{--r:min(38vw,240px)}}
+@media (orientation:landscape) and (max-height:480px){.wb.bb.touch .bb-top .wb-time{font-size:29px;min-width:86px;padding:6px 9px}.wb.bb.touch .bb-top .wb-time.ten{font-size:40px;padding:1px 9px 3px}.wb.bb.touch .bb-top .wb-side{width:108px;padding:0 8px}.wb.bb.touch .bb-top .bb-who{padding:2px 8px}.bb-row span{font-size:14px}.wb.bb.touch .bb-top .bb-stars{font-size:19px}.bb-say{top:calc(var(--st) + 54px)}.wb.bb.touch .bb-feed{right:auto;font-size:12px}.wb.bb.touch .bb-feed li:nth-last-child(n+3){display:none}.bb .bb-feed li{max-width:27vw}}
+@media (orientation:portrait){.wb.bb.touch .wb-top{top:calc(var(--st) + 58px)}.bb-say{top:calc(var(--st) + 122px)}.wb.bb.touch .bb-feed{top:calc(var(--st) + 2px)}.bb-radar{--r:min(38vw,240px)}}
 @keyframes bb-beat{0%{scale:1.28}100%{scale:1}}@keyframes bb-star{0%{scale:1}35%{scale:1.8;rotate:40deg}100%{scale:1}}@keyframes bb-spin{to{rotate:360deg}}@keyframes bb-breath{50%{opacity:.25}}@keyframes bb-flash{0%{opacity:1}25%{opacity:.85}100%{opacity:0}}@keyframes bb-tip{0%{opacity:1;scale:.4}100%{opacity:0;scale:1.25}}
 @keyframes bb-pulse{50%{scale:1.14 1.25}}@keyframes bb-ring{0%,100%{scale:1.04}50%{scale:.93;rotate:36deg}}@keyframes bb-poke{0%,100%{translate:0 -5px}50%{translate:0 7px;scale:.93}}@keyframes bb-bob{to{translate:0 -5px}}@keyframes bb-count{from{scale:1.6;opacity:.2}}@keyframes bb-line{0%{opacity:0;translate:0 -8px;scale:.9}8%,82%{opacity:1;translate:0 0;scale:1}100%{opacity:0}}@keyframes bb-new{0%{scale:.3}60%{scale:1.2}100%{scale:1}}@keyframes bb-end{from{scale:.3;opacity:0}}
 @media (prefers-reduced-motion:reduce){.bb-line.go{animation:bb-line 2.4s both!important}.bb-pop.go{animation:bb-line 1.7s both!important}.bb-edge.on,.bb-arc span,.bb-mark>svg,.bb-mark b,.bb-tag i{animation:none!important}.bb-flash.go{animation:none!important}}

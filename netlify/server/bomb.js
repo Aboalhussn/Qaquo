@@ -61,7 +61,7 @@ export class BombMatch {
   // May p give the bomb to q now? slack: metres and ms that a connection may cost
   can(p, q, slack = 0, back = 0) {
     const b = this.bombOf(p.id); if (!b || b.fly || !q || q === p || !this.playing(q) || !q.online || this.bombOf(q.id) || this.now < p.stunTill - 60 || (q.id === b.from && this.now < b.guardTill)) return false;
-    let near = false; const sh = this.shape(); for (const h of q.hist) if (h[0] >= this.now - back - 60 && Math.abs(h[2] - p.y) < RULES.high + slack * 0.6 && Math.hypot(h[1] - p.x, h[3] - p.z) < RULES.reach + slack) { near = true; break; }
+    let near = false; const sh = this.shape(); const last = q.hist[q.hist.length - 1]; /* where they are now, however old: a friend on a slow line is heard of seldom */ for (const h of q.hist) if ((h === last || h[0] >= this.now - back - 60) && Math.abs(h[2] - p.y) < RULES.high + slack * 0.6 && Math.hypot(h[1] - p.x, h[3] - p.z) < RULES.reach + slack) { near = true; break; }
     return near && (sees(this.yard, p.x, p.y + 1.2, p.z, q.x, q.y + 1.1, q.z, sh) || sees(this.yard, p.x, p.y + (p.flags & BF.SLIDE ? 0.5 : 1.6), p.z, q.x, q.y + (q.flags & BF.SLIDE ? 0.4 : 1.5), q.z, sh));
   }
   throwBomb(p, yaw, pitch) {
@@ -107,15 +107,15 @@ export class BombMatch {
   // ---- walking. u: { x, y, z, h, v, flags, t }. Returns a place to go back to when the step is not possible.
   move(id, u) {
     const p = this.players.get(id), t = this.now; if (!p || p.bot || p.watch) return null; const at = Math.min(u.t, t + 250); if (!(at > p.t) || at < 0 || !num(u.x) || !num(u.y) || !num(u.z)) return null;
-    if (p.out) return null; const dt = Math.min(1200, p.t < 0 ? 100 : at - p.t) / 1000, d = Math.hypot(u.x - p.x, u.z - p.z), allow = p.slack + dt * FAST;
-    if (p.hold !== null) { if (d > 3 + FAST * Math.max(0, t - p.hold) / 1000) return t - p.hold > 700 ? this.fix(p) : null; p.hold = null; }
+    if (p.out) return null; if (p.home && t - p.fixAt < 3000 && Math.hypot(u.x - p.x, u.z - p.z) > 1.2 && Math.hypot(u.x - p.home.x, u.y - p.home.y, u.z - p.home.z) < 1.2) { Object.assign(p, p.home); p.home = null; } /* on a slow line they went on for a while before they heard of the correction: that is them, back there */ const dt = Math.min(1200, p.t < 0 ? 100 : at - p.t) / 1000, d = Math.hypot(u.x - p.x, u.z - p.z), allow = p.slack + dt * FAST;
+    if (p.hold !== null) { if (at < p.fixAt) return null; /* sent before they could know of the correction */ if (d > 3 + FAST * Math.max(0, t - p.hold) / 1000) return t - p.hold > 700 ? this.fix(p) : null; p.hold = null; }
     const up = !!(u.flags & BF.CLIMB), leg = Math.min(0.5, 0.12 + Math.max(0, p.y - u.y) / 2); // who falls fast past an edge, or climbs in a corner, touches it for a moment
-    const sh = this.shape(), lim = (sh ? sh.r + 1.5 : this.yard.r) + 0.05; if (d > allow || u.y - p.y > 1.6 + dt * 15 || u.y < -0.5 || Math.hypot(u.x, u.z) > lim || !isFree(this.yard, u.x, u.y + leg, u.z, up ? 0.3 : BODY.low - 0.08 - leg, sh, up ? BODY.radius * 0.5 : undefined)) return this.fix(p);
+    const sh = this.shape(), lim = (sh ? sh.r + 1.5 : this.yard.r) + 0.05; if (d > allow || u.y - p.y > 1.6 + dt * 15 || u.y < -0.5 || Math.hypot(u.x, u.z) > lim || !isFree(this.yard, u.x, u.y + leg, u.z, up ? 0.3 : BODY.low - 0.08 - leg, sh, up ? BODY.radius * 0.1 : undefined)) return this.fix(p);
     const stands = u.y - floorOf(this.yard, u.x, u.z, u.y, sh) < 0.35 || !!(u.flags & BF.CLIMB); if (stands || u.y < p.y - 0.2) p.airAt = 0; else p.airAt ||= t || 1; if (p.airAt && t - p.airAt > 2600) return this.fix(p); // nobody hangs in the air
     p.slack = clamp(allow - d, 0, 2.5); p.yaw = u.h || 0; p.pitch = u.v || 0; p.flags = u.flags & 15; p.t = at; this.went(p, u.x, u.y, u.z); return null;
   }
   went(p, x, y, z) { p.x = x; p.y = y; p.z = z; const t = this.now; p.hist.push([t, x, y, z]); while (p.hist.length > 2 && p.hist[1][0] < t - SEEN - 100) p.hist.shift(); this.pickups(p); }
-  fix(p) { const t = this.now; p.hold = t; if (t - p.fixAt < 250) return null; p.fixAt = t; p.slack = 1.5; p.fixes = (p.fixes || 0) + 1; return { x: p.x, y: p.y, z: p.z, h: p.yaw }; }
+  fix(p) { const t = this.now; p.hold = t; if (t - p.fixAt < 250) return null; p.fixAt = t; p.slack = 1.5; p.fixes = (p.fixes || 0) + 1; p.home = { x: p.x, y: p.y, z: p.z }; return { x: p.x, y: p.y, z: p.z, h: p.yaw }; }
   // ---- what a client asks for: { k: 'pass', to, at } (a tap on somebody near, at: the race time of the tap), { k: 'throw', yaw, pitch }, { k: 'use' }. Anything odd is ignored.
   ask(id, m) {
     const p = this.players.get(id); if (!p || !m || typeof m !== 'object' || this.over || !this.playing(p)) return; if (m.k === 'use') return this.use(p); if (!this.lit) return;
@@ -124,7 +124,10 @@ export class BombMatch {
   }
   no(p) { this.send({ k: 'no', id: p.id }, p.id); } // too far, hidden or too late: the page takes its guess back
   // ---- time
-  tick(t) {
+  tick(t) { // a busy server or a weak phone looks seldom: in small steps, or the computer players are half blind and nobody hands the bomb over
+    const gap = Math.min(250, t - this.was), n = Math.ceil(gap / 70); if (n > 1) this.was = t - gap; for (let k = n - 1; k > 0; k--) this.step(t - gap * k / n); this.step(t);
+  }
+  step(t) {
     const dt = clamp((t - this.was) / 1000, 0, 0.25); this.now = t; this.was = t; if (t >= RULES.countMs && !this.lit && !this.over) this.light();
     if (this.due) { const now = this.due.filter(d => d[0] <= t); if (now.length) { this.due = this.due.filter(d => d[0] > t); if (!this.over) for (const [, kind] of now) this.lay(kind); } }
     const sh = this.shape(); if (sh && sh.fallen > this.fallen) { this.fallen = sh.fallen; this.send({ k: 'fall', wave: sh.fallen }); for (const kind of ['stars', 'boxes']) for (const o of [...this[kind]]) if (this.yard[kind][o.i].wave && this.yard[kind][o.i].wave <= sh.fallen) { this[kind] = this[kind].filter(q => q !== o); this.send({ k: kind === 'stars' ? 'starGone' : 'boxGone', i: o.i }); this.later(kind, 100); } }

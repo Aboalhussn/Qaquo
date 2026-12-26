@@ -17,7 +17,8 @@ Steps and landings (ShoeConcrete), clothes, punches, swooshes, toon boings, cloc
 | fuse | Simple Fuse Sound (`fuse`) | themightyglider | opengameart.org/content/simple-fuse-sound |
 | fuse | Fire Crackling (`fire-crackling`) | AntumDeluge | opengameart.org/content/fire-crackling |
 | near | Heartbeat, single sound (`heart`) | qubodup | opengameart.org/content/heartbeat-single-sound |
-| boom, sky | 25 CC0 bang / firework SFX (`bang_* cannon_* fw_*`) | rubberduck | opengameart.org/content/25-cc0-bang-firework-sfx |
+| boom | "Dynamite explosion in the mountain" and, quieter under it, "Big dynamite explosion in an open mine (Chile)": two real blasts, cut, eq, levelled | felix.blume (CC0 1.0) | freesound.org/people/felix.blume/sounds/251401 , /475780 |
+| sky | 25 CC0 bang / firework SFX (`bang_* cannon_* fw_*`) | rubberduck | opengameart.org/content/25-cc0-bang-firework-sfx |
 | pass, back, sky, lose, box, fall | Slide Whistle, Aug 2021 (`sw_*`) | Ben Burnes (Abstraction) | github.com/lavenderdotpet/CC0-Public-Domain-Sounds |
 | go | Bicycle Horn (`horn`) | AntumDeluge | opengameart.org/content/bicycle-horn |
 | slide | Scrapes (`scrape*`) | AntumDeluge | opengameart.org/content/scrapes |
@@ -26,7 +27,20 @@ Steps and landings (ShoeConcrete), clothes, punches, swooshes, toon boings, cloc
 | push | Air Woosh Move (`airmove`) | Almitory | opengameart.org/content/air-woosh-move |
 | push, spring, shake, fall | 100 CC0 SFX, 100 CC0 SFX #2, 100 CC0 wood and metal SFX (`rb_*`) | rubberduck | github.com/lavenderdotpet/CC0-Public-Domain-Sounds |
 | win | party crackers (`cracker*`) | code4fukui | github.com/code4fukui/sound-cc0 |
-| smoke, climb, pad | Impact Sounds (`kn_*`) | Kenney | github.com/lavenderdotpet/CC0-Public-Domain-Sounds |
+| smoke, climb (also played as pushed), pad | Impact Sounds (`kn_*`) | Kenney | github.com/lavenderdotpet/CC0-Public-Domain-Sounds |
+
+## Not confirmed to be recordings of a real thing
+
+Ready-made files of the packs above, but neither the pack nor the file says how they were made; some may come from a synthesizer or a sampler. Kept as they are until somebody chooses others.
+
+| Part | What is unclear |
+|---|---|
+| star | bell tree (`oc_UIMisc_BelltreeUp`) and the pop under it (`oc_UIClick_CasualPopsConfirm`) |
+| win | mallet tune (`oc_MUSCStngr_VictoryMallet`) |
+| lose | mallet tune (`oc_MUSCStngr_LossMallet`) |
+| spring | cartoon boing (`oc_TOONBoing_BounceCartoony_OS_03`) and `rb_spring_02` |
+| pad | cartoon boing (`oc_TOONBoing_BounceCartoony_OS_01`) |
+| pop | no part of its own: the click `oc_UIClick_CasualPopsConfirm`, mixed quietly into star and pass |
 
 The files named opengameart.org were fetched from the copies at github.com/zuujis-cc0 (opengameart-sound-effect to -12), which list author, licence and source page for each.
 

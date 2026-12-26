@@ -242,7 +242,7 @@ export function createBomb({ scene, camera, renderer, world, net, quality = 'hig
   return {
     ready, camera, input, hidesWorld: true, get people() { return people?.list; }, get place() { return place; }, get state() { return S; }, get eyes() { return eyes; }, get fx() { return fx; }, get sound() { return sound; }, hud,
     update(dt) {
-      if (!S) { input.endFrame(); return; } if (net.pause) { const wait = !S.over && (uiState === 'menu' || (uiState === 'play' && net.raceTime() > 0)); net.pause(wait); if (wait) { input.endFrame(); return; } } // alone, the menu stops the round
+      if (!S) { input.endFrame(); return; } if (net.pause) { const wait = !S.over && (uiState === 'menu' || (uiState === 'play' && net.raceTime() > 0)); net.pause(wait); sound.still?.(wait); if (wait) { input.endFrame(); return; } } // alone, the menu stops the round
       dt = Math.max(0, Math.min(dt, 0.1)); S.frame++; S.t = net.raceTime(); S.left = S.boomAt - S.t; S.sh = shape(S.left, yard.r); S.locked = S.lit && S.left < RULES.lockMs; if (S.clouds.length && S.clouds[0].till < S.t) S.clouds.shift();
       if (S.end) finale(dt); else { others(dt); if (S.w) own(dt); else watching(dt); if (S.over) finale(dt); }
       carry(dt); lying(dt); if (!S.over) { ends(); counting(); signs(dt); let k = 0; for (const c of S.clouds) k = Math.max(k, clamp((c.r + 0.3 - Math.hypot(camera.position.x - c.x, camera.position.z - c.z)) / 0.8, 0, 1) * (Math.abs(camera.position.y - c.y) < 3.4 ? 1 : 0) * clamp((c.till - S.t) / 500, 0, 1)); fx.veil(k); }
