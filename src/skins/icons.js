@@ -42,6 +42,8 @@ export const SIGN = {
   arm: full('M2 6.500h2V5h3v1.500h13.500A1.500 1.500 0 0 1 22 8v3h-4.500l-1 2.500h-3.700l-.9 6.500H6.500l1.300-7.500H5L2 11z'), who: full('M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM3 21.500c0-5 3.700-8 9-8s9 3 9 8z'),
   lock: full('M7 10V7.500a5 5 0 0 1 10 0V10h1.500A1.500 1.500 0 0 1 20 11.500v8a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19.500v-8A1.500 1.500 0 0 1 5.500 10zm3 0h4V7.500a2 2 0 0 0-4 0z'), info: full('M10 3h4v4h-4zM8.500 9.500H14V18h2v3H8v-3h2v-5.500H8.500z'), fast: full('M3 5l8 7-8 7zM12.500 5l8 7-8 7z'), turn: line('M20 12a8 8 0 1 1-2.500-5.800M20 3v4.500h-4.500'),
 };
+// The sign of the inventory (the bag with one's own skins): a rucksack
+export const bagIcon = () => svg('0 0 24 24', '<path d="M8 5V4.300a4 4 0 0 1 8 0V5h-2.300v-.700a1.700 1.700 0 0 0-3.400 0V5zM2.900 11.500h.600V19h-.600a1.900 1.900 0 0 1-1.900-1.900v-3.700a1.900 1.900 0 0 1 1.900-1.900zM21.100 11.500h-.600V19h.600a1.900 1.900 0 0 0 1.900-1.900v-3.700a1.900 1.900 0 0 0-1.900-1.900zM10 5.200h4a5.500 5.500 0 0 1 5.500 5.500v8.500a2.500 2.500 0 0 1-2.500 2.500H7a2.500 2.500 0 0 1-2.500-2.500v-8.500A5.500 5.500 0 0 1 10 5.200zM8.800 8.800v2h6.400v-2zM7 13.200v6.100h10v-6.100zM8.900 15.100h2.200v1.300h1.800v-1.300h2.200v2.300H8.900z" fill="currentColor" fill-rule="evenodd"/>');
 export const tierName = t => T(t.name);
 export function present(id) {
   const c = chest(id), s = skin(id), beads = beadIcon(); if (c) return { name: T(c.name), svg: chestIcon(c.id), beads };

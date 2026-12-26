@@ -8,7 +8,7 @@ export function createBack({ net, lobby, scan, state, quitRace, quitWar, cups })
     else if (lobby.asking) lobby.stay();
     else if (cups.shown) { if (!cups.back()) lobby.askLeave(); }
     else if (race?.online || (warOn && war?.state)) escape();
-    else if (where === 'shop') escape(); // the skin shop: one step back, or out of it
+    else if (where === 'shop') escape(); // the skin shop or one's own skins: one step back, or out of it (main.js knows where to: the menu, the pages alone, the friends' room)
     else if (where === 'race') { if (!escape()) quitRace(); } // its first menu and its results do not listen to Escape
     else if (where === 'war') quitWar(); // still loading, or the results
     else if (where === 'solo') { document.activeElement?.blur?.(); escape(); } // solo.js: one step back

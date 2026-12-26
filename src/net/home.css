@@ -13,14 +13,24 @@
 .qq .logo{position:absolute;top:0;right:0;margin:0;line-height:0;z-index:1;pointer-events:none}.logo svg{display:block;height:clamp(92px,calc(190*var(--k)),290px);width:auto;overflow:visible;transition:height .3s var(--e)}
 .home:not([data-step=menu],[data-step=play])>.logo svg{height:clamp(46px,calc(84*var(--k)),130px)}
 .logo b{display:block;margin:calc(4*var(--k)) calc(14*var(--k)) 0 0;text-align:right;font-size:calc(34*var(--k));line-height:1.2;letter-spacing:.04em;color:#fff;text-shadow:0 3px 0 rgba(14,20,66,.7)}.home:not([data-step=menu],[data-step=play])>.logo b{display:none}
-/* the lists */
-.qq .list{position:absolute;left:0;bottom:0;width:calc(330*var(--k));display:grid;gap:calc(11*var(--k))}
-.qq .it{display:flex;align-items:center;gap:calc(15*var(--k));width:100%;min-height:calc(66*var(--k));padding:calc(4*var(--k)) calc(20*var(--k));border-radius:calc(20*var(--k));text-align:start;color:#fff;background:rgba(27,34,88,.86);box-shadow:0 calc(5*var(--k)) 0 rgba(12,16,52,.75);font-size:calc(26*var(--k));font-weight:900;line-height:1.25;transition:translate .16s var(--e),background .16s,color .16s}
-.it svg{flex:none;width:1.12em;height:1.12em;color:var(--yellow)}.it small{display:block;font-size:max(12px,calc(15*var(--k)));font-weight:800;line-height:1.3;color:#d5daf5}
-.qq .it.play,.qq .it.solo{min-height:calc(82*var(--k));background:var(--yellow);color:var(--navy);box-shadow:0 calc(6*var(--k)) 0 #b67c0b;font-size:calc(36*var(--k))}.qq .it.solo{font-size:calc(31*var(--k))}.it.play svg,.it.solo svg{color:var(--navy)}
-.qq .it.back{justify-self:start;width:auto;min-width:calc(120*var(--k));min-height:46px;justify-content:center;border-radius:15px;background:rgba(27,34,88,.72);box-shadow:none;font-size:max(17px,calc(20*var(--k)));padding-block:0}
-.qq .it:active{translate:calc(4*var(--k)) 0}
-@media (hover:hover){.qq .it:hover{translate:calc(10*var(--k)) 0}.qq .it:not(.play,.solo,.back):hover{background:#3c479a}}
+/* the lists: one big button, then rows, and small tiles side by side. --l is their own size, so a low phone can keep them clear of the name above */
+.qq .home{--l:calc(var(--k)*1.08)}
+.qq .list{position:absolute;left:0;bottom:0;width:calc(360*var(--l));display:grid;gap:calc(12*var(--l))}
+.qq .it{display:flex;align-items:center;gap:calc(15*var(--l));width:100%;min-width:0;min-height:max(46px,calc(70*var(--l)));padding:calc(4*var(--l)) calc(20*var(--l));border-radius:calc(20*var(--l));text-align:start;color:#fff;background:rgba(27,34,88,.88);box-shadow:0 calc(5*var(--l)) 0 rgba(12,16,52,.75);font-size:max(17px,calc(25*var(--l)));font-weight:900;line-height:1.25;transition:translate .16s var(--e),background .16s,color .16s}
+.it svg{flex:none;width:1.2em;height:1.2em;color:var(--yellow)}.it>span{min-width:0}.it small{display:block;font-size:max(12px,calc(15*var(--l)));font-weight:800;line-height:1.3;color:#d5daf5}
+.qq .it.play,.qq .it.solo{min-height:calc(96*var(--l));padding-inline:calc(24*var(--l));background:linear-gradient(#ffd45c,var(--yellow) 55%);color:var(--navy);box-shadow:0 calc(7*var(--l)) 0 #b67c0b;border-radius:calc(24*var(--l));font-size:calc(42*var(--l))}.qq .it.solo{min-height:calc(88*var(--l));font-size:calc(34*var(--l))}.it.play svg,.it.solo svg{color:var(--navy)}
+.qq .side{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(12*var(--l))}
+/* the other ways to play belong to the big one: a colour of their own */
+.qq .two .it{justify-content:center;gap:calc(10*var(--l));padding-inline:4px;background:#5136d6;box-shadow:0 calc(5*var(--l)) 0 #2b1a86;font-size:max(15.5px,calc(19.5*var(--l)));white-space:nowrap}
+.qq .tiles .it{flex-direction:column;justify-content:center;gap:calc(4*var(--l));min-height:max(52px,calc(82*var(--l)));padding:calc(6*var(--l)) 4px;border-radius:calc(18*var(--l));background:rgba(27,34,88,.86);box-shadow:0 calc(4*var(--l)) 0 rgba(12,16,52,.6);font-size:max(13px,calc(17*var(--l)));line-height:1.3;font-weight:800;text-align:center;white-space:nowrap}.tiles .it svg{width:max(19px,calc(28*var(--l)));height:max(19px,calc(28*var(--l)))}
+/* the pages for playing alone and the room have a small button of the same name (.bag): this one keeps the looks of the list */
+.qq .home .list .bag{margin-top:calc(8*var(--l));justify-content:flex-start;gap:calc(15*var(--l));min-height:max(46px,calc(70*var(--l)));padding:calc(4*var(--l)) calc(20*var(--l));border-radius:calc(20*var(--l));color:#fff;background:rgba(27,34,88,.88);box-shadow:0 calc(5*var(--l)) 0 rgba(12,16,52,.75);transition:translate .16s var(--e),background .16s}
+.qq .home .list .bag svg{width:1.2em;height:1.2em}.qq .home .list .bag>span{display:block;white-space:nowrap}.qq .home .list .bag small{display:block;color:#d5daf5;font-size:max(12px,calc(15*var(--l)));line-height:1.3}
+[dir=ltr] .qq .home .list .bag{gap:calc(12*var(--l));padding-inline:calc(17*var(--l)) calc(14*var(--l))}
+@media (hover:hover){.qq .home .list .bag:hover{background:#3c479a}}
+.qq .it.back{justify-self:start;width:auto;min-width:calc(120*var(--l));min-height:max(46px,calc(52*var(--l)));zoom:1!important;justify-content:center;border-radius:15px;background:rgba(27,34,88,.72);box-shadow:none;font-size:max(16px,calc(20*var(--l)));padding-block:0}
+.qq .it:active{translate:0 calc(3*var(--l))}
+@media (hover:hover){.qq .list>.it:not(.back):hover{translate:calc(8*var(--l)) 0}.qq .it:not(.play,.solo,.back):hover{background:#3c479a}.qq .side .it:hover{translate:0 calc(-4*var(--l))}.qq .two .it:hover{background:#6a4ff0}.qq .it:active{translate:0 calc(3*var(--l))!important}}
 .qq .it:focus-visible,.qq .foot .small:focus-visible{outline:4px solid #fff;outline-offset:3px}
 /* which mode */
 .qq .pickmode{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(20*var(--k));padding-top:calc(74*var(--k))}
@@ -47,10 +57,12 @@
 .qq .names{justify-self:start;padding:8px 2px;min-height:40px;background:none;color:#4b2fd0;font-size:15px;text-decoration:underline;text-underline-offset:.3em}
 .qq .addr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.qq .addr input{font-size:18px;padding:6px 12px;height:48px}.qq .addr .small{min-height:48px;min-width:72px}
 /* a phone held sideways: the list keeps clear of the name above it */
-@media (max-height:480px){.qq .home{--k:clamp(.62px,calc((100vh - 86px)/346),.92px)}.qq .list{width:266px}.qq .it{min-height:46px}.qq .it.play,.qq .it.solo{min-height:56px}.qq .me input{height:44px;width:188px}
+@media (max-height:480px){.qq .home{--k:clamp(.62px,calc((100vh - 86px)/346),.92px)}.qq .home{--l:clamp(.62px,calc((100vh - 134px)/280),1px)}.qq .list{width:max(296px,calc(360*var(--l)))}.qq .it.back{min-height:44px}.qq .me input{height:44px;width:188px}
  .qq .home>.card{padding:12px 16px 14px;gap:7px;width:400px;max-height:calc(100% - 50px)}.home>.card h2{font-size:21px}.qq .digits input{height:56px;font-size:29px}.qq .opt .seg{padding:0}.qq .opt .seg button{height:44px}.opt{font-size:15px}.qq .names{min-height:44px;padding:3px 2px}.home>.settings{gap:4px!important;padding-block:8px!important}
  .tile .say{height:33%;padding:0 6px 2%}.tile .art{bottom:31%}.tile .say b{line-height:1.2}.tile .say small{line-height:1.25}.qq .pickmode{padding-top:4px;gap:8px}.pickmode h2{font-size:23px;line-height:44px}.foot{margin-top:6px}.qq .home[data-step=modes]>.logo svg{height:44px}.qq .foot .small{min-height:44px;padding-block:4px}.qq .where .seg{padding:0}.qq .where .seg button{height:44px}}
-@media (max-height:350px){.qq .home>.settings{width:min(100%,640px);grid-template-columns:1fr 1fr;column-gap:22px}.settings>header{grid-column:1/-1}.opt{grid-template-columns:70px minmax(0,1fr);gap:8px;font-size:14px;line-height:1.25}.qq .opt .seg button{font-size:15px;letter-spacing:-.02em;padding:0}.join .addr label{font-size:0;gap:0}.qq .home>.join{gap:6px;padding-block:8px 10px}.qq .digits input{height:48px}}
+/* the settings of a low phone stand in two columns */
+@media (max-height:380px){.qq .home>.settings{width:min(100%,640px);grid-template-columns:1.32fr 1fr;column-gap:18px!important}.settings>header{grid-column:1/-1}.settings .opt{grid-template-columns:68px minmax(0,1fr);gap:8px;font-size:13.5px;line-height:1.25}.qq .settings .opt .seg button{font-size:13.5px;letter-spacing:-.02em;padding:0}}
+@media (max-height:350px){.join .addr label{font-size:0;gap:0}.qq .home>.join{gap:6px;padding-block:8px 10px}.qq .digits input{height:48px}}
 @media (max-height:480px) and (max-width:700px){.qq .home[data-step=modes] .me input{width:150px}.pickmode h2{font-size:20px}.tile .say small{font-size:12px;white-space:normal;text-align:center;line-height:1.25}.tile .say b{font-size:27px;line-height:1.2}.tile .say{height:33%}.tile .art{bottom:31%}.where span{display:none}}
 /* a window that is taller than wide (tablets, narrow windows on a computer) */
 @media (max-aspect-ratio:1/1){.qq .home{--k:clamp(.7px,min(100vw/640,100vh/1000),1.5px)}.qq .home>.err{top:62px;left:0;translate:none;max-width:44%}
@@ -58,7 +70,7 @@
  .tile .say{inset:0 6% 0 50%;height:auto;background:none;align-content:center;justify-items:start;padding:0;text-align:start}.tile .say small{text-align:start}.qq .t-paint{background:linear-gradient(112deg,#ffa114 0 29%,var(--paint) 29.4%)}.foot{flex-wrap:wrap}}
 @media (max-height:270px){.qq.front{overflow:hidden auto}.qq .home>.list,.qq .home>.card{position:relative;margin-top:50px;margin-right:auto;max-height:none}.qq .home>.logo{display:none}} /* the keyboard is open */
 @media (prefers-reduced-motion:no-preference){
- .in .logo{animation:home-pop .55s var(--e) backwards}.home .list .it{animation:home-in .34s var(--e) backwards}.list .it:nth-child(2){animation-delay:.05s}.list .it:nth-child(3){animation-delay:.1s}.list .it:nth-child(4){animation-delay:.15s}
+ .in .logo{animation:home-pop .55s var(--e) backwards}.home .list>*{animation:home-in .34s var(--e) backwards}.list>:nth-child(2){animation-delay:.05s}.list>:nth-child(3){animation-delay:.1s}.list>:nth-child(4){animation-delay:.15s}
  .pickmode .tile{animation:home-up .38s var(--e) backwards}.pickmode .tile:nth-child(2){animation-delay:.06s}.pickmode .tile:nth-child(3){animation-delay:.12s}.pickmode .tile:nth-child(4){animation-delay:.18s}.pickmode .tile:nth-child(5){animation-delay:.24s}
  .lg-lid{transform-box:fill-box;transform-origin:50% 0;animation:home-blink 5.2s infinite}.lg-wheel{animation:home-roll 7s linear infinite}
  .home>.card{animation:home-in .32s var(--e)}
@@ -69,5 +81,6 @@
 @keyframes home-in{from{opacity:0;transform:translateX(-46px)}}
 @keyframes home-roll{to{transform:rotate(-360deg)}}
 @keyframes home-blink{0%,94%,100%{transform:scaleY(.42)}97%{transform:scaleY(2)}}
-.qq .it .n{margin-inline-start:auto;flex:none;min-width:1.5em;height:1.5em;padding:0 .35em;box-sizing:border-box;border-radius:.75em;display:grid;place-items:center;font-size:max(14px,calc(18*var(--k)));font-style:normal;line-height:1;color:var(--navy);background:var(--yellow)}.qq .it .n[hidden]{display:none}
+.qq .it .n{margin-inline-start:auto;flex:none;min-width:1.5em;height:1.5em;padding:0 .35em;box-sizing:border-box;border-radius:.75em;display:grid;place-items:center;font-size:max(14px,calc(18*var(--l)));font-style:normal;line-height:1;color:var(--navy);background:var(--yellow)}.qq .it .n[hidden]{display:none}
 @media (max-width:700px) and (max-height:480px){:root[lang=en] .tile .say b{font-size:22px;line-height:1.35}}
+@media (max-width:600px) and (max-height:480px){:root[lang=en] .tile .say b{font-size:20px}}

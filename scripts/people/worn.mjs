@@ -1,0 +1,14 @@
+// The people and the karts in their skins for the choosing pages, src/app/people/worn/<id>.webp: standing, lit and cut like the ordinary ones (people/war, people/paint, race/karts/pics).
+//   QAQUO_TOOLS=/dir/with/node_modules node scripts/people/worn.mjs [hero-2 racer-0-1 ...]     needs playwright-core, @sparticuz/chromium and sharp there
+// Run it again whenever a skin of a person or a kart changes.
+import { mkdirSync, writeFileSync } from 'node:fs'; import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url';
+import { KINDS, skinId, skinsOf } from '../../shared/skins/index.js';
+const tools = process.env.QAQUO_TOOLS; if (!tools) throw new Error('Set QAQUO_TOOLS to a folder with playwright-core, @sparticuz/chromium and sharp');
+const root = fileURLToPath(new URL('../..', import.meta.url)), dir = process.env.OUT || root + 'src/app/people/worn/', only = process.argv.slice(2), req = createRequire(tools.replace(/\/?$/, '/') + 'x.js'), load = async n => import(pathToFileURL(req.resolve(n)));
+const list = ['hero', 'painter', 'racer'].flatMap(kind => Array.from({ length: KINDS[kind].count }, (_, of) => [...(process.env.PLAIN ? [0] : []), ...skinsOf(kind, of).map(s => s.n)].map(n => [kind, of, n])).flat()).filter(l => !only.length || only.some(o => `${l.join('-')}-`.startsWith(o + '-')));
+const pw = await load('playwright-core'), launcher = pw.chromium || pw.default.chromium, c = (await load('@sparticuz/chromium')).default, sharp = (await load('sharp')).default, { createServer } = await import('vite'), v = await createServer({ root, logLevel: 'error', cacheDir: '/tmp/vite-worn-pictures', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null } }); await v.listen();
+const b = await launcher.launch({ executablePath: await c.executablePath(), args: [...c.args, '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], headless: true }), p = await b.newPage(); p.on('pageerror', e => console.log(String(e.stack).slice(0, 500))); let sum = 0, bad = 0;
+try { await p.goto(`http://127.0.0.1:${v.httpServer.address().port}/scripts/people/worn.html`); await p.waitForFunction('window.wornReady', null, { timeout: 90000 }); mkdirSync(dir, { recursive: true });
+  for (const l of list) try { const u = await p.evaluate(l => window.worn(...l), l), kart = l[0] === 'racer', o = await sharp(Buffer.from(u.split(',')[1], 'base64')).resize(...(kart ? [440, 420] : [384, 480])).webp({ quality: 78, alphaQuality: 80, effort: 6 }).toBuffer(); writeFileSync(`${dir}${skinId(...l)}.webp`, o); sum += o.length; console.log(l.join('-'), o.length); } catch (e) { bad++; console.log(l.join('-'), String(e).slice(0, 300)); }
+} finally { await b.close(); await v.close(); }
+console.log(`${list.length - bad} pictures, ${Math.round(sum / 1024)} KB${bad ? `, ${bad} failed` : ''}`); process.exit(bad ? 1 : 0);
