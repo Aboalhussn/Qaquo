@@ -1,16 +1,45 @@
 // The game's two languages. Every text a player can see is written in Iraqi Arabic in the code and wrapped: T('لحظة...') or T`غرفة ${code}`.
-// English comes from en.js, by the Arabic text ({} for each value). The language is read once, when the page loads: changing it loads the page again.
+// English comes from en.js, by the Arabic text ({} for each value). The language can change at any moment, on the same page: switchLang('en').
+// What stands on the page then is told again in the new language, because T remembers what it said. So that nothing stays behind:
+//   - a constant with texts, made when a file loads:   const NAMES = words(() => ({ race: T('سباق') }))   the same object gets the new texts
+//   - a text kept in a variable:                       onLang(() => { title = again(title); draw(); })
+//   - whatever is drawn some other way:                onLang(draw)
 import { EN } from './en.js';
-const KEY = 'qaquo.lang', ok = l => l === 'ar' || l === 'en'; // the key of race/ui/i18n.js too
+const KEY = 'qaquo.lang', ok = l => l === 'ar' || l === 'en', MARK = '\u2060'; // the key of race/ui/i18n.js too
 const read = () => { try { const l = localStorage.getItem(KEY); if (ok(l)) return l; } catch { /* private mode, or node */ } const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('l'); return ok(q) ? q : null; }; // ?l=en: a friend's link or the computer's code, for whoever never chose
-export const LANG = read() ?? 'ar', RTL = LANG === 'ar', DIR = RTL ? 'rtl' : 'ltr';
-export function setLang(l) { if (ok(l)) try { localStorage.setItem(KEY, l); } catch { /* private mode */ } }
+export let LANG = read() ?? 'ar', RTL = LANG === 'ar', DIR = RTL ? 'rtl' : 'ltr';
 const fill = (s, v) => { let i = 0; return typeof s === 'function' ? s(...v) : v.length ? s.replace(/\{(\d?)\}/g, (_, k) => v[k === '' ? i++ : +k]) : s; };
-const missed = new Set();
+// Two Arabic texts may have the same English. The second and third get unseen marks at the end, so the way back finds the right one.
+const twin = new Map(); { const n = new Map(); for (const [k, v] of Object.entries(EN)) if (typeof v === 'string') { const c = n.get(v) || 0; if (c) twin.set(k, MARK.repeat(c)); n.set(v, c + 1); } }
+const missed = new Set(), said = new Map(); // text as shown -> how to say it: [key, values]
+const tell = (key, v) => { if (RTL) return fill(key, v); if (key in EN) return fill(EN[key], v) + (twin.get(key) || ''); if (/[\u0600-\u06ff]/.test(key) && !missed.has(key)) { missed.add(key); console.warn('no English for:', key); } return fill(key, v); };
 export function T(s, ...v) {
-  const key = typeof s === 'string' ? s : s.join('{}'); if (RTL) return fill(key, v);
-  if (key in EN) return fill(EN[key], v); if (/[\u0600-\u06ff]/.test(key) && !missed.has(key)) { missed.add(key); console.warn('no English for:', key); } return fill(key, v);
+  const key = typeof s === 'string' ? s : s.join('{}'), out = tell(key, v);
+  if (!said.has(out)) { if (said.size > 6000) for (const k of said.keys()) { if (said.get(k)[1].length) said.delete(k); if (said.size < 4000) break; } said.set(out, [key, v]); } return out;
 }
+// A name with its own English, whatever en.js says of the same word. It carries an unseen mark, so it is told apart from that word
+export function both(ar, en) { const k = ar + MARK; EN[k] = en; return T(k); }
+// A text that T gave earlier, in the language of now
+export const again = s => { const q = typeof s === 'string' && said.get(s); return q ? T(q[1].length ? { join: () => q[0] } : q[0], ...q[1].map(again)) : s; };
+
+const subs = new Set(), sets = [];
+export const onLang = f => { subs.add(f); return () => subs.delete(f); };
+export function words(make) { const o = make(); sets.push(() => copy(o, make())); return o; }
+function copy(a, b) { for (const k of Object.keys(b)) if (typeof b[k] === 'string') a[k] = b[k]; else if (b[k] && typeof b[k] === 'object' && a[k] && typeof a[k] === 'object') copy(a[k], b[k]); }
 // Names in shared/ are Arabic because the server uses them too; the page changes them before anything reads them (see names.js)
-export function rename(list, ...fields) { if (!RTL) for (const o of list) for (const f of fields) if (typeof o[f] === 'string') o[f] = T(o[f]); }
-if (typeof document !== 'undefined') { const d = document.documentElement; d.lang = LANG; d.dir = DIR; d.style.setProperty('--dir', DIR); }
+export function rename(list, ...fields) { const born = [...list].map(o => fields.map(f => o[f])), put = () => [...list].forEach((o, i) => fields.forEach((f, k) => { if (typeof born[i][k] === 'string') o[f] = T(born[i][k]); })); put(); sets.push(put); }
+
+const ATTR = ['aria-label', 'title', 'placeholder', 'alt', 'aria-description'], page = () => { const d = document.documentElement; d.lang = LANG; d.dir = DIR; d.style.setProperty('--dir', DIR); };
+// Everything on the page that T said, also in what is hidden right now
+function retell(root) {
+  const walk = document.createTreeWalker(root, 5 /* elements and texts */); for (let n = walk.currentNode; n; n = walk.nextNode()) {
+    if (n.nodeType === 3) { const t = n.data, s = said.has(t) ? t : t.trim(); if (s && said.has(s)) { const w = again(s); if (w !== s) n.data = t === s ? w : t.replace(s, () => w); } }
+    else for (const a of ATTR) { const s = n.getAttribute(a), w = s && again(s); if (w !== s) n.setAttribute(a, w); }
+  }
+}
+export function switchLang(l) {
+  if (!ok(l)) return; try { localStorage.setItem(KEY, l); } catch { /* private mode */ } if (l === LANG) return;
+  LANG = l; RTL = l === 'ar'; DIR = RTL ? 'rtl' : 'ltr'; for (const f of sets) f();
+  if (typeof document !== 'undefined') { page(); document.title = again(document.title); retell(document.body); } for (const f of [...subs]) try { f(l); } catch (e) { console.warn(e); }
+}
+if (typeof document !== 'undefined') { page(); T('قاقو'); }

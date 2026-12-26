@@ -1,5 +1,5 @@
 // The choices before a match, one page after the other: first the rules (with the place), then the person or the car. Used alone (solo.js) and in rooms (net/lobby.js).
-import { T } from '../lang/index.js';
+import { T, again, onLang } from '../lang/index.js';
 import './pages.css';
 import { PLACES, RANDOM } from '../../shared/places/index.js';
 import { placePic } from './places.js';
@@ -55,6 +55,6 @@ export function createPages({ className = '', label, title = '', head = null, pa
     if (e.key === 'Enter' && !e.repeat && !e.target.closest('input,footer,nav,.small')) { e.preventDefault(); if (!goB.hidden && !goB.disabled) next(); }
     else if (e.key.startsWith('Arrow') && (e.target === root || e.target.closest('footer,nav'))) { e.preventDefault(); pages[step].focus?.(); }
   });
-  draw();
+  draw(); onLang(() => { go = again(go); exitText = again(exitText); for (const p of pages) p.name = again(p.name); draw(); });
   return { root, get step() { return step; }, show, back, next, only(i) { if (i === just) return; just = i; if (i !== null) step = i; draw(); }, text(t) { if (t !== go) { go = t; draw(); } }, goB, backB, nav };
 }

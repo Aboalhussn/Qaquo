@@ -4,6 +4,7 @@
 //   wallet.give({ beads, chest | chests, why }), wallet.buy(id), wallet.buyChest('reed'), wallet.open('reed') -> prizes, wallet.wear('gun', 5, n)
 //   wallet.on(what => ...): 'give' | 'buy' | 'open' | 'wear' | 'load'
 // Other parts of the game that only want to give something use globalThis.qaquoWallet?.give({ ... }): without the shop it is not there and nothing happens.
+import { present } from '../skins/icons.js';
 import { CHESTS, KINDS, ROUND, STEPS, chest as chestOf, cleanLook, openChest, skin, skinId, worn } from '../../shared/skins/index.js';
 const KEY = 'qaquo-wallet', whole = (v, max = 1e7) => (Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0);
 const FRESH = () => ({ v: 1, rev: 0, beads: 300, chests: { reed: 1 }, own: [], look: [], points: 0, turn: 0 }); // the first chest and some beads are a welcome
@@ -35,6 +36,7 @@ export function createWallet({ store = globalThis.localStorage, app = globalThis
     buyChest(id) { return change('buy', () => { const c = chestOf(id); if (!c || s.beads < c.price) return null; s.beads -= c.price; s.chests[id] = (s.chests[id] || 0) + 1; return { chest: id }; }); },
     // Opened and saved at once; the show comes after it, so closing the game in the middle loses nothing
     open(id) { let out = null; change('open', () => { if (!s.chests[id]) return null; if (!--s.chests[id]) delete s.chests[id]; out = openChest(id, s.own, rnd); for (const p of out) { if (p.beads) s.beads = whole(s.beads + p.beads); if (p.skin && p.again) s.beads = whole(s.beads + p.again); else if (p.skin) s.own.push(p.skin); } return { chest: id, prizes: out }; }); return out; },
+    show: present, // how to show a chest, a skin or beads in a notice: { name, svg, beads }
     wear(kind, of, n) { return change('wear', () => { if (!KINDS[kind] || (n && !s.own.includes(skinId(kind, of, n)))) return null; put(kind, of, n); return { kind, of, n }; }); },
   };
   function put(kind, of, n) { s.look = s.look.filter(id => { const k = skin(id); return k.kind !== kind || k.of !== of; }); if (n) s.look.push(skinId(kind, of, n)); }

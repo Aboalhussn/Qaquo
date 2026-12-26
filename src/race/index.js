@@ -36,8 +36,8 @@ import { boostOf } from '../skins/boost.js';
 
 const PICS = import.meta.glob('./karts/pics/*.webp', { eager: true, query: '?url', import: 'default' });
 // look(): the skins of whoever plays on this device (shared/skins); online every player brings their own.
-// tracks: src/world/tracks.js, when the page has more than the island. onLoad(true | false): a track is being fetched and built. onStart(): a race has begun. onDraw(id): this track came out of the random choice.
-export async function createRaceMode({ renderer, scene, camera, world, tracks = null, onLoad = null, onStart = null, onDraw = null, root = document.body, quality = 'high', net = null, onQuit = null, look: wears = null }) {
+// tracks: src/world/tracks.js, when the page has more than the island. onLoad(true | false): a track is being fetched and built. onStart(): a race has begun. onDraw(id): this track came out of the random choice. onOver(results, [ids here], seconds): a race that is not online has ended.
+export async function createRaceMode({ renderer, scene, camera, world, tracks = null, onLoad = null, onStart = null, onDraw = null, onOver = null, root = document.body, quality = 'high', net = null, onQuit = null, look: wears = null }) {
   const envOf = world => createEnv({ track: world.track.data, groundAt: world.groundAt, confine: world.confine, walls: world.walls, startSlots: world.startSlots, pickupSpots: world.pickupSpots, boosts: world.boosts, ramps: world.ramps, shortcuts: world.shortcuts, movers: world.movers ?? [] });
   let env = envOf(world);
   if (!scene.environment) { const p = new THREE.PMREMGenerator(renderer); scene.environment = p.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5; p.dispose(); }
@@ -118,7 +118,7 @@ export async function createRaceMode({ renderer, scene, camera, world, tracks = 
       for (const k of st.karts) { const w = views.get(k.id); if (k.remote) w.place(k); w.update(d, k, a); }
       if (couch) {
         split.frame(d, st, pending); sound.update(d, st, pending, localId, null, still, split.eyes); items.update(d, st, pending, time); effects.update(d, st, views, pending, localId);
-        const c = couch, events = pending, over = st.phase === 'finished' && !shownResults; pending = []; if (over) shownResults = true;
+        const c = couch, events = pending, over = st.phase === 'finished' && !shownResults; pending = []; if (over) { shownResults = true; onOver?.(st.results, c.locals, st.clock); }
         c.onFrame?.(st, events, d); if (over) c.onFinish?.(st.results); return; // either may stop the race, so nothing after them
       }
       const v = views.get(localId);
@@ -128,7 +128,7 @@ export async function createRaceMode({ renderer, scene, camera, world, tracks = 
       items.update(d, st, pending, time); effects.update(d, st, views, pending, localId); hud.update(st, localId, d, pending);
       if (quality === 'low') for (const w of views.values()) { const far = camera.position.distanceTo(w.position); w.detail(far, 45, 420); w.light(far, 22); }
       tags?.update(st, views, camera, k => kartInfo[k.kart].color);
-      if (st.phase === 'finished' && !shownResults) { shownResults = true; input.setTouchVisible(false); hud.show('results', { results: st.results, localId, laps: st.laps }); }
+      if (st.phase === 'finished' && !shownResults) { shownResults = true; input.setTouchVisible(false); hud.show('results', { results: st.results, localId, laps: st.laps }); if (!live) onOver?.(st.results, [localId], st.clock); }
       pending.length = 0;
     },
     dispose() { online?.dispose(); mode.stop(); features.dispose(); hud.dispose(); input.dispose(); sound.dispose(); },

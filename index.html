@@ -41,9 +41,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#7cc8ff}canvas{display
 <script>
 // Before the game's own code: the bar, and a clear message when something stops the game from starting. In the game's language (see src/lang/index.js).
 (function () {
-  var lang = null; try { lang = localStorage.getItem('qaquo.lang'); } catch (e) { /* private mode */ } if (lang !== 'ar' && lang !== 'en') lang = /[?&]l=en\b/.test(location.search) ? 'en' : 'ar'; var en = lang === 'en';
+  var lang = null; try { lang = localStorage.getItem('qaquo.lang'); } catch (e) { /* private mode */ } if (lang !== 'ar' && lang !== 'en') lang = /[?&]l=en\b/.test(location.search) ? 'en' : 'ar'; var en = lang === 'en', WHY;
   if (en) { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; document.title = 'Qaquo'; }
-  var root = document.getElementById('load'), say = root.querySelector('p'), bar = root.querySelector('i'), bad = root.querySelector('.bad'), up = false, WHY = en ? {
+  var root = document.getElementById('load'), say = root.querySelector('p'), bar = root.querySelector('i'), bad = root.querySelector('.bad'), up = false;
+  function words() { WHY = en ? {
     webgl: ["The browser couldn't draw the game", 'Update the browser, turn on "hardware acceleration" in its settings, or try Chrome.'],
     load: ["The game didn't finish loading", 'Check that the game is still running on the computer, then reload the page.'],
     old: ['This browser is too old for the game', 'Update the browser or try Chrome.'],
@@ -56,8 +57,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#7cc8ff}canvas{display
     file: ['اللعبة ما تنفتح من الملف مباشرة', 'شغّلها من ملف التشغيل، وهو يفتح الصفحة الصحيحة.'],
     lost: ['وكف رسم اللعبة', 'كارت الشاشة تعب شوية. حدّث الصفحة وترجع اللعبة.']
   };
-  if (en) { say.textContent = 'Loading the game'; bad.querySelector('button').textContent = 'Reload the page'; root.querySelector('img').alt = 'Qaquo'; }
+  say.textContent = en ? 'Loading the game' : 'نحمّل اللعبة'; bad.querySelector('button').textContent = en ? 'Reload the page' : 'حدّث الصفحة'; root.querySelector('img').alt = en ? 'Qaquo' : 'قاقو'; }
+  words();
   var ui = window.qaquo = {
+    lang: function (l) { en = l === 'en'; words(); },
     step: function (to, text, ms) { up = true; if (text) say.textContent = text; bar.style.transitionDuration = (ms || 0) + 'ms'; bar.style.transform = 'translateX(' + (to - 1) * 100 + '%)'; },
     fail: function (why) { if (location.protocol === 'file:') why = 'file'; var w = WHY[why] || WHY.load; bad.children[0].textContent = w[0]; bad.children[1].textContent = w[1]; root.className = 'bad'; },
     show: function () { if (root.className !== 'bad') root.className = ''; },

@@ -1,5 +1,5 @@
 // Words of the race screens: Iraqi Arabic first, English second. Digits stay 0-9 in both.
-import { LANG } from '../../lang/index.js'; // chosen in the game's settings
+import { LANG, onLang as onGame } from '../../lang/index.js'; // chosen in the game's settings
 const KEY = 'qaquo.lang';
 export const TEXT = {
   ar: {
@@ -50,6 +50,7 @@ export function changeLang(l, remember = true) {
   if (l === lang) return;
   lang = l; for (const f of subs) f(l);
 }
+onGame(l => changeLang(l, false)); // the settings change it for the whole game
 export function onLang(f) { subs.add(f); return () => subs.delete(f); }
 export const t = (key, vars) => {
   const s = TEXT[lang][key] ?? key;

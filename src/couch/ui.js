@@ -1,7 +1,7 @@
 // What the computer shows when phones are the joysticks: the lobby with the QR, pause, results and small toasts.
 // createCouchUi({ session, link, qrSvg, lan, onOpen, onClose, parent }) -> { root, front(on), show(on), setLan(lan) }
 // It only calls onOpen / onClose; whoever made it opens and closes the session and calls show() and front(). Contract: README.md.
-import { RTL, T } from '../lang/index.js';
+import { RTL, T, onLang } from '../lang/index.js';
 import '../net/lobby.css'; // the font
 import './ui.css';
 import { PADS } from '../../shared/pads.js';
@@ -105,6 +105,6 @@ export function createCouchUi({ session, link, qrSvg, lan = null, onOpen = () =>
     else { if (phase === 'race' || e.target.closest?.('button')) return; if (phase === 'lobby') session.start(); else if (phase === 'paused') session.resume(); else session.again(); }
     e.preventDefault(); e.stopImmediatePropagation();
   }, true);
-  draw();
+  draw(); onLang(() => { lastResults = null; draw(); });
   return { root, front(on) { atFront = !!on; drawCodes(); }, show(on, joined = false) { shown = !!on; if (on && session.phase === 'lobby' && !joined && !session.players.some(p => p.on)) { ruling = true; rules.show(0); } if (!on) { ruling = false; help = false; toasts.replaceChildren(); } draw(); }, setLan(v) { lan = v; at = 0; help = false; drawCodes(); } };
 }

@@ -1,5 +1,5 @@
 // What the player reads during a war match. Plain page elements over the canvas, touched only when a value changes.
-import { DIR, T } from '../lang/index.js';
+import { T, words } from '../lang/index.js';
 import '../net/lobby.css';
 import './hud.css';
 import { ICONS, settings, saveSettings } from './input.js';
@@ -8,12 +8,12 @@ const hex = n => '#' + (n ?? 0xa7a9bd).toString(16).padStart(6, '0');
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) k in e ? (e[k] = v) : e.setAttribute(k, v); e.append(...kids.filter(k => k !== null && k !== undefined)); return e; };
 const text = (e, v) => { v = String(v); if (e._t !== v) { e._t = v; e.textContent = v; } }, html = (e, v) => { if (e._t !== v) { e._t = v; e.innerHTML = v; } }, css = (e, k, v) => { const p = '_' + k; if (e[p] !== v) { e[p] = v; e.style.setProperty(k, v); } }, cls = (e, k, v) => { v = !!v; const p = '.' + k; if (e[p] !== v) { e[p] = v; e.classList.toggle(k, v); } }, hide = (e, v) => { v = !!v; if (e.hidden !== v) e.hidden = v; };
 const replay = (e, k) => { e.classList.remove(k); void e.offsetWidth; e.classList.add(k); };
-const RING = 2 * Math.PI * 27, nth = ['', T('الأول'), T('الثاني'), T('الثالث'), T('الرابع'), T('الخامس'), T('السادس')];
+const RING = 2 * Math.PI * 27, nth = words(() => ['', T('الأول'), T('الثاني'), T('الثالث'), T('الرابع'), T('الخامس'), T('السادس')]);
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21S3 15 3 8.800A4.800 4.800 0 0 1 12 6.500 4.800 4.800 0 0 1 21 8.800C21 15 12 21 12 21z"/></svg>';
 const ICE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M9.500 3.800L12 6.300l2.500-2.500M9.500 20.200l2.500-2.500 2.500 2.500M3.200 10.600l3.400-.9-.9-3.400M20.800 13.400l-3.400.9.9 3.400M20.800 10.600l-3.400-.9.9-3.400M3.200 13.400l3.400.9-.9 3.400"/></svg>';
 
 export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onMute, onMusic, onShop }) {
-  const root = el('div', { className: 'wb', hidden: true, dir: DIR }), touch = el('div', { className: 'wb-touch' });
+  const root = el('div', { className: 'wb', hidden: true }), touch = el('div', { className: 'wb-touch' });
   // top
   const time = el('b', { className: 'wb-time', dir: 'ltr' }), left = el('span', { className: 'wb-side' }), right = el('span', { className: 'wb-side' }), top = el('div', { className: 'wb-top' }, right, time, left);
   const menuB = el('button', { className: 'wb-tap', type: 'button', 'aria-label': T('القائمة'), innerHTML: ICONS.menu }), listB = el('button', { className: 'wb-tap wb-listb', type: 'button', 'aria-label': T('النتائج'), innerHTML: ICONS.list }), feed = el('ol', { className: 'wb-feed', 'aria-live': 'off' });

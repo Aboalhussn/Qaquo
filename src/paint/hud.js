@@ -1,5 +1,5 @@
 // What the player reads during a paint match. Plain page elements over the canvas, touched only when a value changes. Shared shapes (cross, feed, stick, menu) come from the war's hud.css.
-import { DIR, T } from '../lang/index.js';
+import { T } from '../lang/index.js';
 import '../net/lobby.css';
 import '../battle/hud.css';
 import './hud.css';
@@ -15,7 +15,7 @@ const RING = 2 * Math.PI * 27, ringSvg = c => `<svg viewBox="0 0 64 64" class="$
 export const percent = v => (v * 100).toFixed(1) + '%';
 
 export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onMute, onMap, onLeap, onWeapon }) {
-  const root = el('div', { className: 'wb pw', hidden: true, dir: DIR }), touch = el('div', { className: 'wb-touch' }); let icons = { arm: () => '', bomb: () => ICONS.bomb, special: () => ICONS.special };
+  const root = el('div', { className: 'wb pw', hidden: true }), touch = el('div', { className: 'wb-touch' }); let icons = { arm: () => '', bomb: () => ICONS.bomb, special: () => ICONS.special };
   // top: faces, clock, faces; own team first
   const time = el('b', { className: 'wb-time', dir: 'ltr' }), sideA = el('span', { className: 'pw-side' }), sideB = el('span', { className: 'pw-side' }), top = el('div', { className: 'wb-top pw-top' }, sideA, time, sideB);
   const menuB = el('button', { className: 'wb-tap', type: 'button', 'aria-label': T('القائمة'), innerHTML: ICONS.menu, onclick: () => onMenu() }), corner = el('div', { className: 'wb-corner' }, menuB), feed = el('ol', { className: 'wb-feed', 'aria-live': 'off' });

@@ -1,7 +1,7 @@
 // قاقو, the whole game on one page: front screens, rooms, the race and the war, over one loaded world.
 // ?r=1234 is a friend's invitation.
 import './lang/names.js'; // first: names in shared/ get their language before anything reads them
-import { LANG, RTL, T } from './lang/index.js';
+import { LANG, RTL, T, onLang } from './lang/index.js';
 import { loading } from './app/loading.js';
 import { createStage } from './app/stage.js';
 import { createBack } from './app/back.js';
@@ -13,6 +13,8 @@ import { quality } from './app/quality.js';
 import { createTour } from './app/tour.js';
 import { createMusic } from './app/music.js';
 import { wallet } from './app/wallet.js';
+import { createPrizes } from './app/prize.js';
+import { news as unseenCount } from './skins/seen.js';
 import { createWorld } from './world/index.js';
 import { createTracks } from './world/tracks.js';
 import { createNet } from './net/net.js';
@@ -21,7 +23,7 @@ import { createResults } from './net/results.js';
 import { createCouch } from './couch/index.js';
 import { keepInk } from './paint/backlog.js';
 
-const net = createNet({ look: () => wallet.look }), lobby = createLobby(net, { phone, onSolo: (name, mode) => { myName = name; go('solo', mode); }, onNames: () => music.names() }); createResults(net); keepInk(net); lobby.visible(false);
+const net = createNet({ look: () => wallet.look }), lobby = createLobby(net, { phone, onSolo: (name, mode) => { myName = name; go('solo', mode); }, onNames: () => music.names() }); createResults(net); keepInk(net); const prizes = createPrizes(wallet); prizes.watch(net); lobby.visible(false);
 const menu = createSoloMenu({ onRace: o => { go('race'); race.solo(o.kart, o.laps, o.track, o.bots); }, onWar: o => soloWar(o), onPaint: o => soloWar(o, 'paint'), onBack: () => go('front') });
 const music = createMusic({ front: lobby.root, solo: menu.root });
 let stage = null, myName = '', where = 'front', world = null, tracks = null, race = null, raceDone = false, war = null, warNet = null, warKind = '', warNo = 0, warResults = null, up = false, couch = null, tour = null;
@@ -35,7 +37,7 @@ let shop = null, shopping = 0; const openShop = async tab => { const no = ++shop
 
 // where: front (the start menu, room) | solo (the pages with the choices for playing alone) | race (alone) | war (a war or a paint match alone) | couch (phones are the joysticks) | shop (the skins). Online matches start on top of 'front' by themselves.
 function go(to, mode, page) {
-  const was = where; where = to; if (to !== 'front') tour?.stop(); if (was === 'couch' && to !== 'couch') couch.show(false); if (to !== 'war') endSoloWar(); if (to !== 'race') { race?.stop(); race?.hud.show('none', {}); }
+  const was = where; where = to; prizes.hide(); if (to !== 'front') tour?.stop(); if (was === 'couch' && to !== 'couch') couch.show(false); if (to !== 'war') endSoloWar(); if (to !== 'race') { race?.stop(); race?.hud.show('none', {}); }
   if (to === 'solo') menu.show(mode, page); else menu.hide(); if (to === 'couch') couch.show(true, mode); if (to === 'shop') shop.show(mode); else shop?.hide(); curtain();
 }
 const onFoot = k => k === 'war' || k === 'paint'; // these two share one place: `war` is the client of either
@@ -53,7 +55,7 @@ async function startWar(n, kind = 'war') {
 }
 async function soloWar(o, kind = 'war') {
   go('war'); loading.busy(T('نجهّز الساحة')); let solo; try { solo = kind === 'paint' ? (await import('./paint/solo.js')).createPaintSolo : (await import('./battle/solo.js')).createSolo; } catch (e) { return loading.fail('load', e); } if (where !== 'war') return;
-  const n = solo({ name: myName, look: wallet.look, ...o }), hold = n.pause; warResults = createResults(n); n.on('left', () => go('solo', kind));
+  const n = solo({ name: myName, look: wallet.look, ...o }), hold = n.pause; warResults = createResults(n); prizes.watch(n); n.on('left', () => go('solo', kind));
   n.pause = on => hold(on || !!document.querySelector('.wb-play:not([hidden])')); // the countdown waits behind "press to play"
   if (!await startWar(n, kind)) return; n.on('start', r => { if (n.room.drawn) announce(kind, r[PLACE_KEY[kind]]); }); n.on('start', () => war?.input.play()); /* the press on start or rematch also takes the mouse, when the browser still counts it */ n.start();
 }
@@ -68,15 +70,16 @@ async function build() {
   await loading.step(0.75, T('نبني الجزيرة'), 6000); world = await createWorld(scene, { quality, renderer });
   await loading.step(0.95, T('نجهّز السيارات'), 2500); const { createRaceMode } = await import('./race/index.js');
   tracks = createTracks({ scene, renderer, quality, island: world });
-  race = await createRaceMode({ look: () => wallet.look, renderer, scene, camera, world, tracks, quality, net, onQuit: quitRace, onDraw: id => announce('race', id), onStart: () => queueMicrotask(curtain), onLoad: on => loading.busy(on ? T('نجهّز الحلبة') : null) });
+  race = await createRaceMode({ look: () => wallet.look, renderer, scene, camera, world, tracks, quality, net, onQuit: quitRace, onDraw: id => announce('race', id), onStart: () => { prizes.hide(); queueMicrotask(curtain); }, onOver: prizes.race, onLoad: on => loading.busy(on ? T('نجهّز الحلبة') : null) });
   couch = await createCouch({ race, onOpen: joined => up && where === 'front' && !net.room && go('couch', joined), onClose: () => go('front') }); tour = createTour({ stage, world, quality });
+  lobby.shop(() => openShop()); const news = () => lobby.news(unseenCount(wallet)); news(); wallet.on(news);
   if (phone) lobby.qr(openScan); else if (couch) lobby.qr(() => go('couch')); // on a friend's phone the same page asks for the four digits, when a computer serves it
   else if (matchMedia('(pointer:coarse)').matches) fetch('/lan.json').then(r => r.json()).then(j => { if (j.pads) lobby.qr(() => { window.top.location.href = `/j${RTL ? '' : '?l=en'}`; }); }).catch(() => {});
 }
 // After a page reload inside a room: wait a little for the room, so the first screen is the right one.
 const back = () => new Promise(r => { if (!net.resume(phone?.local)) return r(); loading.step(0.98, T('نرجعك للغرفة'), 1500); for (const e of ['joined', 'error', 'left']) net.on(e, r); setTimeout(r, 4000); });
 
-phone?.lang(LANG); if (phone) createBack({ net, lobby, scan: () => scan, quitRace, quitWar: () => go('solo', warKind || 'war'), state: () => ({ up, where, race, war, warOn: where === 'war' || onFoot(online()) }) });
+const spoken = () => { phone?.lang(LANG); window.qaquo?.lang?.(LANG); shop?.redraw(); }; spoken(); onLang(spoken); if (phone) createBack({ net, lobby, scan: () => scan, quitRace, quitWar: () => go('solo', warKind || 'war'), state: () => ({ up, where, race, war, warOn: where === 'war' || onFoot(online()) }) });
 let playing = null; const tellPhone = () => { const on = !!(war?.state || (race.sim && race.sim.state.phase !== 'finished')); if (on !== playing) phone.play(playing = on); }; // awake during a match
 
 function run() {

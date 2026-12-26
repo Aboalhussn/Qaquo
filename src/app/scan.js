@@ -2,7 +2,7 @@
 import { T } from '../lang/index.js';
 import './scan.css';
 import { homeAt, latin, padPage, readCode } from './pc-code.js';
-const SAY = T('خلي الكود اللي على شاشة الحاسبة بنص المربع.'), WIFI = T('ما لكينا الحاسبة. شغّل اللعبة عليها، وخلي التلفون والحاسبة على نفس الواي فاي.'), EVERY = 100, SIDE = 640;
+const SAY = () => T('خلي الكود اللي على شاشة الحاسبة بنص المربع.'), WIFI = () => T('ما لكينا الحاسبة. شغّل اللعبة عليها، وخلي التلفون والحاسبة على نفس الواي فاي.'), EVERY = 100, SIDE = 640;
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag), { on = {}, ...rest } = o; for (const [k, v] of Object.entries(rest)) k in e ? (e[k] = v) : e.setAttribute(k, v); for (const [k, f] of Object.entries(on)) e.addEventListener(k, f); e.append(...kids); return e; };
 const saved = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
 
@@ -24,7 +24,7 @@ export function createScan({ phone, onChange = () => {}, go = url => { location.
   // An empty poster: Android otherwise draws a big play sign until the camera's first picture.
   const video = el('video', { poster: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', muted: true, playsInline: true, 'aria-hidden': 'true' }), canvas = el('canvas', { width: SIDE, height: SIDE }), pen = canvas.getContext('2d', { willReadFrequently: true });
   const why = el('p'), again = el('button', { className: 'small', textContent: T('جرّب مرة ثانية'), on: { click: () => start() } }), settings = el('button', { className: 'small', textContent: T('إعدادات التطبيق'), on: { click: () => { toSettings = true; phone.settings(); } } }), off = el('div', { className: 'off', hidden: true }, why, el('div', {}, again, settings));
-  const say = el('p', { className: 'say', role: 'status', textContent: SAY }), tell = el('p', { className: 'tell', role: 'status', hidden: true }), err = el('p', { className: 'err', role: 'alert', hidden: true }), pcs = el('div', { className: 'pcs', hidden: true });
+  const say = el('p', { className: 'say', role: 'status', textContent: SAY() }), tell = el('p', { className: 'tell', role: 'status', hidden: true }), err = el('p', { className: 'err', role: 'alert', hidden: true }), pcs = el('div', { className: 'pcs', hidden: true });
   const enter = e => { if (e.key === 'Enter' && !e.isComposing) typed(); };
   const codeIn = el('input', { inputMode: 'numeric', autocomplete: 'off', maxLength: 4, enterKeyHint: 'go', placeholder: '••••', on: { keydown: enter, input: () => { codeIn.value = latin(codeIn.value).replace(/\D/g, ''); if (codeIn.value.length === 4 && addr.hidden) typed(); } } });
   const addrIn = el('input', { dir: 'ltr', inputMode: 'url', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, enterKeyHint: 'go', placeholder: '192.168.1.7:5173', on: { keydown: enter } }), addr = el('label', { hidden: true }, T('عنوان الحاسبة'), addrIn);
@@ -35,14 +35,14 @@ export function createScan({ phone, onChange = () => {}, go = url => { location.
     el('div', { className: 'in' }, el('div', { className: 'top' }, el('h2', { textContent: T('جوستك للحاسبة') }), x), eye, say, el('div', { className: 'card' }, el('div', { className: 'hand' }, el('label', {}, T('لو اكتب الأرقام اللي يم الكود'), codeIn), goB), addr, tell, err, pcs, way)));
   parent.append(root);
 
-  const hint = (t, no) => { clearTimeout(sayT); say.textContent = t; say.classList.toggle('no', !!no); if (no) sayT = setTimeout(hint, 3000, SAY); };
+  const hint = (t, no) => { clearTimeout(sayT); say.textContent = t; say.classList.toggle('no', !!no); if (no) sayT = setTimeout(hint, 3000, SAY()); };
   const problem = (t, { retry = true, perm = false } = {}) => { why.textContent = t; again.hidden = !retry; settings.hidden = !perm || !phone.settings; off.hidden = false; say.hidden = true; };
   const askAddr = () => { addr.hidden = false; way.hidden = true; addrIn.value ||= (saved('qaquo-pc') || '').replace(/^http:\/\//, ''); };
   const doing = t => { tell.textContent = t; tell.hidden = !t; goB.disabled = !!t; }, bad = t => { err.textContent = t; err.hidden = false; err.scrollIntoView({ block: 'nearest' }); };
 
   function stop(next = 'off') { turn++; cam = next; clearInterval(timer); stream?.getTracks().forEach(t => { t.onended = null; t.stop(); }); stream = null; video.srcObject = null; reader?.close(); reader = null; }
   async function start() {
-    if (!open || cam === 'asking') return; stop('asking'); const no = turn; off.hidden = true; say.hidden = false; hint(SAY); let s;
+    if (!open || cam === 'asking') return; stop('asking'); const no = turn; off.hidden = true; say.hidden = false; hint(SAY()); let s;
     try { s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } }); }
     catch (e) {
       if (no !== turn) return; cam = 'off';
@@ -68,7 +68,7 @@ export function createScan({ phone, onChange = () => {}, go = url => { location.
     try { if (text) l = [await phone.check(text)]; else { l = [old && await phone.check(old)]; if (!l[0] && no === job) l = await phone.find(true); } } catch { /* nothing found */ }
     if (no !== job) return; doing(''); l = [...new Set(l.map(homeAt).filter(Boolean))];
     if (l.length === 1) return leave({ k, at: l[0] });
-    if (!l.length) { askAddr(); return bad(text ? T('ماكو لعبة بهذا العنوان. تأكد منه وجرّب مرة ثانية.') : WIFI); }
+    if (!l.length) { askAddr(); return bad(text ? T('ماكو لعبة بهذا العنوان. تأكد منه وجرّب مرة ثانية.') : WIFI()); }
     pcs.replaceChildren(T('لكينا أكثر من حاسبة، اختار وحدة:'), ...l.map(at => el('button', { className: 'small', textContent: at, on: { click: () => leave({ k, at }) } }))); pcs.hidden = false; pcs.scrollIntoView({ block: 'nearest' });
   }
 

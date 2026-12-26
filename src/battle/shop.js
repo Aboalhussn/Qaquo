@@ -1,5 +1,5 @@
 // The weapon shop: before a match and at any moment in it. It only shows and asks; the match (server or solo.js) decides what is paid.
-import { DIR, T } from '../lang/index.js';
+import { T, words } from '../lang/index.js';
 import './shop.css';
 import { WEAPONS, BALLOON, SHOP, priceOf } from '../../shared/battle/config.js';
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) k in e ? (e[k] = v) : e.setAttribute(k, v); e.append(...kids); return e; };
@@ -7,7 +7,7 @@ export const COIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12"
 export const CART = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 4h3l2.300 11h10.400l2.300-7.500H6.300"/><circle cx="9" cy="19.500" r="1.600" fill="currentColor"/><circle cx="17" cy="19.500" r="1.600" fill="currentColor"/></svg>';
 export const money = n => n.toLocaleString('en-US');
 // what it is, and power, pace and reach out of five
-const ABOUT = { pistol: [T('مسدس'), 2, 3, 3], smg: [T('رشاش خفيف'), 2, 5, 2], shotgun: [T('شوزن'), 5, 1, 1], frost: [T('يبطّئ العدو'), 2, 3, 3], ricochet: [T('طلقته ترتد'), 3, 3, 3], shock: [T('موجة تدفع'), 3, 2, 2], blade: [T('شفرة ترجعلك'), 4, 1, 2], rifle: [T('رشاش'), 3, 4, 4], launcher: [T('قاذف انفجار'), 5, 1, 3], sniper: [T('قناص'), 5, 1, 5], balloon: [T('انفجار باليد'), 4, 1, 2] };
+const ABOUT = words(() => ({ pistol: [T('مسدس'), 2, 3, 3], smg: [T('رشاش خفيف'), 2, 5, 2], shotgun: [T('شوزن'), 5, 1, 1], frost: [T('يبطّئ العدو'), 2, 3, 3], ricochet: [T('طلقته ترتد'), 3, 3, 3], shock: [T('موجة تدفع'), 3, 2, 2], blade: [T('شفرة ترجعلك'), 4, 1, 2], rifle: [T('رشاش'), 3, 4, 4], launcher: [T('قاذف انفجار'), 5, 1, 3], sniper: [T('قناص'), 5, 1, 5], balloon: [T('انفجار باليد'), 4, 1, 2] }));
 const LIST = [WEAPONS.find(w => w.start), ...WEAPONS.filter(w => !w.start).sort((a, b) => priceOf(a.id) - priceOf(b.id)), BALLOON];
 
 export function createShop({ parent = document.body, icon, onBuy, onHold, onUndo, onClose }) {
@@ -20,7 +20,7 @@ export function createShop({ parent = document.body, icon, onBuy, onHold, onUndo
     b.addEventListener('click', () => { const s = b._s; if (s === 'buy') onBuy(w.id); else if (s === 'own') onHold(w.id); else if (s === 'poor') { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); say(T`${w.name} يحتاج ${money(priceOf(w.id) - now.money)} بعد. كل قتلة بيها ${money(SHOP.kill)}`); } });
     return { w, b, tag, own };
   });
-  const root = el('div', { className: 'wb-shop', hidden: true, role: 'dialog', 'aria-label': T('متجر الأسلحة'), dir: DIR }, el('div', { className: 'ws-box' },
+  const root = el('div', { className: 'wb-shop', hidden: true, role: 'dialog', 'aria-label': T('متجر الأسلحة') }, el('div', { className: 'ws-box' },
     el('header', {}, title, clock, el('span', { className: 'ws-purse', 'aria-label': T('فلوسك') }, el('i', { innerHTML: COIN }), purse)), el('div', { className: 'ws-grid' }, ...cards.map(c => c.b)), el('footer', {}, hint, undo, go)));
   parent.append(root); undo.addEventListener('click', () => onUndo()); go.addEventListener('click', () => onClose());
   let now = { money: 0, own: [], main: -1, balloons: 0, before: true }, said = 0; const text = (e, v) => { if (e.textContent !== v) e.textContent = v; };

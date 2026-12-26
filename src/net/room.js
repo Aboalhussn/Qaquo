@@ -1,6 +1,6 @@
 // The room on two pages: the rules (mode, place, time: the host's), then who is here, one's own car or person, and the start. Friends get the second page alone, with the rules in one line.
 // createRoom({ net, share, linkP, noWifi, onLeave }) -> { root, draw(), enter(), back() }; back: true when it went one page back
-import { T } from '../lang/index.js';
+import { T, words } from '../lang/index.js';
 import './room.css';
 import { MODES } from '../app/modes.js';
 import { CFG, COLORS } from '../../shared/config.js';
@@ -14,8 +14,8 @@ import { armTile, laps, minutes } from '../app/solo.js';
 import { painterFace } from '../paint/people/faces.js';
 import { face } from './faces.js';
 import { CARS } from './cars.js';
-const hex = n => '#' + (n ?? 0xa7a9bd).toString(16).padStart(6, '0'), HUES = [T('أحمر'), T('أصفر'), T('أزرق'), T('أخضر'), T('برتقالي'), T('بنفسجي')];
-const START = { race: T('ابدي السباق'), war: T('ابدي الحرب'), paint: T('ابدي الصبغ') }, KINDS = MODES.map(m => m.id), MODE = { ffa: T('كل واحد ضد الكل'), teams: T('فريقين') }, sizeText = v => (v ? T`${v} ضد ${v}` : T('بدون كمبيوتر'));
+const hex = n => '#' + (n ?? 0xa7a9bd).toString(16).padStart(6, '0'), HUES = words(() => [T('أحمر'), T('أصفر'), T('أزرق'), T('أخضر'), T('برتقالي'), T('بنفسجي')]);
+const START = words(() => ({ race: T('ابدي السباق'), war: T('ابدي الحرب'), paint: T('ابدي الصبغ') })), KINDS = MODES.map(m => m.id), MODE = words(() => ({ ffa: T('كل واحد ضد الكل'), teams: T('فريقين') })), sizeText = v => (v ? T`${v} ضد ${v}` : T('بدون كمبيوتر'));
 
 export function createRoom({ net, share, linkP, noWifi, onLeave }) {
   const R = () => net.room || {}, me = () => R().players?.find(p => p.id === net.me), kindOf = () => R().kind || 'race', all = [], cfg = k => v => net.config({ [k]: v });
