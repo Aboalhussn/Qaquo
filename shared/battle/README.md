@@ -31,7 +31,7 @@ Where the shooter's page sends a shot: `solve(spec, m, point)` -> yaw, pitch; `m
 - `damageAt(spec, hit, target)` -> `{ dmg, px, py, pz }` for direct hit plus splash falloff, blocked by solids.
 
 ## shared/battle/bots.js  (sim agent)
-`createBot(id, arena, skill 0..1, seed)` -> `{ think(self, others, dt, now) -> { input, fire, balloon, reload, wantWeapon } }`. Used for playing alone. `botBuys(money, own, plan)` says what it buys next.
+`createBot(id, arena, skill 0..1, seed)` -> `{ think(self, others, dt, now) -> { input, fire, balloon, reload, wantWeapon } }`. Used for playing alone. They slide (`worth` = the moment, `roomToSlide` and `runway` = the way): under fire on a path, across somebody's sight, closing in with a shotgun or smg, good ones also sideways in a fight; never at a wall, over an edge, up a step or into water, and then not again for 3 to 17 seconds depending on skill. When somebody goes low their aim follows `NOTICE` seconds later. `botBuys(money, own, plan)` says what it buys next.
 
 ## netlify/server/battle.js + rooms.js + src/net/net.js + lobby.js + src/battle/solo.js  (server agent)
 The room gets `kind: 'race' | 'war'`, and for war `mode`, `arena`, `minutes`, and each player `team`, `char`. The host sets them with `net.config({ kind, mode, arena, minutes })`, a player with `net.set({ team, char })`.
