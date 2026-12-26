@@ -1,11 +1,12 @@
 // Opening a chest, the big moment: it falls in, waits for a press, shakes harder and harder with light in its gaps, bursts, and gives its prizes one by one.
-//   const o = createOpening({ stage, room, wallet, quality, parent, onWear, onEnd }); o.run('reed'); o.update(dt) every frame while o.on; o.back() like the skip button; o.redraw() after a change of language
+//   const o = createOpening({ stage, room, wallet, quality, parent, demo, onWear, onEnd }); o.run('reed'); o.update(dt) every frame while o.on; o.back() like the skip button; o.redraw() after a change of language
 // wallet.open() has already drawn and saved the prizes before anything moves, so whatever happens on the way (skip, back, a closed game) nothing is lost.
 import * as THREE from 'three';
 import { T } from '../lang/index.js';
 import { chest as chestOf, skin, tierOf, TIERS } from '../../shared/skins/index.js';
 import { createChest, createPillar } from './chest.js';
 import { Bag, bagMaterial, mix } from './kit.js';
+import { effectName, hasEffect } from './effects.js';
 import { beadIcon, chestIcon, SIGN, TIER_MARK, tierName } from './icons.js';
 import { loadModel, warm } from './pose.js';
 import { skinPic } from './pics.js';
@@ -20,8 +21,8 @@ let beadGeo = null; function bigBead() { if (beadGeo) return beadGeo; const b = 
   for (const z of [1, -1]) for (let i = 0; i < 7; i++) { const a = i / 6 * Math.PI * 2 + 0.52, r = i < 6 ? 0.6 : 0, d = new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, z * Math.sqrt(1 - r * r)), q = new THREE.Quaternion().setFromUnitVectors(up, d), at_ = k => new THREE.Matrix4().compose(d.clone().multiplyScalar(k), q, one); b.add(new THREE.CircleGeometry(0.098, 20), 0x01262e, at_(0.622), 0, 1); b.add(new THREE.TorusGeometry(0.1, 0.018, 6, 22), 0x74efe2, at_(0.612), 0, 0.2); }
   return beadGeo = b.geometry(); }
 
-export function createOpening({ stage, room, wallet, quality, parent, onWear = () => {}, onEnd = () => {} }) {
-  const calm = room.calm; let on = false, no = 0, speed = 1, slow = 1, skipped = 0, waiting = [], tweens = [], tap = null, box = null, model = null, step = '', id = '', prizes = [], shown = -1, bounce = null, hop = 0, time = 0, spin = 0, bead = null; const pillar = createPillar(); room.scene.add(pillar.root);
+export function createOpening({ stage, room, wallet, quality, parent, demo, onWear = () => {}, onEnd = () => {} }) {
+  const calm = room.calm; let shy = false, on = false, no = 0, speed = 1, slow = 1, skipped = 0, waiting = [], tweens = [], tap = null, box = null, model = null, step = '', id = '', prizes = [], shown = -1, bounce = null, hop = 0, time = 0, spin = 0, bead = null; const pillar = createPillar(); room.scene.add(pillar.root);
   // ---- what lies over the picture
   const flash = el('div', { className: 'so-flash' }), press = el('button', { type: 'button', className: 'so-tap' }), hint = el('p', { className: 'so-hint', 'aria-hidden': 'true' }), skipB = el('button', { type: 'button', className: 'so-skip' }), left = el('div', { className: 'so-left', hidden: true }), leftN = el('b'), say = el('div', { className: 'so-say', hidden: true }), end = el('div', { className: 'so-end', hidden: true }), live = el('p', { className: 'sk-sr', role: 'status' });
   const root = el('section', { className: 'so', hidden: true }, press, flash, left, say, hint, skipB, end, live); parent.append(root);
@@ -54,7 +55,7 @@ export function createOpening({ stage, room, wallet, quality, parent, onWear = (
     tween(0.5, k => box.light(col, 1 - k, k)); await tween(calm ? 0.8 : 0.42, k => box.open(k), calm ? soft : back); await sleep(calm ? 0.2 : 0.35);
     // the chest moves down to the front edge and makes room for what comes out of it
     drawLeft(prizes.length); left.hidden = false; await tween(0.36, k => { c.position.set(0, -0.34 * k, 2.1 * k); box.open(1 + 0.8 * k); c.scale.setScalar(1 - 0.38 * k); c.rotation.y = -0.34 * (1 - k); room.shade(2.9 * (1 - k) + 0.01, 0.75 * (1 - k)); });
-    for (let i = 0; i < prizes.length; i++) { shown = i; const p = prizes[i]; const m = await ready; check(); spare.delete(m); ready = next(i + 1); drawLeft(prizes.length - i - 1); if (!calm) { bounce = { s: 0, v: -5 }; sound.play('whoosh', { rate: 0.95 + i * 0.06 }); } p.skin ? await showSkin(p, m) : await showBeads(p); step = 'next'; hintSay(i === prizes.length - 1 ? 'last' : 'next'); await pressed(); hint.hidden = true; await putAway(); }
+    for (let i = 0; i < prizes.length; i++) { shown = i; const p = prizes[i]; const m = await ready; check(); spare.delete(m); ready = next(i + 1); drawLeft(prizes.length - i - 1); if (!calm) { bounce = { s: 0, v: -5 }; sound.play('whoosh', { rate: 0.95 + i * 0.06 }); } p.skin ? await showSkin(p, m) : await showBeads(p); step = 'next'; hintSay(i === prizes.length - 1 ? 'last' : 'next'); showOff(p, m); await pressed(); step = 'put'; demo.stop(); hint.hidden = true; await putAway(); }
     finish();
   }
   // The next prize is made ready while the one before it is looked at; it is drawn once too small to see
@@ -86,6 +87,8 @@ export function createOpening({ stage, room, wallet, quality, parent, onWear = (
     room.veil(0); live.textContent = [T(k.name), tierName(t)].join(' - ');
     if (p.again) { await sleep(0.75); sound.play('buy'); say.classList.add('twice'); if (!calm) { strike(BEAD, 0.4, 300); room.burst('bead', { n: 34, y: m?.mid ?? 1, speed: 3.6, up: 0.9, size: 0.19, life: 1.2, g: 6, color: [BEAD, 0x4fe3d4], floor: 0.1 }); } if (m) await tween(0.3, q => m.group.scale.setScalar(Math.max(1e-3, 1 - q)), q => q * q); room.tone(BEAD, 0.8, 0.7); makeBead(); bead.position.set(0, 0.98, 0); tween(0.3, q => bead.scale.setScalar(Math.max(1e-3, 0.8 * q)), calm ? soft : back); const s = say.querySelector('.n'); if (s) await tween(0.5, q => { s.textContent = `+${Math.round(p.again * q)}`; }, out3); live.textContent = T`عندك إياه، صار ${p.again} خرزة`; }
   }
+  // a skin with an effect of its own shows it once while one looks at it; the next press goes on as always
+  function showOff(p, m) { if (!m || p.again || calm || skipped || !hasEffect(m.kind, m.of, m.n)) return; sleep(0.75).then(() => { if (step === 'next' && model === m) demo.play(m, { color: tierColor(p) }); }, () => {}); }
   const confetti = (k, rain = false) => { if (calm) return; for (const [what, n, size, colors] of [['star', 34, 0.24, FLAKES], ['palm', 24, 0.4, [0x46b85f, 0x2f8f4e, 0x8fd16a]], ['bead', 26, 0.2, [BEAD, 0x4fe3d4, 0xffc531]], ['rosette', 14, 0.26, [0xfff3d0, 0xffd98a]]]) if (rain) { if (Math.random() < 0.6) room.burst(what, { n: 1, x: (Math.random() - 0.5) * 6, y: 3.3, z: 0.6, speed: 0.6, up: -1, size, life: 2.6, g: 0.5, spin: 2, flip: 4, wave: 0.7, color: colors, drag: 1 }); } else room.burst(what, { n: n * k, y: 1.2, speed: 5.4, up: 1.15, spread: 1.15, size, life: 2.6, g: 2.6, spin: 3, flip: 5, wave: 0.5, color: colors, drag: 1.3 }); };
   async function putAway() { const m = model, b = bead?.parent ? bead : null, o = b || m?.group; say.hidden = true; say.classList.remove('twice'); pillar.set(0xffb81f, 0); if (o) await tween(0.17, q => { o.scale.setScalar(Math.max(1e-3, (1 - q) * (prizes[shown].again ? 0.8 : 1))); }, q => q * q); m?.dispose(); if (model === m) model = null; b?.removeFromParent(); }
 
@@ -95,12 +98,12 @@ export function createOpening({ stage, room, wallet, quality, parent, onWear = (
   const pop = (o = 0) => { if (!calm) say.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1, offset: 0.6 }, { transform: 'none' }], { duration: 330, delay: o, easing: 'ease-out', fill: 'backwards' }); };
   const sayBeads = (n, all) => { say.className = 'so-say beads'; say.replaceChildren(el('strong', { className: 'n', dir: 'ltr', textContent: `+${n}`, 'aria-label': all }), el('span', { className: 'w' }, icon(beadIcon()), T('خرز'))); say.hidden = false; pop(); };
   const sayTier = t => { say.className = `so-say t-${t.id}`; say.replaceChildren(tag(t)); say.hidden = false; pop(); };
-  const sayName = (k, t, p) => { say.className = `so-say t-${t.id} full`; say.replaceChildren(tag(t), el('strong', { textContent: T(k.name) }), el('small', { textContent: names(k) }), p.again ? el('span', { className: 'dup' }, el('span', { textContent: T('عندك إياه، صار خرز') }), el('b', {}, icon(beadIcon()), el('span', { className: 'n', dir: 'ltr', textContent: '+0' }))) : el('em', { textContent: T('سكن جديد!') })); say.hidden = false; pop(); };
+  const sayName = (k, t, p) => { say.className = `so-say t-${t.id} full`; say.replaceChildren(tag(t), el('strong', { textContent: T(k.name) }), el('small', { textContent: names(k) }), p.again ? el('span', { className: 'dup' }, el('span', { textContent: T('عندك إياه، صار خرز') }), el('b', {}, icon(beadIcon()), el('span', { className: 'n', dir: 'ltr', textContent: '+0' }))) : el('em', { textContent: T('سكن جديد!') }), hasEffect(k.kind, k.of, k.n) ? el('span', { className: 'sk-fx' }, icon(k.kind === 'racer' ? SIGN.flame : SIGN.burst), el('span', { textContent: effectName(k.kind) })) : ''); say.hidden = false; pop(); };
   let hinted = ''; const hintSay = (what = 'open') => { hinted = what; hint.textContent = { open: T('دوس حتى تفتح الصندوق'), next: T('دوس وشوف الباقي'), last: T('دوس حتى تكمل') }[what]; press.setAttribute('aria-label', hint.textContent); hint.classList.toggle('low', what !== 'open'); hint.hidden = false; };
   let names = () => '';
 
   function finish() {
-    cancel(); step = 'end'; model?.dispose(); model = null; bead?.removeFromParent(); pillar.set(0xffb81f, 0); room.veil(0); slow = 1; speed = 1; for (const o of [...room.holder.children]) if (o !== box?.root) o.removeFromParent(); const c = box.root; bounce = null; c.position.set(0, 0, 0); c.rotation.set(0, -0.34, 0); c.scale.set(1, 1, 1); box.open(1); const t = TIERS[best()]; box.light(t.color, 0, 0.5); room.tone(t.color, 0.6, 0.6); room.dark(0.72); room.shade(2.9); room.frame(whole, 4.2, 4, 1.3);
+    cancel(); demo.stop(); step = 'end'; model?.dispose(); model = null; bead?.removeFromParent(); pillar.set(0xffb81f, 0); room.veil(0); slow = 1; speed = 1; for (const o of [...room.holder.children]) if (o !== box?.root) o.removeFromParent(); const c = box.root; bounce = null; c.position.set(0, 0, 0); c.rotation.set(0, -0.34, 0); c.scale.set(1, 1, 1); box.open(1); const t = TIERS[best()]; box.light(t.color, 0, 0.5); room.tone(t.color, 0.6, 0.6); room.dark(0.72); room.shade(2.9); room.frame(whole, 4.2, 4, 1.3);
     hint.hidden = left.hidden = say.hidden = press.hidden = skipB.hidden = true; drawEnd(); end.hidden = false; if (!calm) end.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); end.querySelector('.so-ok')?.focus({ preventScroll: true });
   }
   function drawEnd() {
@@ -110,7 +113,7 @@ export function createOpening({ stage, room, wallet, quality, parent, onWear = (
       return el('li', { className: `so-card t-${t.id}`, 'data-id': k.id }, el('img', { src: skinPic(k.kind, k.of, k.n), alt: '', draggable: false, className: `pic k-${k.kind}` }), tag(t), el('strong', { textContent: T(k.name) }), el('small', { textContent: names(k) }), wear || el('span', { className: 'so-dup' }, icon(beadIcon()), el('b', { dir: 'ltr', textContent: `+${p.again}` }))); };
     end.replaceChildren(el('h2', { textContent: T('طلعلك من الصندوق') }), el('ul', { className: `n${prizes.length}` }, ...prizes.map(card)), el('div', { className: 'so-go' }, el('button', { type: 'button', className: 'small', textContent: T('للمتجر'), onclick: () => close() }), again ? el('button', { type: 'button', className: 'big go so-ok', onclick: () => run(again) }, icon(chestIcon(again)), el('span', { textContent: T('افتح واحد ثاني') }), el('b', { className: 'so-many', dir: 'ltr', textContent: `×${many}` })) : el('button', { type: 'button', className: 'big go so-ok', textContent: T('تمام'), onclick: () => close() })));
   }
-  function clear() { cancel(); model?.dispose(); model = null; box?.dispose(); box = null; bead?.removeFromParent(); room.holder.clear(); room.fly.clear(); room.veil(0); pillar.set(0xffb81f, 0); bounce = null; slow = speed = 1; }
+  function clear() { cancel(); demo.stop(); model?.dispose(); model = null; box?.dispose(); box = null; bead?.removeFromParent(); room.holder.clear(); room.fly.clear(); room.veil(0); pillar.set(0xffb81f, 0); bounce = null; slow = speed = 1; }
   function close() { clear(); on = false; root.hidden = true; step = ''; onEnd(); }
   function run(which) {
     const got = wallet.open(which); if (!got) return false; clear(); id = which; prizes = got; shown = -1; skipped = 0; on = true; time = 0; root.hidden = press.hidden = skipB.hidden = false; end.hidden = left.hidden = say.hidden = hint.hidden = true; redraw(); box = createChest(which, { quality }); box.root.visible = true; room.holder.add(box.root); live.textContent = T(chestOf(which).name);
@@ -128,7 +131,7 @@ export function createOpening({ stage, room, wallet, quality, parent, onWear = (
         // it cannot wait: a little hop and a rattle every now and then, with a glimpse of light
         if (step === 'wait') { const q = (time * 0.62) % 1, a = q < 0.36 ? Math.sin(q / 0.36 * Math.PI) : 0; box.light(0xfff0c0, 0.1 + a * 0.3); if (!calm) { c.rotation.z = Math.sin(q * 90) * 0.032 * a; c.position.y = a * 0.09; box.open(Math.max(0, Math.sin(q * 60)) * 0.03 * a); if (hop && q < 0.05) { hop = 0; sound.play('shake', { vol: 0.28, rate: 1.1 }); } if (q > 0.5) hop = 1; } }
         c.updateMatrixWorld(); }
-      if (model && step !== 'end') { model.group.rotation.y += real * slow * (calm ? 0.12 : spin * 3.1); model.update(real * slow); } if (bead?.parent) { bead.rotation.set(0.2, calm ? 0.3 : Math.sin(time * 1.9) * 0.55, 0); } pillar.update(real);
+      demo.update(real); if (model && step !== 'end') { if (demo.yaw === null) model.group.rotation.y += real * slow * (calm ? 0.12 : spin * 3.1); else { const d = demo.yaw - model.group.rotation.y; model.group.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-real * 7)); } if (demo.on || shy) { shy = demo.on; model.group.visible = demo.size > 0; model.group.scale.setScalar(Math.max(1e-3, demo.size)); } model.update(real * slow); } if (bead?.parent) { bead.rotation.set(0.2, calm ? 0.3 : Math.sin(time * 1.9) * 0.55, 0); } pillar.update(real);
     }, slow: () => slow, dispose() { clear(); pillar.dispose(); root.remove(); },
   };
   return api;

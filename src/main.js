@@ -30,7 +30,7 @@ let scanning = false; const cover = () => { if (stage) stage.covered = scanning 
 // Only in the app: this phone as a joystick for the race on the computer. Its code comes when the button is pressed.
 let scan = null; const openScan = async () => { try { scan ||= (await import('./app/scan.js')).createScan({ phone, onChange: on => { scanning = on; cover(); } }); if (where === 'front' && !net.room) scan.open(); } catch (e) { console.warn(e); lobby.error(T('صار خطأ. سد اللعبة وافتحها وجرّب مرة ثانية.')); } };
 
-// The skin shop, over the start menu: openShop('chests' | 'arms' | 'who'). Its code comes when it is opened first.
+// The skin shop, over the start menu: openShop('all' | 'who' | 'arms' | 'cars' | 'chests'), all when nothing is said. Its code comes when it is opened first.
 let shop = null, shopping = 0; const openShop = async tab => { const no = ++shopping; try { shop ||= (await import('./skins/shop.js')).createSkinShop({ stage, wallet, quality, phone, onClose: () => go('front') }); if (no === shopping && up && where === 'front' && !net.room) go('shop', tab); } catch (e) { console.warn(e); lobby.error(T('صار خطأ. سد اللعبة وافتحها وجرّب مرة ثانية.')); } };
 
 // where: front (the start menu, room) | solo (the pages with the choices for playing alone) | race (alone) | war (a war or a paint match alone) | couch (phones are the joysticks) | shop (the skins). Online matches start on top of 'front' by themselves.
