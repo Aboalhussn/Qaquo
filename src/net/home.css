@@ -70,3 +70,4 @@
 @keyframes home-roll{to{transform:rotate(-360deg)}}
 @keyframes home-blink{0%,94%,100%{transform:scaleY(.42)}97%{transform:scaleY(2)}}
 .qq .it .n{margin-inline-start:auto;flex:none;min-width:1.5em;height:1.5em;padding:0 .35em;box-sizing:border-box;border-radius:.75em;display:grid;place-items:center;font-size:max(14px,calc(18*var(--k)));font-style:normal;line-height:1;color:var(--navy);background:var(--yellow)}.qq .it .n[hidden]{display:none}
+@media (max-width:700px) and (max-height:480px){:root[lang=en] .tile .say b{font-size:22px;line-height:1.35}}
