@@ -1,6 +1,9 @@
 // Colours and small tools for the snow mountain.
 import * as THREE from 'three';
-import { G, join, paint, rng } from '../../core/kit.js';
+import { G as G0, join, paint, rng } from '../../core/kit.js';
+// The same building bricks, but on low small rounded boxes are plain boxes and small balls have fewer sides.
+let low = false; export const simple = v => { low = v; };
+export const G = { ...G0, round: (w, h, d, r, c, b, seg) => (low && r < 0.3 ? G0.box(w, h, d, c, b) : G0.round(w, h, d, r, c, b, seg)), ball: (r, n, c, b) => G0.ball(r, low ? (n === 1 && r < 0.5 ? 0 : Math.min(n, r < 1.3 ? 1 : 2)) : n, c, b) };
 export const C = { snow: 0xf3f8ff, snowMid: 0xd3e2fb, snowBlue: 0xa9c3f0, bank: 0x6f97de, ice: 0xaee6f6, iceMid: 0x6cc2ea, iceDeep: 0x2f7fcb, violet: 0x8f7bee, violetDeep: 0x5a4bc4, rock: 0x7079a2, rockDark: 0x454b78, rockLight: 0x959dc4, wood: 0xa9683f, woodDark: 0x5f3a2c, woodLight: 0xcf8f55, stone: 0x8e95b4, stoneDark: 0x6a7096, red: 0xe5414f, white: 0xfdfeff, navy: 0x27356e, gold: 0xffc24a, lamp: 0xffb347, window: 0xffcf70, teal: 0x1fa3a3, pine: 0x2f8580, pineDark: 0x1c4c63 };
 const c0 = new THREE.Color(), c1 = new THREE.Color(), va = new THREE.Vector3(), vb = new THREE.Vector3(), vn = new THREE.Vector3();
 export const mix = (a, b, t) => c0.set(a).lerp(c1.set(b), Math.max(0, Math.min(1, t))).getHex();
@@ -55,4 +58,4 @@ export function rock(w, h, d, seed, cap = true) { // a broken block: grey-violet
   return F.geo();
 }
 export const icicle = (r, h, a = C.ice, b = C.white) => paint(new THREE.ConeGeometry(r, h, 5).rotateX(Math.PI).translate(0, -h / 2, 0), b, a);
-export { G, join, paint, rng, THREE };
+export { join, paint, rng, THREE };

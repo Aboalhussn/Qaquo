@@ -1,0 +1,35 @@
+// The road and its edge: woven mats laid end to end on land, painted planks on the bridges, a reed roll or a rail beside it.
+import * as THREE from 'three';
+import { C, G, join, rgb } from './shapes.js';
+import { rng } from '../../core/kit.js';
+import { buildDeck } from '../../core/deck.js';
+function texture(kind) { // light grey patterns, coloured by the vertices
+  const w = 256, cv = document.createElement('canvas'); cv.width = cv.height = w; const g = cv.getContext('2d'), r = rng(kind === 'mat' ? 3 : 6), box = (x, y, a, b, v) => { v = Math.round(255 * Math.min(1, v)); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, a, b); }; box(0, 0, w, w, 0.62);
+  if (kind === 'mat') { box(0, 0, w, w, 0.8); const c = 64; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const h = (i + j) % 2; for (let q = 0; q < 6; q++) { const v = r(0.9, 1), o = (q * c) / 6; for (let z = 0; z < 8; z++) { const m = v * (0.88 + 0.12 * Math.sin(((z + 0.5) / 8) * Math.PI)); h ? box(i * c + z * 8, j * c + o + 1, 8, 9, m) : box(i * c + o + 1, j * c + z * 8, 9, 8, m * 0.96); } } } }
+  else for (let j = 0; j < 8; j++) { const y = j * 32, v = r(0.86, 1); box(0, y + 1, w, 29, v); box(0, y + 27, w, 3, v * 0.86); for (let q = 0; q < 9; q++) box(r(0, w - 60), y + r(3, 26), r(20, 80), r(1, 2.4), v * r(0.86, 0.97)); for (const x of [10, 122, 134, 246]) { box(x - 2, y + 7, 4, 4, 0.5); box(x - 2, y + 20, 4, 4, 0.5); } box(127, y, 2, 32, 0.6); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+}
+const STYLE = [[C.coral, C.cream, C.teal], [C.teal, C.cream, C.gold], [C.coral, C.gold, 0x2f6fb8], [0x3f9be0, C.cream, C.coral]], ALT = [[0xffe0a2, 0xf7cb8c], [0xfbe2a0, 0xf0cd86], [0xffdc9a, 0xf5c480], [0xffe6b8, 0xf6cf98]];
+export function paving(k, zone) { // zone(s) -> 0..3, which mats lie there
+  const { T, L } = k, low = k.quality === 'low', N = T.length, H = T.half, deck = s => L.onDeck(((s % N) + N) % N), r = rng(12), M = kind => new (low ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial)({ map: texture(kind), vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...(!low && { roughness: 0.9 }) }), mats = { mat: M('mat'), plank: M('plank') };
+  const lanes = [7.5, 6.95, 6.5, 5.1, 4.75, 4.15, 3.8, 0, -3.8, -4.15, -4.75, -5.1, -6.5, -6.95, -7.5], step = N / Math.round(N / 2), n = Math.round(N / step), out = {}, wide = [7.5, 5.1, 3.8, -3.8, -5.1, -7.5]; const tone = Array.from({ length: 97 }, () => r());
+  const color = (i, j) => { const s = (i + 0.5) * step, e = Math.min(j, 13 - j); if (deck(s)) { if (e === 0) return C.cream; if (e === 1) return C.teal; const q = tone[(i * 7) % 97]; return q < 0.16 ? 0x8fdccf : q < 0.32 ? 0xfaeed6 : q < 0.42 ? 0xffb9a0 : q < 0.7 ? 0xf0d3a6 : 0xe3be8d; }
+    const z = zone(s), [a, b, c] = STYLE[z], m = Math.floor(i / 4), edge = i % 4 === 3; if (e === 0) return [a, C.cream, c, C.cream][i % 4]; if (e === 1) return 0xc9a56a; if (e === 3 || e === 5) return a; if (e === 4) return i % 2 ? b : c; return edge && e > 1 && m % 3 === 2 ? 0xfff2d2 : ALT[z][m % 2]; };
+  for (let i = 0; i < n; i++) { const kind = deck((i + 0.5) * step) ? 'plank' : 'mat', key = kind + Math.floor(i / (low ? 130 : 90)), o = (out[key] ??= { kind, pos: [], uv: [], col: [] }), A = T.at(i * step), B = T.at(((i + 1) % n) * step), P = (p, d) => [p.x - Math.cos(p.h) * d, p.y + (Math.abs(d) > H ? 0.02 : 0.032 + 0.008 * (1 - Math.abs(d) / H)), p.z + Math.sin(p.h) * d], sc = kind === 'mat' ? 4 : 7.5;
+    const cells = lanes.slice(1).map((b, j) => [lanes[j], b, color(i, j)]); if (kind === 'plank') { const q = [0xb98f66, 0xa9805a, 0xc49b70][(i * 5) % 3]; cells.push([10.75, 7.5, q], [-7.5, -10.75, q]); }
+    for (const [a, b, h] of cells) { const c = rgb(h), v0 = kind === 'mat' ? (i % 2) * 0.5 : (i % 2) * 0.5, v1 = v0 + (kind === 'mat' ? 0.5 : 0.5); for (const [p, d, v] of [[A, a, v0], [B, a, v1], [A, b, v0], [A, b, v0], [B, a, v1], [B, b, v1]]) { o.pos.push(...P(p, d)); o.uv.push(d / sc, v); o.col.push(...c); } } }
+  // far away: every second row and five stripes
+  for (let i = 0; i < n - 1; i += 2) { const dk = deck((i + 0.5) * step), key = (dk ? 'plank' : 'mat') + Math.floor(i / (low ? 130 : 90)), o = out[key]; if (!o) continue; const F = (o.far ??= { pos: [], uv: [], col: [] }), A = T.at(i * step), B = T.at(((i + 2) % n) * step); for (let j = 0; j < 5; j++) { const c = rgb(dk ? (j % 4 ? color(i, 7) : C.teal) : j === 2 ? color(i, 7) : j % 4 ? color(i, 3) : 0xd8c8a8), a = wide[j], b = wide[j + 1]; for (const [p, d, v] of [[A, a, 0], [B, a, 1], [A, b, 0], [A, b, 0], [B, a, 1], [B, b, 1]]) { F.pos.push(p.x - Math.cos(p.h) * d, p.y + 0.036, p.z + Math.sin(p.h) * d); F.uv.push(d / 4, v); F.col.push(...c); } } }
+  const geo = o => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(o.uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(o.col, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(o.pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); return g; };
+  for (const o of Object.values(out)) { const m = new THREE.Mesh(geo(o), mats[o.kind]); if (o.far) m.userData.lod = [[low ? 140 : 230, geo(o.far)]]; m.receiveShadow = true; m.name = 'marsh:road'; m.matrixAutoUpdate = false; k.group.add(m); }
+}
+export function edges(k, put) {
+  const { T, L } = k, low = k.quality === 'low', N = T.length, W = T.wall, D = W + 0.42, deck = s => L.onDeck(((s % N) + N) % N), open = e => s => { const p = T.at(s, e * D); return L.cutDist(p.x, p.z) < 6.8; }, posts = [], rails = [];
+  for (const e of [1, -1]) { const o = open(e), d = e * D, roll = (y, q, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * 6.283 + 0.5; return [d + Math.cos(a) * q, y + Math.sin(a) * q]; });
+    k.along(0, N, roll(0.34, 0.42, low ? 5 : 6), (s, i) => (i % 4 === 0 ? [C.coral, C.teal][(i >> 2) % 2] : i % 2 ? C.straw : C.reedLight), { step: low ? 2.8 : 1.4, cast: false, gaps: s => o(s) || deck(s) }); // a thick roll of reeds, tied
+    k.along(0, N, roll(1.12, 0.1, 4), C.coral, { step: 4, cast: false, gaps: s => o(s) || deck(s) });
+    for (const [y, c] of [[1.12, C.cream], [0.55, C.teal]]) k.along(0, N, [[d - 0.09, y - 0.16], [d - 0.09, y + 0.16], [d + 0.09, y + 0.16], [d + 0.09, y - 0.16], [d - 0.09, y - 0.16]], c, { step: 4, cast: false, gaps: s => o(s) || !deck(s) });
+    for (let s = 2; s < N - 1; s += 4) { if (o(s)) continue; const p = T.at(s, d); (deck(s) ? rails : posts).push([p.x, p.y - 0.3, p.z, p.h]); } }
+  put(join([G.cyl(0.17, 0.14, 1.75, low ? 3 : 5, C.wood, C.woodDark), G.cyl(0.22, 0.12, 0.3, low ? 3 : 5, C.cream).translate(0, 1.6, 0)]), posts, 'solid', { cast: false }); put(join([G.box(0.34, 1.85, 0.34, C.cream, 0xd9c6a0), G.cone(0.3, 0.34, 4, C.coral).rotateY(0.785).translate(0, 1.85, 0)]), rails, 'solid', { cast: false });
+  for (const [s0, s1] of L.DECKS) buildDeck(k, [s0, s1], { beam: 0xc08a5a, under: 0x7d5a44, pillar: 0x9a6f50, pillarDark: 0x4f4a4a, gap: 13 });
+}

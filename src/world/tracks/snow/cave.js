@@ -25,10 +25,10 @@ export function cave(k, s0, s1) {
   k.add(inner.geo(), 0, 0, 0, 0, 'glow'); k.add(outer.geo(), 0, 0, 0, 0, 'ground');
   // crystals at the foot of the walls and icicles above
   const kinds = [[0x9ff3ff, 0x1c78d8], [0xc9b4ff, 0x5a35c8], [0xb8fff0, 0x1b9fb8]];
-  for (let s = s0 + 7, i = 0; s < s1 - 5; s += low ? 9 : 6, i++) { const e = i % 2 ? 1 : -1, p = T.at(s, e * (T.wall + 1.75)), [a, b] = kinds[Math.floor(i / 3) % 3], big = i % 4 === 1; k.add(cluster(low ? 4 : 5, big ? 1.05 : 0.6, big ? 5.6 : 2.6 + r(0, 1.2), a, b, i + 1), p.x, p.y - 0.5, p.z, r(0, 6), 'glow'); }
+  for (let s = s0 + 7, i = 0; s < s1 - 5; s += low ? 9 : 6, i++) { const e = i % 2 ? 1 : -1, p = T.at(s, e * (T.wall + 2.7)), [a, b] = kinds[Math.floor(i / 3) % 3], big = i % 4 === 1; k.add(cluster(low ? 4 : 5, big ? 1.05 : 0.6, big ? 5.6 : 2.6 + r(0, 1.2), a, b, i + 1), p.x, p.y - 0.5, p.z, r(0, 6), 'glow'); }
   for (let i = 0; i < (low ? 40 : 90); i++) { const s = r(s0 + 4, s1 - 4), a = r(0.28, 0.72) * Math.PI, p = T.at(s, Math.cos(a) * (R - 0.6)); k.add(icicle(r(0.22, 0.5), r(1.2, 3), 0xe8fdff, 0x58b7ee), p.x, p.y + Math.pow(Math.sin(a), 0.72) * H - 0.6, p.z, 0, 'glow'); }
   // light that falls through holes in the roof
   const F = new Faces(), beam = []; for (let i = 2; i < n - 1; i += 6) { const { c } = rows[i], x = c.x, z = c.z, top = c.y + H + 0.6, tilt = r(-2.5, 2.5); for (const w of [1, 0.6]) for (let j = 0; j < 8; j++) { const a = (j / 8) * 6.283, b = ((j + 1) / 8) * 6.283, U = t => [x + Math.cos(t) * 1.5 * w, top, z + Math.sin(t) * 1.5 * w], D = t => [x + tilt + Math.cos(t) * 4 * w, c.y + 0.3, z + Math.sin(t) * 4 * w]; F.quad(U(a), U(b), D(b), D(a), 0, [Math.cos(a + 0.4), 0, Math.sin(a + 0.4)]); beam.push(1, 1, 0, 1, 0, 0); } }
-  const g = F.geo(), cc = g.attributes.color; beam.forEach((u, i) => cc.setXYZ(i, 0.04 * u, 0.1 * u, 0.13 * u)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.FrontSide })); m.renderOrder = 4; k.group.add(m);
+  const g = F.geo(), cc = g.attributes.color; beam.forEach((u, i) => cc.setXYZ(i, 0.03 * u, 0.06 * u, 0.08 * u)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.FrontSide })); m.renderOrder = 4; k.group.add(m);
   for (let s = s0 + 3; s < s1; s += 6) for (const e of [1, -1]) { const p = T.at(s, e * (R + 1.6)); k.solid(p.x, p.z, 1.6, 6.6, p.h, p.y, 12); }
 }

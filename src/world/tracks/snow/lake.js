@@ -12,7 +12,7 @@ function crackTexture() { // white cracks, skate marks and trapped bubbles on pa
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 export function iceMaterials(k) {
-  const map = crackTexture(), low = k.quality === 'low', make = o => (low ? new THREE.MeshLambertMaterial({ map, vertexColors: true, ...o }) : new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.3, metalness: 0.05, envMapIntensity: 1.3, ...o }));
+  const map = crackTexture(), low = k.quality === 'low', make = o => (low ? new THREE.MeshLambertMaterial({ map, vertexColors: true, ...o }) : new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.42, metalness: 0.05, envMapIntensity: 1.3, ...o }));
   return { lake: make({}), road: make({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) };
 }
 const sheet = (k, mat, pos, uv, col, idx) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; k.group.add(m); };
@@ -22,9 +22,9 @@ export function lakeIce(k, mat) {
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * W + i, b = a + 1, e = a + W, f = e + 1; if (d[a] && d[b] && d[e] && d[f]) idx.push(a, e, b, b, e, f); } sheet(k, mat, pos, uv, col, idx);
 }
 export function roadIce(k, s0, s1, mat) { // the slippery stretches: shiny pale blue, full of cracks, with frayed ends
-  const T = k.T, n = Math.round((s1 - s0) / 3), H = T.half - 0.75, pos = [], uv = [], col = [], idx = [], D = [H, H * 0.5, 0, -H * 0.5, -H], c = new THREE.Color();
-  for (let i = 0; i <= n; i++) for (const [j, d] of D.entries()) { const fray = i === 0 ? (j % 2 ? 3 : -1) : i === n ? (j % 2 ? -3 : 1) : 0, s = s0 + ((s1 - s0) * i) / n + fray, p = T.at(s, d); pos.push(p.x, p.y + 0.055 - Math.abs(d) * 0.0025, p.z); uv.push(d / 17, s / 17); c.set(i < 1 || i > n - 1 ? 0xffffff : j % 2 ? 0x9fdcf5 : 0xc4efff); col.push(c.r, c.g, c.b); }
-  for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const a = i * 5 + j, b = a + 5; idx.push(a, b, a + 1, a + 1, b, b + 1); } sheet(k, mat, pos, uv, col, idx);
+  const T = k.T, n = Math.round((s1 - s0) / 3), H = T.half - 0.75, pos = [], uv = [], col = [], idx = [], D = Array.from({ length: 9 }, (_, j) => H * (1 - j / 4)), M = D.length, c = new THREE.Color();
+  for (let i = 0; i <= n; i++) for (const [j, d] of D.entries()) { const f = (j % 2 ? 1.5 : -0.6) + hash(j, s0) * 1.3, fray = i === 0 ? f : i === n ? -f : 0, s = s0 + ((s1 - s0) * i) / n + fray, p = T.at(s, d); pos.push(p.x, p.y + 0.055 - Math.abs(d) * 0.0025, p.z); uv.push(d / 17, s / 17); c.set(i < 1 || i > n - 1 ? 0xffffff : j % 4 === 2 ? 0x9fdcf5 : j % 2 ? 0xb1e5fa : 0xc4efff); col.push(c.r, c.g, c.b); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < M - 1; j++) { const a = i * M + j, b = a + M; idx.push(a, b, a + 1, a + 1, b, b + 1); } sheet(k, mat, pos, uv, col, idx);
 }
 const slabs = (k, x, y, z, R, n, seed, el = 1) => { const q = rng(seed); for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + q(-0.15, 0.15), g = G.extrude([[-q(0.9, 1.8), 0], [q(0.9, 1.8), 0.1], [q(0.4, 1.1), q(1.4, 2.8)], [-q(0.3, 0.9), q(1, 2.1)]], 0.5, C.white, C.iceMid); k.add(g, x + Math.cos(a) * R, y - 0.35, z + Math.sin(a) * R * el, -a + Math.PI / 2, 'shiny', { rx: q(-0.75, -0.2) }); } };
 export function hut(k, x, z, ry, i) { // a fishing hut on runners, with its hole in the ice

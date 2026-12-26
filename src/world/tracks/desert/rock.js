@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { G, join, rng } from '../../core/kit.js';
 import { C, Sheet, put, layer } from './shape.js';
+import { merlon } from './zig.js';
+import { bull, lion, guard, rosette, brazier } from './props.js';
 
 const FACE = [[-1.6, 0], [1.6, 0.15], [4.2, 0.5], [4.9, 1.7], [8.2, 2.0], [11.6, 2.5], [12.3, 4.1], [16, 4.5], [19.4, 5.1], [20.1, 6.5], [22, 7.2]]; // height above the road, metres back
 const calm = (a, i) => { let s = 0; for (let j = -3; j <= 3; j++) s += Math.min(a[i], a[i + j] ?? a[i]); return s / 7; }; // so the height does not jump from one piece to the next
@@ -51,28 +53,42 @@ export function rockArch(k, s, { high = 13, rise = 6, deep = 6, seed = 1 } = {})
 }
 // Line hung between two points of the road's cross direction, with little flags. y0, y1: heights at the ends.
 export function bunting(k, s, D, y, sag, cols, { ds = 0, size = 1 } = {}) {
-  const { T } = k, n = 18, P = u => { const p = T.at(s + ds * u, D * u); return [p.x, T.at(s).y + y - sag * (1 - u * u), p.z]; }, h = T.at(s).h; let a = P(-1);
+  const { T } = k, n = k.quality === 'low' ? 13 : 18, P = u => { const p = T.at(s + ds * u, D * u); return [p.x, T.at(s).y + y - sag * (1 - u * u), p.z]; }, h = T.at(s).h; let a = P(-1);
   for (let i = 1; i <= n; i++) { const b = P((i / n) * 2 - 1), l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], f = Math.atan2(b[0] - a[0], b[2] - a[2]) - Math.PI / 2;
     k.add(new THREE.BoxGeometry(l, 0.09, 0.09), m[0], m[1], m[2], f, 'solid', { rz: Math.atan2(b[1] - a[1], Math.hypot(b[0] - a[0], b[2] - a[2])), cast: false }); k.add(G.extrude([[-0.5 * size, 0], [0.5 * size, 0], [0.42 * size, -1.05 * size], [0, -0.8 * size], [-0.42 * size, -1.05 * size]], 0.06, cols[i % cols.length]), m[0], m[1], m[2], f, 'solid', { cast: false }); a = b; }
 }
 export function ropeBridge(k, s, y, D = k.T.wall + 6) {
-  const { T } = k, n = 22, base = T.at(s).y, P = u => { const p = T.at(s, D * u); return [p.x, base + y - 2.4 * (1 - u * u), p.z]; }, h = T.at(s).h;
+  const { T } = k, n = k.quality === 'low' ? 14 : 22, base = T.at(s).y, P = u => { const p = T.at(s, D * u); return [p.x, base + y - 2.4 * (1 - u * u), p.z]; }, h = T.at(s).h;
   for (let i = 0; i < n; i++) { const p = P(((i + 0.5) / n) * 2 - 1); k.add(G.box((D * 2) / n - 0.28, 0.2, 2.6, [C.wood, 0xa36a3f, 0x7a4a2c][i % 3]), p[0], p[1], p[2], h);
     for (const e of [1, -1]) { const x = p[0] + Math.sin(h) * 1.35 * e, z = p[2] + Math.cos(h) * 1.35 * e; if (i % 2) k.add(G.box(0.1, 1.3, 0.1, C.boneDark), x, p[1], z, h, 'solid', { cast: false }); k.add(G.box((D * 2) / n + 0.05, 0.13, 0.13, C.bone), x, p[1] + 1.2, z, h, 'solid', { cast: false }); } }
   for (const u of [-1, 1]) for (const e of [1, -1]) { const p = P(u * 0.96); k.add(G.cyl(0.3, 0.24, 3, 7, C.woodDark), p[0] + Math.sin(h) * 1.5 * e, p[1] - 0.6, p[2] + Math.cos(h) * 1.5 * e); }
 }
-// A front carved out of the cliff, 28 wide and 27 high, facing +z.
+// The temple of the sun bull, cut out of the cliff: three steps up to the middle like a ziggurat, glazed bands, gold beasts, a stepped door. 35 wide, 29 high, facing +z.
+const mirror = g => { g = g.clone().scale(-1, 1, 1); const a = g.index.array; for (let i = 0; i < a.length; i += 3) [a[i], a[i + 1]] = [a[i + 1], a[i]]; return g; };
 export function carved(k, x, y, z, ry) {
-  const a = 0xeba878, b = 0xf7cfa0, c = 0xc9764a, dark = 0x3a1a18, l = [], add = (g, X, Y, Z) => l.push(g.translate(X, Y, Z)), col = (X, Y, h, r, Z) => { add(G.cyl(r, r * 0.86, h, 10, b, c), X, Y, Z); add(G.round(r * 2.9, 0.7, r * 2.9, 0.12, a), X, Y + h, Z); add(G.round(r * 2.7, 0.6, r * 2.7, 0.12, c), X, Y - 0.2, Z); };
-  add(G.box(30, 27, 7, 0xc06a44, 0x9a4a32), 0, -1, -5); add(G.box(33, 1.3, 9, b, c), 0, -0.9, -1); add(G.box(29, 1, 7, a, c), 0, 0, -0.6);
-  for (const X of [-11.4, -6.8, 6.8, 11.4]) col(X, 1, 9.4, 0.95, 0.4); for (const X of [-3.4, 3.4]) col(X, 1, 9.4, 1.05, 1.2);
-  add(G.box(27, 1.5, 3.4, a, c), 0, 11, 0.2); add(G.box(28.4, 0.6, 4.2, b), 0, 12.5, 0.3); for (let i = -8; i <= 8; i++) add(G.box(0.8, 0.7, 0.5, c), i * 1.6, 11.5, 2);
-  add(G.box(5, 8.6, 0.6, dark), 0, 1, -1.6); add(G.extrude([[-3.3, 0], [-3.3, 9.6], [3.3, 9.6], [3.3, 0], [2.5, 0], [2.5, 8.7], [-2.5, 8.7], [-2.5, 0]], 1, b), 0, 1, -1.3); // the door
-  for (const X of [-9.1, 9.1]) { add(G.box(2.4, 5, 0.5, dark), X, 2.6, -1.5); add(G.box(3.4, 0.6, 1, b), X, 7.7, -1.2); add(G.box(3.4, 0.6, 1, b), X, 2.1, -1.2); }
-  for (const X of [-11.2, -7.4, 7.4, 11.2]) col(X, 13.1, 6.6, 0.7, -0.5); for (const X of [-9.3, 9.3]) { add(G.box(5.6, 1.1, 3, a, c), X, 20.4, -0.6); add(G.extrude([[-3.4, 0], [3.4, 0], [0, 2.6]], 3, b, c), X, 21.5, -0.6); add(G.box(1.7, 3.6, 0.5, dark), X, 14.4, -1.6); }
-  add(G.cyl(3.9, 3.9, 7, 14, a, c), 0, 13, -1.2); for (let i = 0; i < 7; i++) { const t = (i / 6 - 0.5) * 2.7; add(G.cyl(0.42, 0.38, 6.4, 7, b), Math.sin(t) * 4, 13.1, -1.2 + Math.cos(t) * 4); } add(G.cyl(5, 5, 0.9, 14, b), 0, 20, -1.2); add(G.cone(4.8, 4, 14, a, c), 0, 20.9, -1.2); add(G.lathe([[0, 0], [1, 0.1], [1.25, 1], [0.7, 1.9], [0.45, 2.3], [0.75, 2.7], [0, 2.9]], 10, C.gold), 0, 24.6, -1.2); add(G.box(1.8, 3.4, 0.4, dark), 0, 14.2, 2.6);
-  k.add(join(l), x, y, z, ry, 'solid');
-  const w = (X, Z) => [x + Math.cos(ry) * X + Math.sin(ry) * Z, z - Math.sin(ry) * X + Math.cos(ry) * Z]; for (const X of [-9.1, 9.1]) { const q = w(X, -1.15); k.add(G.box(1.5, 3.6, 0.1, 0xffb347, 0xff7a2e), q[0], y + 3.2, q[1], ry, 'glow', { cast: false }); } { const q = w(0, -1.2); k.add(G.box(3.6, 6.4, 0.1, 0xffa03c, 0xc9481f), q[0], y + 1, q[1], ry, 'glow', { cast: false }); }
+  const a = 0xf0b27e, c = 0xc2683f, dark = 0x32181c, l = [], add = (g, X, Y, Z) => l.push(g.translate(X, Y, Z)), low = k.quality === 'low';
+  const mass = (w, h, front) => { add(G.box(w, h + 1, 9, a, c), 0, -1, front - 4.5); add(G.box(w + 0.5, 1, 9.4, C.brickDark), 0, -0.4, front - 4.5); for (const [Y, t, o, q] of [[h - 3.9, 0.45, 0.3, C.gold], [h - 3.45, 1.9, 0.16, C.blue], [h - 1.55, 0.45, 0.3, C.gold], [h - 0.7, 0.7, 0.5, C.cream]]) add(G.box(w + o * 2, t, 9 + o * 2, q), 0, Y, front - 4.5); };
+  const teeth = (x0, x1, h, front) => { const n = Math.round((x1 - x0) / 2.3), t = merlon(((x1 - x0) / n) * 0.86, 1.7, 0.9, C.cream, 0xfff0cc); for (let i = 0; i < n; i++) add(t.clone(), x0 + ((x1 - x0) * (i + 0.5)) / n, h, front - 0.4); };
+  mass(35, 12.5, 0); mass(24, 20, 1); mass(13.4, 27.5, 2.2); for (const e of [1, -1]) { teeth(...(e > 0 ? [12.2, 17.6] : [-17.6, -12.2]), 12.5, 0); teeth(...(e > 0 ? [6.9, 12.1] : [-12.1, -6.9]), 20, 1); } teeth(-6.8, 6.8, 27.5, 2.2);
+  const door = (w, h) => [[-w, 0], [-w, h * 0.66], [-w * 0.72, h * 0.66], [-w * 0.72, h * 0.83], [-w * 0.4, h * 0.83], [-w * 0.4, h], [w * 0.4, h], [w * 0.4, h * 0.83], [w * 0.72, h * 0.83], [w * 0.72, h * 0.66], [w, h * 0.66], [w, 0]]; // a doorway that closes in steps
+  add(G.extrude(door(5, 13), 0.5, C.blue, C.blueDark), 0, 0, 2.4); add(G.extrude(door(4.3, 12), 0.5, C.gold, C.goldDark), 0, 0, 2.75); add(G.extrude(door(3.7, 11.1), 0.5, C.cream), 0, 0, 3.05); add(G.extrude(door(3.1, 10.2), 0.4, dark), 0, 0, 3.3);
+  add(G.cyl(3.1, 3.1, 0.5, low ? 14 : 24, C.blue).rotateX(Math.PI / 2), 0, 18, 2.2); add(G.extrude(Array.from({ length: 32 }, (_, i) => { const t = (i / 32) * 6.2832, r = i % 2 ? 1.7 : 2.8; return [Math.sin(t) * r, Math.cos(t) * r]; }), 0.3, C.gold), 0, 18, 2.8); add(G.cyl(1.35, 1.2, 0.35, low ? 10 : 16, C.red).rotateX(Math.PI / 2), 0, 18, 2.9); // the sun
+  for (const e of [1, -1]) {
+    for (const X of [7.2, 9.4, 11.6]) for (let i = 0; i < 5; i++) add(G.cyl(0.72, 0.72, 1.5, 8, [C.cream, C.blueB, C.red][(i + Math.round(X)) % 3]), e * X, 0.4 + i * 1.5, 1.1); for (const X of [7.2, 9.4, 11.6]) add(G.box(1.9, 0.7, 1.4, C.gold), e * X, 7.9, 1.2); add(G.box(5.6, 0.5, 1.5, C.cream), e * 9.4, 8.6, 1.2); // columns of coloured pegs
+    for (const X of [8.3, 10.5]) { add(G.extrude(door(0.85, 4.6), 0.3, C.gold), e * X, 10.3, 1.05); add(G.extrude(door(0.55, 3.9), 0.3, dark), e * X, 10.4, 1.2); }
+    add(G.box(5.1, 4.8, 0.4, C.blue, C.blueDark), e * 14.9, 2.6, 0.1); for (const Y of [2.2, 7.4]) add(G.box(5.5, 0.4, 0.7, C.gold), e * 14.9, Y, 0.1); { const g = bull().scale(0.86, 1.1, 1); add(e > 0 ? g : mirror(g), e * 15, 3.1, 0.45); }
+    for (const X of [13.5, 16.3]) add(rosette().scale(0.42, 0.42, 1), e * X, 9.8, 0.2); for (const X of [7.8, 9.4, 11]) add(rosette().scale(0.7, 0.7, 1), e * X, 17.45, 1.25); for (const X of [1.6, 4.8]) add(rosette().scale(0.75, 0.75, 1), e * X, 25, 2.45);
+    { const g = lion().scale(0.62, 0.62, 1); add(e > 0 ? g : mirror(g), e * 4.9, 14.6, 2.3); }
+    add(G.box(4.6, 2.2, 7.4, C.brick, C.brickDark), e * 8.9, -0.6, 5.6); add(G.box(4.9, 0.5, 7.7, C.blue), e * 8.9, 1.5, 5.6); add(guard().scale(1.05, 1.05, 1.05), e * 8.9, 2, 5.2);
+  }
+  for (const [w, d, h] of [[13, 7, 0.35], [11.4, 5.4, 0.7], [9.8, 3.8, 1.05]]) add(G.box(w, h + 0.6, d, C.stone, C.stoneDark), 0, -0.6, 2 + d / 2);
+  k.add(join(l), x, y, z, ry, 'solid'); const W = (X, Z) => [x + Math.cos(ry) * X + Math.sin(ry) * Z, z - Math.sin(ry) * X + Math.cos(ry) * Z], glow = (g, X, Y, Z) => { const q = W(X, Z); k.add(g, q[0], y + Y, q[1], ry, 'glow', { cast: false }); };
+  glow(G.extrude(door(2.5, 9.2), 0.1, 0xffb347, 0xe0561f), 0, 0.3, 3.56); for (const e of [1, -1]) { for (const X of [8.3, 10.5]) glow(G.extrude(door(0.4, 3.3), 0.1, 0xffc35a, 0xff8a2e), e * X, 10.7, 1.42); const q = W(e * 5, 7.6); brazier(k, q[0], y, q[1], 2); }
+}
+// A small shrine in the canyon wall: a stepped door with light in it. Its front looks along +z.
+export function shrine(k, x, y, z, ry, col) {
+  const l = [G.box(8.4, 11, 9, 0xe9a873, 0xb9603a).translate(0, -1, -4.5), G.box(8.8, 0.4, 9.2, C.gold).translate(0, 7.4, -4.5), G.box(8.7, 1.3, 9.2, col).translate(0, 7.8, -4.5), G.box(9.1, 0.8, 9.4, C.cream).translate(0, 9.1, -4.5), ...[-1, 0, 1].map(i => merlon(2.3, 1.6, 0.9, C.cream).translate(i * 2.9, 9.9, -0.4)), ...[1, -1].flatMap(e => [G.cyl(0.55, 0.55, 5.6, 8, C.cream, C.stone).translate(e * 3.2, 0, 0.1), rosette().scale(0.6, 0.6, 1).translate(e * 3.2, 6.4, 0.05)])];
+  const door = w => [[-w, 0], [-w, w * 1.7], [-w * 0.6, w * 1.7], [-w * 0.6, w * 2.35], [w * 0.6, w * 2.35], [w * 0.6, w * 1.7], [w, w * 1.7], [w, 0]]; l.push(G.extrude(door(2.5), 0.3, col).translate(0, 0, 0.05), G.extrude(door(2.05), 0.3, C.gold).translate(0, 0, 0.2)); k.add(join(l), x, y, z, ry); k.add(G.extrude(door(1.6), 0.2, 0xffb347, 0xd9501f), x + Math.sin(ry) * 0.36, y, z + Math.cos(ry) * 0.36, ry, 'glow', { cast: false });
 }
 // A table mountain: steps of rock, seen from all sides.
 export function butte(k, x, z, y, R, H, seed, far = false, into = null) {
@@ -84,7 +100,9 @@ export function butte(k, x, z, y, R, H, seed, far = false, into = null) {
 export function horizon(k, tint) {
   const { L } = k, w = L.WORLD, st = 30, ring = [], cx = (w.minX + w.maxX) / 2, cz = (w.minZ + w.maxZ) / 2; for (let x = w.minX; x < w.maxX; x += st) ring.push([x, w.minZ]); for (let z = w.minZ; z < w.maxZ - 5; z += st) ring.push([w.maxX, z]); for (let x = w.maxX; x > w.minX; x -= st) ring.push([x, w.maxZ]); for (let z = w.maxZ; z > w.minZ + 5; z -= st) ring.push([w.minX, z]); ring.push(ring[0]);
   const out = [0, 45, 110, 200, 330, 560, 1000, 1700], g = ring.map(([x, z]) => out.map((o, j) => { const f = 1 + o / Math.hypot(x - cx, z - cz), X = cx + (x - cx) * f, Z = cz + (z - cz) * f; return [X, j ? 6 + 20 * L.ridge(X / 210, Z / 170, 2) * Math.min(1, o / 200) + 6 : L.terrainY(x, z), Z]; }));
-  const sh = new Sheet(); sh.grid(g, (i, j) => [C.sand, 0xe3a660, 0xe9b06c, 0xdf9f5a, 0xe6aa66][(i + j * 2) % 5], (i, j) => [g[i][j][0], 9999, g[i][j][2]]); 
+  const sh = new Sheet(); sh.grid(g, C.sand, (i, j) => [g[i][j][0], 9999, g[i][j][2]]);
+  { const c = new THREE.Color(), d = new THREE.Color(0xe8ae68); for (let i = 0; i < sh.p.length; i += 3) { const X = sh.p[i], Z = sh.p[i + 2], out = Math.max(w.minX - X, X - w.maxX, w.minZ - Z, Z - w.maxZ, 0); c.set(tint(X, Z, 0, 0, 99, L)).lerp(d, Math.min(1, out / 420)).offsetHSL(0, 0, L.fbm(X / 130 + 3, Z / 130, 2) * 0.09 * Math.min(1, out / 60)); c.toArray(sh.c, i); } } // the same colours as the ground it joins, without a seam
+ 
   const r = rng(12); for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.283 + r(-0.09, 0.09), R = r(560, 900), x = cx + Math.cos(a) * R, z = cz + Math.sin(a) * R; butte(k, x, z, 4, r(36, 84), r(48, 120), i + 3, true, sh); }
   const m = new THREE.Mesh(sh.geo(), k.mats.rock); m.name = 'desert:horizon'; m.matrixAutoUpdate = false; k.group.add(m); // one piece, always in sight
 }

@@ -5,7 +5,7 @@ export function fir(tiers, seg, seed) { // drooping branches, each layer under i
     const u = t / tiers, R = 2.5 * (1 - u * 0.78), y = 1.2 + u * H * 0.8, h = H * 0.34, wob = i => 0.82 + 0.3 * hash(i % seg, t, seed), P = (i, r, dy) => { const a = ((i + t * 0.5) / seg) * 6.283; return [Math.cos(a) * R * r * wob(i), y + dy - (i % 2) * 0.28 * r, Math.sin(a) * R * r * wob(i)]; }, top = [0, y + h, 0];
     for (let i = 0; i < seg; i++) { const w = P(i, 1, 0); w[1] = 0.4; const a = P(i, 1, -0.25), b = P(i + 1, 1, -0.25), c = P(i, 0.86, 0.32), d = P(i + 1, 0.86, 0.32); F.quad(a, b, d, c, i % 2 ? C.pine : mix(C.pine, C.pineDark, 0.45), w); F.tri(c, d, top, i % 3 ? C.snow : C.snowMid, w); F.tri(a, b, [0, y + 0.3, 0], C.pineDark, [0, -1, 0]); }
   }
-  return join([F.geo(), G.cyl(0.36, 0.26, 1.8, 6, C.woodDark)]);
+  return join([F.geo(), G.cyl(0.36, 0.26, 1.8, 5, C.woodDark, null, true)]);
 }
 export function cliff(k, s, e, h, w, seed, fall = true) { // rocks behind the road with a frozen waterfall between them
   const { T, L } = k, q = rng(seed), W = T.wall, a = T.at(s, e * (W + 17)), ry = a.h + (e > 0 ? Math.PI / 2 : -Math.PI / 2), at = (x, z) => [a.x + Math.cos(ry) * x + Math.sin(ry) * z, a.z - Math.sin(ry) * x + Math.cos(ry) * z];

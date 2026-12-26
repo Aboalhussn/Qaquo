@@ -6,7 +6,8 @@ import { lion, rosette, brazier, bushGeo } from './props.js';
 
 export const MID = [38, -62], TOP = 33, GROUND = 5.5;
 const course = (i, j) => ((i * 5 + j * 3) % 7 < 3 ? C.brickB : C.brick);
-export function merlon(w, h, d, col, top = col) { const a = w / 2; return join([G.extrude([[-a, 0], [a, 0], [a, h * 0.4], [a * 0.68, h * 0.4], [a * 0.68, h * 0.72], [a * 0.36, h * 0.72], [a * 0.36, h], [-a * 0.36, h], [-a * 0.36, h * 0.72], [-a * 0.68, h * 0.72], [-a * 0.68, h * 0.4], [-a, h * 0.4]], d, top, col)]); }
+let few = false; export const fewer = low => { few = low; };
+export function merlon(w, h, d, col, top = col) { const a = w / 2; if (few) return join([G.extrude([[-a, 0], [a, 0], [a, h * 0.5], [a * 0.5, h * 0.5], [a * 0.5, h], [-a * 0.5, h], [-a * 0.5, h * 0.5], [-a, h * 0.5]], d, top, col)]); return join([G.extrude([[-a, 0], [a, 0], [a, h * 0.4], [a * 0.68, h * 0.4], [a * 0.68, h * 0.72], [a * 0.36, h * 0.72], [a * 0.36, h], [-a * 0.36, h], [-a * 0.36, h * 0.72], [-a * 0.68, h * 0.72], [-a * 0.68, h * 0.4], [-a, h * 0.4]], d, top, col)]); }
 // A tower with sloped foot, blue head and stepped teeth
 export function tower(k, x, y, z, ry, w, h, d = w, blue = false) {
   const b = blue ? C.blue : C.brick, l = [G.box(w + 1.2, 1.6, d + 1.2, C.stone, C.stoneDark), G.box(w, h, d, b, blue ? C.blueDark : C.brickDark)], l2 = [G.box(w + 0.35, 0.5, d + 0.35, C.gold).translate(0, h - 4.2, 0), G.box(w + 0.25, 2.6, d + 0.25, blue ? C.teal : C.blue).translate(0, h - 3.7, 0), G.box(w + 0.6, 0.6, d + 0.6, C.gold).translate(0, h - 1.1, 0), G.box(w + 0.9, 0.7, d + 0.9, C.cream).translate(0, h - 0.5, 0)];
