@@ -1,10 +1,10 @@
-[   0.4] android 30 Current WebView Update Service state
-[   3.0] ---- 0 installs
-[   4.7] PASS 0 installs (1.8 s) true
-[   4.7] ---- 1 old WebView: the update screen
-[  21.2]   picture 1-old
-[  22.9]    ["تلفونك يحتاج تحديث صغير","حتى تشتغل قاقو لازم تحدّث «Android System WebView» من المتجر. حدّثه وارجع افتح اللعبة.","افتح المتجر"]
-[  22.9] PASS 1 old WebView: the update screen (18.1 s) 
-[  22.9] ==== android 30
-[  22.9] PASS 0 installs
-[  22.9] PASS 1 old WebView: the update screen
+[   0.2] android 30 Current WebView Update Service state
+[   4.6] ---- 0 installs
+[   7.0] PASS 0 installs (2.4 s) true
+[   7.0] ---- 1 old WebView: the update screen
+[  25.0]   picture 1-old
+[  27.0]    ["تلفونك يحتاج تحديث صغير","حتى تشتغل قاقو لازم تحدّث «Android System WebView» من المتجر. حدّثه وارجع افتح اللعبة.","افتح المتجر"]
+[  27.0] PASS 1 old WebView: the update screen (20.0 s) 
+[  27.2] ==== android 30
+[  27.2] PASS 0 installs
+[  27.2] PASS 1 old WebView: the update screen
