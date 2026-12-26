@@ -7,6 +7,7 @@ export const CUP = {
   modes: ['race', 'war', 'paint'],
   points: [10, 7, 5, 3, 2, 1],   // by the place in a round; the same result shares the place and its points
   teamBonus: 3,                  // for everybody in the team that wins the paint match
+  bomb: 4,                       // pass the bomb: everybody it spares gets this much, and whoever holds it loses as much from the total, never below zero
   lengths: ['short', 'long'], length: 'short',
   laps: { short: 2, long: 3 }, minutes: { short: 2, long: 3 }, // of the war and of the paint match
   size: 3,                       // paint: three against three, the computer fills up
@@ -20,9 +21,12 @@ const ROW = ['name', 'color', 'char', 'pchar', 'look']; // look: the skins someb
 
 // What one round gives. rows: the results of that mode, only of those who take part. -> [{ id, place, pts, bonus }]
 export function award(kind, rows, win = -1) {
+  if (kind === 'bomb') return rows.map(r => ({ id: r.id, place: r.out ? 2 : 1, pts: r.out ? -CUP.bomb : CUP.bomb, bonus: 0 })); // rows: { id, out } with out for the one in whose hand it went off
   const better = kind === 'war' ? (a, b) => a.score > b.score : kind === 'paint' ? (a, b) => a.points > b.points : (a, b) => a.pos < b.pos;
   return rows.map(r => { const place = 1 + rows.filter(q => better(q, r)).length, bonus = kind === 'paint' && win >= 0 && r.team === win ? CUP.teamBonus : 0; return { id: r.id, place, pts: CUP.points[place - 1] ?? 0, bonus }; });
 }
+// The total after these rounds. A loss never takes it below zero, so it has to be added up in order
+export const totalOf = rounds => rounds.reduce((n, r) => Math.max(0, n + (r ? r.pts + r.bonus : 0)), 0);
 export const cupPlaces = (last = {}, random = Math.random) => Object.fromEntries(CUP.modes.map(k => [k, drawPlace(k, RANDOM.id, last[k], random)]));
 
 // The times of one break: the draw begins after `wait`, lands, and the round starts. The same numbers for everybody, on the clock of the room.
@@ -54,10 +58,11 @@ export class Cup {
     if (!this.on || this.over) return; const here = [...this.list.values()].filter(e => !e.gone), got = award(this.kind, rows.filter(r => here.some(e => e.id === r.id)), win);
     for (const e of this.list.values()) { const g = e.gone ? null : got.find(q => q.id === e.id); e.rounds[this.round] = g ? { place: g.place, pts: g.pts, bonus: g.bonus } : null; } this.round++; if (this.over) this.times = { drawAt: 0, landAt: 0, nextAt: 0 };
   }
-  // Best first. Equal points: more rounds won, then the better last round; still equal: they share the place.
+  // Best first. Equal points: more first places, then more second places and so on (the bomb has no places), then the better last round; still equal: they share the place.
+  count(e, place) { return e.rounds.filter((r, i) => r?.place === place && this.order[i] !== 'bomb').length; }
   table() {
-    const rows = [...this.list.values()].filter(e => !e.gone).map(e => ({ id: e.id, ...Object.fromEntries(ROW.map(k => [k, e[k]])), rounds: e.rounds.slice(0, this.round), total: e.rounds.reduce((n, r) => n + (r ? r.pts + r.bonus : 0), 0), wins: e.rounds.filter(r => r?.place === 1).length }));
-    const last = r => { const q = r.rounds[this.round - 1]; return q ? q.pts + q.bonus : 0; }, cmp = (a, b) => b.total - a.total || b.wins - a.wins || last(b) - last(a);
+    const rows = [...this.list.values()].filter(e => !e.gone).map(e => ({ id: e.id, ...Object.fromEntries(ROW.map(k => [k, e[k]])), rounds: e.rounds.slice(0, this.round), total: totalOf(e.rounds), wins: this.count(e, 1) }));
+    const last = r => { const q = r.rounds[this.round - 1]; return q ? q.pts + q.bonus : 0; }, more = new Map(rows.map(r => [r, [1, 2, 3, 4, 5].map(p => this.count(r, p))])), back = (a, b) => { const x = more.get(a), y = more.get(b), i = x.findIndex((n, k) => n !== y[k]); return i < 0 ? 0 : y[i] - x[i]; }, cmp = (a, b) => b.total - a.total || back(a, b) || last(b) - last(a);
     rows.sort((a, b) => cmp(a, b) || a.id - b.id); for (const r of rows) r.place = 1 + rows.filter(q => cmp(q, r) < 0).length; return rows;
   }
   // Two teams as equal as they can be: the first with the fourth and fifth, the second with the third and sixth. -> Map id -> 0 | 1
