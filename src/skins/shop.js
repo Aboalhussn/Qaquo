@@ -101,6 +101,8 @@ export function createSkinShop({ stage, wallet, quality, phone = null, onClose =
   const draw = () => { if (open) keep(() => { root.dataset.tab = tab; drawTop(); tab === 'chests' ? drawChests() : tab === 'all' ? drawAll() : drawSkins(); drawAct(); }); };
 
   // ---- what the buttons do
+  // The big button changes under the finger (buy, sure?, take it off): what spends or changes something wants a moment of quiet since the last press, so a quick double tap is one press
+  let lastBig = -1e9; const hasty = () => { const t = performance.now(), d = t - lastBig; lastBig = t; return d < 380; };
   function calmAsk() { clearTimeout(back_); ask = 0; }
   function pick(t, what) {
     sound.wake(); calmAsk(); demo.stop(); if (t !== tab && what === undefined && Array.isArray(at[t]) && t !== 'all' && !been.has(t)) { const [k, o] = at[t]; what = [k, o, wallet.wornBy(k, o)]; } been.add(t); const change = t !== tab || (what !== undefined && String(what) !== String(at[t])); tab = t; if (what !== undefined) at[t] = what; if (t !== 'chests' && (t !== 'all' || what)) { const [k, o, n] = at[t]; if (n) markSeen(skinId(k, o, n)); } if (change) { sound.play('tap', { vol: 0.55 }); if (!room.calm) page.animate && say.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 180 }); } draw();
@@ -109,14 +111,14 @@ export function createSkinShop({ stage, wallet, quality, phone = null, onClose =
   }
   function no() { sound.wake(); sound.play('poor'); if (!room.calm) act.animate([{ transform: 'none' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(7px)' }, { transform: 'translateX(-4px)' }, { transform: 'none' }], { duration: 260 }); live.textContent = ''; live.textContent = act.textContent; }
   function buy() {
-    sound.wake(); if (!ask) { ask = 1; sound.play('tap'); draw(); clearTimeout(back_); back_ = setTimeout(() => { ask = 0; draw(); }, 4000); live.textContent = T('دوس مرة ثانية حتى تشتري'); return; } calmAsk();
+    sound.wake(); if (hasty()) return; if (!ask) { ask = 1; sound.play('tap'); draw(); clearTimeout(back_); back_ = setTimeout(() => { ask = 0; draw(); }, 4000); live.textContent = T('دوس مرة ثانية حتى تشتري'); return; } calmAsk();
     if (tab === 'chests') { if (!wallet.buyChest(at.chests)) return no(); sound.play('buy'); hopBox = 1; live.textContent = T('صار عندك'); }
     else { const [kind, of, n] = at[tab], id = skinId(kind, of, n); if (!wallet.buy(id)) return no(); markSeen(id); sound.play('buy'); demo.stop(); cheer(tierOf(skin(id)).color); onWear({ kind, of, n }); live.textContent = T('صار عندك'); } draw();
   }
-  function wear(n) { const [kind, of] = at[tab]; if (!wallet.wear(kind, of, n)) return; sound.wake(); sound.play('wear'); if (n) { model?.cheer(2.4); room.wave(); } else { demo.stop(); at[tab] = [kind, of, 0]; } onWear({ kind, of, n }); draw(); stand(); }
+  function wear(n) { if (hasty()) return; const [kind, of] = at[tab]; if (!wallet.wear(kind, of, n)) return; sound.wake(); sound.play('wear'); if (n) { model?.cheer(2.4); room.wave(); } else { demo.stop(); at[tab] = [kind, of, 0]; } onWear({ kind, of, n }); draw(); stand(); }
   function cheer(color) { model?.cheer(3); room.wave(); if (!room.calm) pop = 0.55; const y = model?.mid ?? 1; room.burst('star', { n: 24, y, speed: 4, up: 0.9, size: 0.24, life: 1.3, g: 4, spin: 4, flip: 6, color: [color, 0xffc531, 0xfff3d0] }); room.burst('bead', { n: 14, y, speed: 3.6, up: 1, size: 0.17, life: 1.2, g: 6, color: [0x17c3c0] }); }
   let hopBox = 0, seen = null, played = false;
-  function start() { sound.wake(); if (!wallet.chests[at.chests]) return; clearTimeout(wait); clearStand(); page.hidden = true; root.classList.add('opening'); if (!opening.run(at.chests)) { page.hidden = false; root.classList.remove('opening'); stand(); } }
+  function start() { sound.wake(); if (hasty() || !wallet.chests[at.chests]) return; clearTimeout(wait); clearStand(); page.hidden = true; root.classList.add('opening'); if (!opening.run(at.chests)) { page.hidden = false; root.classList.remove('opening'); stand(); } }
   function ended() { page.hidden = false; side.dataset.rail = ''; at.all = star(); wallTop = 0; root.classList.remove('opening'); if (!wallet.chests[at.chests]) { const left = Object.keys(wallet.chests)[0]; if (left) at.chests = left; } shownBeads = wallet.beads; want = ''; draw(); stand(); if (matchMedia('(pointer:fine)').matches) act.querySelector('button')?.focus({ preventScroll: true }); }
 
   // ---- the honest chances
@@ -147,6 +149,7 @@ export function createSkinShop({ stage, wallet, quality, phone = null, onClose =
   // ---- keys: the arrows go to the nearest button in that direction (choices are chosen at once), Enter presses it, Escape goes back
   function keys(e) {
     if (!open || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'Escape') { if (e.repeat) return; e.preventDefault(); if (!api.back()) onClose(); return; }
+    if (e.repeat && (e.key === 'Enter' || e.key === ' ')) return e.preventDefault(); // a key held down would press the next buttons too, and buy
     if (e.key === 'Tab' || opening.on && e.key.startsWith('Arrow') && opening.step !== 'end') return; const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault();
     const all = [...(odds || (opening.on ? opening.root : page)).querySelectorAll('button')].filter(b => b.offsetParent && !b.classList.contains('so-tap')), now = all.indexOf(document.activeElement); if (now < 0) return void (all.find(b => b.dataset.pick && b.getAttribute('aria-pressed') === 'true') || all[0])?.focus({ preventScroll: true });
     const a = all[now].getBoundingClientRect(), x = (a.left + a.right) / 2, y = (a.top + a.bottom) / 2; const box_ = all[now].closest('.sk-wall,.sk-rail,.sk-cards'); let best = null, far = Infinity;
