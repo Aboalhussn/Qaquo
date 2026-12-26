@@ -13,6 +13,7 @@ import { quality } from './app/quality.js';
 import { createTour } from './app/tour.js';
 import { createMusic } from './app/music.js';
 import { wallet } from './app/wallet.js';
+import { hush } from './app/double.js';
 import { createPrizes } from './app/prize.js';
 import { news as unseenCount, unseen } from './skins/seen.js';
 import { createWorld } from './world/index.js';
@@ -41,7 +42,7 @@ let scan = null; const openScan = async () => { try { const { createScan } = awa
 let shop = null, shopping = 0, from = {};
 const visit = async (tab, o, src, still) => { const no = ++shopping; try { const { createSkinShop } = await import('./skins/shop.js'); shop ||= createSkinShop({ stage, wallet, quality, phone, onClose: leaveShop }); if (no === shopping && up && still()) { from = src; go('shop', tab, o); } } catch (e) { console.warn(e); lobby.error(T('صار خطأ. سد اللعبة وافتحها وجرّب مرة ثانية.')); } };
 const openShop = tab => visit(tab, undefined, { to: 'front', b: '.it.shop' }, () => where === 'front' && !net.room);
-const openBag = (mode = null, src = net.room ? { to: 'room', b: '.r-bag' } : { to: 'front', b: '.it.bag' }) => visit('bag', { mode }, src, () => (src.to === 'solo' ? where === 'solo' : where === 'front' && !lobby.root.hidden && !!net.room === (src.to === 'room')));
+const openBag = (mode = null, src = net.room ? { to: 'room', b: '.r-bag' } : { to: 'front', b: '.it.bag' }) => { const step = lobby.root.querySelector('.home').dataset.step; return visit('bag', { mode }, src, () => (src.to === 'solo' ? where === 'solo' : where === 'front' && lobby.root.querySelector('.home').dataset.step === step && !lobby.root.hidden && !!net.room === (src.to === 'room'))); };
 const overRoom = () => where === 'shop' && from.to === 'room';
 function leaveShop() { const f = from; if (f.to === 'solo') go('solo', f.mode, f.page); else { go('front'); lobby.root.querySelector(f.b)?.focus({ preventScroll: true }); } }
 
@@ -57,7 +58,7 @@ const tellRound = (kind, place) => { const { round, modes } = cup.on ? cup.view(
 // where: front (the start menu, room) | cup (between the rounds of a cup alone) | solo (the pages with the choices for playing alone) | race (alone) | war (a war, a paint match or a round with the bomb alone) | couch (phones are the joysticks) | shop (the skins: the shop or one's own). Online matches start on top of 'front' by themselves.
 const news = () => lobby.news(unseenCount(wallet), unseen(wallet).length);
 function go(to, mode, page) {
-  const was = where; where = to; if (to !== 'cup') { cups.close(); prizes.hide(); } if (to !== 'front') tour?.stop(); if (was === 'couch' && to !== 'couch') couch.show(false); if (to !== 'war') endSoloWar(); if (to !== 'race') { race?.stop(); race?.hud.show('none', {}); }
+  hush(); const was = where; where = to; if (to !== 'cup') { cups.close(); prizes.hide(); } if (to !== 'front') tour?.stop(); if (was === 'couch' && to !== 'couch') couch.show(false); if (to !== 'war') endSoloWar(); if (to !== 'race') { race?.stop(); race?.hud.show('none', {}); }
   if (to === 'solo') menu.show(mode, page); else menu.hide(); if (to === 'couch') couch.show(true, mode); if (to === 'shop') shop.show(mode, page); else shop?.hide(); if (was === 'shop') news(); curtain(); // what was looked at in there is not new any more
 }
 const onFoot = k => k === 'war' || k === 'paint' || k === 'bomb'; // these share one place: `war` is the client of any of them

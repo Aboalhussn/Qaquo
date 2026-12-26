@@ -5,6 +5,7 @@ import './home.css';
 import { logo } from '../app/logo.js';
 import { WAYS, tile } from '../app/modes.js';
 import { musicOn, setMusic, setSound, soundOn } from '../app/music.js';
+import { hush } from '../app/double.js';
 import { QUALITIES, quality, setQuality } from '../app/quality.js';
 import { CFG } from '../../shared/config.js';
 import { MODE_NAME } from '../../shared/bomb/cast.js';
@@ -60,7 +61,7 @@ export function createLobby(net, { onSolo = null, onNames = null, phone = null, 
   const list = (label, ...kids) => el('nav', { className: 'list', 'aria-label': label }, ...kids), side = (cls, ...kids) => el('div', { className: 'side ' + cls }, ...kids);
   const menuP = list(T('القائمة'), playB, shopB, side('tiles', setB, qrB, outB)), playP = list(T('شلون تريد تلعب؟'), onSolo && soloB, side('two', friendsB, joinIt), bagB, backTo('it back'));
   const tiles = WAYS.map(m => tile(m, () => pickMode(m.id)));
-  const goStep = (to, focus) => { if (!net.room && (seeking || net.status === 'connecting')) { hunt++; seeking = false; making = null; net.status === 'connecting' ? leaveNow() : busy(); } step = home.dataset.step = to; err.hidden = true; after = null; root.scrollTop = 0; for (const [k, p] of Object.entries(panels)) p.hidden = k !== to; doing(''); addr.hidden = true; if (phone && (to === 'modes' || to === 'join')) (to === 'modes' ? foot : joinWay).before(tell, addr); to === 'modes' ? foot.before(err) : to === 'join' ? joinWay.before(err) : home.append(err); if (place) place.hidden = how === 'solo';
+  const goStep = (to, focus) => { hush(); if (!net.room && (seeking || net.status === 'connecting')) { hunt++; seeking = false; making = null; net.status === 'connecting' ? leaveNow() : busy(); } step = home.dataset.step = to; err.hidden = true; after = null; root.scrollTop = 0; for (const [k, p] of Object.entries(panels)) p.hidden = k !== to; doing(''); addr.hidden = true; if (phone && (to === 'modes' || to === 'join')) (to === 'modes' ? foot : joinWay).before(tell, addr); to === 'modes' ? foot.before(err) : to === 'join' ? joinWay.before(err) : home.append(err); if (place) place.hidden = how === 'solo';
     if (focus && matchMedia('(pointer:fine)').matches) (to === 'join' ? boxes[0] : [...panels[to].querySelectorAll('button')].find(b => !b.hidden))?.focus({ preventScroll: true }); else if (focus) home.focus({ preventScroll: true }); };
   const wash = () => { const m = net.room && (net.room.cup ? 'cup' : net.room.kind || 'race'); if (m) root.dataset.wash = m; else delete root.dataset.wash; }; // the colour behind the room
   // Only in the app: the room is on this phone or on the PC, and a friend's room is looked for on the wifi.
