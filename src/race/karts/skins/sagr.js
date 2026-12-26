@@ -12,7 +12,7 @@ const night = {
   // black coat; red dots grow into full red toward the back
   paint: { id: 'sagr-night', color: 0x0e1016, rough: 0.28, coat: 1, env: 0.9, ink: `
     float far = smoothstep(-0.05, 0.95, p.z); vec2 g = abs(n.y) > 0.55 ? p.xz : p.zy; g = mat2(0.707, 0.707, -0.707, 0.707) * g * 24.0;
-    col = mix(col, vec3(0.76, 0.006, 0.012), dots(g, far * 0.62) * step(0.04, far)); if (n.y > 0.35 && p.z < -0.05) col = mix(col, vec3(0.76, 0.006, 0.012), max(line(p.x, 0.018), line(abs(p.x) - 0.045, 0.006)));` },
+    col = mix(col, vec3(0.76, 0.006, 0.012), dots(g, far * 0.62) * step(0.04, far)); col = mix(col, vec3(0.76, 0.006, 0.012), max(line(p.x, 0.018), line(abs(p.x) - 0.045, 0.006)) * step(0.35, n.y) * step(p.z, -0.05));` },
   wheels: { rim: 0x3a4256, hub: RED, well: 0x07080b, rings: [[0.69, 0.75, RED]] },
   extra(c) {
     const low = c.quality === 'low', tub = c.shells[0], pod = c.shells[1], S = low ? 10 : 18;

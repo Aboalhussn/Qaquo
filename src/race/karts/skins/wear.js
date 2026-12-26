@@ -1,7 +1,7 @@
 // How a skin dresses a kart or a driver. The kart file builds everything as always; when it has a look, dress() then drops, recolours
 // or bends the finished parts and adds the skin's own. A look (all optional):
 //   map      { [colour or 'paint']: colour | f(v) }       v = { x, y, z, nx, ny, nz, hex, k } of one point, k = 0..1 by how much it faces up
-//   parts    { section: null (left out) | colour | f(v) | { map, to } }   sections are the c.mark() names; to(v) moves a point
+//   parts    { section: null (left out) | colour | f(v) | { map, to, skip } }   sections are the c.mark() names; to(v) moves a point, skip(i) leaves out the i-th piece
 //   paint    { id, color, rough, metal, coat, ink, shine, print }         the body paint, see painted()
 //   wheels   changes to c.wheels();   extra(c)  adds parts;   body, head  the same for the driver
 import * as THREE from 'three';
@@ -21,9 +21,9 @@ function recolour(g, rule, tag) { // rule(hex) -> colour | f(v) | undefined
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
 }
 export function dress(c) {
-  const L = c.look, bins = {}, map = L.map ?? {};
+  const L = c.look, bins = {}, map = L.map ?? {}, seen = {};
   for (const [bin, list] of Object.entries(c.bins)) for (const g of list) {
-    const { part, tag } = g.userData, p = L.parts?.[part]; if (p === null) continue;
+    const { part, tag } = g.userData, p = L.parts?.[part]; if (p === null) continue; const nth = seen[part] = (seen[part] ?? -1) + 1; if (p?.skip?.(nth)) continue;
     const own = p && typeof p === 'object' ? p.map ?? {} : null, all = own || p === undefined ? undefined : p, pick = k => all ?? own?.[k] ?? map[k]; let to = bin;
     if (p?.to) { const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const q = p.to({ x: P.getX(i), y: P.getY(i), z: P.getZ(i) }); P.setXYZ(i, q[0], q[1], q[2]); } g.computeVertexNormals(); }
     if (bin === 'paint') { const k = pick('paint'); if (k !== undefined) { recolour(g, () => k, tag); to = 'trim'; } }
@@ -117,3 +117,25 @@ export function tassel(c, p, hex, s = 1, bead = 0xffb81f, both = false) { const 
 // Flat outlines in colours, layered on a plane that faces n (up = its top). pts in metres round p.
 export function signs(c, p, n, up = [0, 1, 0]) { let k = 0; return (hex, pts, lift = 0.004, both = false) => { const g = new THREE.ShapeGeometry(new THREE.Shape(pts.map(q => new THREE.Vector2(...q)))); g.translate(0, 0, lift * (1 + k++ * 0.25)); put(g, p, n, up); both ? c.both(hex, g) : c.add(hex, g); }; }
 export const star = (n, r, r2, x = 0, y = 0, a0 = Math.PI / 2) => row(n * 2 + 1, (_, i) => { const a = a0 + i / n * Math.PI, q = i % 2 ? r2 : r; return [x + Math.cos(a) * q, y + Math.sin(a) * q]; }).slice(0, -1);
+// Recolour a finished geometry (the big tyres). map = { colour: colour | f(v) }
+export const repaint = (g, map) => recolour(g, h => map[h]);
+// Fur trim: a ragged roll along points.
+export function fluff(c, hex, pts, r, { segs = 20, closed = true, both = false, dark = mix(hex, 0x6f86b8, 0.35) } = {}) {
+  const S = c.quality === 'low' ? 4 : 6, g = wire(pts, r, { segs, sides: S, closed }), P = g.attributes.position, N = g.attributes.normal, w = S + 1; g.deleteAttribute('uv');
+  const deep = i => { const a = Math.floor(i / w) % segs, b = (i % w) % S; return Math.abs(Math.sin(a * 12.99 + b * 78.23) * 43758.5) % 1; }; // ragged, but the same every time
+  for (let i = 0; i < P.count; i++) { const k = (0.5 - deep(i)) * 0.95 * r; P.setXYZ(i, P.getX(i) + N.getX(i) * k, P.getY(i) + N.getY(i) * k, P.getZ(i) + N.getZ(i) * k); }
+  g.computeVertexNormals(); const h = hued(g, i => (mix(hex, dark, deep(i) * 1.15))); both ? c.both(0, h) : c.add(0, h);
+}
+// Shaggy wool: every lock is three triangles with a ridge. list = [[place, outward, along, length, width, colour], ...]
+export function shag(c, list, both = false) {
+  const p = [], ix = [], hue = []; const O = V(0, 0, 0), A = V(0, 0, 0), S = V(0, 0, 0);
+  for (const [at, out, dir, len, wide, hex] of list) {
+    const i = p.length / 3; O.set(...out).normalize(); A.set(...dir).normalize(); S.crossVectors(A, O).normalize();
+    for (const [s, a, o, dark] of [[-1, 0, 0, 0.4], [1, 0, 0, 0.4], [0, 0.45, 0.55, 0], [0, 1, 0.15, -0.25]]) { for (let k = 0; k < 3; k++) p.push(at[k] + S.getComponent(k) * s * wide / 2 + A.getComponent(k) * a * len + O.getComponent(k) * o * wide); hue.push(dark > 0 ? mix(hex, 0x1e0f08, dark) : mix(hex, 0xf0c890, -dark)); }
+    ix.push(i, i + 1, i + 2, i, i + 2, i + 3, i + 2, i + 1, i + 3);
+  }
+  const g = mesh(p, ix), N = g.attributes.normal; O.set(...list[0][1]); if (N.getX(2) * O.x + N.getY(2) * O.y + N.getZ(2) * O.z < 0) { for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]]; g.setIndex(ix); g.computeVertexNormals(); }
+  const h = hued(g, i => hue[i]); both ? c.both(0, h) : c.add(0, h);
+}
+// Six-sided crystal standing on p and pointing along d.
+export function crystal(p, d, r, len, sides = 6) { const g = new THREE.LatheGeometry([[r * 0.8, 0], [r, len * 0.7], [0.0005, len]].map(q => new THREE.Vector2(...q)), sides).toNonIndexed(); g.computeVertexNormals(); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), V(...d).normalize())); return g.translate(...p); }

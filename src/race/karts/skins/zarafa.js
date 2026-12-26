@@ -14,13 +14,13 @@ const meadow = (g, n) => { // printed cotton: blossoms and leaves on pale pink
 };
 const spring = {
   map: { [TEAL]: LEAF, [CREAM]: 0xffffff, [GOLD]: ROSE, 0xffd93b: LEAF2 },
-  parts: { slice: null, seven: null, fenders: { map: { paint: YELLOW } }, roll: null, cloth: null, lemons: null, plate: null, grille: { map: { [DARK]: 0xc9285f } } },
+  parts: { slice: null, seven: null, fenders: { map: { paint: YELLOW } }, roll: null, cloth: null, lemons: null, plate: null, grille: null, strip: null },
   paint: { id: 'zarafa-spring', rough: 0.45, coat: 0.6, print: { size: 0.42, draw: meadow } },
   wheels: { rim: 0xffffff, hub: YELLOW, well: LEAF, spokeWidth: 0.082 }, // daisies
   extra(c) {
     const tub = c.shells[0], low = c.quality === 'low', posy = (p, n, r, i, both = false) => bloom(c, p, n, r, HUES[i % 6], heart(HUES[i % 6]), { both, petals: 5 + i % 2 });
     // garland round the open roof
-    const K = low ? 13 : 18; for (let i = 0; i < K; i++) { const a = (i + 0.5) / K * TAU, x = Math.sin(a) * 0.35, z = 0.1 - Math.cos(a) * 0.355, p = at(c, [x, 0, z], [0, 1, 0], 0.07, tub), n = [Math.sin(a) * 0.9, 0.75, -Math.cos(a) * 0.9]; posy(p, n, i % 3 ? 0.056 : 0.078, i); leaf(c, i % 2 ? LEAF : LEAF2, p, [Math.cos(a) * 0.8 + n[0] * 0.6, 0.0, Math.sin(a) * 0.8 + n[2] * 0.6], [0, 1, 0], 0.115, 0.03); }
+    const K = low ? 11 : 18; for (let i = 0; i < K; i++) { const a = (i + 0.5) / K * TAU, x = Math.sin(a) * 0.35, z = 0.1 - Math.cos(a) * 0.355, p = at(c, [x, 0, z], [0, 1, 0], 0.07, tub), n = [Math.sin(a) * 0.9, 0.75, -Math.cos(a) * 0.9]; posy(p, n, i % 3 ? 0.056 : 0.078, i); leaf(c, i % 2 ? LEAF : LEAF2, p, [Math.cos(a) * 0.8 + n[0] * 0.6, 0.0, Math.sin(a) * 0.8 + n[2] * 0.6], [0, 1, 0], 0.115, 0.03); }
     // a climbing vine on each flank, flowers on the mudguards and in the smile of the bumper
     c.both(LEAF, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(row(9, k => new THREE.Vector3(...at(c, [0, 0.5 + 0.06 * Math.sin(k * 9), near(-0.5, 0.52, k)], [1, 0.1, 0], 0.004, tub)))), low ? 12 : 20, 0.011, 4));
     for (let i = 0; i < 7; i++) { const k = i / 6, y = 0.5 + 0.06 * Math.sin(k * 9), z = near(-0.48, 0.5, k), p = at(c, [0, y + (i % 2 ? 0.03 : -0.02), z], [1, 0.1, 0], 0.012, tub); posy(p, [1, 0.25, 0], i === 3 ? 0.105 : i % 2 ? 0.05 : 0.066, i === 3 ? 0 : i + 1, true); for (const s of [-1, 1]) leaf(c, s > 0 ? LEAF : LEAF2, p, [0.1, s * 0.8, 0.6], [1, 0, 0], 0.11, 0.032, true); }
@@ -35,14 +35,14 @@ const spring = {
     bloom(c, [0, 0.4, 0.79], [0, 0.1, 1], 0.085, SNOW, YELLOW, { petals: 8, deep: 0xffd9e6 });
     butterfly(c, [0.17, 1.14, 0.62], 0x5cc8ff, 0.09); butterfly(c, [-0.56, 0.8, 0.5], 0xff9a3c, 0.075);
   },
-  body: { map: { [TEAL]: 0x6cc04e, [CORAL]: ROSE, [GOLD]: YELLOW }, extra(t) { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; bloom(t, [Math.sin(a) * 0.142, 0.315 + 0.012 * Math.cos(a), -0.004 - Math.cos(a) * 0.15], [Math.sin(a), 0.8, -Math.cos(a)], i % 2 ? 0.042 : 0.055, HUES[i % 6], heart(HUES[i % 6])); } } },
+  body: { parts: { bands: null }, map: { [TEAL]: 0x6cc04e, [CORAL]: ROSE, [GOLD]: YELLOW }, extra(t) { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; bloom(t, [Math.sin(a) * 0.142, 0.315 + 0.012 * Math.cos(a), -0.004 - Math.cos(a) * 0.15], [Math.sin(a), 0.8, -Math.cos(a)], i % 2 ? 0.042 : 0.055, HUES[i % 6], heart(HUES[i % 6])); } } },
   head: {
     parts: { glasses: null, scarf: null, rings: null }, map: { [GOLD]: ROSE },
     extra(h) {
       const low = h.quality === 'low'; // crown of flowers round the horns
       const K = low ? 10 : 13; for (let i = 0; i < K; i++) { const a = i / K * TAU, x = Math.sin(a) * 0.137, y = 0.03 + 0.146 * Math.sqrt(1 - (x / 0.168) ** 2) + 0.03, z = -0.005 - Math.cos(a) * 0.108, p = [x * 1.06, 1.1 + (y - 0.03 * Math.abs(Math.cos(a))) * 1.06, -0.075 + z * 1.06], n = [Math.sin(a), 0.7, -Math.cos(a)]; bloom(h, p, n, i % 3 ? 0.052 : 0.066, HUES[(i * 5 + 2) % 6], heart(HUES[(i * 5 + 2) % 6]), { petals: 5 + i % 2 }); leaf(h, i % 2 ? LEAF : LEAF2, p, [n[0] + n[2] * 0.6, 0.1, n[2] - n[0] * 0.6], [0, 1, 0], 0.095, 0.026); }
       // two garlands on the neck and a silk ribbon on the wind
-      for (const [t, k, r] of [[0.8, 10, 0.054], [0.34, 11, 0.056]]) for (let i = 0; i < k; i++) { const a = i / k * TAU, q = t - 0.03 * Math.cos(a), p = neckAt(q, a, 0.018), o = neckAt(q, a, 0.1).sub(p); bloom(h, p.toArray(), o.toArray(), i % 2 ? r * 0.85 : r * 1.1, HUES[(i + (t > 0.5 ? 0 : 2)) % 6], heart(HUES[(i + (t > 0.5 ? 0 : 2)) % 6])); if (i % 2) { const e = neckAt(q - 0.05, a + 0.25, 0.02); leaf(h, LEAF, p.toArray(), e.sub(p).toArray(), o.toArray(), 0.085, 0.022); } }
+      for (const [t, k, r] of [[0.8, 10, 0.054], [0.34, low ? 8 : 11, 0.056]]) for (let i = 0; i < k; i++) { const a = i / k * TAU, q = t - 0.03 * Math.cos(a), p = neckAt(q, a, 0.018), o = neckAt(q, a, 0.1).sub(p); bloom(h, p.toArray(), o.toArray(), i % 2 ? r * 0.85 : r * 1.1, HUES[(i + (t > 0.5 ? 0 : 2)) % 6], heart(HUES[(i + (t > 0.5 ? 0 : 2)) % 6])); if (i % 2) { const e = neckAt(q - 0.05, a + 0.25, 0.02); leaf(h, LEAF, p.toArray(), e.sub(p).toArray(), o.toArray(), 0.085, 0.022); } }
       const kn = neckAt(0.79, Math.PI - 0.5, 0.04); for (const [dx, L, dy, p] of [[-0.24, 0.42, -0.08, 0], [-0.03, 0.36, -0.26, 1.7]]) h.sheet(LEAF2, (u, v) => { const w = (v - 0.5) * 0.085 * (0.35 + 0.65 * Math.min(1, u * 3)), q = Math.sin(u * 7 + p) * 0.04 * u; return [kn.x + dx * u + q, kn.y + dy * u + w + q * 0.8, kn.z + 0.01 + L * u]; }, { nu: low ? 6 : 9, nv: 3, thick: 0.005, color: (i, j) => j === 1 ? SNOW : LEAF2 });
       butterfly(h, [0.05, 1.345, -0.01], 0xff9a3c, 0.06);
     },
