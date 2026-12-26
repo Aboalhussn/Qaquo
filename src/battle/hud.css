@@ -102,8 +102,9 @@
 .wb-b.dn{translate:0 4px;box-shadow:0 1px 0 rgba(20,26,66,.4)}.wb-b.on{background:var(--yellow)}.wb-b.no{opacity:.45}.wb-b.want{background:var(--yellow)}
 .wb-b b{position:absolute;right:-4px;top:-5px;min-width:26px;padding:0 5px;border-radius:13px;background:var(--navy);color:#fff;font-size:14px;line-height:26px;text-align:center}.wb-b b:empty{display:none}
 .wb-b-fire{--s:92px;--x:10px;--y:40px;background:rgba(255,107,87,.95);color:#fff}
-.wb-b-jump{--s:62px;--x:114px;--y:6px}.wb-b-aim{--s:58px;--x:112px;--y:80px}.wb-b-balloon{--s:54px;--x:64px;--y:146px}.wb-b-swap{--s:54px;--x:-2px;--y:146px;padding:9px}.wb-b-swap span{display:block;height:100%}.wb-b-swap.no{visibility:hidden}.wb-b-reload{--s:52px;--x:186px;--y:32px}
-@media (orientation:portrait){.wb-b-fire{--y:74px}.wb-b-jump{--y:40px}.wb-b-aim{--y:114px}.wb-b-balloon,.wb-b-swap{--y:180px}.wb-b-reload{--x:126px;--y:180px}
+.wb-b-jump{--s:62px;--x:114px;--y:6px}.wb-b-aim{--s:58px;--x:112px;--y:80px}.wb-b-balloon{--s:54px;--x:64px;--y:146px}.wb-b-swap{--s:54px;--x:-2px;--y:146px;padding:9px}.wb-b-swap span{display:block;height:100%}.wb-b-swap.no{visibility:hidden}.wb-b-reload{--s:52px;--x:180px;--y:80px}.wb-b-slide{--s:62px;--x:186px;--y:6px}
+.wb-b-slide.no{opacity:1;background:rgba(255,253,246,.42);color:rgba(42,49,96,.55)}.wb-b-slide.rest:before{content:"";position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(var(--yellow) var(--k,0deg),rgba(42,49,96,.35) 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(closest-side,#0000 calc(100% - 7px),#000 calc(100% - 6px))}
+@media (orientation:portrait){.wb-b-fire{--y:74px}.wb-b-jump{--y:40px}.wb-b-aim{--y:114px}.wb-b-balloon,.wb-b-swap{--y:180px}.wb-b-reload{--x:126px;--y:180px}.wb-b-slide{--x:40px;--y:4px}
  .wb-stick{translate:calc(var(--sl) + 78px) calc(100dvh - 130px - var(--sb))}
  .wb.touch .wb-frozen{top:calc(var(--st) + 162px)}
  .wb.touch .wb-top{top:calc(var(--st) + 58px)}.wb.touch .wb-feed{top:calc(var(--st) + 112px)}.wb-edge p{top:calc(var(--st) + 116px)}.wb-table{top:calc(var(--st) + 116px);max-height:calc(100% - 140px)}.wb.touch .wb-hp>div{width:clamp(48px,100vw - 242px,130px)}}
