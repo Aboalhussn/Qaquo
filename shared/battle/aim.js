@@ -1,5 +1,5 @@
 // Where a shot has to be sent so that it meets what the crosshair is on. Plain maths, no three.js.
-import { BODY } from './config.js';
+import { BODY, SLIDE, tallOf } from './config.js';
 import { SHOT_GRAVITY, sees } from './sim.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), hyp = Math.hypot;
 
@@ -12,7 +12,7 @@ export function solve(spec, m, p, out = { yaw: 0, pitch: 0 }) {
 export const flight = (spec, d) => (spec.instant ? 0 : spec.turn ? (spec.speed - Math.sqrt(Math.max(0, spec.speed * spec.speed - 2 * spec.turn * d))) / spec.turn : d / spec.speed);
 // Where a point on somebody walking at vx, vz will be when the shot arrives. An instant shot goes to where they are.
 export function meet(spec, m, p, vx, vz) {
-  if (spec.instant) return p; const v = hyp(vx, vz), k = v > BODY.sprint ? BODY.sprint / v : 1; let T = 0, x = p.x, z = p.z;
+  if (spec.instant) return p; const v = hyp(vx, vz), k = v > SLIDE.top ? SLIDE.top / v : 1; let T = 0, x = p.x, z = p.z;
   for (let i = 0; i < 4; i++) { T = Math.min(0.9, flight(spec, hyp(x - m.x, p.y - m.y, z - m.z))); x = p.x + vx * k * T; z = p.z + vz * k * T; }
   return { x, y: p.y, z };
 }
@@ -23,8 +23,8 @@ export function helped(spec, o, d, list, max = Infinity) {
   let best = null, least = 1; const flat = d.x * d.x + d.z * d.z; if (flat < 1e-6 || !spec.help) return null;
   for (const t of list) {
     const k = ((t.x - o.x) * d.x + (t.z - o.z) * d.z) / flat; if (k < 0.5 || k > max) continue; const side = hyp(o.x + d.x * k - t.x, o.z + d.z * k - t.z), y = o.y + d.y * k;
-    const gap = hyp(Math.max(0, side - BODY.radius), Math.max(0, t.y - y, y - t.y - BODY.height)), room = Math.min(HELP_MAX, Math.tan(spec.help * Math.PI / 180) * k); if (gap >= room * least) continue;
-    least = gap / room; best = { who: t, x: t.x, y: clamp(y, t.y + 0.55, t.y + 1.15), z: t.z };
+    const gap = hyp(Math.max(0, side - BODY.radius), Math.max(0, t.y - y, y - t.y - tallOf(t.flags))), room = Math.min(HELP_MAX, Math.tan(spec.help * Math.PI / 180) * k); if (gap >= room * least) continue;
+    least = gap / room; best = { who: t, x: t.x, y: clamp(y, t.y + 0.55, t.y + Math.min(1.15, tallOf(t.flags) * 0.75)), z: t.z };
   }
   return best;
 }

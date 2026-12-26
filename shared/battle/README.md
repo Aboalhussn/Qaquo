@@ -20,6 +20,8 @@ Where the shooter's page sends a shot: `solve(spec, m, point)` -> yaw, pitch; `m
 ## shared/battle/sim.js  (sim agent)
 - `newWalker(spawn)` -> `{ x, y, z, vx, vy, vz, yaw, pitch, ground: true, flags: 0 }`
 - `stepWalker(w, input, dt, arena)`; `input = { mx, mz, yaw, pitch, jump, sprint, aim }`, mx right, mz forward, both -1..1. Handles ground height, slopes, steps, walls, standing on low solids, the arena edge, water as slow ground. Never lets a walker sink, stick or pass through a wall, also at dt 0.1 and with knockback.
+- The slide (numbers: `SLIDE` in config.js): `input.slide` = the button is down; a new press starts one when `canSlide(w)` (on the ground, dry, faster than `from`, rested), also up to `buffer` seconds early. `w.slide` = seconds so far (0 = not sliding), `w.slideRest` = seconds until the next may start. It ends by itself (slow, `max`, water, a step too high, an edge, too steep a hill, a wall) or with a jump; `endSlide(w)` ends it from outside. While it lasts the walker has `WF.SLIDE`, can shoot but not use the sights, and is only `tallOf(flags)` high: hits, heads (`SLIDE.head`), splashes and `muzzle` follow. Walls are tested with the full height, so one can always stand up again. On the flat it covers no more ground than sprinting.
+- The server (`lowNow` in netlify/server/battle.js) takes WF.SLIDE only as long and as often as the rules allow, and remembers for each moment in `hist` whether somebody was low.
 - `push(w, x, y, z)` adds a knockback velocity.
 - `knock(w, h)` gives a walker the `px, py, pz` of a hurt event or of `damageAt`, the same as `push`.
 - `rayHit(arena, ox, oy, oz, dx, dy, dz, max)` -> `null | { t, x, y, z, nx, ny, nz }` against solids and ground (unit direction).

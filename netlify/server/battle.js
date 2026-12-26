@@ -1,12 +1,12 @@
 // The rules of one war match: lives, hits, score, crates, coming back. No sockets, timers or page here, so the
 // room server and src/battle/solo.js run the same code. Every time is in ms after the green light.
-import { RULES, TEAMS, BODY, WEAPONS, BALLOON, CRATES, SHOP, priceOf, CHARACTERS, WF, shotSpec } from '../../shared/battle/config.js';
+import { RULES, TEAMS, BODY, SLIDE, tallOf, WEAPONS, BALLOON, CRATES, SHOP, priceOf, CHARACTERS, WF, shotSpec } from '../../shared/battle/config.js';
 import { getArena } from '../../shared/battle/arenas.js';
 import { rayHit, standAt, sees, floorY, aimDirs, stepShot, damageAt } from '../../shared/battle/sim.js';
 
 const LAG = 300;                 // what a normal connection may add between the shooter's screen and here
 const SEEN = 750;                // a target may be hit where it stood this long ago: lag plus the smoothing on the shooter's screen
-const RUN = BODY.sprint * 1.12;  // m/s
+const RUN = BODY.sprint * 1.12, GLIDE = SLIDE.top * 1.06; // m/s on foot, and while sliding
 const num = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e5;
 const r2 = v => Math.round(v * 100) / 100, r5 = v => Math.round(v * 1e5) / 1e5;
 const segDist = (p, a, b) => {
@@ -51,7 +51,7 @@ export class Battle {
   place(p) {
     const s = this.pickSpawn(p), t = this.now; p.spawn = { x: s.x, y: s.y, z: s.z, yaw: s.yaw };
     Object.assign(p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, hp: RULES.hp, out: false, back: 0, item: 0, flags: 0, t: t - 1, hold: t, fixAt: -1e9, slack: 1.5, knock: 0, knockAt: -1e9, airAt: 0, solid: { x: s.x, y: s.y, z: s.z },
-      hurtAt: -1e9, healAt: 0, slowTill: 0, safeTill: t + RULES.safeMs, arms: { 0: { clip: WEAPONS[0].clip, spare: Infinity, next: -1e9, reload: 0 }, ...Object.fromEntries(p.own.map(w => [w, this.full(w)])) }, balloonAt: -1e9, armsAt: -1e9, hist: [[t, s.x, s.y, s.z]] });
+      hurtAt: -1e9, healAt: 0, slowTill: 0, safeTill: t + RULES.safeMs, arms: { 0: { clip: WEAPONS[0].clip, spare: Infinity, next: -1e9, reload: 0 }, ...Object.fromEntries(p.own.map(w => [w, this.full(w)])) }, balloonAt: -1e9, armsAt: -1e9, hist: [[t, s.x, s.y, s.z, 0]], low: 0, lowFree: -1e9, lowEnd: -1e9 });
   }
   full(w) { return { clip: WEAPONS[w].clip, spare: WEAPONS[w].clip * SHOP.extraClips, next: -1e9, reload: 0 }; }
   isSafe(p) { return !p.online || this.now < p.safeTill; }
@@ -66,7 +66,8 @@ export class Battle {
       if (d > 2 + RUN * Math.max(0, t - p.hold) / 1000 || Math.abs(up) > 4) return t - p.hold > 700 ? this.fix(p) : null;
       p.hold = null; p.t = Math.max(p.t, at - 100);
     }
-    const dt = Math.min(1500, at - p.t) / 1000, allow = p.slack + dt * RUN; if (t - p.knockAt > 2500) p.knock = 0;
+    let flags = u.flags & 255; if (flags & WF.SLIDE && !this.lowNow(p, at)) flags &= ~WF.SLIDE;
+    const dt = Math.min(1500, at - p.t) / 1000, allow = p.slack + dt * (flags & WF.SLIDE || at - p.lowEnd < 120 ? GLIDE : RUN); if (t - p.knockAt > 2500) p.knock = 0;
     if (d > allow + p.knock || up > dt * 11 + 1.2 + p.knock) return this.fix(p);
     const a = this.arena; if (Math.hypot(u.x - a.x, u.z - a.z) > a.r + 1.5 || u.y < floorY(a, u.x, u.z) - 1.5) return this.fix(p);
     if (d > 0.05 && d < 2) { const h = rayHit(a, p.x, p.y + 1, p.z, (u.x - p.x) / d, 0, (u.z - p.z) / d, d); if (h && Math.abs(h.ny) < 0.3 && Math.abs(up) < 0.6) return this.fix(p); } // through a wall
@@ -74,10 +75,13 @@ export class Battle {
     if (h || u.y < p.y - 0.25 || !p.airAt) { p.airAt = h ? 0 : p.airAt && u.y >= p.y - 0.25 ? p.airAt : t || 1; if (h) { p.solid.x = u.x; p.solid.y = u.y; p.solid.z = u.z; } }
     else if (t - p.airAt > (t - p.knockAt < 4000 ? 3500 : 1800)) { p.x = p.solid.x; p.y = p.solid.y; p.z = p.solid.z; p.airAt = 0; return this.fix(p); }
     if (d > allow) p.knock -= d - allow; p.slack = Math.max(0, Math.min(2.5, allow - d));
-    p.x = u.x; p.y = u.y; p.z = u.z; p.yaw = u.h || 0; p.pitch = u.v || 0; p.t = at; p.flags = u.flags & 255; p.item = p.arms[u.item] || (u.item === BALLOON.id && p.balloons) ? u.item : 0;
-    p.hist.push([t, p.x, p.y, p.z]); while (p.hist.length > 2 && p.hist[1][0] < t - SEEN) p.hist.shift();
+    p.x = u.x; p.y = u.y; p.z = u.z; p.yaw = u.h || 0; p.pitch = u.v || 0; p.t = at; p.flags = flags; if (!(flags & WF.SLIDE) && p.low) this.lowOver(p, at); p.item = p.arms[u.item] || (u.item === BALLOON.id && p.balloons) ? u.item : 0;
+    p.hist.push([t, p.x, p.y, p.z, p.flags & WF.SLIDE]); while (p.hist.length > 2 && p.hist[1][0] < t - SEEN) p.hist.shift();
     return null;
   }
+  // Somebody says they slide: only as long and as often as the rules let anybody, so nobody stays small or fast. Packets come every 50 ms and the net bends time a little.
+  lowNow(p, at) { if (!p.low) { if (at < p.lowFree) return false; p.low = at || 1; } if (at - p.low > SLIDE.max * 1000 + 250) { this.lowOver(p, at); p.lowFree = at + SLIDE.rest * 1000; return false; } return true; }
+  lowOver(p, at) { p.low = 0; p.lowEnd = at; p.lowFree = Math.max(p.lowFree, at + SLIDE.rest * 1000 - 200); }
   fix(p) { const t = this.now; p.hold = t; if (t - p.fixAt < 250) return null; p.fixAt = t; p.slack = 1; p.fixes = (p.fixes || 0) + 1; return { x: p.x, y: p.y, z: p.z, h: p.yaw }; }
   // ---- what a client asks for. Anything odd is ignored.
   ask(id, m) {
@@ -142,15 +146,15 @@ export class Battle {
     if (!A) return;
     let q = Number.isInteger(m.target) ? this.players.get(m.target) : null, was = null;
     if (q) { // near a place where the target was a moment ago?
-      let near = BODY.radius + 0.95 + (spec.fat || 0); for (const h of q.hist) { const d = Math.hypot(h[1] - m.x, h[3] - m.z); if (d < near && m.y > h[2] - 0.6 && m.y < h[2] + BODY.height + 0.6) { near = d; was = h; } }
+      let near = BODY.radius + 0.95 + (spec.fat || 0); for (const h of q.hist) { const d = Math.hypot(h[1] - m.x, h[3] - m.z); if (d < near && m.y > h[2] - 0.6 && m.y < h[2] + tallOf(h[4]) + 0.6) { near = d; was = h; } }
       if (!was || q.out || this.isSafe(q) || !this.enemy(p, q)) q = null;
     }
     if (!q && !spec.splash) return;
     const stop = Math.hypot(end.x - m.x, end.y - m.y, end.z - m.z) < 1.3; if (!q && !stop && !(m.target >= 0)) return; // a splash on the ground is where the shot ends
     s.hits--; const l = Math.hypot(B.x - A.x, B.y - A.y, B.z - A.z) || 1, dx = (B.x - A.x) / l, dy = (B.y - A.y) / l, dz = (B.z - A.z) / l;
-    const hit = !q && stop ? { x: end.x, y: end.y, z: end.z, nx: end.nx ?? 0, ny: end.ny ?? 1, nz: end.nz ?? 0, target: -1, head: false, dx, dy, dz } : { x: m.x, y: m.y, z: m.z, nx: -dx, ny: -dy, nz: -dz, target: q ? q.id : -1, head: !!q && m.head === true && m.y > was[2] + 1.2, dx, dy, dz };
-    if (q) this.hurt(q, p, s, spec, hit, { id: q.id, x: was[1], y: was[2], z: was[3], team: q.team, flags: 0 });
-    if (spec.splash) for (const o of [...this.players.values()]) if (o !== q && !o.out && !this.isSafe(o) && (o === p || this.enemy(p, o)) && Math.hypot(o.x - hit.x, o.z - hit.z) < spec.splash + 1.5) this.hurt(o, p, s, spec, hit, { id: o.id, x: o.x, y: o.y, z: o.z, team: o.team, flags: 0 });
+    const hit = !q && stop ? { x: end.x, y: end.y, z: end.z, nx: end.nx ?? 0, ny: end.ny ?? 1, nz: end.nz ?? 0, target: -1, head: false, dx, dy, dz } : { x: m.x, y: m.y, z: m.z, nx: -dx, ny: -dy, nz: -dz, target: q ? q.id : -1, head: !!q && m.head === true && m.y > was[2] + (was[4] ? SLIDE.head - 0.1 : 1.2), dx, dy, dz };
+    if (q) this.hurt(q, p, s, spec, hit, { id: q.id, x: was[1], y: was[2], z: was[3], team: q.team, flags: was[4] });
+    if (spec.splash) for (const o of [...this.players.values()]) if (o !== q && !o.out && !this.isSafe(o) && (o === p || this.enemy(p, o)) && Math.hypot(o.x - hit.x, o.z - hit.z) < spec.splash + 1.5) this.hurt(o, p, s, spec, hit, { id: o.id, x: o.x, y: o.y, z: o.z, team: o.team, flags: o.flags & WF.SLIDE });
   }
   hurt(q, by, s, spec, hit, body) {
     const h = damageAt(spec, hit, body, this.arena); if (!h || !(h.dmg > 0) || q.out) return;

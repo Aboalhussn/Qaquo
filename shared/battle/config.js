@@ -8,6 +8,11 @@ export const RULES = {
 };
 export const TEAMS = [{ id: 0, name: 'المرجاني', color: 0xff6b57 }, { id: 1, name: 'الفيروزي', color: 0x18b7a6 }];
 export const BODY = { radius: 0.42, height: 1.75, eye: 1.55, step: 0.45, speed: 6.4, sprint: 8.6, aimSpeed: 3.6, accel: 48, airAccel: 14, gravity: 22, jump: 7.6, maxSlope: 1.15 };
+// Sliding: one press, one slide. It starts with the speed one has plus `boost` (never over `speed`), then the ground takes `drag` m/s every second, so on
+// the flat it is no faster than sprinting the same way: it is for getting low and into cover, not for travelling. Downhill it runs on (up to `top`, `max` seconds).
+// from = speed needed (a frozen player is too slow), end = speed that ends it, min = seconds before that counts, rest = seconds before the next one, turn = rad/s the
+// stick can bend the way, buffer = a press this long before landing still counts. height, eye, muzzle, head: the body while low (metres over the feet).
+export const SLIDE = { speed: 11.4, boost: 4.2, drag: 5.6, from: 3.4, end: 5, min: 0.3, max: 2.2, rest: 1.1, turn: 1.7, top: 12.5, buffer: 0.3, wet: 16, height: 1.02, eye: 0.98, muzzle: 0.84, head: 0.66 };
 // speed m/s, drop = share of gravity, spread in radians, dmg per hit, splash radius in metres, push m/s, rate shots per second, clip shots, reload ms.
 // instant = the whole way (speed x life metres) is flown at the moment of the shot, like the guns of other war games: what the crosshair is on is hit;
 // the bolt of light that follows is only for the eyes. The others fly, and the shooter's page sends them to where the target will be (aim.js).
@@ -54,4 +59,5 @@ export const CHARACTERS = [
   { id: 3, key: 'baker', name: 'الخبّاز' }, { id: 4, key: 'mechanic', name: 'الفيترچي' }, { id: 5, key: 'gamer', name: 'الگيمر' },
 ];
 // Bits in a walker's flags (0-255), sent in the normal car packet.
-export const WF = { AIR: 1, SPRINT: 2, AIM: 4, FIRE: 8, RELOAD: 16, OUT: 32, SAFE: 64 };
+export const WF = { AIR: 1, SPRINT: 2, AIM: 4, FIRE: 8, RELOAD: 16, OUT: 32, SAFE: 64, SLIDE: 128 };
+export const tallOf = flags => (flags & WF.SLIDE ? SLIDE.height : BODY.height); // how high somebody reaches now
