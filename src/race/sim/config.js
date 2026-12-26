@@ -16,6 +16,7 @@ export const KART = {
 export const SURFACE = {
   road: { speed: 1, grip: 1 }, shoulder: { speed: 0.82, grip: 0.9 }, path: { speed: 0.8, grip: 0.9 }, dirt: { speed: 0.72, grip: 0.8 },
   sand: { speed: 0.62, grip: 0.75 }, grass: { speed: 0.6, grip: 0.75 }, rock: { speed: 0.6, grip: 0.85 },
+  ice: { speed: 1.03, grip: 0.3 },     // frozen lakes: fast, but the kart follows the nose late
   water: { speed: 0.3, grip: 0.4, respawn: true },
 };
 

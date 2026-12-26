@@ -1,6 +1,6 @@
 import { WebSocketServer } from 'ws';
 import { CFG, COLORS, FLAG } from '../../shared/config.js';
-import { TRACK, groundAt } from '../../shared/layout.js';
+import { layoutOf } from '../../shared/race/index.js';
 import { readUp, packSnap } from '../../shared/protocol.js';
 import { RULES, TEAMS, CHARACTERS } from '../../shared/battle/config.js';
 import { PLACES, isPlace } from '../../shared/places/index.js';
@@ -197,10 +197,12 @@ class Room {
     if (m.t === 'cfg' && host && this.state !== 'racing') { if (CFG.lapChoices.includes(m.laps)) this.laps = m.laps;
       if (m.kind === 'race' || m.kind === 'war' || m.kind === 'paint') this.kind = m.kind; if (RULES.modes.includes(m.mode)) this.mode = m.mode; if (isPlace('race', m.track)) this.track = m.track; if (isPlace('war', m.arena)) this.arena = m.arena; if (isPlace('paint', m.map)) this.map = m.map; if (RULES.minutes.includes(m.minutes)) this.minutes = m.minutes;
       if (PAINT.minutes.includes(m.pminutes)) this.pminutes = m.pminutes; if (m.size === 0 || PAINT.sizes.includes(m.size)) this.size = m.size; if (typeof m.skill === 'number' && m.skill >= 0 && m.skill <= 1) this.skill = m.skill; return this.sync(); }
+    if (m.t === 'has') { if (typeof m.track !== 'string') return; p.has = m.track.slice(0, 24); this.go(); return; }
     if (m.t === 'start' && host && this.state !== 'racing') return this.start();
     if (m.t === 'end' && host && this.state === 'racing' && this.now() > this.startAt) { if (this.paint) { this.paint.now = this.clock(); this.paint.whistle(); } else this.endAt = this.now(); return; } // the host may stop a race
     if (m.t === 'lobby' && host && this.state === 'results') { this.state = 'lobby'; return this.sync(); }
   }
+  allHave(here) { const id = layoutOf(this.track).id; return here.every(p => id === 'island' || p.has === id); }
   start() {
     const here = [...this.players.values()].filter(p => p.client);
     if (!here.length) return;
@@ -208,16 +210,20 @@ class Room {
     this.battle = null; this.lastWar = null;
     this.state = 'racing'; this.raceNo++; this.startAt = this.now() + CFG.countdownMs; this.firstFin = 0; this.endAt = 0; this.evNo = 0;
     for (const p of this.players.values()) p.racing = false;
+    // Phones that still have to build the track get time for it; the green light comes as soon as everybody has it.
+    this.road = layoutOf(this.track); if (!this.allHave(here)) { this.startAt = this.now() + CFG.trackWaitMs; this.waiting = true; } else this.waiting = false;
     // Last race's winner starts at the back, which keeps rematches close.
     here.sort((a, b) => (b.lastPos ?? 1.5) - (a.lastPos ?? 1.5) || a.id - b.id);
     this.grid = {};
     here.forEach((p, k) => {
-      const g = TRACK.grid(k), h = Math.atan2(-Math.sin(g.h), -Math.cos(g.h)); this.grid[p.id] = k;
-      Object.assign(p, { racing: true, x: g.x, y: g.y, z: g.z, h, v: 0, steer: 0, item: 0, flags: 0, i: g.i, prog: g.prog, maxProg: 0, t: -CFG.countdownMs, fin: 0, lapTimes: [], lapAt: 0, pos: k + 1 });
+      const g = this.road.TRACK.grid(k), h = Math.atan2(-Math.sin(g.h), -Math.cos(g.h)); this.grid[p.id] = k;
+      Object.assign(p, { racing: true, x: g.x, y: g.y, z: g.z, h, v: 0, steer: 0, item: 0, flags: 0, i: g.i, prog: g.prog, maxProg: 0, t: -CFG.trackWaitMs, fin: 0, lapTimes: [], lapAt: 0, pos: k + 1 });
     });
     this.all({ t: 'start', race: this.raceInfo(), room: this.info() });
     this.run();
   }
+  // Everybody has the track now: the usual countdown from here
+  go() { if (!this.waiting || this.state !== 'racing' || this.battle) return; const at = this.now() + CFG.countdownMs; if (at >= this.startAt || !this.allHave([...this.players.values()].filter(p => p.racing && p.client))) return; this.waiting = false; this.startAt = at; for (const p of this.players.values()) p.t = -CFG.countdownMs; this.all({ t: 'at', no: this.raceNo, at }); }
   onState(p, buf) {
     if (this.state !== 'racing' || !p.racing) return;
     const u = readUp(new DataView(buf.buffer, buf.byteOffset, buf.byteLength));
@@ -228,9 +234,9 @@ class Room {
     if (u.t <= p.t) return;
     if (p.fin) { if (Math.hypot(u.x - p.x, u.z - p.z) < (u.t - p.t) * 0.085 + 12) Object.assign(p, { x: u.x, y: u.y, z: u.z, h: u.h, v: u.v, steer: u.steer, flags: u.flags | FLAG.FINISHED, t: u.t }); return; } // rolls out after the line, only for show
     if (u.t < 0) { p.t = u.t; return; } // nobody moves before the green light
-    const T = TRACK, dist = Math.hypot(u.x - p.x, u.z - p.z), dt = Math.min(2000, u.t - Math.max(0, p.t));
+    const T = this.road.TRACK, dist = Math.hypot(u.x - p.x, u.z - p.z), dt = Math.min(2000, u.t - Math.max(0, p.t));
     if (dist > dt * 0.085 + 12) { this.to(p, { t: 'fix', x: p.x, y: p.y, z: p.z, h: p.h }); p.t = u.t; return; }
-    const q = groundAt(u.x, u.z, p.i), was = p.prog, before = p.t;
+    const q = this.road.groundAt(u.x, u.z, p.i), was = p.prog, before = p.t;
     p.prog += T.wrap(q.s - ((p.prog % T.length) + T.length) % T.length);
     Object.assign(p, { x: u.x, y: u.y, z: u.z, h: u.h, v: u.v, steer: u.steer, item: u.item, flags: u.flags, i: q.i, t: u.t });
     if (p.prog > p.maxProg) {
@@ -276,10 +282,10 @@ class Room {
   }
   toLobby() { this.stop(); this.battle = null; for (const p of this.players.values()) p.racing = false; this.state = 'lobby'; this.sync(); }
   stop() { clearInterval(this.loop); this.loop = null; }
-  dropped(p) { p.client = null; this.war?.online(p.id, false); p.offSince = this.now(); this.pickHost(); this.sync(); }
+  dropped(p) { p.client = null; p.has = null; this.go(); this.war?.online(p.id, false); p.offSince = this.now(); this.pickHost(); this.sync(); }
   leave(p) {
     if (p.client) { p.client.room = p.client.p = null; p.client = null; }
-    this.players.delete(p.id); this.war?.remove(p.id); if (this.state !== 'racing') this.balance(); if (this.grid) delete this.grid[p.id]; this.pickHost(); this.sync();
+    this.players.delete(p.id); this.war?.remove(p.id); if (this.state !== 'racing') this.balance(); if (this.grid) delete this.grid[p.id]; this.pickHost(); this.sync(); this.go();
     if (!this.players.size) this.emptySince = this.now();
   }
   pickHost() {

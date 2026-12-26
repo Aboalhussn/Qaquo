@@ -28,7 +28,7 @@ export function createHud({ root = document.body, lang, on = {}, track = null, k
   const info = el('div', 'qr-info', '<div class="qr-lap"><span></span><span class="num"></span></div><div class="qr-time"><span class="num"></span></div>', id);
   const [lapWord, lapN] = info.children[0].children, clock = info.children[1].children[0];
   const side = el('div', 'qr-side', '', top), mapBox = el('div', 'qr-mapbox', '', side);
-  const map = track ? createMinimap(mapBox, track) : null;
+  let map = track ? createMinimap(mapBox, track) : null;
   const speed = el('div', 'qr-speed', '<span class="num"></span><span></span>', mapBox), [speedN, speedU] = speed.children;
   const pauseB = cell ? null : el('button', 'qr-pause', pauseIcon, side);
   const itemBox = el('div', 'qr-itembox', '', race), slot = createItemSlot(itemBox, { own: cell }), feedSlot = cell ? slot.set : feedItemSlots;
@@ -166,6 +166,7 @@ export function createHud({ root = document.body, lang, on = {}, track = null, k
     update, show,
     place(q, W, H) { const w = q.w * W, h = q.h * H; wrap.style.cssText = `left:${q.x * 100}%;top:${q.y * 100}%;width:${q.w * 100}%;height:${q.h * 100}%;--qu:${(0.94 * Math.max(0.6, Math.min(0.5 + h / 720, 0.5 + w / 1480, w / 400, 2))).toFixed(3)}px`; },
     setLang(l) { changeLang(l); },
+    setTrack(t) { mapBox.querySelector('.qr-map')?.remove(); map = createMinimap(mapBox, t); mapBox.prepend(mapBox.querySelector('.qr-map')); },
     setThumbs(th) { ctx.thumbs = th; if (screen === 'menu' || screen === 'results') words(); },
     get paused() { return !!paused; },
     dispose() {

@@ -14,6 +14,7 @@ const BOOST_COLOR = { item: 0xff6a1f, strip: 0x35b6ff, trick: 0x19e3c2, rocket: 
 const DIRT = {
   grass: { dust: 0xb9cf86, chunk: 0x4fa82e, chunk2: 0xb4e86a, rate: 70, alpha: 0.42 }, dirt: { dust: 0xc79a6a, chunk: 0x8a5a34, chunk2: 0xa87446, rate: 48, alpha: 0.72 },
   sand: { dust: 0xeed59c, chunk: 0xd9b873, chunk2: 0xf4e2b4, rate: 46, alpha: 0.78 }, rock: { dust: 0xc4c0ba, chunk: 0x7d7a78, chunk2: 0xa5a19c, rate: 44, alpha: 0.5 },
+  ice: { dust: 0xeaf8ff, chunk: 0xc9ecff, chunk2: 0xffffff, rate: 14, alpha: 0.35 },
   water: { dust: 0xdff6ff, chunk: 0x8fdcff, chunk2: 0xffffff, rate: 46, alpha: 0.6 }, shoulder: { dust: 0xd6cabb, chunk: 0x9b8f86, chunk2: 0xb8ada2, rate: 5, alpha: 0.4 },
 };
 // Kart-space anchors (+x side), used when a vehicle brings no rig of its own

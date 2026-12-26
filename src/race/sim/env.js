@@ -7,7 +7,7 @@ const plain = p => ({ x: p.x, y: p.y, z: p.z });
 // track = world.track.data; the rest comes straight from createWorld's result (or shared/layout.js on a server).
 // If the world has its own boost pads and ramps, those are used; otherwise the ones in features.js,
 // and then `ownFeatures` is true and render/featureViews.js draws them.
-export function createEnv({ track, groundAt = null, confine = null, walls = [], startSlots = null, pickupSpots = null, boosts = null, ramps = null, shortcuts = [], features = FEATURES }) {
+export function createEnv({ track, groundAt = null, confine = null, walls = [], startSlots = null, pickupSpots = null, boosts = null, ramps = null, shortcuts = [], movers = [], features = FEATURES }) {
   const ownFeatures = !boosts && !ramps;
   const base = groundAt ?? ((x, z, hint = -1) => {
     const q = track.nearest(x, z, hint, 14), ad = Math.abs(q.d);
@@ -46,8 +46,11 @@ export function createEnv({ track, groundAt = null, confine = null, walls = [], 
   const slots = (startSlots ?? Array.from({ length: 8 }, (_, k) => { const p = track.grid(k); return { position: p, heading: Math.atan2(-Math.sin(p.h), -Math.cos(p.h)) }; }))
     .map(s => ({ ...plain(s.position), heading: s.heading }));
   const spots = (pickupSpots ?? Array.from({ length: 36 }, (_, i) => { const p = track.at(track.length * ((Math.floor(i / 4) + 0.6) / 9), [-4.8, -1.6, 1.6, 4.8][i % 4]); return { x: p.x, y: p.y + 1, z: p.z }; })).map(plain);
-  return { track, ground, keepIn, walls, wallsNear, slots, spots, features: list, ownFeatures };
+  return { track, ground, keepIn, walls, wallsNear, slots, spots, features: list, ownFeatures, movers };
 }
+// The rules' view of a track from shared/race alone, without a drawn world (tests, tools).
+export const envOfLayout = (L, walls = []) => createEnv({ track: L.TRACK, groundAt: L.groundAt, confine: L.confine, walls, boosts: L.BOOSTS, ramps: L.RAMPS, shortcuts: L.CUTS, movers: L.movers,
+  pickupSpots: L.ITEM_ROWS.flatMap(s => L.ITEM_LANES.map(d => { const p = L.TRACK.at(s, d); return { x: p.x, y: p.y + 1, z: p.z }; })) });
 // Kart heading (0 = -Z, + = left) of the road direction at lap distance s.
 export function roadHeading(track, s) { const h = track.at(s).h; return Math.atan2(-Math.sin(h), -Math.cos(h)); }
 export const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));

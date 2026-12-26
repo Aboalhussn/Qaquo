@@ -13,16 +13,20 @@ export function createOnline(net, mode) {
   function begin(race) {
     if (!race || (race.kind ?? 'race') !== 'race' || race.slot === undefined) return end(); // a war, or watching: the lobby stays up
     if (active && race.no === no && race.late) return back(race);
+    if (!mode.has(race.track)) { const no = race.no; end(); mode.load(race.track).then(ok => { if (ok) { net.ready(race.track); if (net.race?.no === no && net.race.kind === 'race') begin(net.race); } else again(no); }).catch(e => { console.warn("track", e); again(no); }); return; }
+    net.ready(race.track);
     const who = id => net.room.players.find(p => p.id === id);
     const players = Object.entries(race.grid).map(([id, slot]) => ({ id: +id, slot, name: who(+id)?.name ?? '', kart: KART_BY_COLOR[who(+id)?.color], remote: +id !== net.me }));
     for (const p of players) p.kart ??= KART_BY_COLOR.find(k => !players.some(q => q.kart === k)); // never two of the same
-    inbox = []; active = true; no = race.no;
+    inbox = []; active = true; no = race.no; tries = 0;
     mode.start({ track: race.track, laps: race.laps, seed: (race.no * 7919 + net.me * 104729 + 1) >>> 0, localId: net.me, online: true, players });
     const st = mode.sim.state, k = mine(); st.clock = Math.min(-STEP, net.raceTime() / 1000);
     if (race.me) { place(k, race.me); k.progress = race.me.prog; k.lap = race.me.laps.length; k.bestLap = k.lap ? Math.min(...race.me.laps) / 1000 : null; }
     marks(race);
     mode.resnap();
   }
+  // Something else came between (the line dropped, another choice): as long as that race still runs without us, try once more.
+  let tries = 0; const again = no => { if (++tries > 6) return; setTimeout(() => { if (!active && net.race?.no === no && (net.race.kind ?? 'race') === 'race' && net.race.slot !== undefined) begin(net.race); }, 400); };
   // The line came back during the same race: keep driving, and take what we missed. Too far from where the room saw us: it sends 'fix'.
   function back(race) { const k = mine(); if (race.me) { k.lap = race.me.laps.length; k.bestLap = k.lap ? Math.min(...race.me.laps) / 1000 : null; } marks(race); }
   function marks(race) {
@@ -43,6 +47,8 @@ export function createOnline(net, mode) {
   });
   on('finish', m => { if (!active) return; const k = mode.sim.state.karts.find(q => q.id === m.id); if (!k) return; k.finished = true; k.finishTime = m.ms / 1000; k.place = m.pos; mode.push({ type: 'finish', kart: k.id, place: m.pos, time: k.finishTime }); });
   function end() { if (active) { active = false; mode.stop(); mode.hud.show('none'); } }
+  // In the lobby the chosen track is fetched already, so the race starts without a wait.
+  let soon = 0; on('room', r => { clearTimeout(soon); if (r.kind === 'race' && r.state !== 'racing') soon = setTimeout(() => { if (net.room?.kind !== 'race' || net.room.state === 'racing' || net.room.track !== r.track) return; if (mode.has(r.track)) return net.ready(r.track); mode.load(r.track, true).then(ok => ok && net.ready(r.track)).catch(() => {}); }, 900); });
   on('results', end); on('left', end); on('room', r => { if (r.state !== 'racing') end(); });
   begin(net.race);                                                   // it started while the page was still loading
 

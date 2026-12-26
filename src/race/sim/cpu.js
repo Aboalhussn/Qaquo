@@ -245,6 +245,13 @@ function dodge(k, ai, state, env, v) {
     if (o.d + s * 2.4 > room || o.d + s * 2.4 < -room) s = -s;
     want = s * (3.3 - Math.min(2.2, Math.abs(side))) * mix(1.15, 0.85, ai.bold);
   }
+  for (const m of env.movers) {                                  // animals, dust devils and the like
+    const p = m.at(state.clock); if (!p.on) continue;
+    const gap = env.track.wrap(p.s - k.s); if (gap < -1.5 || gap > Math.max(24, v * 1.1)) continue;
+    const lateral = (v > 6 ? m.at(state.clock + Math.min(gap / v, 1.2)) : p).d, side = lateral - k.d, need = m.r + 1.9; if (Math.abs(side) > need) continue;
+    const room = env.track.half - 1.2; let s = side > 0 ? -1 : 1; if (lateral + s * need > room || lateral + s * need < -room) s = -s;
+    want = s * (need + 0.5) * mix(0.8, 1.1, ai.skill);
+  }
   ai.dodge += clamp(want - ai.dodge, -0.12, 0.12);
   return ai.dodge;
 }
