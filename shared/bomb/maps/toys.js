@@ -3,7 +3,7 @@
 // wooden train. x to the right, z towards the south. Layout 'b' takes the easy ways away.
 import { Plan } from '../../battle/maps/plan.js';
 import { RULES } from '../config.js';
-export const R = 25, SX = 0, SZ = -1.6, L1 = 2.9, L2 = 5.65, L3 = 8.4, BED = 4.1, DESK = 5.2, CHEST = 6.3, CUBE = 2, AT = { bed: [-19.4, -1.5], desk: [-1, -17], chest: [17.6, -1], train: [8.4, 17], bag: [15.6, 9.6], castle: [-10.2, 17.2] };
+export const R = 25, SX = 0, SZ = -1.6, L1 = 2.9, L2 = 5.65, L3 = 8.4, BED = 4.1, DESK = 5.2, CHEST = 6.3, CUBE = 2, AT = { bed: [-19.4, -1.5], desk: [-1, -17], chest: [17.6, -1], train: [7, 17], bag: [15.6, 9.6], castle: [-10.2, 17.2] };
 export default function toys(layout) {
   const P = new Plan({ id: 'toys', r: R }), hard = layout === 'b', pads = []; P.extra.pads = pads;
   const box = (x, z, w, d, y, h, t, o = {}) => P.box(x, z, w, d, y, h, { t, ...o }), pad = (x, z, v) => { box(x, z, 1.7, 1.7, -0.2, 0.6, 'drum', { pad: true }); pads.push({ x, y: 0.4, z, r: 0.95, v }); };
@@ -17,7 +17,8 @@ export default function toys(layout) {
   books(4.3, 1.15, 2.6, 1.7, -0.2, 1.65, { at: S, seed: 1 }); if (!hard) books(4.4, -4.3, 2.4, 1.6, -0.2, 1.65, { at: S, seed: 2 }); // steps to the first board
   books(0, -2.62, 2.5, 1.5, L1, 1.35, { at: S, seed: 3 }); box(3.3, -2.62, 1.6, 1.5, L2, 1.35, 'tin', { at: S }); books(-5.3, -2.5, 1.7, 1.5, L3, 1.15, { at: S, seed: 4 });
   box(-1.3, SZ, 3, 1.1, L3, 4.6, 'shaft', { at: S, clock: true });
-  ramp(-10.35, SZ, 1.4, 7.6, BED, L3, [1, 0], 'chute', { thick: 0.2, at: AT.bed }); // the marble run: from the clock down onto the bed
+  ramp(-10.35, SZ, 1.4, 7.6, BED, L3, [1, 0], 'chute', { thick: 0.2, at: AT.bed }); // the marble run: from the clock down onto the bed, on two towers of toy blocks
+  for (const u of [-0.42, 0.6]) box(-10.35 + u * 3.8, SZ, 0.5, 0.5, -0.2, 6.2 + u * 2.15, 'column', { kind: 'tower', u, at: AT.bed });
   // ---- the bed in the west: a high frame, three gaps to slide under it, a blanket hanging down in the south, a headboard in the north
   const B = AT.bed, bed = (...a) => box(...a.slice(0, 7), { at: B, how: 'crush', ...a[7] }); bed(B[0], B[1], 11, 14, 2.35, BED - 2.35, 'mattress');
   for (const z of [-8.15, -3.72, 0.72, 5.15]) bed(-14.25, z, 0.7, 0.7, -0.2, 2.55, 'bedleg'); for (const z of [-5.94, -1.5, 2.94]) bed(-14.25, z, 0.4, 3.8, 1, 1.35, 'gatebar', { kind: 'rail' });
@@ -36,7 +37,7 @@ export default function toys(layout) {
   // ---- letter cubes in the south west: a stair of three, six metres high
   const K = AT.castle, cube = (x, z, k, l, o = {}) => box(x, z, CUBE, CUBE, k * CUBE - (k ? 0 : 0.2), CUBE + (k ? 0 : 0.2), 'cube', { l, ...o }); [[-12.2, 0], [-10.2, 1], [-8.2, 2]].forEach(([x, l]) => cube(x, 17.2, 0, l, { at: K })); cube(-12.2, 17.2, 1, 3, { at: K }); cube(-10.2, 17.2, 1, 4, { at: K }); cube(-12.2, 17.2, 2, 5, { at: K }); if (!hard) cube(-6, 18.4, 0, 6);
   // ---- the wooden train in the south
-  const Z = AT.train[1], train = (...a) => box(...a.slice(0, 7), { at: AT.train, how: 'drive', dir: [-1, 0], ...a[7] }); train(2.9, Z, 4.6, 2.2, 0.3, 1.75, 'loco'); train(1.35, Z, 0.55, 0.55, 2.05, 1, 'post', { kind: 'chimney' }); train(4.3, Z, 1.8, 2.3, 2.05, 1.05, 'cab'); train(8.5, Z, 4.4, 2.3, 0.3, 1.2, 'wagon', { tint: 0 }); train(8.9, Z, 2.4, 1.7, 1.5, 1.1, 'load'); train(13.9, Z, 4.4, 2.3, 0.3, 1.3, 'wagon', { tint: 1 });
+  const Z = AT.train[1], train = (x, ...a) => box(x - 1.4, ...a.slice(0, 6), { at: AT.train, how: 'drive', dir: [-1, 0], ...a[6] }); /* behind the last wagon there is a way through along the fence */ train(2.9, Z, 4.6, 2.2, 0.3, 1.75, 'loco'); train(1.35, Z, 0.55, 0.55, 2.05, 1, 'post', { kind: 'chimney' }); train(4.3, Z, 1.8, 2.3, 2.05, 1.05, 'cab'); train(8.5, Z, 4.4, 2.3, 0.3, 1.2, 'wagon', { tint: 0 }); train(8.9, Z, 2.4, 1.7, 1.5, 1.1, 'load'); train(13.9, Z, 4.4, 2.3, 0.3, 1.3, 'wagon', { tint: 1 });
   for (const x of [2.9, 8.5, 13.9]) train(x, Z, 4, 1.7, -0.2, 0.52, 'under'); for (const x of [5.75, 11.2]) train(x, Z, 1.2, 0.6, 0, 0.4, 'hook');
   // ---- the school bag in the south east lies open on both sides: one slides right through
   const G = AT.bag, bag = (...a) => box(...a.slice(0, 7), { at: G, how: 'crush', ...a[7] }); for (const s of [-1, 1]) bag(G[0] + s * 2.25, G[1], 0.9, 4.6, -0.2, 1.5, 'bagside', { s }); bag(G[0], G[1], 5.4, 4.6, 1.28, 1.42, 'belt', { kind: 'bag' });
@@ -51,13 +52,13 @@ export default function toys(layout) {
   pad(-11.7, -4.4, 11.8); pad(-14.6, 14.4, 12.2); if (!hard) pad(11.9, 6.3, 11.8);
   // the fence around it all
   const n = 26; for (let k = 0; k < n; k++) { const a = (k + 0.5) / n * Math.PI * 2; P.box(Math.sin(a) * (R + 0.2), Math.cos(a) * (R + 0.2), 6.4, 0.9, -1, 6.4, { t: 'rim', rot: a, k }); }
-  for (const [x, z] of [[-9.6, 10.6], [6.2, 11.6], [21.4, 4.6], [11.4, -10.6], [-10.4, -11], [20.4, -10.6], [0.4, 21], [9, 2.9]]) P.spawn(x, z);
+  for (const [x, z, yaw] of [[-9.6, 10.6], [6.2, 11.6], [20, 5.9, Math.PI / 2], [11.4, -10.6], [-10.4, -11], [20.4, -10.6], [-3, 21], [9, 2.9]]) P.spawn(x, z, yaw);
   // ---- the last twenty seconds: whatever reaches out of the small circle falls, the furthest first. Pieces with the same `at` go together.
   const reach = new Map(), key = b => (b.at ? b.at.join() : `${b.x},${b.z}`);
   for (const b of P.items) { const c = Math.abs(Math.cos(b.rot)), s = Math.abs(Math.sin(b.rot)); reach.set(key(b), Math.max(reach.get(key(b)) || 0, Math.hypot(Math.abs(b.x) + b.hx * c + b.hz * s, Math.abs(b.z) + b.hz * c + b.hx * s))); }
   for (const b of P.items) { const d = reach.get(key(b)); b.wave = b.t === 'rim' || d < RULES.small - 0.9 ? 0 : d > 22.2 ? 1 : d > 18 ? 2 : 3; }
   // stars: high places only. boxes: on the ground, about as far from each other as from the middle
-  const top = (x, z, y) => ({ x, z, y: P.top(x, z, y) }), out = P.finish(), stars = [[1.4, SZ, L3], [-5.3, -2.5, L3 + 1.15], [-4.3, SZ, L2], [5.4, SZ, L2], [-4.3, SZ, L1], [-17.6, -7.1, BED + 1.05], [-18.6, 2.6, BED], [-21.5, -4, BED], [2.4, -15.6, DESK], [-4.6, -17, DESK], [16.6, 2.4, CHEST], [18.6, -5, CHEST + 1.6], [-12.2, 17.2, 6], [-10.2, 17.2, 4], [15.6, 9.6, 2.7], [8.9, 17, 2.6], [4.3, 17, 3.1], [-13.2, -14.6, 3.45], [6.7, -15.6, 3.2]].map(s => top(...s)),
+  const top = (x, z, y) => ({ x, z, y: P.top(x, z, y) }), out = P.finish(), stars = [[1.4, SZ, L3], [-5.3, -2.5, L3 + 1.15], [-4.3, SZ, L2], [5.4, SZ, L2], [-4.3, SZ, L1], [-17.6, -7.1, BED + 1.05], [-18.6, 2.6, BED], [-21.5, -4, BED], [2.4, -15.6, DESK], [-4.6, -17, DESK], [16.6, 2.4, CHEST], [18.6, -5, CHEST + 1.6], [-12.2, 17.2, 6], [-10.2, 17.2, 4], [15.6, 9.6, 2.7], [7.5, 17, 2.6], [2.9, 17, 3.1], [-13.2, -14.6, 3.45], [6.7, -15.6, 3.2]].map(s => top(...s)),
     boxes = [[-9, -1.6], [0, SZ], [10.4, 10.6], [-3.4, 11.4], [-17.6, -1.5], [-1, -16.6], [5.4, -10.4], [19.6, -13.6], [12.6, -9.2]].map(([x, z]) => top(x, z, 0));
   for (const s of [...stars, ...boxes]) { const on = P.items.find(b => Math.abs(s.x - b.x) <= b.hx && Math.abs(s.z - b.z) <= b.hz && Math.abs(b.y1 - s.y) < 0.02); s.wave = on ? on.wave : Math.hypot(s.x, s.z) > RULES.small - 1.5 ? 1 : 0; }
   const solids = P.items.filter(b => b.solid !== false).map(b => ({ x: b.x, z: b.z, hx: b.hx, hz: b.hz, rot: b.rot, y0: b.y0, y1: b.y1, tilt: b.tilt || 0, along: b.along, sign: b.sign || 0, wave: b.wave, t: b.t }));
