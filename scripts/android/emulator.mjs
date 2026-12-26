@@ -152,25 +152,34 @@ async function all() {
   await step('2 race alone', 120000, async () => {
     await sh('cmd connectivity airplane-mode enable'); await toFront();
     await run(() => { window.game.go('front'); window.game.go('solo', 'race'); return true; }); await inPage(() => !!document.querySelector('.solo-race .go')?.checkVisibility(), 10000, 'the race pages');
-    await run(() => { const b = document.querySelector('.solo-race .go'); b.click(); b.click(); return true; }); await inPage(() => !!window.game.race.sim, 30000, 'the race');
+    await run(() => { document.querySelectorAll('.solo-race .places button')[1].click(); const b = document.querySelector('.solo-race .go'); b.click(); b.click(); return true; }); await inPage(() => !!window.game.race.sim && window.game.tracks.world.id === 'marsh', 60000, 'the race on the marsh track');
     await inPage(() => innerWidth > innerHeight, 15000, 'landscape'); await sleep(7000); await shot('2-race', true);
     const [x, y] = await run(() => { const r = document.querySelector('.qr-tb.gas').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2].map(v => Math.round(v * devicePixelRatio)); });
     const v = () => run(() => { const g = window.game.race; return g.sim.state.karts.find(k => k.id === g.localId).speed ?? null; }), hold = quiet(sh(`input swipe ${x} ${y} ${x} ${y} 6000`)); await sleep(4000); const speed = await v(); await hold; log('   speed with a finger on the gas', speed); need(speed > 3, 'the gas button does nothing: ' + speed);
   });
   await step('2b back pauses the race', 40000, async () => { await key('KEYCODE_BACK'); await inPage(() => !!document.querySelector('.qr-paused'), 15000, 'the pause menu'); need(await front(), 'the app went away'); await cap('2b-pause'); });
   await step('3 war alone', 130000, async () => {
-    await run(() => { window.game.go('front'); window.game.go('solo', 'war'); const b = document.querySelector('.solo-war .go'); b.click(); b.click(); return true; });
-    await inPage(() => window.game.where === 'war' && !!window.game.war?.state, 80000, 'the war'); await run(() => { document.querySelector('.wb-play:not([hidden]) button')?.click(); return true; });
+    await run(() => { window.game.go('front'); window.game.go('solo', 'war'); document.querySelectorAll('.solo-war .places button')[7].click(); const b = document.querySelector('.solo-war .go'); b.click(); b.click(); return true; });
+    await inPage(() => window.game.where === 'war' && window.game.war?.state?.arena.id === 'station', 80000, 'the war at the station'); await run(() => { document.querySelector('.wb-play:not([hidden]) button')?.click(); return true; });
     await inPage(() => innerWidth > innerHeight, 15000, 'landscape'); await inPage(() => !!document.querySelector('.wb-shop:not([hidden])'), 15000, 'the weapon shop'); await cap('3-shop'); await run(() => { document.querySelector('.ws-go').click(); return true; }); await sleep(7000); await shot('3-war'); need(await run(() => window.game.war.input.state?.touch ?? !!document.querySelector('.wb.touch')), 'no touch buttons'); await sleep(1500); await shot('3-war-b');
   });
   await step('3b paint alone', 130000, async () => {
-    await run(() => { window.game.go('front'); window.game.go('solo', 'paint'); const b = document.querySelector('.solo-paint .go'); b.click(); b.click(); return true; });
-    await inPage(() => window.game.where === 'war' && window.game.warNet?.race?.kind === 'paint' && !!window.game.war?.state?.w, 80000, 'the paint match'); await sleep(6000); need(await run(() => !!document.querySelector('.wb.touch')), 'no touch buttons'); await shot('3-paint');
+    await run(() => { window.game.go('front'); window.game.go('solo', 'paint'); document.querySelectorAll('.solo-paint .places button')[1].click(); const b = document.querySelector('.solo-paint .go'); b.click(); b.click(); return true; });
+    await inPage(() => window.game.where === 'war' && window.game.warNet?.race?.kind === 'paint' && window.game.warNet.race.map !== 'marsa' && !!window.game.war?.state?.w, 80000, 'the paint match'); await sleep(6000); need(await run(() => !!document.querySelector('.wb.touch')), 'no touch buttons'); await shot('3-paint');
   });
   await step('4 back key', 75000, async () => {
     await key('KEYCODE_BACK'); await inPage(() => !!document.querySelector('.wb-menu:not([hidden])'), 15000, 'the war menu'); need(await front(), 'the app went away from the war');
     await toFront(); await sleep(1500); await run(() => { window.mark_ = 1; return true; }); await key('KEYCODE_BACK'); await until(async () => !(await front()), 15000, 'the app in the background');
     await open(); await until(front, 15000, 'the app in front again'); if (!await run(() => window.mark_ === 1 && window.ready === true).catch(() => false)) { await attach(); need(await run(() => window.mark_ === 1), 'the page was loaded again'); }
+  });
+  // The other new places, without pictures: each one is chosen on its page and starts.
+  await step('10 every new place starts', 330000, async () => {
+    await draw(false); const done = [];
+    for (const [mode, list] of [['race', [2, 3, 4]], ['war', [5, 6, 8]], ['paint', [2, 3, 4]]]) for (const n of list) {
+      await run((m, i) => { window.game.go('front'); window.game.go('solo', m); document.querySelectorAll(`.solo-${m} .places button`)[i].click(); const b = document.querySelector(`.solo-${m} .go`); b.click(); b.click(); return true; }, mode, n);
+      done.push(await inPage((m, i) => { const g = window.game, id = m === 'race' ? g.race.sim && g.tracks.world.id : m === 'war' ? g.war?.state?.arena.id : g.war?.state?.w && g.warNet?.race?.kind === 'paint' && g.warNet.race.map; return id && !(window.done_ ||= []).includes(m + id) && (window.done_.push(m + id), m + ' ' + id); }, 70000, `${mode} place ${n}`, mode, n));
+    }
+    return done.join(', ');
   });
 }
 // Android 11's WebView is too old for the game, and nothing updates it here: the app must say so and not crash.
