@@ -12,12 +12,12 @@ const looks = import.meta.glob(['./*.look.js']), ease = u => u * u * (3 - 2 * u)
 const GO = 1.1; // seconds a piece needs to be gone
 export async function createPlace(yard, { quality = 'high', renderer } = {}) {
   if (typeof yard === 'string') yard = getYard(yard); const low = quality === 'low', mid = quality === 'medium', plan = yard.plan, { default: look, take } = await looks[`./${yard.id}.look.js`](), mood = look.mood, size = (yard.r + 3) * 2, root = new THREE.Group(); root.name = 'bombmap:' + yard.id;
-  const U = uniforms(size), atlas = signs(low), mats = materials(U, low, atlas), S = new Bag(low, mid), ups = [], movers = [], groups = new Map(); let next = 1;
+  const U = uniforms(size), atlas = (look.signs || signs)(low), mats = materials(U, low, atlas), S = new Bag(low, mid), ups = [], movers = [], groups = new Map(); let next = 1;
   const mover = () => { if (next >= SWAY) throw new Error('too many moving pieces'); const m = { i: next, m: U.uParts.value[next++] }; movers.push(m); return m; };
   // what falls together moves together
   const key = b => (b.at ? b.at.join() : `${b.x},${b.z}`), items = plan.items.map(b => ({ ...b })); for (const b of items) if (b.wave > 0) { const k = key(b); let g = groups.get(k); if (!g) groups.set(k, g = { ...mover(), wave: b.wave, list: [] }); g.list.push(b); b.part = g.i; }
-  look.build({ S, items, low, mid, layout: yard.layout, mover, each: f => ups.push(f) }); const { hands, pads } = take();
-  U.uMap.value = groundPicture(plan, size, low, yard.podium); S.build(mats, root, U); await 0;
+  look.build({ S, items, low, mid, layout: yard.layout, mover, each: f => ups.push(f), parts: U.uParts.value }); const { hands, pads } = take();
+  U.uMap.value = (look.ground || groundPicture)(plan, size, low, yard.podium); S.build(mats, root, U); await 0;
   { const g = new THREE.CircleGeometry(yard.r + 0.6, 64).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, mats.ground); m.name = 'map:ground'; m.receiveShadow = true; m.matrixAutoUpdate = false; root.add(m); }
   const vol = createVolume(plan, size, low); U.uVol.value = vol.tex; U.uBox.value.set(size, vol.H, 0, 0); let baked = 0; const bake = n => { baked = n; vol.bake(plan.items.filter(b => !(b.wave && b.wave <= n)), look.lamps); }; bake(0);
   const sky = createSky(mood), light = createLight(mood, yard.r, low), fog = new THREE.Fog(mood.fog.color, mood.fog.near, mood.fog.far); { const c = light.sun.shadow; c.camera.left = c.camera.bottom = -yard.r - 1; c.camera.right = c.camera.top = yard.r + 1; c.normalBias = low ? 0.05 : 0.025; c.mapSize.setScalar(low ? 1024 : 3072); } root.add(sky, ...light.list);
