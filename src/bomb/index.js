@@ -248,6 +248,7 @@ export function createBomb({ scene, camera, renderer, world, net, quality = 'hig
       carry(dt); lying(dt); if (!S.over) { ends(); counting(); signs(dt); let k = 0; for (const c of S.clouds) k = Math.max(k, clamp((c.r + 0.3 - Math.hypot(camera.position.x - c.x, camera.position.z - c.z)) / 0.8, 0, 1) * (Math.abs(camera.position.y - c.y) < 3.4 ? 1 : 0) * clamp((c.till - S.t) / 500, 0, 1)); fx.veil(k); }
       fx.update(dt, camera); placed.t = S.t; placed.left = S.left; placed.shape = S.sh; placed.camera = camera; place.update(dt, placed); sound.listener(camera.position.x, camera.position.y, camera.position.z, S.w && !S.end ? S.yaw : Math.atan2(-camera.matrixWorld.elements[8], -camera.matrixWorld.elements[10]) + Math.PI); hud.update(dt); input.endFrame();
     },
+    takePlace() { stop(); if (!place || building) return null; const p = place, id = yard.id; place = yard = null; return { kind: 'bomb', id, root: p.root, sun: p.sun, enter: s => p.enter(s), leave: s => p.leave(s), update: (dt, camera) => p.update?.(dt, { t: 0, left: null, shape: null, camera }), /* everything stands again */ dispose: () => p.dispose?.() }; }, // for the cup's podium
     dispose() { gone = true; stop(); place?.dispose(); place = null; offs.forEach(f => f()); removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock); input.dispose(); hud.dispose(); people?.dispose(); fx?.dispose(); sound?.mute(true); sound?.dispose?.(); group.removeFromParent(); },
   };
 }

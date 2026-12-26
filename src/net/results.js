@@ -66,7 +66,7 @@ export function createResults(net, { parent = document.body } = {}) {
     if (!net.room || net.room.state !== 'results') return visible(false);
     host.hidden = !net.isHost; wait.hidden = net.isHost; back.disabled = net.status !== 'on'; again.disabled = back.disabled || net.canStart === false;
   }
-  net.on('results', rows => { fill(rows); visible(true); sync(); root.scrollTop = 0; });
+  net.on('results', rows => { if (net.room.cup?.on) return; /* it has its own screens */ fill(rows); visible(true); sync(); root.scrollTop = 0; });
   net.on('room', sync); net.on('status', sync); net.on('start', () => visible(false)); net.on('left', () => visible(false));
   return { root, visible };
 }

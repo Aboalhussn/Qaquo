@@ -1,0 +1,17 @@
+// A small cloth that is held at one corner and swings after the hand: a chain of points, a strip round it. In the space of the dancer's root.
+import * as THREE from 'three';
+const N = 7, M = 6, AT = [-1, -0.84, -0.8, 0.8, 0.84, 1], ROWS = [0, 1, 2, 3, 4, 5, 5.55, 5.6, 6], K = ROWS.length, // a hem in the light colour needs its own narrow columns and rows
+  v = new THREE.Vector3(), w = new THREE.Vector3(), side = new THREE.Vector3(), inv = new THREE.Matrix4(); let mat = null;
+export class Cloth {
+  constructor(root, color) {
+    this.root = root; this.p = Array.from({ length: N }, () => new THREE.Vector3()); this.o = this.p.map(q => q.clone()); this.on = false; const g = this.g = new THREE.BufferGeometry(), C = [], I = [], a = new THREE.Color(color), b = new THREE.Color(0xfff8e8), c = new THREE.Color(); this.pos = new THREE.BufferAttribute(new Float32Array(K * M * 3), 3); this.pos.usage = THREE.DynamicDrawUsage;
+    for (let i = 0; i < K; i++) for (let j = 0; j < M; j++) { c.copy(i > 6 || j < 2 || j > 3 ? b : a); C.push(c.r, c.g, c.b); if (i < K - 1 && j < M - 1) { const k = i * M + j; I.push(k, k + M, k + 1, k + 1, k + M, k + M + 1); } } g.setAttribute('position', this.pos); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(K * M * 3), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
+    mat ||= new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.castShadow = true; root.add(this.mesh);
+  }
+  update(dt, hand, R, k) {
+    const { p, o } = this, len = R.A * 1.12 / (N - 1) * Math.max(0.05, k); this.root.updateWorldMatrix(true, true); inv.copy(this.root.matrixWorld).invert(); v.set(0, R.war ? -0.07 : -0.1, 0).applyMatrix4(hand.matrixWorld).applyMatrix4(inv); if (!this.on) { this.on = true; p.forEach((q, i) => { q.copy(v); q.y -= i * len; o[i].copy(q); }); }
+    const n = Math.max(1, Math.ceil(dt * 90)), h = dt / n; w.copy(p[0]); for (let s = 1; s <= n && dt; s++) { p[0].lerpVectors(w, v, s / n); o[0].copy(p[0]); const damp = Math.exp(-2.2 * h); for (let i = 1; i < N; i++) { const q = p[i], z = o[i], x = q.x, y = q.y, zz = q.z; q.x += (q.x - z.x) * damp; q.y += (q.y - z.y) * damp - 5.5 * h * h; q.z += (q.z - z.z) * damp; z.set(x, y, zz); } for (let t = 0; t < 4; t++) for (let i = 1; i < N; i++) { side.subVectors(p[i], p[i - 1]); const l = side.length() || 1e-4; if (i === 1) p[i].copy(p[0]).addScaledVector(side, len / l); else { side.multiplyScalar((l - len) / l * 0.5); p[i].sub(side); p[i - 1].add(side); if (i - 1 === 0) p[0].copy(o[0]); } } }
+    const A = this.pos.array; for (let r = 0; r < K; r++) { const q = ROWS[r], i = Math.min(N - 2, Math.floor(q)), t = q - i, a = p[Math.max(0, i - (t < 0.5 ? 1 : 0))], b = p[Math.min(N - 1, i + (t < 0.5 ? 1 : 2))]; side.set(b.y - a.y, a.x - b.x, 0); if (side.lengthSq() < 1e-7) side.set(1, 0, 0); side.normalize().addScaledVector(v.set(0, 0, 1), 0.35).normalize(); w.lerpVectors(p[i], p[i + 1], t); const wd = R.A * 0.4 * Math.pow(q / (N - 1), 0.62) + 0.008; for (let j = 0; j < M; j++) { const u = AT[j], z = (r * M + j) * 3, f = Math.sin(q * 1.5 + u * 2.6) * 0.022 * (q / N); A[z] = w.x + side.x * wd * u; A[z + 1] = w.y + side.y * wd * u; A[z + 2] = w.z + side.z * wd * u + f; } } this.pos.needsUpdate = true; this.g.computeVertexNormals();
+  }
+  dispose() { this.mesh.removeFromParent(); this.g.dispose(); }
+}

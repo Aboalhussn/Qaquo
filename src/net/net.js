@@ -1,6 +1,7 @@
 // Connection to a room. No three.js and no page elements, so any part of the game can use it.
 // const net = createNet(); net.on('room' | 'joined' | 'start' | 'lap' | 'finish' | 'results' | 'event' | 'fix' | 'error' | 'outdated' | 'status' | 'left' | 'war' | 'paint' | 'bomb' | 'ink' | 'sheet', fn)
 import { CFG, FLAG } from '../../shared/config.js';
+import { CUP } from '../../shared/cup.js';
 import { packUp, readSnap, norm } from '../../shared/protocol.js';
 import { learnBomb } from '../../shared/bomb/learn.js';
 
@@ -35,7 +36,7 @@ export function createNet({ look = null, url = `${location.protocol === 'https:'
     set(o) { say({ t: 'set', ...o }); }, config(o) { say({ t: 'cfg', ...o }); }, start() { say({ t: 'start' }); }, ready(track) { if (net.room) say({ t: 'has', track }); }, backToLobby() { say({ t: 'lobby' }); }, end() { say({ t: 'end' }); }, // host only
     get isHost() { return !!net.room && net.room.host === net.me; },
     // Two teams need somebody who is connected in each
-    get canStart() { const r = net.room; if (r?.kind === 'bomb') return r.fill > 0 || r.players.filter(p => p.on).length > 1; return !!r && ((r.kind === 'paint' ? r.size > 0 : r.kind !== 'war' || r.mode !== 'teams') || [0, 1].every(t => r.players.some(p => p.on && p.team === t))); },
+    get canStart() { const r = net.room; if (r?.cup) return (r.cup.on && !r.cup.over) || r.players.filter(p => p.on).length >= CUP.least; if (r?.kind === 'bomb') return r.fill > 0 || r.players.filter(p => p.on).length > 1; return !!r && ((r.kind === 'paint' ? r.size > 0 : r.kind !== 'war' || r.mode !== 'teams') || [0, 1].every(t => r.players.some(p => p.on && p.team === t))); },
     now: () => Date.now() + offset,
     raceTime: () => (net.race ? net.now() - net.race.at : 0), // ms; below 0 during the countdown
     // Call every frame with the own car; it sends at the right rate. c: { x, y, z, h, v, steer, item, flags }
@@ -86,7 +87,7 @@ export function createNet({ look = null, url = `${location.protocol === 'https:'
     if (m.t === 'err') { if (net.room) { drop(); fire('left'); } else drop(); return fire('error', m.e); }
     if (m.t === 'old') return fire('outdated', m.name); // a friend whose game is older could not come in
     if (m.t === 'joined' && m.v !== CFG.v) { say({ t: 'leave' }); const was = net.room; drop(); if (was) fire('left'); return fire('error', 'newer'); } // a server from before versions were compared
-    if (m.t === 'joined') { tries = 0; net.me = m.you; const p = m.players.find(q => q.id === m.you); want = { t: 'rejoin', code: m.code, name: p.name, color: p.color, char: p.char, bchar: p.bchar, team: p.team, weapon: p.weapon }; store.set('qaquo-room', JSON.stringify({ code: m.code, name: p.name, color: p.color, ...(at === url ? {} : { url: at }) })); buf.clear(); room(m); set('on'); if (m.race) begin(m.race, true); else net.race = null; return fire('joined', { room: net.room, race: net.race }); }
+    if (m.t === 'joined') { tries = 0; net.me = m.you; const p = m.players.find(q => q.id === m.you); want = { t: 'rejoin', code: m.code, name: p.name, color: p.color, char: p.char, bchar: p.bchar, wchar: p.wchar, pchar: p.pchar, team: p.team, weapon: p.weapon }; store.set('qaquo-room', JSON.stringify({ code: m.code, name: p.name, color: p.color, ...(at === url ? {} : { url: at }) })); buf.clear(); room(m); set('on'); if (m.race) begin(m.race, true); else net.race = null; return fire('joined', { room: net.room, race: net.race }); }
     if (m.t === 'room') { room(m); if (m.state !== 'racing' && net.race) net.race = null; return; }
     if (m.t === 'start') { room(m.room); begin(m.race, false); fire('start', net.race); return fire('room', net.room); } // again: by now the race or the war is really on
     if (m.t === 'lap') return fire('lap', m); if (m.t === 'fin') { if (m.id === net.me && net.race) { net.race.racing = false; net.race.rollTo = performance.now() + 4000; } /* the others still see us roll out */ return fire('finish', m); }
@@ -94,7 +95,7 @@ export function createNet({ look = null, url = `${location.protocol === 'https:'
     if (m.t === 'at') { if (net.race?.no === m.no) net.race.at = m.at; return; }
     if (m.t === 'ev') return fire('event', { from: m.from, at: m.at, n: m.n, ...m.e, e: m.e }); if (m.t === 'fix') return fire('fix', m);
   }
-  function room(m) { net.room = { code: m.code, state: m.state, host: m.host, laps: m.laps, max: m.max, players: m.players, kind: m.kind || 'race', mode: m.mode, arena: m.arena, track: m.track, map: m.map, minutes: m.minutes, pminutes: m.pminutes, size: m.size, skill: m.skill, yard: m.yard, fill: m.fill, level: m.level }; const p = m.players.find(q => q.id === net.me); if (p && want) { want.name = p.name; want.color = p.color; want.char = p.char; want.bchar = p.bchar; want.team = p.team; want.weapon = p.weapon; } fire('room', net.room); }
+  function room(m) { net.room = { code: m.code, state: m.state, host: m.host, laps: m.laps, max: m.max, players: m.players, kind: m.kind || 'race', mode: m.mode, arena: m.arena, track: m.track, map: m.map, minutes: m.minutes, pminutes: m.pminutes, size: m.size, skill: m.skill, yard: m.yard, fill: m.fill, level: m.level, cup: m.cup || null }; const p = m.players.find(q => q.id === net.me); if (p && want) { want.name = p.name; want.color = p.color; want.char = p.char; want.bchar = p.bchar; want.wchar = p.wchar; want.pchar = p.pchar; want.team = p.team; want.weapon = p.weapon; } fire('room', net.room); }
   // race.states stays up to date during a paint match too
   function onPaint(e) { const R = net.race; if (!R || R.kind !== 'paint') return; if (e.k === 'spawn' || e.k === 'gone') buf.delete(e.id); learnPaint(R, e, net.me); fire('paint', e); }
   function onBomb(e) { const R = net.race; if (!R || R.kind !== 'bomb') return; if (e.k === 'spawn' || e.k === 'gone') buf.delete(e.id); learnBomb(R, e); fire('bomb', e); }

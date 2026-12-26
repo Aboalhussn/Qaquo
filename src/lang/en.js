@@ -94,4 +94,17 @@ export const EN = {
   'سباق الليل': 'Night Race', 'الصقر الملكي': 'Royal Falcon', 'ربيع': 'Spring', 'رائدة الفضاء': 'Astronaut', 'طنطل الثلج': 'Snow Tantal', 'الماموث': 'The Mammoth', 'الزفّة': 'Wedding Parade', 'تكتك النيون': 'Neon Tuk-Tuk', 'قافلة السدو': 'Sadu Caravan', 'قافلة الذهب': 'Golden Caravan', 'كلاسيك': 'Classic', 'الفارس': 'The Knight',
   // the prize after a match
   'كملت المباراة': 'Match finished', '+{} خرزة': '+{} beads', 'صندوق ببلاش: {}': 'A free chest: {}', 'افتحه من المتجر': 'Open it in the shop', '{} من {} للصندوق الجاي': '{} of {} to the next chest', 'سكنات وصناديق': 'Skins and chests', '{} جديد': '{} new',
+  // ---- the cup: choosing
+  'كأس': 'Cup', 'كلهن، والقرعة تختار': 'All modes, drawn by lot', 'القرعة تختار منو يبدي': 'A draw sets the order', '. القنبلة: السالم {} زيادة، والي تنفجر بيده تنخصم منه {}': '. Bomb: safe players get {} more, whoever holds it loses {}', 'نلعب كأس': "let's play the cup", 'ابدي الكأس': 'Start the cup', 'الكأس يحتاج لاعبين اثنين': 'The cup needs two players', 'الحرب': 'War', 'الصبغ': 'Paint', 'الطول': 'Length', 'طول الكأس': 'Length of the cup', 'قصير': 'Short', 'طويل': 'Long', 'دقيقتين': '2 minutes',
+  'أماكن ثانية': 'Draw other places', 'الأماكن يختارها صاحب الغرفة': 'The host draws the places', 'دز الرمز لأصدقائك.': 'Send the code to your friends.', 'شنو تختار': 'What you are picking', 'هسه جولة {}، {} من {}. تدخل بالجولة الجاية.': '{} is on now, round {} of {}. You join the next one.',
+  'الأول ياخذ {} نقاط، وبعده {} و{} و{} و{} و{}، والفريق الفايز بالصبغ {} زيادة لكل واحد': 'First place gets {} points, then {}, {}, {}, {} and {}. Everyone in the winning paint team gets {} more',
+  // ---- the cup: the table between the rounds
+  'المجموع': 'Total', 'نقاط الكأس': 'Cup points', 'النتيجة النهائية': 'Final result', 'طلعت من الجولة، نعيدها': 'You left, play it again', 'بطل الكأس': 'Cup champion', 'نعيد الجولة: {}': 'Play it again: {}', 'كل واحد وحده ضد الكل': 'Everyone for themselves', 'لو يبديها المضيف \u2068{}\u2069': 'Or \u2068{}\u2069 starts it', 'هسه تبدي': 'Starting now', 'متأكد؟ اطلع': 'Sure? Leave', '{}. {}، النقاط {}': '{}. {}, {} points',
+  'كل جولة تطلع بالقرعة': 'Every round is drawn', 'باقي آخر جولة': 'One last round to go', 'خلصت جولة {}، باقي {}': 'Round {} done, {} to go', 'القرعة تختار الجاي': 'The draw decides', 'القرعة بعد {}': 'The draw is in {}', 'هسه القرعة': 'Drawing now', 'انفجرت بيده': 'Held the bomb', 'الأول ياخذ {} نقاط': 'First place takes {} points', 'الفريق الفايز {} زيادة لكل واحد': 'Winning team: {} extra each', 'الي تنفجر بيده ينقص {}': 'Hold it when it blows: minus {}',
+  // ---- the cup: the draw
+  'القرعة': 'The draw', 'شنو الجاي؟': "What's next?", 'آخر جولة!': 'Last round!', 'يلا {}!': '{} time!', 'نجهّز المكان': 'Getting the place ready',
+  // ---- the cup: the podium
+  'منصة الفايزين': 'The podium', 'نجهّز منصة التتويج': 'Setting up the podium', 'جائزتك: {}': 'Your prize: {}', '{} خرزة': '{} beads', 'الفايز: {}': 'Winner: {}', 'الفايزين: {}': 'Winners: {}', '{} و{}': '{} and {}', 'الكأس إلك، مبروك!': 'The cup is yours!', 'مكانك {}': 'Your place: {}', 'تعادل، {} فايزين': 'A tie, {} winners', 'كأس ثاني': 'Another cup', '{} نقطة': '{} points', '{} نقاط': '{} points', 'نقطة وحدة': '1 point', 'نقطتين': '2 points', 'ننتظر المضيف {}': 'Waiting for {} to start another cup',
+  // ---- the cup: the rest
+  'الفتيلة': 'Fuse', 'كأس قاقو': 'Qaquo Cup', 'جولة {} من {}': 'Round {} of {}',
 };

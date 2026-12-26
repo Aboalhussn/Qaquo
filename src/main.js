@@ -22,12 +22,14 @@ import { createLobby } from './net/lobby.js';
 import { createResults } from './net/results.js';
 import { createCouch } from './couch/index.js';
 import { keepInk } from './paint/backlog.js';
+import { createSoloCup } from './cup/solo.js';
+import { createCupScreens } from './cup/index.js';
 
 const net = createNet({ look: () => wallet.look }), lobby = createLobby(net, { phone, onSolo: (name, mode) => { myName = name; go('solo', mode); }, onNames: () => music.names() }); createResults(net); keepInk(net); const prizes = createPrizes(wallet); prizes.watch(net); lobby.visible(false);
-const menu = createSoloMenu({ onRace: o => { go('race'); race.solo(o.kart, o.laps, o.track, o.bots); }, onWar: o => soloWar(o), onPaint: o => soloWar(o, 'paint'), onBomb: o => soloWar(o, 'bomb'), onBack: () => go('front') });
+const menu = createSoloMenu({ onRace: o => { go('race'); race.solo(o.kart, o.laps, o.track, o.bots); }, onWar: o => soloWar(o), onPaint: o => soloWar(o, 'paint'), onBomb: o => soloWar(o, 'bomb'), onCup: o => cup.start(o), onBack: () => go('front') });
 const music = createMusic({ front: lobby.root, solo: menu.root });
-let stage = null, myName = '', where = 'front', world = null, tracks = null, race = null, raceDone = false, war = null, warNet = null, warKind = '', warNo = 0, warResults = null, up = false, couch = null, tour = null;
-let scanning = false; const cover = () => { if (stage) stage.covered = scanning || (up && (where === 'solo' || (where === 'front' && !!net.room && !online() && net.room.state !== 'results'))); }; // the pages for playing alone and the room hide the whole picture
+let stage = null, myName = '', where = 'front', world = null, tracks = null, race = null, raceDone = false, war = null, warNet = null, warKind = '', warNo = 0, warResults = null, up = false, couch = null, tour = null, ahead = 0; // ahead: the number of a war or paint client that is made ready behind the cup's table
+let scanning = false; const cover = () => { if (stage) stage.covered = scanning || cups.covers || (up && (where === 'solo' || (where === 'front' && !!net.room && !online() && net.room.state !== 'results'))); }; // the pages for playing alone and the room hide the whole picture
 
 // Only in the app: this phone as a joystick for the race on the computer. Its code comes when the button is pressed.
 let scan = null; const openScan = async () => { try { const { createScan } = await import('./app/scan.js'); scan ||= createScan({ phone, onChange: on => { scanning = on; cover(); } }); if (where === 'front' && !net.room) scan.open(); } catch (e) { console.warn(e); lobby.error(T('صار خطأ. سد اللعبة وافتحها وجرّب مرة ثانية.')); } };
@@ -35,35 +37,44 @@ let scan = null; const openScan = async () => { try { const { createScan } = awa
 // The skin shop, over the start menu: openShop('all' | 'who' | 'arms' | 'cars' | 'chests'), all when nothing is said. Its code comes when it is opened first; a second quick press waits for the same one.
 let shop = null, shopping = 0; const openShop = async tab => { const no = ++shopping; try { const { createSkinShop } = await import('./skins/shop.js'); shop ||= createSkinShop({ stage, wallet, quality, phone, onClose: () => { go('front'); lobby.root.querySelector('.it.shop')?.focus({ preventScroll: true }); } }); if (no === shopping && up && where === 'front' && !net.room) go('shop', tab); } catch (e) { console.warn(e); lobby.error(T('صار خطأ. سد اللعبة وافتحها وجرّب مرة ثانية.')); } };
 
-// where: front (the start menu, room) | solo (the pages with the choices for playing alone) | race (alone) | war (a war, a paint match or a round with the bomb alone) | couch (phones are the joysticks) | shop (the skins). Online matches start on top of 'front' by themselves.
+// The cup alone: three rounds one after the other, its table between them (where = 'cup'). In a room the server runs it; the screens are the same.
+const cup = createSoloCup({ name: () => myName, look: () => wallet.look, toTable: () => { const kept = cup.view().over ? handOver(cup.kind) : null; go('cup'); cups.open(alone, kept); }, // the podium stands in the map of the last round
+  raceStart: o => { go('race'); tellRound('race', o.track); return race.start({ ...o, seed: (Math.random() * 1e9) | 0 }); }, footStart: (kind, o) => soloWar(o, kind, true) });
+const alone = { view: () => cup.view(), next: () => cup.next(), again: () => cup.again(), leave: () => { cup.stop(); go('solo', 'cup'); }, home: () => { cup.stop(); go('front'); } };
+// The map that the war or paint client stands in, taken out of it before it goes: { kind, id, enter(scene), leave(scene), update(dt, camera), dispose() } or null
+const handOver = kind => { const k = onFoot(kind) && warKind === kind ? war?.takePlace?.() ?? null : null; if (k) { warNo++; war.dispose(); if (warNet !== net) warNet.close(); war = warNet = null; warResults?.root.remove(); warResults = null; } return k; };
+const cups = createCupScreens({ net, stage: () => stage, tracks: () => tracks, handOver, quality, onChange: () => { cover(); curtain(); }, onAhead: k => { if (warNet !== net || warKind !== k) startWar(net, k, true); } });
+const tellRound = (kind, place) => { const { round, modes } = cup.on ? cup.view() : net.room.cup; announce(kind, place, () => T`${T('كأس قاقو')}، ${T`جولة ${round + 1} من ${modes.length}`}`); };
+
+// where: front (the start menu, room) | cup (between the rounds of a cup alone) | solo (the pages with the choices for playing alone) | race (alone) | war (a war, a paint match or a round with the bomb alone) | couch (phones are the joysticks) | shop (the skins). Online matches start on top of 'front' by themselves.
 function go(to, mode, page) {
-  const was = where; where = to; prizes.hide(); if (to !== 'front') tour?.stop(); if (was === 'couch' && to !== 'couch') couch.show(false); if (to !== 'war') endSoloWar(); if (to !== 'race') { race?.stop(); race?.hud.show('none', {}); }
+  const was = where; where = to; if (to !== 'cup') { cups.close(); prizes.hide(); } if (to !== 'front') tour?.stop(); if (was === 'couch' && to !== 'couch') couch.show(false); if (to !== 'war') endSoloWar(); if (to !== 'race') { race?.stop(); race?.hud.show('none', {}); }
   if (to === 'solo') menu.show(mode, page); else menu.hide(); if (to === 'couch') couch.show(true, mode); if (to === 'shop') shop.show(mode); else shop?.hide(); if (was === 'shop') lobby.news(unseenCount(wallet)); curtain(); // what was looked at in there is not new any more
 }
 const onFoot = k => k === 'war' || k === 'paint' || k === 'bomb'; // these share one place: `war` is the client of any of them
 const online = () => (net.race && net.room?.state === 'racing' ? net.race.kind || 'race' : null);
 const curtain = () => { couch?.front(up && where === 'front' && !net.room); lobby.visible(up && where === 'front' && !(online() && (onFoot(net.race.kind) || race?.online)) && net.room?.state !== 'results'); cover(); };
 // Leaving a race alone goes back to its choices: to the rules, or to the cars when it was over.
-const quitRace = () => (lobby.asking ? 0 /* 'stay' must find the race still on */ : where !== 'race' ? go('front') : go('solo', 'race', raceDone ? 1 : 0));
+const quitRace = () => (lobby.asking ? 0 : where === 'race' && cup.on ? cup.quit() /* 'stay' must find the race still on */ : where !== 'race' ? go('front') : go('solo', 'race', raceDone ? 1 : 0));
 
 // The war, paint or bomb client for this net: the room's, or a match alone. True when it is ready and still wanted.
-async function startWar(n, kind = 'war') {
-  const no = ++warNo; tour?.stop(); tracks.home(); war?.dispose(); war = null; warNet = n; warKind = kind; loading.busy(T('نجهّز الساحة'));
-  try { const create = kind === 'bomb' ? (await import('./bomb/index.js')).createBomb : kind === 'paint' ? (await import('./paint/index.js')).createPaint : (await import('./battle/index.js')).createBattle; if (no !== warNo) return false; war = create({ scene: stage.scene, camera: stage.camera, renderer: stage.renderer, world, net: n, quality, busy: t => loading.busy(t) }); await war.ready; }
-  catch (e) { if (no === warNo) { war?.dispose(); war = warNet = null; loading.fail('load', e); } return false; }
-  if (no !== warNo) return false; loading.busy(null); return true;
+async function startWar(n, kind = 'war', early = false) {
+  const no = ++warNo; ahead = early ? no : 0; tour?.stop(); tracks.home(); war?.dispose(); war = null; warNet = n; warKind = kind; if (!early) loading.busy(T('نجهّز الساحة'));
+  try { const create = kind === 'bomb' ? (await import('./bomb/index.js')).createBomb : kind === 'paint' ? (await import('./paint/index.js')).createPaint : (await import('./battle/index.js')).createBattle; if (no !== warNo) return false; war = create({ scene: stage.scene, camera: stage.camera, renderer: stage.renderer, world, net: n, quality, busy: t => ahead !== no && loading.busy(t) }); await war.ready; }
+  catch (e) { if (no === warNo) { war?.dispose(); war = warNet = null; if (ahead === no) ahead = 0; else loading.fail('load', e); } return false; }
+  if (no !== warNo) return false; if (ahead === no) ahead = 0; else loading.busy(null); return true;
 }
-async function soloWar(o, kind = 'war') {
+async function soloWar(o, kind = 'war', round = false) { // round: of the cup, which has its own screens
   go('war'); loading.busy(T('نجهّز الساحة')); let solo; try { solo = kind === 'bomb' ? (await import('./bomb/solo.js')).createBombSolo : kind === 'paint' ? (await import('./paint/solo.js')).createPaintSolo : (await import('./battle/solo.js')).createSolo; } catch (e) { return loading.fail('load', e); } if (where !== 'war') return;
-  const n = solo({ name: myName, look: wallet.look, ...o }), hold = n.pause; warResults = createResults(n); prizes.watch(n); n.on('left', () => go('solo', kind));
+  const n = solo({ name: myName, look: wallet.look, ...o }), hold = n.pause; prizes.watch(n); if (round) { n.on('results', rows => cup.done(kind, rows, n.lastWar)); n.on('left', () => cup.quit()); } else { warResults = createResults(n); n.on('left', () => go('solo', kind)); }
   n.pause = on => hold(on || !!document.querySelector('.wb-play:not([hidden])')); // the countdown waits behind "press to play"
-  if (!await startWar(n, kind)) return; n.on('start', r => { if (n.room.drawn) announce(kind, r[PLACE_KEY[kind]]); }); n.on('start', () => war?.input.play()); /* the press on start or rematch also takes the mouse, when the browser still counts it */ n.start();
+  if (!await startWar(n, kind)) return; n.on('start', r => { if (round) tellRound(kind, r[PLACE_KEY[kind]]); else if (n.room.drawn) announce(kind, r[PLACE_KEY[kind]]); }); n.on('start', () => war?.input.play()); /* the press on start or rematch also takes the mouse, when the browser still counts it */ n.start();
 }
 function endSoloWar() { if (!warNet || warNet === net) return; const n = warNet; warNo++; loading.busy(null); war?.dispose(); war = warNet = null; n.close(); warResults?.root.remove(); warResults = null; }
 
 let ready = null;
-const meet = r => { if (where === 'shop') go('front'); const other = () => warNet !== net || warKind !== r.kind; if (onFoot(r?.kind) && other()) ready.then(() => { if (online() === r.kind && other()) startWar(net, r.kind); }); curtain(); };
-net.on('start', r => { const k = r?.kind || 'race'; if (net.room?.[PLACE_KEY[k]] === 'random') announce(k, r[PLACE_KEY[k]]); }); net.on('start', meet); net.on('joined', ({ race: r }) => { tour?.stop(); if (where !== 'front') go('front'); meet(r); }); for (const e of ['room', 'left', 'results']) net.on(e, curtain);
+const meet = r => { if (where === 'shop') go('front'); if (ahead && onFoot(r?.kind) && warKind === r.kind) { ahead = 0; loading.busy(T('نجهّز الساحة')); } const other = () => warNet !== net || warKind !== r.kind; if (onFoot(r?.kind) && other()) ready.then(() => { if (online() === r.kind && other()) startWar(net, r.kind); }); curtain(); };
+net.on('start', r => { const k = r?.kind || 'race'; if (net.room?.cup?.on) tellRound(k, r[PLACE_KEY[k]]); else if (net.room?.[PLACE_KEY[k]] === 'random') announce(k, r[PLACE_KEY[k]]); }); net.on('start', meet); net.on('joined', ({ race: r }) => { tour?.stop(); if (where !== 'front') go('front'); meet(r); }); for (const e of ['room', 'left', 'results']) net.on(e, curtain);
 
 async function build() {
   const { renderer, scene, camera } = stage;
@@ -79,7 +90,7 @@ async function build() {
 // After a page reload inside a room: wait a little for the room, so the first screen is the right one.
 const back = () => new Promise(r => { if (!net.resume(phone?.local)) return r(); loading.step(0.98, T('نرجعك للغرفة'), 1500); for (const e of ['joined', 'error', 'left']) net.on(e, r); setTimeout(r, 4000); });
 
-const spoken = () => { phone?.lang(LANG); window.qaquo?.lang?.(LANG); shop?.redraw(); }; spoken(); onLang(spoken); if (phone) createBack({ net, lobby, scan: () => scan, quitRace, quitWar: () => go('solo', warKind || 'war'), state: () => ({ up, where, race, war, warOn: where === 'war' || onFoot(online()) }) });
+const spoken = () => { phone?.lang(LANG); window.qaquo?.lang?.(LANG); shop?.redraw(); }; spoken(); onLang(spoken); if (phone) createBack({ net, lobby, scan: () => scan, quitRace, quitWar: () => (cup.on ? cup.quit() : go('solo', warKind || 'war')), cups, state: () => ({ up, where, race, war, warOn: where === 'war' || onFoot(online()) }) });
 let playing = null; const tellPhone = () => { const on = !!(war?.state || (race.sim && race.sim.state.phase !== 'finished')); if (on !== playing) phone.play(playing = on); }; // awake during a match
 
 function run() {
@@ -87,6 +98,7 @@ function run() {
   stage.run(dt => {
     if (shop?.open) { music.follow({ race, war, warNet }); if (phone) tellPhone(); return shop.update(dt); } // the shop has a scene of its own, the world rests
     race.frame(dt); war?.update(dt); raceDone = race.sim?.state.phase === 'finished'; music.follow({ race, war, warNet }); if (phone) tellPhone(); let focus;
+    if (cups.update(dt)) return race.views; // the podium has the whole picture
     if (war?.state) focus = war.state.w || camera.position; else if (race.sim) focus = race.focus;
     else if (where !== 'front' || net.room) { tour.stop(); focus = camera.position; } else { if (tracks.world !== world) tracks.home(); focus = tour.update(dt); }
     if (!(war?.hidesWorld && war.state) && !tour.away) tracks.world.update(dt, focus); return race.views; // the paint arena is a place of its own
@@ -98,5 +110,5 @@ function run() {
 (async () => {
   try { stage = createStage({ quality }); } catch (e) { return loading.fail('webgl', e); }
   try { ready = build(); await ready; await back(); run(); cover(); up = true; curtain(); loading.done(); } catch (e) { return loading.fail('load', e); }
-  Object.assign(window, { game: { get where() { return where; }, go, get race() { return race; }, get war() { return war; }, get warNet() { return warNet; }, get couch() { return couch; }, world, tracks, stage, lobby, menu, music, tour, openShop, get shop() { return shop; } }, net, ready: true });
+  Object.assign(window, { game: { get where() { return where; }, go, get race() { return race; }, get war() { return war; }, get warNet() { return warNet; }, get couch() { return couch; }, world, tracks, stage, lobby, menu, music, tour, openShop, get shop() { return shop; }, cup, cups }, net, ready: true });
 })();

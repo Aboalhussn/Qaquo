@@ -280,6 +280,8 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
       const last = end ? Math.ceil((end - t) / 1000) : 99, c = t < 0 ? Math.ceil(-t / 1000) : t < 800 ? T('يلا') : last <= 10 && last > 0 ? last : null; if (!S.end) { hud.count(c, t > 800); if (c !== S.beep) { S.beep = c; if (typeof c === 'number' && (t > 0 || c <= 3)) say('count'); if (c === T('يلا')) say('go'); } } hud.time(end ? end - Math.max(0, t) : 0);
       if (end && t >= end && !S.end) finish(); S.tick -= dt; if (S.tick <= 0) { S.tick = quality === 'low' ? 0.33 : 0.22; if (!S.end) drawMap(); faces(); } hud.update(dt); input.endFrame();
     },
+    // The arena with the paint of the last match on it, for somebody else to keep (the podium of the cup). This client can be thrown away afterwards.
+    takePlace() { stop(); if (!arena || building) return null; const a = arena, id = MAP.id; arena = MAP = null; a.root.removeFromParent(); return { kind: 'paint', id, root: a.root, sun: a.sun, arena: a, enter(s) { s.add(a.root); a.apply?.(s); }, leave(s) { a.restore?.(s); a.root.removeFromParent(); }, update: (dt, c) => a.update(dt, c), dispose: () => a.dispose?.() }; },
     dispose() { gone = true; if (log) log.live = false; stop(); offs.forEach(f => f()); removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock); input.dispose(); hud.dispose(); splat?.dispose(); fx?.clear(); fx?.dispose?.(); arena?.dispose?.(); group.removeFromParent(); },
   };
 }

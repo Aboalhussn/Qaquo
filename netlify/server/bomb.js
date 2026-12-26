@@ -24,7 +24,8 @@ export class BombMatch {
   // ---- people
   get people() { let n = 0; for (const p of this.players.values()) if (!p.bot) n++; return n; }
   addAll(list) { for (const p of list) this.put(p); while (this.players.size < Math.min(this.fill, 6)) this.addBot(); }
-  addBot() {
+  addBot(who = null) { // who: { id, name, color, char }, or anybody
+    if (who) return this.put({ id: who.id, name: who.name, color: who.color, char: who.char, look: null, brain: createBot(who.id, this.yard, this.rules.skill, (this.random() * 1e9) | 0) });
     let id = BOT_ID; while (this.players.has(id)) id++; const all = [...this.players.values()], colors = [0, 1, 2, 3, 4, 5].filter(c => !all.some(p => p.color === c)), chars = TOYS.map(c => c.id).filter(c => !all.some(p => p.char === c)), names = NAMES.filter(n => !all.some(p => p.name === n));
     return this.put({ id, name: this.pick(names), color: colors[0] ?? id % 6, char: chars.length ? this.pick(chars) : id % TOYS.length, brain: createBot(id, this.yard, this.rules.skill, (this.random() * 1e9) | 0) });
   }

@@ -1,4 +1,5 @@
 // The bomb mode alone with the computer. It looks like net (src/net/net.js) to the bomb client and runs the room's own rules in the page.
+// cast: [{ id, name, color, char }]: who the computer plays, instead of anybody (the cup)
 // const solo = createBombSolo({ name, char, yard, bots, level, onLevel }); solo.on(...); solo.start(); every round played to its end makes the next one a level harder (onLevel(n) tells)
 import { T } from '../lang/index.js';
 import { RULES, LEVELS } from '../../shared/bomb/config.js';
@@ -8,20 +9,20 @@ import { BombMatch } from '../../netlify/server/bomb.js';
 import { learnBomb } from '../../shared/bomb/learn.js';
 const ME = 0; let played = null; // the map before this one, also of the match before
 
-export function createBombSolo({ name = T('إنت'), char = 0, look = null, yard = PLACES.bomb[0].id, bots = RULES.defaultBots, level = 1, onLevel = () => {}, clock = () => performance.now(), manual = false } = {}) {
+export function createBombSolo({ name = T('إنت'), char = 0, look = null, yard = PLACES.bomb[0].id, bots = RULES.defaultBots, level = 1, color = 0, cast = null, onLevel = () => {}, clock = () => performance.now(), manual = false } = {}) {
   const pick = yard; yard = played = drawPlace('bomb', pick, played); // stands already while the first match is made ready
   const subs = {}, fire = (k, v) => (subs[k] || []).slice().forEach(f => f(v)); let time = 0, last = clock(), held = false, match = null, no = 0, loop = 0, waiting = [], done = 0;
   bots = RULES.bots.includes(bots) ? bots : RULES.defaultBots; const seen = new Map(); // id -> the last two places of everybody else
   // A hidden or stuck page stops the match instead of skipping ahead.
   const now = () => { const t = clock(), d = t - last; last = t; if (!held) time += d > 400 ? 50 : Math.max(0, d); return time; };
-  const player = { id: ME, name, color: 0, on: true, racing: false, team: 0, char, look };
+  const player = { id: ME, name, color, on: true, racing: false, team: 0, char, look };
   const net = {
     solo: true, me: ME, isHost: true, status: 'on', ping: 0, race: null, last: null, lastKind: 'bomb', lastWar: null, canStart: true,
     room: { code: '', state: 'lobby', host: ME, laps: 3, max: 6, players: [player], kind: 'bomb', yard, level, drawn: pick === 'random' },
     on(k, f) { (subs[k] ||= []).push(f); return () => { subs[k] = subs[k].filter(g => g !== f); }; },
     now, raceTime: () => (net.race ? now() - net.race.at : 0),
     start() {
-      stop(); seen.clear(); waiting = []; done = 0; if (no) net.room.yard = yard = played = drawPlace('bomb', pick, played); net.room.level = level; const mine = match = new BombMatch({ yard, level, fill: bots + 1, send: (e, only) => { if (match === mine) heard(e, only); } }); match.addAll([player]);
+      stop(); seen.clear(); waiting = []; done = 0; if (no) net.room.yard = yard = played = drawPlace('bomb', pick, played); net.room.level = level; const mine = match = new BombMatch({ yard, level, fill: bots + 1, send: (e, only) => { if (match === mine) heard(e, only); } }); for (const c of cast || []) match.addBot(c); match.addAll([player]);
       player.racing = true; net.room.state = 'racing'; net.race = { kind: 'bomb', no: ++no, at: now() + RULES.countdownMs, late: false, racing: true, ...match.info(), me: null }; net.race.spawn = net.race.states.find(s => s.id === ME).spawn; look2();
       if (!manual) loop = setInterval(tick, 1000 / 30); fire('room', net.room); fire('start', net.race);
     },
