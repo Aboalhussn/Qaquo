@@ -8,6 +8,7 @@ export const CUP = {
   points: [10, 7, 5, 3, 2, 1],   // by the place in a round; the same result shares the place and its points
   teamBonus: 3,                  // for everybody in the team that wins the paint match
   bomb: 4,                       // pass the bomb: everybody it spares gets this much, and whoever holds it loses as much from the total, never below zero
+  stars: 3,                      // and one more for each star somebody spared has collected, up to this many
   lengths: ['short', 'long'], length: 'short',
   laps: { short: 2, long: 3 }, minutes: { short: 2, long: 3 }, // of the war and of the paint match
   size: 3,                       // paint: three against three, the computer fills up
@@ -21,7 +22,7 @@ const ROW = ['name', 'color', 'char', 'pchar', 'look']; // look: the skins someb
 
 // What one round gives. rows: the results of that mode, only of those who take part. -> [{ id, place, pts, bonus }]
 export function award(kind, rows, win = -1) {
-  if (kind === 'bomb') return rows.map(r => ({ id: r.id, place: r.out ? 2 : 1, pts: r.out ? -CUP.bomb : CUP.bomb, bonus: 0 })); // rows: { id, out } with out for the one in whose hand it went off
+  if (kind === 'bomb') return rows.map(r => ({ id: r.id, place: r.out ? 2 : 1, pts: r.out ? -CUP.bomb : CUP.bomb, bonus: r.out ? 0 : Math.max(0, Math.min(CUP.stars, r.stars | 0)) })); // rows: { id, out, stars } with out for the one in whose hand it went off
   const better = kind === 'war' ? (a, b) => a.score > b.score : kind === 'paint' ? (a, b) => a.points > b.points : (a, b) => a.pos < b.pos;
   return rows.map(r => { const place = 1 + rows.filter(q => better(q, r)).length, bonus = kind === 'paint' && win >= 0 && r.team === win ? CUP.teamBonus : 0; return { id: r.id, place, pts: CUP.points[place - 1] ?? 0, bonus }; });
 }

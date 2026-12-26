@@ -17,7 +17,7 @@ export function createCupScreens({ net, stage, tracks, handOver, quality, onChan
   function begin(v) { if (v.id === cupId) return; cupId = v.id; run++; asked = 0; full = false; prize = null; if (podium?.shown) podium.hide(); if (v.over) return; map?.dispose(); map = null; if (v.round) return; last = null; if (from === room) early(); }
   function show() {
     clearTimeout(turn); begin(from.view()); const v = look(); if (v.over) return end(v); const t = v.drawAt - v.now();
-    if (v.drawAt && t <= 0) { table.hide(); draw.show(v); } else { draw.hide(); table.show(v); if (v.drawAt) turn = setTimeout(() => from && show(), t + 5); } onChange();
+    if (v.drawAt && (t <= 0 || (!v.round && t < 1000))) { table.hide(); draw.show(v); } else { draw.hide(); table.show(v); if (v.drawAt) turn = setTimeout(() => from && show(), t + 5); } onChange();
   }
   function end(v) {
     draw.hide(); if (podium?.shown) { podium.show(v); if (full) table.show(v); return onChange(); } if (asked < 0) { if (table.shown) table.show(v); return; } // on its way, or it could not load and the list has to do
@@ -34,7 +34,7 @@ export function createCupScreens({ net, stage, tracks, handOver, quality, onChan
     draw() { if (!from) return; if (table.shown) table.draw(); if (draw.shown) draw.draw(); if (podium?.shown) podium.draw(); },
   };
   const room = {
-    view() { const r = net.room, { table: rows, ...c } = r.cup; return { ...c, rows, me: net.me, host: net.isHost, solo: false, hostName: r.players.find(p => p.id === r.host)?.name || '', now: net.now, last }; },
+    view() { const r = net.room, { table: rows, ...c } = r.cup; return { ...c, rows, me: net.me, alone: net.canStart === false, host: net.isHost, solo: false, hostName: r.players.find(p => p.id === r.host)?.name || '', now: net.now, last }; },
     next: () => net.start(), again: () => net.start(), leave: () => net.leave(), home: () => (net.isHost ? net.backToLobby() : net.leave()),
   };
   // The next round's arena is built behind the table; the race has its own way to wait for its track

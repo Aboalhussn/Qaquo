@@ -47,7 +47,7 @@ export function createGround({ stage, tracks, quality = 'high' }) {
       if (kind === 'race') await tracks.use(id); else { if (!m) m = await MAKE[kind]?.(id, { quality, renderer }) ?? null; if (no === asked) tracks?.home(); }
       if (no !== asked) { m?.dispose(); return false; }
       spot = other || spotOf(kind, id); map = m; own.clear();
-      if (m) { before?.(); const old = new Set(scene.children); m.enter(scene); for (const o of scene.children) if (!old.has(o)) own.add(o); api.settle = () => { m.update(0, camera); sharpen(m.sun ?? m.arena?.sun); }; }
+      if (m) { before?.(); const old = new Set(scene.children); m.enter(scene); for (const o of scene.children) if (!old.has(o)) own.add(o); api.settle = () => { if (spot.bright && m.sun) { m.sun.intensity *= spot.bright; scene.environmentIntensity *= spot.bright; } /* a night map: more light for the faces; it is thrown away afterwards */ m.update(0, camera); sharpen(m.sun ?? m.arena?.sun); }; }
       else { world = tracks.world; api.settle = () => { clear(); world.update(0, focus.set(spot.x, spot.y, spot.z)); sharpen(world.sun); }; }
       return true;
     },

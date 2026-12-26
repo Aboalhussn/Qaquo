@@ -18,7 +18,7 @@ const SPOTS = {
     mountain: at(174, 18.65, -58.1, 5.105),   // the cable car house
     ziggurat: at(-1, 0.26, 26, 0),            // the stairs of the temple
     marsh: at(13.4, 0.62, 1.4, 1.3),          // the end of the great reed hall
-    station: at(11, 0.06, -16.7, 1.96),       // between wagon and footbridge, the platform's lights
+    station: { ...at(11, 0.06, -16.7, 1.96), bright: 1.8 },     // between wagon and footbridge, the platform's lights
     funfair: at(22.9, 7, -23, 2.356),         // on the roof, roller coaster and city lights
   },
   paint: {

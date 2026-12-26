@@ -29,7 +29,7 @@ export function createPodium({ stage, tracks, quality = 'high', on = {}, parent 
     if (!view) return; const { rows } = view, best = people.filter(p => p.row.place === 1).map(p => p.row), me = people.find(p => p.row.id === view.me)?.row; dom.setAttribute('aria-label', T('منصة الفايزين')); head.innerHTML = STAR; head.append(T('كأس قاقو'));
     const names = best.map(r => own(r.name)); title.textContent = names.length === 1 ? T`الفايز: ${names[0]}` : names.length === 2 ? T`الفايزين: ${T`${names[0]} و${names[1]}`}` : T`تعادل، ${names.length} فايزين`;
     line.textContent = !me ? '' : me.place === 1 ? T('الكأس إلك، مبروك!') : `${T`مكانك ${me.place}`}${T('، ')}${points(me.total)}`; line.hidden = !me; gift();
-    again.textContent = T('كأس ثاني'); again.hidden = !view.host; wait.hidden = view.host; wait.textContent = view.hostName ? T`ننتظر ${own(view.hostName)} يبدي كأس ثاني` : T('ننتظر المضيف'); list.textContent = T('النقاط'); home.textContent = view.solo ? T('رجوع') : view.host ? T('رجوع للغرفة') : T('اطلع من الغرفة');
+    again.textContent = T('كأس ثاني'); again.hidden = !view.host || view.alone; wait.hidden = view.host; wait.textContent = view.hostName ? T`ننتظر ${own(view.hostName)} يبدي كأس ثاني` : T('ننتظر المضيف'); list.textContent = T('النقاط'); home.textContent = view.solo ? T('رجوع') : view.host ? T('رجوع للغرفة') : T('اطلع من الغرفة');
     for (const p of people) { p.name.textContent = p.row.name; p.pts.textContent = points(p.row.total); p.tag.classList.toggle('pod-me', p.row.id === view.me); } layout();
   }
   // What this cup gave for the skin shop. The pictures are the shop's own.

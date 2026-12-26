@@ -58,5 +58,5 @@ export const EN = {
   // ---- the cup: the podium
   'منصة الفايزين': 'The podium', 'نجهّز منصة التتويج': 'Setting up the podium', 'جائزتك: {}': 'Your prize: {}', '{} خرزة': '{} beads', 'الفايز: {}': 'Winner: {}', 'الفايزين: {}': 'Winners: {}', '{} و{}': '{} and {}', 'الكأس إلك، مبروك!': 'The cup is yours, well done!', 'مكانك {}': 'Your place: {}', 'تعادل، {} فايزين': 'A tie, {} winners', 'كأس ثاني': 'Another cup', '{} نقطة': '{} points', '{} نقاط': '{} points', 'نقطة وحدة': '1 point', 'نقطتين': '2 points', 'ننتظر {} يبدي كأس ثاني': 'Waiting for {} to start another cup',
   // ---- the cup: the rest
-  'كأس قاقو': 'Qaquo Cup', 'جولة {} من {}': 'Round {} of {}',
+  'الفتيلة': 'Fuse', 'كأس قاقو': 'Qaquo Cup', 'جولة {} من {}': 'Round {} of {}',
 };
