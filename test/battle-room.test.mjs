@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import WebSocket from 'ws';
 import { Hub } from '../netlify/server/rooms.js';
+import { solve, meet, helped } from '../shared/battle/aim.js';
 import { Battle } from '../netlify/server/battle.js';
 import { RULES, WEAPONS, BALLOON, CRATES, SHOP, ARENAS, WF, shotSpec } from '../shared/battle/config.js';
 import { getArena } from '../shared/battle/arenas.js';
@@ -190,7 +191,7 @@ for (const id in ARENAS) test('every honest hit of the new weapons counts, false
       while (!h) h = stepShot(q, dt, A, ts); const at = from + q.age * 1000 + (rnd() * 240 - 120), say = (x, tar = x.target) => B.ask(0, { k: 'hit', shot: sid, target: tar, x: x.x, y: x.y, z: x.z, head: h.head }), hurt = () => ev.filter(e => e.k === 'hurt');
       B.tick(Math.max(from, at)); ev.length = 0;
       if (h.target < 0) { // a lie: somebody well away from all of its way
-        const far = ts.slice(1).find(p => { const c = { w, ...m, vx: d.x * S.speed, vy: d.y * S.speed, vz: d.z * S.speed, age: 0, from: 0 }; for (let e = null; !e;) { e = stepShot(c, 0.02, A, []); if (Math.hypot(p.x - c.x, p.y + 1 - c.y, p.z - c.z) < 3.2) return false; } return true; }); if (far) { say({ x: far.x, y: far.y + 1, z: far.z }, far.id); assert.equal(hurt().filter(e => e.id === far.id && !S.splash).length, 0, 'a lie counted'); T.lies++; } continue;
+        const far = ts.slice(1).find(p => { const c = { w, ...m, vx: d.x * S.speed, vy: d.y * S.speed, vz: d.z * S.speed, age: 0, from: 0 }; for (let e = null; !e;) { e = stepShot(c, Math.min(0.02, 1 / S.speed), A, []); /* looked at every metre */ if (Math.hypot(p.x - c.x, p.y + 1 - c.y, p.z - c.z) < 3.2) return false; } return true; }); if (far) { say({ x: far.x, y: far.y + 1, z: far.z }, far.id); assert.equal(hurt().filter(e => e.id === far.id && !S.splash).length, 0, 'a lie counted'); T.lies++; } continue;
       }
       say(h); const e = hurt().find(e => e.id === h.target); assert.ok(e, `${S.key}: a true hit was refused after ${q.age.toFixed(2)} s, ${q.bounced} bounces`); assert.ok(e.dmg >= S.dmg); T.hits++; if (q.bounced) T.bounced++;
       if (q.age > 0.4 && Math.hypot(e.px, e.pz) > 0.3 && Math.hypot(h.dx, h.dz) > 0.5) { const c = (e.px * h.dx + e.pz * h.dz) / Math.hypot(e.px, e.pz) / Math.hypot(h.dx, h.dz); if (S.turn) { assert.ok(c > 0.9, 'knocked the wrong way'); } } if (S.turn && q.age > turned) T.back++;
@@ -201,10 +202,25 @@ for (const id in ARENAS) test('every honest hit of the new weapons counts, false
   console.log(id, JSON.stringify(tally));
 });
 test('a shot cannot hit before it can have got there', () => {
-  const g = field(), a = g.P(0), b = g.P(1); a.arms[8] = { clip: 9, spare: 9, next: -1e9, reload: 0 }; const far = { x: a.x + 18, y: b.y, z: a.z }; b.hist = [[5000, far.x, far.y, far.z]]; const s = g.shoot(0, 8, b, 1.2), sh = g.b.shots.get(s), d = aimDirs(8, sh.yaw, sh.pitch, 5)[0]; const say = () => g.b.ask(0, { k: 'hit', shot: s, target: 1, x: sh.x + d.x * 17.6, y: sh.y + d.y * 17.6, z: sh.z + d.z * 17.6, head: false });
-  Object.assign(b, { x: far.x, z: far.z }); b.hist = [[5000, far.x, sh.y + d.y * 17.6 - 1, far.z]]; say(); assert.equal(b.hp, 100, 'at once'); g.at(5800); b.hist = [[5800, far.x, sh.y + d.y * 17.6 - 1, far.z]]; say(); assert.ok(b.hp < 100, 'in time');
+  const g = field(), a = g.P(0), b = g.P(1); a.arms[8] = { clip: 9, spare: 9, next: -1e9, reload: 0 }; const far = { x: a.x + 22, y: b.y, z: a.z }; b.hist = [[5000, far.x, far.y, far.z]]; const s = g.shoot(0, 8, b, 1.2), sh = g.b.shots.get(s), d = aimDirs(8, sh.yaw, sh.pitch, 5)[0]; const say = () => g.b.ask(0, { k: 'hit', shot: s, target: 1, x: sh.x + d.x * 21.6, y: sh.y + d.y * 21.6, z: sh.z + d.z * 21.6, head: false });
+  Object.assign(b, { x: far.x, z: far.z }); b.hist = [[5000, far.x, sh.y + d.y * 21.6 - 1, far.z]]; say(); assert.equal(b.hp, 100, 'at once'); g.at(5800); b.hist = [[5800, far.x, sh.y + d.y * 21.6 - 1, far.z]]; say(); assert.ok(b.hp < 100, 'in time');
 });
 for (const id in ARENAS) test('alone with bots: ' + id, async () => {
   const { createSolo } = await import('../src/battle/solo.js'); let T = 0; const guns = new Set(), s = createSolo({ name: 'me', arena: id, minutes: 3, bots: 3, mode: id === 'forest' ? 'teams' : 'ffa', skill: 0.6, clock: () => T, manual: true }), k = {}; let list = null; s.on('war', e => { k[e.k] = (k[e.k] || 0) + 1; if (e.k === 'shot') guns.add(e.w); if (e.k === 'shot') assert.ok(s.race.states.length === 4); }); s.on('results', l => { list = l; }); s.start(); assert.ok(s.raceTime() < 0 && s.race.spawn);
   const w = newWalker(s.race.spawn), f0 = Date.now(); while (!list && T < 220000) { T += 50; s.tick(); s.send({ ...w, h: 0, v: 0, item: 0 }); if (T % 5000 === 0) await null; } console.log(id, JSON.stringify(k), 'weapons', [...guns].join(), JSON.stringify(list?.map(p => [p.score, p.outs])), Date.now() - f0 + ' ms'); assert.ok(list, 'ends'); assert.ok(k.out > 0, 'bots splash someone'); assert.ok([...guns].some(w => w && w < 10), 'they went shopping'); assert.equal(s.room.state, 'results');
+});
+// The rule of the guns: what the crosshair is on when somebody fires is hit, however fast they run; the slower weapons are sent to where they will be.
+test('whoever is under the crosshair is hit: guns at once, the others at a runner who keeps going', () => {
+  const flat = { x: 0, z: 0, r: 90, walls: [], own: true, ground: () => ({ y: 0, surface: 'grass' }) }, m = muzzle({ x: 0, y: 0, z: 0, yaw: 0 });
+  for (const W of WEAPONS) for (const d of [8, 15, 22]) for (const v of [-8.6, 0, 6.4]) {
+    const t = { id: 1, x: 0, y: 0, z: -d, team: -1, flags: 0 }, a = solve(W, m, meet(W, m, { x: t.x, y: 1.05, z: t.z }, v, 0)), c = Math.cos(a.pitch), q = { w: W.id, ...m, vx: -Math.sin(a.yaw) * c * W.speed, vy: Math.sin(a.pitch) * W.speed, vz: -Math.cos(a.yaw) * c * W.speed, age: 0, from: 0, team: -1 };
+    let h = null; while (!h) { if (!W.instant) t.x += v / 60; h = stepShot(q, W.instant ? 1 : 1 / 60, flat, [t]); } assert.equal(h.target, 1, `${W.key} at ${d} m, ${v} m/s`); if (W.instant) assert.ok(q.age < 0.05);
+  }
+});
+test('the help for thumbs: only close beside a body, and never a head', () => {
+  const o = { x: 0, y: 1.6, z: 0 }, d = { x: 0, y: 0, z: -1 }, at = (x, z, y = 0) => [{ id: 1, x, y, z }], W = WEAPONS[5]; assert.ok(helped(W, o, d, at(0.7, -20))); assert.equal(helped(W, o, d, at(1.2, -20)), null); assert.equal(helped(W, o, d, at(1.2, -60)), null, 'far away it does not grow'); assert.equal(helped(W, o, d, at(0.5, 20)), null, 'behind');
+  assert.ok(helped(W, o, d, at(0.6, -20)).y < 1.2); assert.equal(helped({ ...W, help: 0 }, o, d, at(0.6, -20)), null);
+});
+test('shots taken with the sights stay closer together', () => {
+  const wide = (aim, w = 9) => { let r = 0; for (let k = 0; k < 400; k++) { const q = aimDirs(w, 0, 0, k, aim)[0]; r = Math.max(r, Math.hypot(q.x, q.y)); } return r; }; assert.ok(Math.abs(wide(true) / wide(false) - 0.6) < 0.02);
 });

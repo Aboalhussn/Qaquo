@@ -18,7 +18,7 @@ export function meet(spec, m, p, vx, vz) {
 }
 // Help for thumbs: the person the crosshair (ray o, unit d) passes close by, and the point on them the shot should go to. The gap beside the
 // body may be up to spec.help degrees and never more than HELP_MAX metres, so a far target is no gift; height is kept, but it never makes a head hit.
-export const HELP_MAX = 0.7;
+export const HELP_MAX = 0.4;
 export function helped(spec, o, d, list, max = Infinity) {
   let best = null, least = 1; const flat = d.x * d.x + d.z * d.z; if (flat < 1e-6 || !spec.help) return null;
   for (const t of list) {

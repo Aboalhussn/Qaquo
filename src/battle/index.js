@@ -11,7 +11,7 @@ import { createHud } from './hud.js';
 import { createWeapon, weaponIcon as icon } from './weapons.js';
 import { createShop, canBuy } from './shop.js';
 
-const STEP = 1 / 60, BOLT = 420 /* m/s of the light that shows an instant shot */, FOV = 70, CAM = { side: 0.62, up: 0.2, back: 3.1, aimSide: 0.5, scopeSide: 0.85, /* far enough that the own head is out of the narrow picture */ aimBack: 1.7, outBack: 5 }, CRATE_REACH = 1.5;
+const STEP = 1 / 60, BOLT = 300 /* m/s of the light that shows an instant shot */, FOV = 70, CAM = { side: 0.62, up: 0.2, back: 3.1, aimSide: 0.5, scopeSide: 0.85, /* far enough that the own head is out of the narrow picture */ aimBack: 1.7, outBack: 5 }, CRATE_REACH = 1.5;
 const css = n => '#' + (n ?? 0xa7a9bd).toString(16).padStart(6, '0'), damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // Looks and sounds load on their own; a simple shape or silence takes the place of one that fails, so a match always runs.

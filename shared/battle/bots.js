@@ -73,6 +73,7 @@ const LIKES = [[0, 34, 13], [15, 80, 32], [7, 32, 16], [0, 11, 5], [4, 24, 11], 
 export function createBot(id, arena, skill = 0.5, seed = 1) {
   const rnd = rng((seed * 7919 + id * 104729) | 0), s = Math.max(0, Math.min(1, skill)), input = { mx: 0, mz: 0, yaw: 0, pitch: 0, jump: false, sprint: false, aim: false }, out = { input, fire: false, balloon: false, reload: false, wantWeapon: 0 };
   const REACT = 0.62 - 0.42 * s, TURN = 3.5 + 6 * s, ERR = 0.085 - 0.068 * s, SIGHT = 34 + 16 * s;
+  const LATE = 0.2 - 0.1 * s, WILD = 1.6; // an instant shot needs no lead, so a computer aims at where somebody was a moment ago, and shakes more: who runs is still hard to hit
   let t = 0, lookAt = 0, goalAt = 0, tgt = null, seenAt = -9, sinceSeen = 0, last = null, goal = null, path = null, step = 0, trimAt = 0, side = 1, sideAt = 0, ex = 0, ey = 0, burst = 0, rest = 0, hp = 100, hurtAt = -9, throwTill = 0, throwNext = 3 + rnd() * 5;
   let px = null, pz = 0, still = 0, sx = 0, sz = 0, stuck = 0, dodge = 0, da = 0, wasOut = false, jumpAt = 0, lost = 0, idle = 0; const map = mapOf(arena), track = new Map(), gone = new Map(), bad = new Map();
   const enemy = (a, b) => a.id !== b.id && !(a.team >= 0 && a.team === b.team && a.team !== null) && !(b.flags & WF.OUT);
@@ -100,7 +101,7 @@ export function createBot(id, arena, skill = 0.5, seed = 1) {
   const A = { yaw: 0, pitch: 0 };
   function solve(self, o, spec, low) {
     const m = track.get(o.id), ox = self.x + Math.cos(self.yaw) * 0.28, oy = self.y + 1.42, oz = self.z - Math.sin(self.yaw) * 0.28, g = SHOT_GRAVITY * spec.drop; let T = 0, dx = 0, dz = 0, dy = 0;
-    for (let k = 0; k < 3; k++) { dx = o.x + (m ? m.vx : 0) * T * (0.4 + 0.6 * s) - ox; dz = o.z + (m ? m.vz : 0) * T * (0.4 + 0.6 * s) - oz; const d = hyp(dx, dz), v = spec.speed; T = spec.turn ? (v - Math.sqrt(Math.max(0, v * v - 2 * spec.turn * d))) / spec.turn : d / v; }
+    for (let k = 0; k < 3; k++) { dx = o.x + (m ? m.vx : 0) * T * (0.4 + 0.6 * s) - ox; dz = o.z + (m ? m.vz : 0) * T * (0.4 + 0.6 * s) - oz; const d = hyp(dx, dz), v = spec.speed; T = spec.instant ? -LATE : spec.turn ? (v - Math.sqrt(Math.max(0, v * v - 2 * spec.turn * d))) / spec.turn : d / v; }
     const d = Math.max(0.1, hyp(dx, dz)), v = spec.speed; dy = o.y + low - oy; A.yaw = Math.atan2(-dx, -dz);
     const q = v * v * v * v - g * (g * d * d + 2 * dy * v * v); A.pitch = Math.abs(g) < 0.05 ? Math.atan2(dy, d) : q < 0 ? 0.75 : Math.atan((v * v - Math.sqrt(q)) / (g * d)); return d;
   }
@@ -156,7 +157,7 @@ export function createBot(id, arena, skill = 0.5, seed = 1) {
     if (tgt && (see || t - seenAt < 1.2)) {
       if (see && !throwing && self.balloons > 0 && t > throwNext && dist > 6 && dist < 17 && t - sinceSeen > REACT) { throwTill = t + 0.7; throwNext = t + 5 + rnd() * 6; }
       solve(self, see ? tgt : { ...tgt, ...last }, spec, spec.splash > 2 ? 0.45 : 1.05 + 0.4 * s * (spec.head > 1.3 ? 1 : 0)); yaw = A.yaw; pitch = A.pitch;
-      const calm = ERR * (1 + 1.2 * Math.exp(-(t - sinceSeen) * 1.6)) * (t - hurtAt < 0.4 ? 1.4 : 1), dYaw = Math.abs(wrap(yaw - self.yaw)), dPitch = Math.abs(pitch - self.pitch), slack = Math.max(0.05, 0.5 / dist) + calm;
+      const calm = ERR * (spec.instant ? WILD : 1.15) * (1 + 1.2 * Math.exp(-(t - sinceSeen) * 1.6)) * (t - hurtAt < 0.4 ? 1.4 : 1), dYaw = Math.abs(wrap(yaw - self.yaw)), dPitch = Math.abs(pitch - self.pitch), slack = Math.max(0.05, 0.5 / dist) + calm;
       yaw += ex * calm; pitch += ey * calm * 0.6; ready = see && dYaw < slack && dPitch < slack && t - sinceSeen > REACT;
     } else if (go) yaw = Math.atan2(-gx, -gz); else yaw = self.yaw + Math.sin(t * 0.9 + id) * dt * 1.2;
     const turn = TURN * dt * (tgt ? 1 : 0.8), dy = wrap(yaw - self.yaw), dp = pitch - self.pitch; input.yaw = wrap(self.yaw + Math.max(-turn, Math.min(turn, dy * Math.min(1, dt * 16)))); input.pitch = self.pitch + Math.max(-turn, Math.min(turn, dp * Math.min(1, dt * 16)));

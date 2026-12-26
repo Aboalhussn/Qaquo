@@ -15,17 +15,17 @@ const CAP = [40, 12, 16, 72, 16, 16, 64, 20, 24, 16, 64]; // shots alive at once
 // the rules shoot from [right, up, forward]. Flash: star and flame size, spikes, sparks, puffs. len, w = the bolt of light: metres long, half width.
 // Guns with a hole shoot nothing but light; n = sparks on a wall, chips, puffs, tail = how long the line of the shot stays, thin = how strong.
 const G = {
-  0: { c: C(TINT.pistol), s: C(0x8fe9ff), len: 2.6, w: 0.017, star: 0.14, flame: 0.42, off: [-0.155, -0.2, 0.36], hole: 0.1, n: 9, chips: 3 },
-  1: { c: C(TINT.sniper), s: C(0xffe08a), len: 6, w: 0.024, star: 0.27, spikes: 8, flame: 1.05, sparks: 5, puffs: 4, off: [-0.157, -0.22, 0.98], hole: 0.19, n: 18, chips: 9, big: true, tail: 0.8, thin: 0.75 },
+  0: { c: C(TINT.pistol), s: C(0x8fe9ff), len: 5, w: 0.024, tail: 0.2, thin: 0.7, star: 0.14, flame: 0.42, off: [-0.155, -0.2, 0.36], hole: 0.1, n: 9, chips: 3 },
+  1: { c: C(TINT.sniper), s: C(0xffe08a), len: 10, w: 0.024, star: 0.27, spikes: 8, flame: 1.05, sparks: 5, puffs: 4, off: [-0.157, -0.22, 0.98], hole: 0.19, n: 18, chips: 9, big: true, tail: 0.8, thin: 0.75 },
   2: { c: C(TINT.launcher), s: C(0xffc062), len: 1.25, w: 0.034, star: 0.3, spikes: 8, flame: 0.62, sparks: 5, puffs: 5, off: [-0.164, -0.271, 0.596] },
-  3: { c: C(TINT.shotgun), s: C(0xd8ff8a), len: 1.15, w: 0.0105, star: 0.27, spikes: 9, flame: 0.7, fan: 2, sparks: 6, puffs: 4, off: [-0.153, -0.188, 0.576], hole: 0.07, n: 3, chips: 1.4 },
+  3: { c: C(TINT.shotgun), s: C(0xd8ff8a), len: 2.6, w: 0.016, star: 0.27, spikes: 9, flame: 0.7, fan: 2, sparks: 6, puffs: 4, off: [-0.153, -0.188, 0.576], hole: 0.07, n: 3, chips: 1.4 },
   4: { c: C(0x7a42ff), s: C(0xd6c4ff), star: 0.27, spikes: 10, sparks: 4, off: [-0.157, -0.234, 0.597] },
   5: { c: C(TINT.balloon), s: C(0xffc062), len: 0.5, w: 0.02 },
-  6: { c: C(TINT.rifle), s: C(0xffb060), len: 3.4, w: 0.016, star: 0.16, flame: 0.56, off: [-0.158, -0.26, 0.69], hole: 0.095, n: 7, chips: 3 },
+  6: { c: C(TINT.rifle), s: C(0xffb060), len: 6, w: 0.024, tail: 0.2, thin: 0.7, star: 0.16, flame: 0.56, off: [-0.158, -0.26, 0.69], hole: 0.095, n: 7, chips: 3 },
   7: { c: C(0x5cc6ff), s: C(0xd8f3ff), len: 1.1, w: 0.024, star: 0.2, spikes: 6, flame: 0.4, sparks: 3, puffs: 2, off: [-0.155, -0.202, 0.83] },
   8: { c: C(TINT.ricochet), s: C(0xffa6e6), len: 1.9, w: 0.021, star: 0.18, flame: 0.5, sparks: 2, off: [-0.157, -0.23, 0.666], hole: 0.11, n: 10, chips: 3, tail: 0.45, thin: 0.6 },
   9: { c: C(TINT.blade), s: C(0xb4ffe6), star: 0.22, spikes: 4, sparks: 4, off: [-0.164, -0.239, 0.53] },
-  10: { c: C(TINT.smg), s: C(0xfff6a0), len: 1.9, w: 0.0125, star: 0.115, flame: 0.34, off: [-0.153, -0.182, 0.352], hole: 0.075, n: 5, chips: 1.4 },
+  10: { c: C(TINT.smg), s: C(0xfff6a0), len: 4, w: 0.019, tail: 0.15, thin: 0.5, star: 0.115, flame: 0.34, off: [-0.153, -0.182, 0.352], hole: 0.075, n: 5, chips: 1.4 },
 };
 for (const k in G) { const g = G[k]; g.light = !!g.hole; g.spikes ||= 6; g.sparks ||= 1; g.puffs ||= 1; }
 const EMBER = C(0xff7a1e), FIRE = [C(0xff8a1f), C(0xff6a14), C(0xffa52e)], SMOG = C(0xe9edf4), SOOT = C(0x4b4850), STONE = [C(0xd8cfc0), C(0xa79f97), C(0x6f6a70)], IRON = [C(0x59617a), C(0x8b95aa)];
@@ -111,10 +111,10 @@ export function createFx(scene, { quality = 'high', groundAt = null } = {}) {
     if (k === 4) { seen(h, _p); const q = Math.min(1, 0.35 + h.age * 6); glow.orb(_p.x, _p.y, _p.z, g.c, (0.36 + 0.03 * Math.sin(h.age * 38)) * q, h.spin, h.age); continue; }
     if (k === 9) { seen(h, _p); const a = TILT, s = Math.sin(a); glow.arc(_p.x, _p.y, _p.z, Math.sin(h.yaw) * s, Math.cos(a), Math.cos(h.yaw) * s, g.c, 0.37, h.yaw + h.spin + h.age * SPIN + 1.2); continue; }
     if (!ahead(h, h.x, h.y, h.z)) continue; back(h, g.len, h.x, h.y, h.z, _p); const s = slide(Math.hypot(h.x - h.sx, h.y - h.sy, h.z - h.sz)), x = h.x + h.ox * s, y = h.y + h.oy * s, z = h.z + h.oz * s;
-    if (g.tail) glow.bolt(h.sx + h.ox, h.sy + h.oy, h.sz + h.oz, x, y, z, g.c, 0.011, g.thin); glow.bolt(_p.x, _p.y, _p.z, x, y, z, g.c, g.w); } } glow.done(); };
+    if (g.tail) glow.bolt(h.sx + h.ox, h.sy + h.oy, h.sz + h.oz, x, y, z, g.c, g.big ? 0.011 : 0.015, g.thin); glow.bolt(_p.x, _p.y, _p.z, x, y, z, g.c, g.w); } } glow.done(); };
   const TILT = 0.34, SPIN = 24;
   // the bolt stays for a blink after it is over, so a shot at arm's length is seen too
-  const spent = (h, x, y, z) => { const g = G[h.kind]; if (!g.len || !ahead(h, x, y, z)) return; back(h, g.len, x, y, z, _p); glow.streak(_p.x, _p.y, _p.z, x, y, z, g.c, g.w, 0.045); if (g.tail) glow.trail(h.sx + h.ox, h.sy + h.oy, h.sz + h.oz, x, y, z, g.c, 0.011, g.thin, g.tail); };
+  const spent = (h, x, y, z) => { const g = G[h.kind]; if (!g.len || !ahead(h, x, y, z)) return; back(h, g.len, x, y, z, _p); glow.streak(_p.x, _p.y, _p.z, x, y, z, g.c, g.w, 0.045); if (g.tail) glow.trail(h.sx + h.ox, h.sy + h.oy, h.sz + h.oz, x, y, z, g.c, g.big ? 0.011 : 0.015, g.thin, g.tail); };
 
   // ---- hits
   const sparks = (n, X, Y, Z, nx, ny, nz, out, side, c, w, life, grav, sec = 0.04) => { for (let i = 0, m = count(n); i < m; i++) glow.spark(X, Y, Z, nx * out * R(0.3, 1) + R(-side, side), ny * out * R(0.3, 1) + R(-side * 0.7, side * 1.1), nz * out * R(0.3, 1) + R(-side, side), i % 3 ? c : WHITE, w, life * R(0.45, 1), grav, 3, sec); };
