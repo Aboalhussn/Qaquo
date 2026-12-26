@@ -13,3 +13,10 @@
 - One file per gun with its three skins as data; `index.js` says what a skin may say and builds it, `dress.js` puts styles on the parts of the original model (the numbers are the order of the parts in guns/*.js, `merge()` remembers them: **adding or removing a part in guns/*.js shifts them**), `forms.js` = cheap shapes for new parts, `paint.js` = the painted pictures, `material.js` = the one shader of all skins.
 - Pictures: 256 px in high, 128 px in low, at most four per skin, layers of one array texture; its alpha is light. Moving light and drifting patterns run on the one time uniform.
 - Shots, flashes and marks keep the colour of the weapon (TINT), whatever its skin glows like.
+## The war people (src/battle/chars)
+
+- `skins/<person>.js`: three `[dress, art]` each, put together in `skins.js`. `dress(M)` lays the person on the Clay with the pieces of `people.js` and `skins/kit.js`; the face always comes from `people.js`.
+- `art`: up to three drawings, white on black, that repeat at the edges; `cloth.js` puts them in the red, green and blue of one 256 px picture. A piece wears one with `pat: { ch, c, size, mode, only }`: drawing, colour (also 'T'), metres of a tile, 1 dye / 2 gold thread / 3 light / 4 light that climbs. So patterns cost no triangles and look the same in low.
+- Gloss of a piece: up to 1 shine, 1.2 (`METAL`) metal, 2 (`LIGHT`) light, 3 (`PULSE`) light that breathes.
+- Skin 0 has none of this: its geometry has no `pat` and it keeps its old material.
+- Pictures: `characters.html`, `window.shot('c=0,0,0,0&sk=0,1,2,3&st=run&team=1&yaw=2.7')`.
