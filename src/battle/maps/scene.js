@@ -51,12 +51,14 @@ export function makeMaterials(U, mood, low) {
   return {
     stuff: dress(S({}), 'stuff'), leaf: dress(S({ side: THREE.DoubleSide }), 'leaf', { sway: 0.02 }), leafcard: dress(S({ side: THREE.DoubleSide }), 'card', { sway: 0.05 }), cloth: dress(S({ side: THREE.DoubleSide }), 'cloth'), ground: dress(S({ roughness: mood.wet ?? 0.96 }), 'ground', { ground: true }),
     shiny: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.2 }), glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
+    pane: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }),
     glass: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }),
   };
 }
 
 // ---------- ground: the very squares the rules walk on, with a painted picture on top
 export function groundMesh(plan, mat) {
+  if (plan.h.every(v => v === 0)) { const g = new THREE.PlaneGeometry(plan.n * 2, plan.n * 2).rotateX(-Math.PI / 2), k = g.attributes.position.count; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(k * 3).fill(1), 3)); g.setAttribute('pat', new THREE.BufferAttribute(new Uint8Array(k), 1)); const m = new THREE.Mesh(g, mat); m.name = 'map:ground'; m.receiveShadow = true; m.matrixAutoUpdate = false; return m; } // all flat
   const n = plan.n, w = 2 * n + 1, p = new Float32Array(w * w * 3), idx = new Uint32Array(4 * n * n * 6); let k = 0;
   for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const o = (j * w + i) * 3; p[o] = i - n; p[o + 1] = plan.h[j * w + i]; p[o + 2] = j - n; if (i && j) { const d = j * w + i, a = d - w - 1, b = d - w, c = d - 1; idx[k++] = a; idx[k++] = d; idx[k++] = b; idx[k++] = a; idx[k++] = c; idx[k++] = d; } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(w * w * 3).fill(1), 3)); g.setAttribute('pat', new THREE.BufferAttribute(new Uint8Array(w * w), 1)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();

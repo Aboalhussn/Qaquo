@@ -22,12 +22,12 @@ export default function marsh({ r }) {
   hall(0, 0, 19, 9.4, 2.2, 5.2, { doors: [[4.4, 2.6, 1], [-4.4, 2.6, -1]], end: 3, big: true });
   P.pair(() => {
     // inside the hall: a hearth and bundles to hide behind
-    P.drum(5.4, -0.2, 0.75, 0, 0.62, { t: 'hearth' }); P.box(1.7, -2.3, 2.6, 0.9, 0, 1.4, { t: 'bundles' }); P.box(-7, 2.7, 1.1, 1.8, 0, 1.4, { t: 'chests' });
+    P.drum(5.4, -0.2, 0.75, 0, 0.62, { t: 'hearth' }); P.box(1.7, -2.3, 2.6, 0.9, 0, 1.4, { t: 'bundles' }); P.box(-7, 3.4, 1.1, 1.8, 0, 1.4, { t: 'chests' });
     // the high walk north of the hall, two flights of steps, a lookout at its end
     P.box(5.5, -8.3, 20, 2.2, HIGH - 0.24, 0.24, { t: 'deck' }); P.box(17.6, -9.2, 4.4, 4.4, HIGH - 0.24, 0.24, { t: 'deck', tower: true }); P.stairs(-8.9, -8.3, 2, [1, 0], LAND, HIGH, { base: 0, open: 0.34, run: 0.49 }); P.stairs(17.6, -2.3, 2, [0, -1], LAND - 0.1, HIGH, { base: -0.4, open: 0.34, run: 0.47 });
     for (const [x, z] of [[-4, -9.25], [-4, -7.35], [2, -9.25], [2, -7.35], [8, -9.25], [8, -7.35], [15.6, -11.2], [19.6, -11.2], [19.6, -7.2]]) P.box(x, z, 0.3, 0.3, -0.8, HIGH - 0.24 + 0.8, { t: 'post' });
     for (const [x, z, w, d] of [[17.6, -11.3, 4.4, 0.2], [19.7, -9.2, 0.2, 4.4], [5, -9.32, 6, 0.16], [12.5, -9.32, 5, 0.16]]) P.box(x, z, w, d, HIGH, 0.95, { t: 'screen' });
-    for (const [x, z] of [[15.6, -11.2], [19.6, -11.2], [19.6, -7.2], [15.6, -7.25]]) P.box(x, z, 0.2, 0.2, HIGH, 2.6, { t: 'post' }); P.box(17.6, -9.2, 5, 5, HIGH + 2.6, 0.3, { t: 'thatch' }); P.box(17.4, -10.6, 1.4, 0.9, HIGH, 0.9, { t: 'bundles' });
+    for (const [x, z] of [[15.6, -11.2], [19.6, -11.2], [19.6, -7.2], [15.6, -7.25]]) P.box(x, z, 0.2, 0.2, HIGH, 2.6, { t: 'post' }); P.box(17.6, -9.2, 5, 5, HIGH + 2.6, 0.3, { t: 'thatch' }); P.box(17.4, -10.75, 1.4, 0.9, HIGH, 0.9, { t: 'bundles' });
     // the other bank of the hall
     P.box(11.4, 6.3, 1.6, 1.2, -0.2, 1.4, { t: 'chests' }); P.box(-3.6, 7.6, 3.6, 1, -0.2, 1.4, { t: 'bundles' }); P.box(13.5, -4.2, 1, 3, -0.4, 1.6, { t: 'bundles' });
     // low walks: middle to the ring, and around the ring
@@ -37,11 +37,11 @@ export default function marsh({ r }) {
     hall(29.6, 7.6, 8, 5.6, 2, 3.7, { turn: true, end: 2.2, doors: [[0.4, 2, -1]] }); P.box(24.2, 11.2, 1.8, 1, -0.3, 1.45, { t: 'bundles' }); P.box(24.4, 1.4, 1, 1.9, -0.3, 1.35, { t: 'chests' }); P.box(34.6, 4.2, 1, 2.6, -0.3, 1.4, { t: 'bundles' });
     // fish racks and a house in the north, buffaloes in the north-west, a net mender in the corner
     hall(15.6, -29.4, 7.6, 5.2, 2, 3.5, { end: 2.2, doors: [[0.6, 2, 1]] }); for (const x of [5.2, 8.6]) { P.box(x, -30.8, 0.18, 0.18, -0.3, 2.6, { t: 'post' }); } P.box(6.9, -30.8, 3.6, 0.5, 1.05, 1.15, { t: 'fish' }); P.box(8.4, -26.6, 2.6, 0.9, -0.3, 1.4, { t: 'bundles' }); P.box(21.4, -25.6, 1.2, 1.2, -0.3, 1.35, { t: 'chests' });
-    for (const [x, z, a] of [[-19.6, -25, 0.5], [-24.6, -23.4, -0.7], [-20.4, -12.8, 1.2]]) P.box(x, z, 2.5, 1.05, BED, 1.55 + (P.height(x, z) - BED), { t: 'buffalo', rot: a }); P.box(-20.6, -19, 3, 0.9, -0.3, 1.35, { t: 'bundles' });
+    for (const [x, z, a] of [[-19.6, -25, 0.5], [-24.6, -23.4, -0.7], [-13.4, -20.8, 0.3]]) { P.box(x, z, 2.5, 1.05, BED, 1.55 + (P.height(x, z) - BED), { t: 'buffalo', rot: a }); const top = BED + 1.55 + P.height(x, z) - BED; P.box(x + Math.cos(a) * 1.55, z - Math.sin(a) * 1.55, 0.7, 0.6, top - 0.95, 0.85, { t: 'head', rot: a }); } P.box(-20.6, -19, 3, 0.9, -0.3, 1.35, { t: 'bundles' });
     P.box(31.8, -17.6, 1.2, 1.8, -0.3, 1.35, { t: 'chests' }); P.box(27.6, -14.6, 0.9, 2.4, -0.3, 1.4, { t: 'bundles' });
     // boats with a load of reeds, and thick stands of reed in the water
     for (const [x, z, a] of [[22.6, -5, 0.35], [2.8, -17.2, -0.5], [-8.6, -31.6, 0.2], [20.8, 14.8, 1.25], [33.5, -6.6, 1.4], [-11.6, -16.0, -0.2]]) { P.box(x, z, 3.6, 1.3, BED - 0.1, 1.5, { t: 'boat', rot: a }); const c = Math.cos(a), s = Math.sin(a); for (const e of [-1, 1]) P.box(x + c * 2.2 * e, z - s * 2.2 * e, 0.9, 0.7, BED - 0.1, 0.85, { t: 'boatend', rot: a }); }
-    for (const [x, z, q] of [[24.2, -9.6, 1.5], [15.4, -17.6, 1.6], [-4.6, -19.6, 1.7], [-7.4, -13.2, 1.1], [-26, -4.4, 1.2], [21.6, 9.4, 1.2], [36.4, -10.6, 1.3], [-29.6, -28, 1.4], [2, -35.4, 1.5], [23.2, -33, 1.6], [-14.8, -31.2, 1.3], [15.6, 11.4, 1.5]]) P.drum(x, z, q, BED - 0.2, 3.4, { t: 'reeds', noShade: true });
+    for (const [x, z, q] of [[24.2, -9.6, 1.5], [15.4, -17.6, 1.6], [-4.6, -19.6, 1.7], [-7.4, -13.2, 1.1], [21.6, 9.4, 1.2], [36.4, -10.6, 1.3], [-29.6, -28, 1.4], [2, -35.4, 1.5], [23.2, -33, 1.6], [-14.8, -31.2, 1.3]]) P.drum(x, z, q, BED - 0.2, 3.4, { t: 'reeds', noShade: true });
     P.spawn(33.2, 11.6).spawn(31.4, -19).spawn(20.8, -29.6).spawn(4.6, -27.8).spawn(-24.8, -20.4).spawn(24.2, 6.4);
     P.crate('ammo', 17.6, -8.6, HIGH).crate('ammo', 29.6, 6.6, 0).crate('health', 29, -17.2).crate('balloon', -22.4, -21.6);
   });

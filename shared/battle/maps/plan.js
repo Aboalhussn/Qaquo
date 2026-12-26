@@ -12,7 +12,7 @@ export class Plan {
   pair(f) { f(1); this.side = -1; f(-1); this.side = 1; return this; }
   box(x, z, w, d, y, h, o = {}) { const s = this.side, b = { t: 'wall', rot: 0, ...o, x: x * s, z: z * s, hx: w / 2, hz: d / 2, y0: y, y1: y + h, side: s, dir: [(o.dir?.[0] || 0) * s, (o.dir?.[1] || 0) * s] }; this.items.push(b); return b; }
   // Something round: a few boxes that together make its outline. The drawing gets one item with `round`, the others are `skip`.
-  drum(x, z, r, y, h, o = {}) { const n = r < 0.7 ? 2 : r < 2.6 ? 3 : 5, c = Math.PI / (2 * n), a = r * Math.cos(c), b = r * Math.sin(c); for (let k = 0; k < n; k++) this.box(x, z, a * 2 + (n < 3 ? 0 : r * 0.03), n < 3 ? a * 2 * 0.72 : b * 2 + r * 0.03, y, h, { ...o, rot: (o.rot || 0) + k * Math.PI / n, round: r, skip: k > 0 }); return this; }
+  drum(x, z, r, y, h, o = {}) { const n = o.n || (r < 0.7 ? 2 : r < 2.6 ? 3 : 5), c = Math.PI / (2 * n), a = r * Math.cos(c), b = r * Math.sin(c); for (let k = 0; k < n; k++) this.box(x, z, a * 2 + (n < 3 ? 0 : r * 0.03), n < 3 ? a * 2 * 0.72 : b * 2 + r * 0.03, y, h, { ...o, rot: (o.rot || 0) + k * Math.PI / n, round: r, skip: k > 0 }); return this; }
   // Steps from the foot (x, z) going up towards dir ([1,0], [0,-1] ...). The last step is level with y1. Returns where the top ends.
   stairs(x, z, w, dir, y0, y1, o = {}) { const run = o.run || 0.38, n = Math.ceil((y1 - y0) / (o.rise || 0.32) - 1e-6), up = (y1 - y0) / n, base = o.base ?? y0 - 0.4;
     for (let k = 0; k < n; k++) { const m = (k + 0.5) * run, along = dir[0] ? run : w, across = dir[0] ? w : run, top = y0 + (k + 1) * up, lo = o.open ? Math.max(base, top - o.open) : base; this.box(x + dir[0] * m, z + dir[1] * m, along, across, lo, top - lo, { t: 'step', ...o, dir, k, n }); }

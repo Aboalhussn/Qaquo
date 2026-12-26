@@ -8,10 +8,13 @@ import { PEOPLE, ACCENT, SCALE } from './chars/people.js';
 import { Mover } from './chars/anim.js';
 const IDX = Object.fromEntries(BONES.map((b, i) => [b[0], i])), geos = new Map(), mats = new Map(), rings = new Map(); let ringGeo, starGeo, starMat, made = 0;
 const geometry = (id, low, team, dens) => { const k = `${id}|${low}|${dens}|${team}`; if (!geos.has(k)) { const c = new Clay(low, IDX, team, dens); PEOPLE[id](c); geos.set(k, c.geometry()); } return geos.get(k); };
+// people.value > 0: a place whose light swallows people gives them a little light of their own, most at the outline
+export const people = { value: 0 };
+const LIT = ' { float q = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += uLit * (diffuseColor.rgb * 0.34 + vec3(0.045, 0.04, 0.05) + vec3(1.0, 0.86, 0.8) * q * q * 0.42); }';
 function material(low) {
   if (mats.has(low)) return mats.get(low); const m = low ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
-  m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float gloss; varying float vGloss;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGloss = gloss;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGloss;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.95, 0.24, clamp(vGloss, 0.0, 1.0));').replace('#include <emissivemap_fragment>', low ? 'totalEmissiveRadiance += diffuseColor.rgb * (0.13 + step(1.5, vGloss) * 0.7);' : 'float rimK = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += diffuseColor.rgb * (0.13 + rimK * rimK * rimK * 0.42 * (0.55 + 0.45 * normal.y) + step(1.5, vGloss) * 0.9);'); };
+  m.onBeforeCompile = s => { s.uniforms.uLit = people; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float gloss; varying float vGloss;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGloss = gloss;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGloss; uniform float uLit;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.95, 0.24, clamp(vGloss, 0.0, 1.0));').replace('#include <emissivemap_fragment>', low ? 'totalEmissiveRadiance += diffuseColor.rgb * (0.13 + step(1.5, vGloss) * 0.7);' + LIT : 'float rimK = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += diffuseColor.rgb * (0.13 + rimK * rimK * rimK * 0.42 * (0.55 + 0.45 * normal.y) + step(1.5, vGloss) * 0.9);' + LIT); };
   m.customProgramCacheKey = () => 'qaquo-person' + low; mats.set(low, m); return m;
 }
 function ringMesh(color) {
