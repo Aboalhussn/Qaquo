@@ -8,9 +8,12 @@
 // Another mode with maps of its own gives them away with takePlace() (as src/battle and src/paint do) and has a line in MAKE for a page that was loaded again.
 import * as THREE from 'three';
 import { getArena } from '../../shared/battle/arenas.js';
+import { getYard } from '../../shared/bomb/map.js';
 import { spotOf } from './spots.js';
 
 const HALF = { low: 16, medium: 19, high: 22 }, BEHIND = 6, NEAR_ME = 6; // metres with a sharp shadow around a point that far behind the podium; nobody walks this near
+// The bomb's maps carry their own spot; there 0 looks along -Z like everywhere in that mode
+const yardPodium = (kind, id) => { const p = kind === 'bomb' && getYard(id).podium; return p ? { podium: { x: p.x, y: p.y, z: p.z, yaw: p.yaw - Math.PI, back: 9 } } : null; };
 export const MAKE = { // (id, { quality, renderer }) -> { id, sun?, enter(scene), leave(scene), update(dt, camera), dispose() }, or null for a place on the island
   async war(id, o) { const a = getArena(id); return a?.own ? (await import('../battle/maps/index.js')).createPlace(a, o) : null; },
   async paint(id, o) {
@@ -47,7 +50,7 @@ export function createGround({ stage, tracks, quality = 'high' }) {
       const no = ++asked; if (kept && (kept.kind !== kind || kept.id !== id)) { kept.dispose(); kept = null; } let m = kept;
       if (kind === 'race') await tracks.use(id); else { if (!m) m = await MAKE[kind]?.(id, { quality, renderer }) ?? null; if (no === asked) tracks?.home(); }
       if (no !== asked) { m?.dispose(); return false; }
-      spot = other || spotOf(kind, id); map = m; own.clear();
+      spot = other || spotOf(kind, id, yardPodium(kind, id)); map = m; own.clear();
       if (m) { before?.(); const old = new Set(scene.children); m.enter(scene); for (const o of scene.children) if (!old.has(o)) own.add(o); if (spot.bright) scene.environmentIntensity *= spot.bright; /* here, before the podium notes what the map has set */ api.settle = () => { if (spot.bright && m.sun) m.sun.intensity *= spot.bright; /* a night map: more light for the faces; it is thrown away afterwards */ m.update(0, camera); sharpen(m.sun ?? m.arena?.sun); }; }
       else { world = tracks.world; api.settle = () => { clear(); world.update(0, focus.set(spot.x, spot.y, spot.z)); sharpen(world.sun); }; }
       return true;

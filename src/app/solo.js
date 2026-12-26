@@ -56,7 +56,7 @@ export function cupLength(get, set) {
 // Who gets how much: the points by place, and the same in a sentence
 export function cupPoints() {
   const say = el('p'), box = el('div', { className: 'cup-pts' }, el('ol', { 'aria-hidden': 'true' }, ...CUP.points.map((n, i) => { const li = el('li', {}, el('b', { textContent: n }), el('i', { textContent: i + 1 })); li.style.setProperty('--n', n); return li; })), say);
-  return { box, draw() { say.textContent = T`الأول ياخذ ${CUP.points[0]} نقاط، وبعده ${CUP.points[1]} و${CUP.points[2]} و${CUP.points[3]} و${CUP.points[4]} و${CUP.points[5]}، والفريق الفايز بالصبغ ${CUP.teamBonus} زيادة لكل واحد` + (CUP.modes.includes('bomb') ? T`. القنبلة: السالم ${CUP.bomb} زيادة، والي تنفجر بيده تنخصم منه ${CUP.bomb}` : ''); } };
+  return { box, draw() { say.textContent = T`الأول ياخذ ${CUP.points[0]} نقاط، وبعده ${CUP.points[1]} و${CUP.points[2]} و${CUP.points[3]} و${CUP.points[4]} و${CUP.points[5]}، والفريق الفايز بالصبغ ${CUP.teamBonus} زيادة لكل واحد` + (CUP.modes.includes('bomb') ? T`. الفتيلة: السالم ${CUP.bomb} زيادة، والي تنفجر بيده تنخصم منه ${CUP.bomb}` : ''); } };
 }
 
 export function createSoloMenu({ onRace, onWar, onPaint, onBomb, onCup, onBack }) {
@@ -92,7 +92,7 @@ export function createSoloMenu({ onRace, onWar, onPaint, onBomb, onCup, onBack }
     const who = (name, k, label, className, fill, picked, extra = null) => { const h = hero(), p = m.pick(k, label, fill, 'who-grid ' + className); m.draws.push(() => h.draw(...picked())); return { name, focus: p.focus, body: el('div', { className: 'p-who' + (extra ? ' with-arms' : '') }, h.box, p.box, extra) }; };
     const car = id => [personPic('race', id), CARS.find(c => c.id === id).name], person = (kind, list) => i => [personPic(kind, list[i].key), list[i].name], fighter = person('war', CHARACTERS), painter = person('paint', PAINTERS);
     all.cup = createPages({ className: 'solo-cup', label: T('كأس قاقو'), title: T('كأس قاقو'), goText: T('ابدي الكأس'), onExit: () => onBack(), onStep: i => { root.dataset.wash = ['cup', 'race', 'war', 'paint'][i]; }, onGo: () => { const { level, ...o } = m.now; onCup({ ...o, places, skill: SKILL[level] }); }, pages: [
-      { name: T('القواعد'), focus: way.focus, body: el('div', { className: 'p-rules cup-rules' }, way.box, el('div', { className: 'card rules' }, row(T('الطول'), length.box), row(T('الصعوبة'), m.pick('level', T('الصعوبة'), words(LEVEL)).box), points.box)) },
+      { name: T('القواعد'), focus: way.focus, body: el('div', { className: 'p-rules cup-rules' }, way.box, el('div', { className: 'card rules' }, row(T('الطول'), length.box), row(T('الصعوبة'), m.pick('level', T('الصعوبة'), named(LEVEL)).box), points.box)) },
       who(T('السيارة'), 'kart', T('سيارتك'), 'cars-grid', (b, v) => tile(b, ...car(v)), () => car(m.now.kart)),
       who(T('الحرب'), 'char', T('شخصيتك'), '', (b, v) => tile(b, ...fighter(v)), () => fighter(m.now.char)),
       who(T('الصبغ'), 'pchar', T('شخصيتك'), 'four', (b, v) => tile(b, ...painter(v)), () => painter(m.now.pchar), el('div', { className: 'card arms-card' }, m.pick('weapon', T('سلاحك'), armTile, 'arm-grid').box, line))] });
