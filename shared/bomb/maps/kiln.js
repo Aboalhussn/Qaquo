@@ -40,8 +40,8 @@ export default function kiln(layout) {
   // ---- the south east: stacks of burnt bricks like big steps, a low wall, the generator in the north east
   if (!hard) stack(13.2, 10.2, 2.2, 2.2, 1.25, 1, 0, SE); stack(15.4, 10.2, 2.2, 2.2, 2.5, 0, 0, SE); stack(15.4, 13.6, 2.2, 2, 2.5, 2, 0, SE); stack(18.6, 10.4, 1.2, 4.4, 1.3, 3, 0, SE); stack(14.6, 5.6, 1.7, 1.7, 1.5, 0); stack(7.6, -13.4, 2.2, 2.2, 2.4, 3); stack(12.2, -14.4, 3, 1.4, 1.2, 1, 0, NE);
   box(16.4, -12, 3.2, 1.6, -0.2, 1.9, 'generator', { dir: [0, 1], ...NE });
-  // ---- the clay pit in the south west: low banks one steps over, a plank walk across it to slide under. The mixer and the tractor north of it
-  const C = [-16.4, 6.4]; for (const s of [-1, 1]) { box(-16.4, 6.4 + s * 2.9, 8, 0.9, -0.2, 0.52, 'bank', { at: C, s }); box(-16.4 + s * 3.55, 6.4, 0.9, 5, -0.2, 0.52, 'bank', { at: C, s }); box(-16.4 + s * 2.95, 6.4, 0.5, 0.9, -0.2, 1.2, 'gatepost', { is: 'pile', at: C, s }); } box(-16.4, 6.4, 6.6, 1.05, 1, 0.24, 'gatebar', { is: 'walk', at: C });
+  // ---- the clay pit in the south west: low banks one steps over, a plank walk across it to slide under. Two corners are open: when the banks have fallen, computer players still know a way out. The mixer and the tractor north of it
+  const C = [-16.4, 6.4]; for (const s of [-1, 1]) { box(-16.4 + s * 1.25, 6.4 + s * 2.9, 5.5, 0.9, -0.2, 0.52, 'bank', { at: C, s }); box(-16.4 + s * 3.55, 6.4, 0.9, 5, -0.2, 0.52, 'bank', { at: C, s }); box(-16.4 + s * 2.95, 6.4, 0.5, 0.9, -0.2, 1.2, 'gatepost', { is: 'pile', at: C, s }); } box(-16.4, 6.4, 6.6, 1.05, 1, 0.24, 'gatebar', { is: 'walk', at: C });
   P.drum(-18.4, -2.9, 1.35, -0.2, 2.4, { t: 'mixer', n: 3 }); const V = [-14.6, -7.6]; box(-15.35, -7.6, 1.7, 1.8, 0.3, 2, 'truckcab', { is: 'tractor', dir: [1, 0], at: V }); box(-13.55, -7.6, 1.9, 1, 0.45, 1, 'hood', { dir: [1, 0], at: V }); box(-14.4, -7.6, 3.2, 1, -0.2, 0.7, 'under', { of: 'tractor', at: V });
   stack(-10.6, -6.2, 0.8, 3, 1.15, 3); stack(-13.6, 13.4, 2, 2, 2.4, 0, 0, SW); stack(-13.6, 16.7, 1.7, 1.7, 1.3, 1, 0, SW);
   // ---- donkey and cart, a shade with a bench, the office

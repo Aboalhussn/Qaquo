@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import { G, shade, rng } from '../../battle/maps/shapes.js';
 import { palm } from '../../battle/maps/props.js';
 import { PAT, SWAY, sides } from './stuff.js';
-import { signs, board, ground } from './kiln.paint.js';
+import { signs, board, ground, FLOOR } from './kiln.paint.js';
 import { KX, KZ, ROOF, WALK, WALL, HOLE, EAVE, WR, N, T18, LEDGE, TANK, QX, QZ, DECK, HX, HZ, DOORS } from '../../../shared/bomb/maps/kiln.js';
 const C = 32, YEL = 0xffc02a, BRICK = 0xe2b273, BURNT = 0xc9683f, RAW = 0xcdbb9f, OVER = 0x9a4f3c, CREAM = 0xf5e6c6, TEAL = 0x168a90, DTEAL = 0x0e5a66, BLUE = 0x2b72b8, RED = 0xcb3a2b, GREEN = 0x3f9560, WOOD = 0xb07a48, DWOOD = 0x71492d, STEEL = 0x8f98a3, DARK = 0x2b2d38, RUBBER = 0x33323c, GLASS = 0x4f93a8, WHITE = 0xf6f0e2, MUD = 0xa97850, GREY = 0xb9ae9d;
 const KINDS = [BURNT, BRICK, 0xd58a52, OVER], hands = [], pads = [];
 export default {
-  signs, ground,
+  signs, ground, floor: FLOOR,
   mood: {
     sky: { top: 0x3b7fc4, mid: 0x9cc4d8, low: 0xffd9a0, glow: 0xffc27a, cloud: 0xfff1dc, cloudShade: 0xd9b7b0, clouds: 0.4, disc: 1.2, haze: 0.42 },
     sun: { dir: [-0.62, 0.52, 0.5], color: 0xffd79c, power: 3.35, shade: 0.88 }, fill: { sky: 0xb9d2f4, ground: 0xd9aa78, power: 1.6 }, fog: { color: 0xf3cf9f, near: 48, far: 230 }, env: 0.55,
