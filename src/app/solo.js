@@ -55,7 +55,7 @@ export function createSoloMenu({ onRace, onWar, onPaint, onBomb, onBack }) {
   // The bomb: every round played to its end makes the next one a level harder, and one may go back down here
   { const m = memory('qaquo-solo-bomb', { char: ids(TOYS), yard: [...ids(PLACES.bomb), RANDOM.id], bots: BOMB.bots, level: ids(LEVELS) }, { char: 0, yard: PLACES.bomb[0].id, bots: BOMB.defaultBots, level: 1 });
     const line = el('p', { className: 'level-line', role: 'status' }); m.draws.push(() => { line.textContent = levelLine(m.now.level, m.now.bots + 1); });
-    make('bomb', m, m.places('yard', 'bomb'), [el('p', { className: 'how', textContent: T('اللي تنفجر القنبلة بإيده يخسر، والباقي كلهم يفوزون.') }), row(T('الخصوم'), m.pick('bots', T('كم لاعب كمبيوتر'), words({})).box), row(T('المستوى'), m.pick('level', T('المستوى'), words({})).box), line],
+    make('bomb', m, m.places('yard', 'bomb'), [el('p', { className: 'how', textContent: T('اللي تنفجر القنبلة بإيده يخسر، والباقي كلهم يفوزون.') }), row(T('الخصوم'), m.pick('bots', T('كم لاعب كمبيوتر'), named({})).box), row(T('المستوى'), m.pick('level', T('المستوى'), named({})).box), line],
       m.pick('char', T('شخصيتك'), (b, v) => tile(b, personPic('bomb', TOYS[v].key), TOYS[v].name), 'who-grid'), () => [personPic('bomb', TOYS[m.now.char].key), TOYS[m.now.char].name], null, T('ابدي الجولة'), () => onBomb({ ...m.now, onLevel: v => m.set('level', v) })); }
 
   const root = el('div', { className: 'qq solo-page', hidden: true }, ...Object.values(all).map(p => p.root)); document.body.append(root); let on = 'war';
