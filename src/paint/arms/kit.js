@@ -22,7 +22,7 @@ export function part(g, tone, o = {}) {
 export const merge = l => { const g = mergeGeometries(l); g.computeBoundingSphere(); return g; };
 export const tris = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
 // fine: rounded outlines, round bevels and soft normals (quality high); without it plain cut edges.
-let fine = true; export const detail = v => { fine = v; };
+let fine = true; export const detail = v => { fine = v; }, isFine = () => fine;
 // Rounds the corners of an outline; sharp needles and short edges get less.
 function fillet(pts, r) { const n = pts.length, o = []; for (let i = 0; i < n; i++) { const p = pts[i], a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], la = Math.hypot(a[0] - p[0], a[1] - p[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]), ux = (a[0] - p[0]) / la, uy = (a[1] - p[1]) / la, vx = (b[0] - p[0]) / lb, vy = (b[1] - p[1]) / lb, turn = Math.PI - Math.acos(Math.max(-1, Math.min(1, ux * vx + uy * vy))); if (turn < 0.12) { o.push(p); continue; }
   const d = Math.min(r * Math.tan(turn / 2) + r * 0.35, la * 0.42, lb * 0.42), k = 2; for (let j = 0; j <= k; j++) { const t = j / k, A = (1 - t) * (1 - t) * d, B = t * t * d; o.push([p[0] + ux * A + vx * B, p[1] + uy * A + vy * B]); } } return o; }
@@ -68,7 +68,25 @@ export const bar = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 export const PAINT_GLSL = `
 vec3 studio(vec3 N, vec3 V, vec3 up, float gloss){ vec3 R=reflect(-V,N); float e=dot(R,up); return (mix(vec3(.20,.19,.22),vec3(.72,.88,1.05),smoothstep(-.35,.55,e))*.55+vec3(1.,.98,.94)*smoothstep(.30,.30+mix(.5,.06,gloss),e)*(1.-smoothstep(.80,.86+mix(.2,.0,gloss),e))*1.1); }\n`;
 const HEAD = `varying vec4 vM; varying vec3 vO; uniform float uFill,uGlow,uT;\n`;
-export function armMaterial(team, { low = false, inst = false } = {}) {
+// Only for skins: more kinds. 7 wood, 8 scales, 9 fibres of straw or reed, 10 slanting stripes of a road works, 11 beaten metal, 12 a moving night sky, 13 a bundle that bends and drinks paint late, 14 bends, 15 a lamp that turns, 16 embers, 17 carved wood full of paint, 18 shimmering feather that bends, 19 engraved metal, 20 the team colour on something that bends
+const KINDS = `
+float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); } float nz(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+1.),f.x),f.y); }
+vec3 more(float kd, vec3 c, float w, vec3 view, vec3 nrm, inout vec3 lit, inout float wet){ vec3 o=vO; float px=length(fwidth(o)); if(kd>19.5){ lit+=TEAM*.30; return c*TEAM; }
+  if(kd<7.5){ vec2 p=vec2(o.z*9.,(o.y*1.3+o.x)*60.); float g=nz(p+nz(p*vec2(.6,.25))*2.5),l=abs(fract((o.y+o.x*.7)*46.+nz(vec2(o.z*7.,o.x*20.))*2.2)-.5); return c*(.80+.34*g)*(1.-.26*smoothstep(.16,.02,l)*smoothstep(.02,.004,px)); }
+  if(kd<8.5){ float a=atan(o.x,o.y-.1); vec2 p=vec2(a*3.5,o.z*46.); p.x+=.5*mod(floor(p.y),2.); vec2 f=vec2(fract(p.x)-.5,fract(p.y)); float d=length(vec2(f.x*1.05,f.y*.92)),k=smoothstep(.02,.005,px); lit+=mix(c,TEAM,.3)*.22*smoothstep(.75,.2,abs(f.y-.35)+abs(f.x))*k; return c*mix(1.,(.55+.62*smoothstep(.95,.25,d))*(1.-.5*smoothstep(.40,.52,abs(f.x)+f.y*.12)),k); }
+  if(kd<9.5){ float a=(o.x*1.3+o.y)*330.,k=smoothstep(.006,.0015,px); return c*(1.+k*(.20*sin(a+2.*nz(vec2(o.z*20.,a*.1)))+.24*(nz(vec2(o.z*30.,a*.35))-.5))); }
+  if(kd<10.5){ float s=fract((o.z+o.y+o.x)*13.),e=fwidth((o.z+o.y+o.x)*13.)+.01; return mix(c,vec3(.022,.024,.032),smoothstep(.5-e,.5+e,s)); }
+  if(kd<11.5){ vec2 p=vec2(atan(o.x,o.y-.11)*7.,o.z*52.); vec2 i=floor(p); float m=9.; for(int j=0;j<4;j++){ vec2 b=floor(p-.5)+vec2(float(j-(j/2)*2),float(j/2)); m=min(m,length(p-b-.5-(vec2(h21(b),h21(b+4.))-.5)*.5)); } float k=smoothstep(.012,.003,px); return c*mix(1.,.80+.34*smoothstep(.75,.1,m),k); }
+  if(kd<12.5){ vec2 p=vec2(atan(o.x,o.y-.1)*4.+uT*.05,o.z*34.+uT*.22); vec2 i=floor(p),f=fract(p)-.5; float a=h21(i),t=.5+.5*sin(uT*(1.5+3.*a)+a*40.); f-=(vec2(fract(a*7.),fract(a*17.))-.5)*.6; float r=length(f),s=step(.55,a)*(smoothstep(.16*a,.0,r)+.45*smoothstep(.34,.0,abs(f.x)+abs(f.y)*8.)*step(.86,a)+.45*smoothstep(.34,.0,abs(f.y)+abs(f.x)*8.)*step(.86,a)); lit+=vec3(.95,.97,1.)*s*(.35+.65*t)+TEAM*.20*smoothstep(.45,.8,nz(p*.45+uT*.04)); return c; }
+  if(kd<13.5){ float ph=o.x*420.+o.y*170.; vec3 b=c*(.74+.30*sin(ph)*.5+.22*nz(vec2(o.x*240.,o.z*16.))); wet=smoothstep(.40,.60,w+.07*sin(ph*.33)+.05*sin(ph)); lit+=TEAM*.26*wet; return mix(b,TEAM*(.80+.20*sin(ph)),wet); }
+  if(kd<14.5) return c;
+  if(kd<15.5){ float a=atan(o.x,o.z+w*0.); float b=pow(.5+.5*cos(a-uT*6.),6.); lit+=mix(TEAM,vec3(1.),.25*b)*(.45+1.5*b); return TEAM*.5; }
+  if(kd<16.5){ float e=nz(o.xz*90.+vec2(0.,uT*2.))*.6+nz(o.yx*150.-uT*3.)*.4; lit+=mix(vec3(1.,.22,.03),vec3(1.,.85,.35),e)*(.5+1.1*e*(.7+.3*sin(uT*11.))); return vec3(.1,.02,.01); }
+  if(kd<17.5){ float A=atan(o.y,o.z),x=abs(o.x)*10.7; vec2 p=vec2(A*1.5915,x); vec2 f=fract(p)-.5; float r=length(f),an=atan(f.y,f.x),pt=abs(r-.24-.09*cos(an*8.)),ln=min(min(pt,abs(r-.10)),abs(max(abs(f.x),abs(f.y))-.47)),e=.038+px*4.; float g=smoothstep(e+.02+px*5.,e-.01-px*5.,ln)*mix(1.,.45,smoothstep(.006,.016,px)); wet=1.-g; lit+=TEAM*.30*wet; return mix(TEAM*(.92+.12*nz(p*3.)),c*.62,g); }
+  if(kd<18.5){ float nv=clamp(dot(normalize(view),nrm),0.,1.); vec3 ir=.5+.5*cos(6.283*(nv*1.3+w*.7+o.x*2.+uT*.06+vec3(.0,.30,.62))); float barb=.82+.18*sin((abs(o.x)*1.6-o.z)*620.)*smoothstep(.004,.001,px); lit+=c*ir*.34; return c*mix(vec3(1.),ir*1.5,.42)*barb; }
+  vec2 p=vec2(atan(o.x,o.y-.12)*2.2282,o.z*31.); vec2 f=fract(p)-.5; float r=length(f),an=atan(f.y,f.x),k=smoothstep(.010,.003,px),l=min(abs(r-.27-.10*cos(an*8.)),min(abs(r-.09),abs(.5-max(abs(f.x),abs(f.y))))); return c*(1.-.5*k*smoothstep(.075,.03,l)+.16*k*smoothstep(.09,.14,l)); }
+`;
+export function armMaterial(team, { low = false, inst = false, skin = false } = {}) {
   const m = low ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 0.8 }), u = { uTeam: { value: new THREE.Color(team) }, uFill: { value: 1 }, uGlow: { value: 1 }, uT: { value: 0 }, uBend: { value: new THREE.Vector3() } };
   m.userData.u = u; m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
@@ -89,7 +107,8 @@ export function armMaterial(team, { low = false, inst = false } = {}) {
       { vec3 V=normalize(vViewPosition),up=viewMatrix[1].xyz; float nv=saturate(dot(normal,V)),fr=pow(1.-nv,4.),gl=1.-roughnessFactor; vec3 F=mix(vec3(.045),diffuseColor.rgb,vM.y); F+=(1.-F)*fr*.55*gl;
         vec3 st=studio(normal,V,up,gl); totalEmissiveRadiance+=lit+st*F*gl*gl*${low ? '1.5' : '1.25'}+diffuseColor.rgb*(${low ? '.02' : '.05'}+.16*fr);
         if(kd>2.5&&kd<3.5) totalEmissiveRadiance+=mix(vec3(.10,.13,.17),TEAM*.25,wet)*pow(1.-nv,1.6)+st*.10; if(kd>2.5&&kd<3.5){ vec3 H=normalize(normalize((viewMatrix*vec4(-.35,.9,.3,0.)).xyz)+V); float hl=dot(normal,H); totalEmissiveRadiance+=vec3(.95)*smoothstep(.975,.99,hl)*.75+vec3(.5)*smoothstep(.80,.83,hl)*(1.-smoothstep(.86,.89,hl))*.35; } }`);
+    if (skin) { const swap = (t, a, b) => { if (!t.includes(a)) throw new Error('arm shader: ' + a); return t.replace(a, b); }; f = swap(f, PAINT_GLSL, PAINT_GLSL + KINDS); f = swap(f, 'if(kd>.5&&kd<1.5){', 'if(kd>6.5) diffuseColor.rgb=more(kd,diffuseColor.rgb,vM.w,vViewPosition,normalize(vNormal),lit,wet); else if(kd>.5&&kd<1.5){'); s.vertexShader = swap(s.vertexShader, 'if(aMat.z>5.5)', 'if(aMat.z>5.5&&aMat.z<6.5||aMat.z>12.5&&aMat.z<14.5||aMat.z>17.5&&aMat.z<18.5||aMat.z>19.5)'); }
     s.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => 'paintarm' + (low ? 1 : 0) + (inst ? 1 : 0); return m;
+  m.customProgramCacheKey = () => 'paintarm' + (low ? 1 : 0) + (inst ? 1 : 0) + (skin ? 's' : ''); return m;
 }

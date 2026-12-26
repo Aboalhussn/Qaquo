@@ -1,4 +1,4 @@
-// createArm(weapon, teamColor, { quality }) -> { root, muzzle, fore, kick(), update(dt, { fire, roll, charge, tank }), icon, tint, dispose() }. Grip at the origin, forward is -Z.
+// createArm(weapon, teamColor, { quality, skin }) -> { root, muzzle, fore, kick(), update(dt, { fire, roll, charge, tank }), icon, tint, dispose() }. Grip at the origin, forward is -Z.
 // fire: true while shooting · charge: 0..1 (charger: the light runs down the barrel; roller: the wind-up lifts it) · tank: 0..1, shown in the glass cell
 // roll: metres per second over the floor (true = 5): the drum or the tuft lies on the floor. ground (height of the feet) and yaw are read from the character it hangs on; without one pass them in s.
 // fore is one living array. Give it to the character once, hand.userData.fore = arm.fore, and the left hand follows the shaft of the roller.
@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { WEAPONS } from '../../shared/paint/config.js';
 import { model, ROLL, SCOOP } from './arms/models.js';
 import { armMaterial } from './arms/kit.js';
+import { SKINS } from './arms/skins.js';
 import { ICONS } from './arms/icons.js';
 export { ICONS };
 export const armIcon = id => (id === 8 ? ICONS.bomb : ICONS[WEAPONS[id].key]), bombIcon = () => ICONS.bomb, specialIcon = key => ICONS[key];
@@ -14,7 +15,7 @@ const E = new THREE.Euler(0, 0, 0, 'YXZ'), q0 = new THREE.Quaternion(), q1 = new
 const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = true; return o; };
 
 export function createArm(id, teamColor = 0xffa114, { quality = 'high', skin = 0 } = {}) {
-  const low = quality === 'low', M = model(id, low), mat = armMaterial(teamColor, { low }), u = mat.userData.u, root = new THREE.Group(), rig = new THREE.Group(), muzzle = new THREE.Object3D(), fore = [...M.fore]; root.name = 'paintarm:' + WEAPONS[id].key; root.add(rig); rig.add(mesh(M.body, mat)); muzzle.position.set(...M.muzzle);
+  const low = quality === 'low', n = SKINS[id]?.[skin] ? skin : 0, M = model(id, low, n, SKINS), mat = armMaterial(teamColor, { low, skin: !!n }), u = mat.userData.u, root = new THREE.Group(), rig = new THREE.Group(), muzzle = new THREE.Object3D(), fore = [...M.fore]; root.name = 'paintarm:' + WEAPONS[id].key; root.add(rig); rig.add(mesh(M.body, mat)); muzzle.position.set(...M.muzzle);
   const J = M.swing || ROLL, tuft = !!M.swing; let arm = null, drum = null, pool = null; if (M.pool) { pool = mesh(M.pool, mat); rig.add(pool); } if (M.arm) { arm = new THREE.Group(); arm.position.set(0, J.pivot[1], -J.pivot[0]); drum = mesh(M.drum, mat); drum.position.z = -(J.root || J.len); arm.add(mesh(M.arm, mat), drum, muzzle); rig.add(arm); } else rig.add(muzzle);
   let back = 0, bv = 0, t = 0, fill = 1, want = 1, heat = 0, charge = 0, shot = 9, down = 0, pitch = 0.05, spin = 0, sv = 0, side = 1, sweep = 0, was = 0, bx = 0, by = 0;
   const api = {
