@@ -14,5 +14,5 @@
 /* The cup: over the column beside its table (one low line where the screen is low), and on the podium in the upper corner that has no panel */
 .ct-side{position:relative}.pz.pz-side{position:absolute;inset-block:auto calc(100% + 14px);inset-inline:0;width:max-content;max-width:100%;margin-inline:auto;--from:-60px}
 .pz.pz-pod{inset-block:calc(10px + env(safe-area-inset-top)) auto;--from:-130%}
-@media(max-height:560px){.pz.pz-side{inset-block-end:calc(100% + 4px);grid-template-columns:auto auto;padding:2px 10px 3px;gap:0 9px;border-radius:13px;box-shadow:inset 0 0 0 2px #17c3c0}.pz.pz-side.pz-chest{box-shadow:inset 0 0 0 2px #ffc531}.pz.pz-side svg{height:19px}.pz.pz-side .pz-beads{font-size:16px}.pz.pz-side p{display:none}}
+@media(max-height:560px){.pz.pz-side{inset-block-end:calc(100% + 4px)}.pz.pz-side,.pz.pz-pod{grid-template-columns:auto auto;padding:2px 10px 3px;gap:0 9px;border-radius:13px;box-shadow:inset 0 0 0 2px #17c3c0}.pz.pz-side.pz-chest,.pz.pz-pod.pz-chest{box-shadow:inset 0 0 0 2px #ffc531}.pz.pz-side svg,.pz.pz-pod svg{height:19px}.pz.pz-side .pz-beads,.pz.pz-pod .pz-beads{font-size:16px}.pz.pz-side p,.pz.pz-pod p{display:none}}
 @media(prefers-reduced-motion:reduce){.pz,.pz *{animation:none!important}}

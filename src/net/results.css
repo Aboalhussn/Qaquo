@@ -64,4 +64,4 @@
 @keyframes fin-hop{from{transform:translateY(40%) scaleY(.6);opacity:0}}
 @keyframes fin-land{from{transform:translateY(-160%) rotate(200deg)}}
 @keyframes fin-star{from{transform:scale(0) rotate(-90deg)}}
-@media (max-width:700px) and (max-height:560px){.qq.fin .fin-boom span{padding:2px 0;font-size:11px}}
+@media (max-width:700px) and (max-height:560px){.qq.fin .fin-boom span{padding:2px 0;font-size:12px;letter-spacing:-.02em}}
