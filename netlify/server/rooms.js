@@ -126,10 +126,10 @@ class Room {
     } else if (p.client && p.client !== c) { const old = p.client; p.client = null; old.room = old.p = null; old.ws.close(4001, 'replaced'); }
     p.name = name; if (m.look) p.look = cleanLook(m.look); p.client = c; p.offSince = 0; c.room = this; c.p = p; this.emptySince = 0;
     if (Number.isInteger(m.color)) this.setColor(p, m.color);
-    this.war?.online(p.id, true);
-    if (fresh) { this.setWar(p, m); if (okPainter(m.char)) p.pchar = m.char; if (this.paint) p.team = smallTeam([...this.players.values()].filter(q => q !== p).map(q => q.team)); if (this.war && !this.war.over) { this.war.join(p); p.racing = true; } } // war: a late friend plays at once
-    if (!fresh && this.paint && !this.paint.over && !this.paint.players.has(p.id)) { this.paint.join(p); p.racing = true; } // was away when it started
-    if (!fresh && this.bomb && !this.bomb.over && !this.bomb.players.has(p.id)) { this.bomb.join(p); p.racing = true; }
+    this.war?.online(p.id, true); const meet = () => { const m = JSON.stringify({ t: 'room', ...this.info() }); for (const q of this.players.values()) if (q !== p) this.to(q, m); }; // the others know name and skins before the match puts somebody new among them
+    if (fresh) { this.setWar(p, m); if (okPainter(m.char)) p.pchar = m.char; if (this.paint) p.team = smallTeam([...this.players.values()].filter(q => q !== p).map(q => q.team)); if (this.war && !this.war.over) { p.racing = true; meet(); this.war.join(p); } } // war: a late friend plays at once
+    if (!fresh && this.paint && !this.paint.over && !this.paint.players.has(p.id)) { p.racing = true; meet(); this.paint.join(p); } // was away when it started
+    if (!fresh && this.bomb && !this.bomb.over && !this.bomb.players.has(p.id)) { p.racing = true; meet(); this.bomb.join(p); }
     if (!this.players.has(this.host) || !this.players.get(this.host).client) this.host = p.id;
     this.to(p, { t: 'joined', v: CFG.v, you: p.id, ...this.info(), race: this.raceInfo(p) }); if (this.paint) this.bin(p, this.packet(4, this.paint.sheet()));
     if (this.state === 'results' && this.lastResults) this.to(p, { t: 'results', ...this.lastWar, list: this.lastResults, room: this.info() });
