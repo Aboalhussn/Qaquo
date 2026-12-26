@@ -49,7 +49,7 @@
 .pw-sp.full,.pw .pw-b-special.full{background:var(--own);animation:pw-glow 1s ease-in-out infinite}.pw-sp.full .pw-si{opacity:1}.pw-sp.full .f,.pw .full .ring .f{stroke:#fffdf6}
 .pw.touch .pw-gun{display:none}
 /* crosshair extras, being hurt */
-.wb-cross.dot>i{opacity:.35}.pw .wb-ring .f{stroke:var(--own)}.pw .wb-ring.full .f{stroke:#fffdf6}
+.pw .wb-cross.dot>i{opacity:.35}.pw .wb-ring .f{stroke:var(--own)}.pw .wb-ring.full .f{stroke:#fffdf6}
 .pw-hurt{position:absolute;inset:0;opacity:0;transition:opacity .15s;background:radial-gradient(ellipse at center,transparent 42%,color-mix(in srgb,var(--foe) 82%,transparent) 118%);box-shadow:inset 0 0 70px 16px var(--foe)}
 .pw .wb-count.last{top:16%;color:#fff}
 .pw-news{position:absolute;left:50%;top:calc(var(--st) + 74px);transform:translateX(-50%);background:var(--yellow);border-radius:15px;padding:7px 26px;font-size:24px;white-space:nowrap;opacity:0}.pw-news.go{animation:pw-news 2.6s ease-out}

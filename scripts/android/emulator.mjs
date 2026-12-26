@@ -214,6 +214,21 @@ async function all() {
     }
     return done.join(', ');
   });
+  // Every mode after every other one, without closing the app: in 1.4 the bomb mode's styles stayed on and hid the thumbs' controls of the war and the paint mode.
+  await step('11 the controls after every other mode', 480000, async () => {
+    const order = ['war', 'bomb', 'war', 'paint', 'bomb', 'paint', 'war', 'race', 'bomb', 'race', 'paint', 'race', 'war'], said = []; await draw(false);
+    const WANT = { race: ['.qr-tb.gas'], war: ['.wb-stick', '.wb-b-fire', '.wb-b-jump', '.wb-b-aim', '.wb-b-reload'], paint: ['.wb-stick', '.pw-b-fire', '.pw-b-dive', '.pw-b-jump', '.pw-b-bomb'], bomb: ['.wb-stick', '.bb-b-jump', '.bb-b-slide'] };
+    for (const [i, m] of order.entries()) {
+      const what = `${m}${i ? ' after ' + order[i - 1] : ''}`; await run(m => { const g = window.game; g.go('front'); g.go('solo', m); const b = document.querySelector(`.solo-${m} .go`); b.click(); b.click(); return true; }, m);
+      await inPage(m => { const g = window.game; return m === 'race' ? !!g.race.sim && !!document.querySelector('.qr-tb.gas') : g.where === 'war' && !!g.war?.state?.w && (g.warNet?.race?.kind || 'war') === m; }, 80000, what, m); await sleep(1200);
+      const wrong = await run(list => { document.querySelector('.wb-shop:not([hidden]) .ws-go')?.click(); return list.filter(q => { const e = [...document.querySelectorAll(q)].find(e => !e.closest('.wb[hidden]')), r = e?.getBoundingClientRect(); return !r || r.width < 30 || getComputedStyle(e).visibility === 'hidden' || r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; }); }, WANT[m]); need(!wrong.length, `${what}: not on the screen: ${wrong}`);
+      // a real finger on the stick, not only in the one that broke
+      if (m !== 'race') { await inPage(() => window.game.warNet.raceTime() > 200, 30000, what + ' begins'); const [x, y, up] = await run(() => { const r = [...document.querySelectorAll('.wb-stick')].find(e => !e.closest('.wb[hidden]')).getBoundingClientRect(), k = devicePixelRatio; return [r.x + r.width / 2, r.y + r.height / 2, 45].map(v => Math.round(v * k)); }); const hold = quiet(sh(`input swipe ${x} ${y} ${x} ${y - up} 1500`)); let most = 0; for (let n = 0; n < 6; n++) { await sleep(300); most = Math.max(most, await run(() => { const s = window.game.war.input.st; return Math.hypot(s.mx, s.mz); })); } await hold; need(most > 0.3, `${what}: the stick does nothing`); }
+      if (what === 'war after bomb' || what === 'paint after bomb' || m === 'bomb' && i === 1) { await draw(true).catch(() => {}); await sleep(1500); await shot(`11-${what.replaceAll(' ', '-')}`); await draw(false); }
+      said.push(what);
+    }
+    return said.join(', ');
+  });
 }
 // Android 11's WebView is too old for the game, and nothing updates it here: the app must say so and not crash.
 async function old() {
