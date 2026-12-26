@@ -6,7 +6,7 @@ export default {
     [132, -226, 7], [66, -200, 8], [2, -180, 9.5], [-44, -132, 11.5], [-56, -70, 14], [-30, -12, 16.5], [24, 16, 19], [82, 0, 21.5], [116, -48, 24], [104, -106, 26.5], [58, -132, 28.5], [6, -124, 29.5], [-48, -112, 27.5], [-112, -100, 21],
     [-170, -72, 14], [-214, -26, 9], [-272, -2, 7], [-304, 46, 6], [-274, 100, 5], [-222, 124, 4.5], [-206, 172, 3.6], [-202, 214, 3.2],
   ],
-  decks: [[25.35, 26.9]],
+  decks: [[17.6, 26.9]], // from 17.6 to 25.35 the road lies on the ziggurat itself, whose body is drawn in src/world/tracks/desert/zig.js
   boosts: [{ p: 1.3 }, { p: 4.6, d: -3.5, w: 4 }, { p: 8.3 }, { p: 13.4, d: 3 }, { p: 16.4 }, { p: 20.4, d: 3.5, w: 4 }, { p: 24.6, w: 6 }, { p: 27.6 }, { p: 30.4, d: -3 }, { p: 33.5, d: 3 }],
   ramps: [{ p: 8.6, w: 13.5, len: 7, h: 1.3 }, { p: 25.05, w: 14, len: 9, h: 2.1 }, { p: 28.6, w: 13.5, len: 8, h: 1.5 }, { cut: 0, t: 0.5, d: 0, w: 7, len: 6, h: 1.4 }],
   rows: [2.4, 5.5, 9.5, 14.4, 17.5, 21.5, 27.2, 29.5, 32.5],
@@ -18,8 +18,8 @@ export default {
   world: { minX: -430, maxX: 440, minZ: -350, maxZ: 360 }, water: null, ground: 'sand', verge: 16,
   height: (x, z, { fbm, ridge, smooth }) => {
     const dunes = 4 + 9 * ridge(x / 150 + 2, z / 110, 2) + 3 * fbm(x / 40, z / 40, 2);
-    const mesa = smooth(150, 200, x) * (1 - smooth(110, 190, z)) , rock = 18 + 26 * smooth(-0.15, 0.2, fbm(x / 70 + 4, z / 70, 3)); // the canyon
-    const e = Math.max(Math.abs(x - 38) - 0, Math.abs(z + 62)), zig = 36 - Math.max(0, Math.ceil((e - 22) / 16)) * 6.5, on = 1 - smooth(96, 120, e); // the ziggurat's steps
-    let h = dunes + (rock - dunes) * mesa; h += (Math.max(h, zig) - h) * on; return h;
+    const mesa = smooth(150, 200, x) * (1 - smooth(110, 190, z)), rock = 18 + 26 * smooth(-0.15, 0.2, fbm(x / 70 + 4, z / 70, 3)); // the canyon
+    const court = 1 - smooth(24, 46, Math.hypot(x - 184, z - 30)), zig = 1 - smooth(98, 135, Math.hypot(x - 38, z + 62)), pool = 1 - smooth(20, 40, Math.hypot(x + 96, (z - 176) * 1.35)); // in front of the carved temple; around the foot of the ziggurat; the pond of the oasis
+    let h = dunes + (rock - dunes) * mesa; h += (7.6 - h) * court; h += (7 + 0.6 * fbm(x / 30, z / 30, 2) - h) * zig; h += (0.4 - h) * pool; return h;
   },
 };
