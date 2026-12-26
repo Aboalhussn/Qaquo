@@ -14,13 +14,15 @@ export default function garage(layout) {
   box(1.6, 0, 3.4, 0.9, -0.2, 1.25, 'counter'); box(-3.6, 1.4, 0.8, 2.2, -0.2, 0.7, 'bench'); box(4.6, 2.6, 2.2, 0.8, -0.2, 0.7, 'bench');
   // on the roof: the office, the big sign, coolers and a tank as steps
   box(-3.6, 2.3, 4.6, 3.4, ROOF, OFFICE - ROOF, 'office'); box(1.7, 4.3, 5.4, 0.3, ROOF, 1.25, 'sign', { dir: [0, 1] }); box(5.2, 1.9, 1.5, 0.9, ROOF, 0.8, 'cooler');
-  if (!hard) { P.drum(0.6, -2.5, 0.8, ROOF, 2.4, { t: 'tank' }); box(2.1, -2.5, 1.3, 1.3, ROOF, 1.2, 'cooler'); } else box(3.4, -2.4, 1.3, 1.3, ROOF, 1.2, 'cooler');
+  if (!hard) { P.drum(0.6, -2.05, 0.8, ROOF, 2.4, { t: 'tank' }); box(2.1, -2.05, 1.3, 1.3, ROOF, 1.2, 'cooler'); } else box(3.4, -2.05, 1.3, 1.3, ROOF, 1.2, 'cooler'); // 0.8 m to the side of the chute: a body fits through
   // ---- the clock tower: a shaft up through the hall, a balcony all around, a roof on four posts. It stands to the end
   box(TX, TZ, 2.2, 2.2, -0.3, BALCONY, 'shaft'); box(TX, TZ, 4.2, 4.2, BALCONY - 0.25, 0.25, 'balcony'); for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(TX + u * 1.2, TZ + v * 1.2, 0.26, 0.26, BALCONY, TOP - 0.3 - BALCONY, 'post', { at: [TX, TZ] }); box(TX, TZ, 3, 3, TOP - 0.3, 0.3, 'towertop');
   ramp(1.9, -4.2, 1.4, 6.8, ROOF, BALCONY, [-1, 0], 'chute', { thick: 0.2, hang: true }); // sliding down from the balcony, straight on over the beam
   // stairs on the east side, the baggage chute on the west side
   if (!hard) P.stairs(7.9, 4.6, 2, [0, -1], 0, ROOF, { base: -0.3, rise: 0.31, run: 0.44 }); else { box(7.7, 1.6, 1.9, 1.9, -0.2, 1.75, 'crates'); box(7.7, -0.3, 1.9, 1.7, -0.2, 2.55, 'crates'); }
   ramp(-9.95, 1.6, 2.1, 6.9, 0, ROOF, [1, 0], 'chute');
+  // kerbs where the side of a ramp or a stair is as high as a knee: who falls down beside it stands on them and steps over, instead of ending half inside
+  const kerb = (x, z, w, d, h, at, dir) => box(x, z, w, d, -0.2, h + 0.2, 'kerb', { at, dir }); for (const s of [-1, 1]) kerb(-12.33, 1.6 + s * 1.2, 0.95, 0.4, 0.3, [-9.95, 1.6], [0, s]); if (!hard) kerb(9.05, 4.2, 0.4, 0.72, 0.42, [7.9, 3.94], [1, 0]);
   // ---- the red double decker in the north with a van beside it, and the way over to the hall
   box(-3, -14.6, 10.6, 2.7, 0.35, BUS - 0.35, 'redbus', { dir: [1, 0] }); box(5.6, -14.2, 4.6, 2, 0.3, VAN - 0.3, 'van', { dir: [1, 0], tint: 0 }); box(-3, -14.6, 9.6, 2.2, -0.2, 0.55, 'under', { of: 'redbus' }); box(5.6, -14.2, 4, 1.7, -0.2, 0.5, 'under', { of: 'van' });
   box(1.7, -11.5, 1.5, 1.5, -0.2, 1.4, 'crates'); if (!hard) ramp(-0.4, -8.9, 1.5, 9, ROOF, BUS, [0, -1], 'plank', { thick: 0.18, at: [-3, -14.6] }); else ramp(-0.4, -7.1, 0.9, 5.4, ROOF, ROOF + 0.5, [0, -1], 'plank', { thick: 0.18, at: [-3, -14.6] });
@@ -39,7 +41,7 @@ export default function garage(layout) {
   box(-5, 19.6, 4.6, 2, 0.3, VAN - 0.3, 'van', { dir: [-1, 0], tint: 2 }); box(-5, 19.6, 4, 1.7, -0.2, 0.5, 'under', { of: 'van' }); box(2.6, 19.4, 1.8, 1.8, -0.2, 1.4, 'crates');
   // ---- the scaffold in the east: two decks, a ramp from the ground, a beam to the hall in line with the tower's chute
   const SC = [17.1, -0.5]; for (const [x, z] of [[15.6, -4.8], [15.6, 3.8], [18.6, -4.8], [18.6, 3.8], [15.6, -0.5], [18.6, -0.5]]) box(x, z, 0.16, 0.16, -0.3, 5.4, 'pipe', { at: SC });
-  box(17.1, -0.5, 3.2, 8.8, 2.3, 0.14, 'deck'); box(17.1, -2.6, 3.2, 4.6, 4.7, 0.14, 'deck', { at: SC }); ramp(17.1, 7.7, 1.8, 7.6, 0, 2.44, [0, -1], 'plank', { thick: 0.16, at: SC });
+  box(17.1, -0.5, 3.2, 8.8, 2.3, 0.14, 'deck'); box(17.1, -2.6, 3.2, 4.6, 4.7, 0.14, 'deck', { at: SC }); ramp(17.1, 7.7, 1.8, 7.6, 0, 2.44, [0, -1], 'plank', { thick: 0.16, at: SC }); for (const s of [-1, 1]) kerb(17.1 + s * 1.05, 9.72, 0.4, 1.35, 0.3, SC, [s, 0]);
   box(11, -4.2, 9.2, hard ? 0.5 : 0.9, ROOF - 0.18, 0.18, 'beam', { at: SC }); box(17.9, 2.4, 1.1, 1.1, 2.44, 0.95, 'crates', { at: SC });
   // ---- taxis in the south east, one on the lift with just enough room to slide under
   box(15.2, 13.6, 4.2, 1.9, 1.15, 1.25, 'taxi', { dir: [-1, 0], tint: 0 }); for (const s of [-1, 1]) box(15.2 + s * 1.5, 13.6, 0.4, 1.5, -0.2, 1.35, 'lift', { at: [15.2, 13.6] }); box(19.2, 16.8, 4.2, 1.9, 0.25, 1.2, 'taxi', { dir: [-1, 0], tint: 1 }); box(19.2, 16.8, 3.8, 1.6, -0.2, 0.5, 'under', { of: 'taxi' }); box(11.4, 17.6, 1.4, 1.4, -0.2, 1.4, 'bags');
