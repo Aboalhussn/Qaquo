@@ -11,7 +11,7 @@ const PLACES = {
   ziggurat: { from: [-33, 9, 34], to: [30, 17, 33], look: [[0, 6, 0], [0, 7, 0]] },
   marsh: { from: [34, 12, 30], to: [-20, 9, 35], look: [[0, 1, 0], [0, 1.5, 0]] },
   station: { from: [-34, 15, -32], to: [32, 13, -33], look: [[0, 2, 0], [0, 2, 0]] },
-  funfair: { from: [35, 10, 32], to: [-30, 14, 34], look: [[0, 4, 0], [0, 4, 0]] },
+  funfair: { from: [36, 15, 26], to: [-22, 21, 36], look: [[0, 4, 0], [0, 4, 0]] },
 };
 const ORDER = ['city', 'ziggurat', 'mountain', 'marsh', 'oldtown', 'station', 'forest', 'funfair', 'meadow'];
 const LONG = 9, FADE = 0.7, CALM = 1500; // seconds in a place, seconds of a change, milliseconds without a press before something is built

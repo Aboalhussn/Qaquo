@@ -7,6 +7,8 @@
 .me{position:absolute!important;top:0;left:0;z-index:2;display:block!important}
 .qq .me input{width:196px;height:46px;padding:0 46px 0 14px;border:0;border-radius:23px;font-size:17px;color:var(--navy);box-shadow:0 4px 0 rgba(20,26,66,.38);background:var(--cream) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%237a5cff'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='12' cy='9.500' r='3.700'/%3E%3Cpath d='M4.800 19.600c.8-3.500 3.600-5 7.200-5s6.400 1.500 7.200 5a12 12 0 0 1-14.400 0z'/%3E%3C/g%3E%3C/svg%3E") no-repeat right 7px center/33px}
 .qq .me input:focus{outline:4px solid var(--yellow)}.qq .me input::placeholder{color:#5b5f82}
+/* what went wrong: over the lists at the top, inside the pages above what to do next */
+.pickmode>.err,.join>.err{cursor:pointer}.pickmode:has(.addr:not([hidden]))>.modes,.join:has(.addr:not([hidden])) .go{display:none}
 .qq .home>.err{position:absolute;top:0;left:50%;translate:-50% 0;z-index:3;max-width:min(440px,calc(100% - 440px));box-shadow:0 5px 0 rgba(20,26,66,.3);cursor:pointer;text-align:center}
 .qq .logo{position:absolute;top:0;right:0;margin:0;line-height:0;z-index:1;pointer-events:none}.logo svg{display:block;height:clamp(92px,calc(190*var(--k)),290px);width:auto;overflow:visible;transition:height .3s var(--e)}
 .home:not([data-step=menu],[data-step=play])>.logo svg{height:clamp(46px,calc(84*var(--k)),130px)}
@@ -16,7 +18,7 @@
 .qq .it{display:flex;align-items:center;gap:calc(15*var(--k));width:100%;min-height:calc(66*var(--k));padding:calc(4*var(--k)) calc(20*var(--k));border-radius:calc(20*var(--k));text-align:start;color:#fff;background:rgba(27,34,88,.86);box-shadow:0 calc(5*var(--k)) 0 rgba(12,16,52,.75);font-size:calc(26*var(--k));font-weight:900;line-height:1.25;transition:translate .16s var(--e),background .16s,color .16s}
 .it svg{flex:none;width:1.12em;height:1.12em;color:var(--yellow)}.it small{display:block;font-size:max(12px,calc(15*var(--k)));font-weight:800;line-height:1.3;color:#d5daf5}
 .qq .it.play,.qq .it.solo{min-height:calc(82*var(--k));background:var(--yellow);color:var(--navy);box-shadow:0 calc(6*var(--k)) 0 #b67c0b;font-size:calc(36*var(--k))}.qq .it.solo{font-size:calc(31*var(--k))}.it.play svg,.it.solo svg{color:var(--navy)}
-.qq .it.back{min-height:46px;background:none;box-shadow:none;font-size:max(17px,calc(20*var(--k)));padding-block:0}
+.qq .it.back{justify-self:start;width:auto;min-width:calc(120*var(--k));min-height:46px;justify-content:center;border-radius:15px;background:rgba(27,34,88,.72);box-shadow:none;font-size:max(17px,calc(20*var(--k)));padding-block:0}
 .qq .it:active{translate:calc(4*var(--k)) 0}
 @media (hover:hover){.qq .it:hover{translate:calc(10*var(--k)) 0}.qq .it:not(.play,.solo,.back):hover{background:#3c479a}}
 .qq .it:focus-visible,.qq .foot .small:focus-visible{outline:4px solid #fff;outline-offset:3px}
@@ -46,11 +48,12 @@
 .qq .addr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.qq .addr input{font-size:18px;padding:6px 12px;height:48px}.qq .addr .small{min-height:48px;min-width:72px}
 /* a phone held sideways: the list keeps clear of the name above it */
 @media (max-height:480px){.qq .home{--k:clamp(.62px,calc((100vh - 86px)/346),.92px)}.qq .list{width:266px}.qq .it{min-height:46px}.qq .it.play,.qq .it.solo{min-height:56px}.qq .me input{height:44px;width:188px}
- .qq .home>.card{padding:12px 16px 14px;gap:7px;width:400px;max-height:calc(100% - 50px)}.home>.card h2{font-size:21px}.qq .digits input{height:56px;font-size:29px}.qq .opt .seg button{height:35px}.opt{font-size:15px}.qq .names{min-height:32px;padding:3px 2px}
- .qq .pickmode{padding-top:4px;gap:8px}.pickmode h2{font-size:23px;line-height:44px}.foot{margin-top:6px}.qq .home[data-step=modes]>.logo svg{height:44px}.qq .foot .small{min-height:44px;padding-block:4px}.qq .where .seg button{height:38px}}
-@media (max-height:480px) and (max-width:700px){.tile .say small{white-space:normal;text-align:center}.where span{display:none}}
+ .qq .home>.card{padding:12px 16px 14px;gap:7px;width:400px;max-height:calc(100% - 50px)}.home>.card h2{font-size:21px}.qq .digits input{height:56px;font-size:29px}.qq .opt .seg{padding:0}.qq .opt .seg button{height:44px}.opt{font-size:15px}.qq .names{min-height:44px;padding:3px 2px}.home>.settings{gap:4px!important;padding-block:8px!important}
+ .qq .pickmode{padding-top:4px;gap:8px}.pickmode h2{font-size:23px;line-height:44px}.foot{margin-top:6px}.qq .home[data-step=modes]>.logo svg{height:44px}.qq .foot .small{min-height:44px;padding-block:4px}.qq .where .seg{padding:0}.qq .where .seg button{height:44px}}
+@media (max-height:350px){.qq .home>.settings{width:min(100%,640px);grid-template-columns:1fr 1fr;column-gap:22px}.settings>header{grid-column:1/-1}.opt{grid-template-columns:70px minmax(0,1fr);gap:8px;font-size:14px;line-height:1.25}.qq .opt .seg button{font-size:15px;letter-spacing:-.02em;padding:0}.join .addr label{font-size:0;gap:0}.qq .home>.join{gap:6px;padding-block:8px 10px}.qq .digits input{height:48px}}
+@media (max-height:480px) and (max-width:700px){.qq .home[data-step=modes] .me input{width:150px}.pickmode h2{font-size:20px}.tile .say small{white-space:normal;text-align:center}.where span{display:none}}
 /* a window that is taller than wide (tablets, narrow windows on a computer) */
-@media (max-aspect-ratio:1/1){.qq .home{--k:clamp(.7px,min(100vw/640,100vh/1000),1.5px)}.qq .home>.err{top:62px;max-width:100%}
+@media (max-aspect-ratio:1/1){.qq .home{--k:clamp(.7px,min(100vw/640,100vh/1000),1.5px)}.qq .home>.err{top:62px;left:0;translate:none;max-width:44%}
  .qq .pickmode{padding-top:calc(130*var(--k))}.qq .modes{flex-direction:column;flex:0 1 calc(640*var(--k))}.tile .art{inset:calc(-6*var(--k)) 50% 0 2%}.tile .star{left:26%;top:50%;width:auto;height:130%}
  .tile .say{inset:0 6% 0 50%;height:auto;background:none;align-content:center;justify-items:start;padding:0;text-align:start}.tile .say small{white-space:normal}.qq .t-paint{background:linear-gradient(112deg,#ffa114 0 29%,var(--paint) 29.4%)}.foot{flex-wrap:wrap}}
 @media (max-height:270px){.qq.front{overflow:hidden auto}.qq .home>.list,.qq .home>.card{position:relative;margin-top:50px;max-height:none}.qq .home>.logo{display:none}} /* the keyboard is open */

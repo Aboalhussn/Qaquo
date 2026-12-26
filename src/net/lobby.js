@@ -24,7 +24,7 @@ export function createLobby(net, { onSolo = null, onNames = null, phone = null, 
   let name = ''; try { name = localStorage.getItem('qaquo-name') || ''; } catch { /* private mode */ }
   const invited = (latin(new URLSearchParams(location.search).get('r') || '').match(/^\d{4}$/) || [''])[0];
   const err = el('p', { className: 'err', role: 'alert', hidden: true, on: { click: () => { err.hidden = true; } } }), note = el('div', { className: 'qq-net', role: 'status', hidden: true });
-  const nameIn = el('input', { value: name, maxLength: 14, autocomplete: 'nickname', enterKeyHint: 'done', placeholder: T('شنو اسمك؟'), 'aria-label': T('اسمك باللعبة'), on: { keydown: e => { if (e.key === 'Enter' && !e.isComposing) { const go = after; after = null; if (go) go(); else if (step === 'join' && code().length === 4) join(); else nameIn.blur(); } } } });
+  const nameIn = el('input', { value: name, maxLength: 14, autocomplete: 'nickname', enterKeyHint: 'done', placeholder: T('شنو اسمك؟'), 'aria-label': T('اسمك باللعبة'), on: { keydown: e => { if (e.key === 'Enter' && !e.isComposing) { const go = after; after = null; e.preventDefault(); if (go) go(); else if (step === 'join' && code().length === 4) join(); else nameIn.blur(); } } } });
   const boxes = Array.from({ length: 4 }, (_, i) => el('input', { inputMode: 'numeric', autocomplete: 'off', maxLength: 4, value: invited[i] || '', 'aria-label': T`الرقم ${i + 1} من 4`, on: {
     input: e => { const d = latin(e.target.value).replace(/\D/g, ''); e.target.value = ''; for (let k = 0; k < d.length && i + k < 4; k++) boxes[i + k].value = d[k]; if (d) boxes[Math.min(3, i + d.length)].focus(); if (code().length === 4 && d) join(); },
     keydown: e => { if (e.key === 'Backspace' && !boxes[i].value && i) { boxes[i - 1].value = ''; boxes[i - 1].focus(); } if (e.key === 'ArrowLeft' && i) boxes[i - 1].focus(); if (e.key === 'ArrowRight' && i < 3) boxes[i + 1].focus(); if (e.key === 'Enter') join(); }, focus: e => e.target.select() } }));
@@ -53,7 +53,7 @@ export function createLobby(net, { onSolo = null, onNames = null, phone = null, 
   const joinIt = item('join', '<path d="M8.600 2.500h3l-.8 5h4.100l.8-5h3l-.8 5H21v3h-3.600l-.5 3H20v3h-3.600l-.8 5h-3l.8-5H9.300l-.8 5h-3l.8-5H3v-3h3.800l.5-3H4v-3h3.800zm1.700 8-.5 3h4.100l.5-3z" fill-rule="evenodd"/>', T('دخول غرفة'), code4);
   const list = (label, ...kids) => el('nav', { className: 'list', 'aria-label': label }, ...kids), menuP = list(T('القائمة'), playB, qrB, setB, outB), playP = list(T('شلون تريد تلعب؟'), onSolo && soloB, friendsB, joinIt, backTo('it back'));
   const tiles = MODES.map(m => tile(m, () => pickMode(m.id)));
-  const goStep = (to, focus) => { step = home.dataset.step = to; err.hidden = true; after = null; root.scrollTop = 0; for (const [k, p] of Object.entries(panels)) p.hidden = k !== to; doing(''); addr.hidden = true; if (phone && (to === 'modes' || to === 'join')) (to === 'modes' ? foot : joinWay).before(tell, addr); if (place) place.hidden = how === 'solo';
+  const goStep = (to, focus) => { if (!net.room && (seeking || net.status === 'connecting')) { hunt++; seeking = false; making = null; net.status === 'connecting' ? leaveNow() : busy(); } step = home.dataset.step = to; err.hidden = true; after = null; root.scrollTop = 0; for (const [k, p] of Object.entries(panels)) p.hidden = k !== to; doing(''); addr.hidden = true; if (phone && (to === 'modes' || to === 'join')) (to === 'modes' ? foot : joinWay).before(tell, addr); to === 'modes' ? foot.before(err) : to === 'join' ? joinWay.before(err) : home.append(err); if (place) place.hidden = how === 'solo';
     if (focus && matchMedia('(pointer:fine)').matches) (to === 'join' ? boxes[0] : [...panels[to].querySelectorAll('button')].find(b => !b.hidden))?.focus({ preventScroll: true }); else if (focus) home.focus({ preventScroll: true }); };
   const wash = () => { const m = net.room && (net.room.kind || 'race'); if (m) root.dataset.wash = m; else delete root.dataset.wash; }; // the colour behind the room
   // Only in the app: the room is on this phone or on the PC, and a friend's room is looked for on the wifi.
@@ -65,24 +65,25 @@ export function createLobby(net, { onSolo = null, onNames = null, phone = null, 
   const doing = t => { tell.textContent = t; tell.hidden = !t; }, askAddr = () => { addr.hidden = false; addrIn.value ||= (saved('qaquo-pc') || '').replace(/^http:\/\//, ''); };
   const tryAddr = () => { const t = latin(addrIn.value).replace(/[٫,،]/g, '.').replace(/\s/g, ''); if (!t) return addrIn.focus(); if (last === joinRoom && code().length < 4) return join(); if (ok()) seek(last, t); };
   // One thing at a time; job gives back the text of what went wrong
-  async function seek(job, typed = '') { if (seeking) return; seeking = true; last = job; err.hidden = addr.hidden = true; busy(); let bad; try { bad = await job(typed); } catch { bad = ERR.bad; } seeking = false; doing(''); busy(); if (bad && !net.room) { if (!addr.hidden) askAddr(); show(bad); } }
-  const attempt = (url, go) => new Promise(done => { const offs = ['joined', 'error'].map(k => net.on(k, v => { offs.forEach(f => f()); done(k === 'error' ? v : ''); })); net.use(url); go(); }); // '' or the error's name
+  let hunt = 0; const STOP = {}; // a step back ends the search: live() throws from then on
+  async function seek(job, typed = '') { if (seeking) return; const mine = ++hunt, live = () => { if (mine !== hunt) throw STOP; }; seeking = true; last = job; err.hidden = addr.hidden = true; busy(); let bad; try { bad = await job(typed, live); live(); } catch (e) { if (e === STOP) { if (!seeking && !net.room && phone.hosting) phone.stopHub(); return; } bad = ERR.bad; } seeking = false; doing(''); busy(); if (bad && !net.room) { if (!addr.hidden) askAddr(); show(bad); } }
+  const attempt = (url, go) => new Promise(done => { const offs = ['joined', 'error'].map(k => net.on(k, v => { offs.forEach(f => f()); done(k === 'error' ? v : ''); })); net.use(url); go(); offs.push(net.on('left', () => { offs.forEach(f => f()); done('offline'); })); }); // '' or the error's name
   const check = u => within(phone.check(u), 20000, null), noGame = T('ماكو لعبة بهذا العنوان. تأكد منه وجرّب مرة ثانية.');
-  async function makeRoom(typed) {
+  async function makeRoom(typed, live) {
     making = mode;
-    if (!onPc) { doing(T('نفتح الغرفة...')); await within(phone.startHub(), 12000, false); const e = await attempt(phone.local, () => net.create(name)); return e === 'offline' ? T('ما كدرنا نفتح الغرفة على هذا التلفون. سد اللعبة وافتحها وجرّب مرة ثانية.') : e && (ERR[e] || ERR.bad); }
+    if (!onPc) { doing(T('نفتح الغرفة...')); await within(phone.startHub(), 12000, false); live(); const e = await attempt(phone.local, () => net.create(name)); return e === 'offline' ? T('ما كدرنا نفتح الغرفة على هذا التلفون. سد اللعبة وافتحها وجرّب مرة ثانية.') : e && (ERR[e] || ERR.bad); }
     doing(T('ندور على الحاسبة...')); const old = saved('qaquo-pc'), pc = typed ? await check(typed) : (old && await check(old)) || (await within(phone.find(true), 20000, []))[0];
-    if (pc) { const e = await attempt(toWs(pc), () => net.create(name)); if (!e) { saved('qaquo-pc', pc); saved('qaquo-at', pc); return ''; } if (e !== 'offline') return ERR[e] || ERR.bad; }
-    addr.hidden = false; return typed ? noGame : T('ما لكينا الحاسبة. شغّل اللعبة عليها، وخلي التلفون والحاسبة على نفس الواي فاي.');
+    live(); if (pc) { const e = await attempt(toWs(pc), () => net.create(name)); if (!e) { saved('qaquo-pc', pc); saved('qaquo-at', pc); return ''; } if (e !== 'offline') return ERR[e] || ERR.bad; }
+    live(); addr.hidden = false; return typed ? noGame : T('ما لكينا الحاسبة. شغّل اللعبة عليها، وخلي التلفون والحاسبة على نفس الواي فاي.');
   }
-  async function joinRoom(typed) {
+  async function joinRoom(typed, live) {
     making = null;
     doing(T('ندور على الغرفة...')); if (phone.hosting) await phone.stopHub(); const c = code(), tried = new Set();
-    const at = async u => { if (!u || tried.has(u)) return 'noroom'; tried.add(u); const e = await attempt(toWs(u), () => net.join(c, name)); if (!e) saved('qaquo-at', u); return e; }, next = e => e === 'noroom' || e === 'offline';
+    const at = async u => { live(); if (!u || tried.has(u)) return 'noroom'; tried.add(u); const e = await attempt(toWs(u), () => net.join(c, name)); if (!e) saved('qaquo-at', u); return e; }, next = e => e === 'noroom' || e === 'offline';
     let e = 'noroom';
-    if (typed) { const u = await check(typed); if (!u) { addr.hidden = false; return noGame; } e = await at(u); }
+    if (typed) { const u = await check(typed); if (!u) { live(); addr.hidden = false; return noGame; } e = await at(u); }
     else { const old = saved('qaquo-at'); if (old) e = await at(await check(old)); if (next(e)) for (const u of await within(phone.find(), 20000, [])) { e = await at(u); if (!next(e)) break; } }
-    if (!next(e)) return e && (ERR[e] || ERR.bad); addr.hidden = false; return T('ما لكينا الغرفة. تأكد من الرمز، ولازم تكونون على نفس الواي فاي أو على نقطة اتصال واحد منكم.');
+    if (!next(e)) return e && (ERR[e] || ERR.bad); live(); addr.hidden = false; return T('ما لكينا الغرفة. تأكد من الرمز، ولازم تكونون على نفس الواي فاي أو على نقطة اتصال واحد منكم.');
   }
   const foot = el('div', { className: 'foot' }, backTo('small'), place), modesP = el('section', { className: 'pickmode', 'aria-label': T('شتريد تلعب؟') }, el('h2', { textContent: T('شتريد تلعب؟') }), el('div', { className: 'modes' }, ...tiles), foot);
   const head = t => el('header', {}, el('h2', { textContent: t }), backTo('small')), joinWay = el('div', { className: 'way' }, digits, joinB), joinP = el('div', { className: 'card join' }, head(T('رمز الغرفة')), joinWay);
@@ -97,7 +98,7 @@ export function createLobby(net, { onSolo = null, onNames = null, phone = null, 
   const title = el('h1', { className: 'logo', 'aria-label': T('قاقو') }); title.innerHTML = logo() + (RTL ? '' : '<b>Qaquo</b>');
   const home = el('div', { className: 'home in', tabIndex: -1 }, el('label', { className: 'me' }, nameIn), title, ...Object.values(panels), err);
   // the arrow keys walk through what is on the page
-  home.addEventListener('keydown', e => { const d = { ArrowDown: 1, ArrowUp: -1, ...(step === 'modes' && { ArrowLeft: RTL ? 1 : -1, ArrowRight: RTL ? -1 : 1 }) }[e.key]; if (!d || step === 'join' || e.target === nameIn) return; e.preventDefault(); const all = [...panels[step].querySelectorAll('button')].filter(b => b.offsetParent), i = all.indexOf(document.activeElement); all[i < 0 ? (d > 0 ? 0 : all.length - 1) : (i + d + all.length) % all.length].focus(); });
+  addEventListener('keydown', e => { if (e.defaultPrevented || root.hidden || home.hidden || document.querySelector('.qq.ask:not([hidden]),.qq.scan:not([hidden])')) return; const d = { ArrowDown: 1, ArrowUp: -1, ...(step === 'modes' && { ArrowLeft: RTL ? 1 : -1, ArrowRight: RTL ? -1 : 1 }) }[e.key]; if (!d || step === 'join' || e.target === nameIn) return; e.preventDefault(); const all = [...panels[step].querySelectorAll('button')].filter(b => b.offsetParent), i = all.indexOf(document.activeElement); all[i < 0 ? (d > 0 ? 0 : all.length - 1) : (i + d + all.length) % all.length].focus(); });
   setTimeout(() => home.classList.remove('in'), 6000); addEventListener('keydown', e => { if (e.key !== 'Escape' || e.repeat || e.defaultPrevented || root.hidden || document.querySelector('.qq.ask:not([hidden]),.qq.scan:not([hidden])')) return; if (net.room) return void (roomUi.back() && e.preventDefault()); if (PARENT[step]) goStep(PARENT[step], true); });
   // room
   const invite = () => ({ war: T('نلعب حرب'), paint: T('نلعب صبغ') }[net.room.kind] || T('نتسابق'));

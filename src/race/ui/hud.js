@@ -74,7 +74,7 @@ export function createHud({ root = document.body, lang, on = {}, track = null, k
         case 'stall': shout(t('stall'), t('stallSub'), '#8b4dff', 1700); break;
         case 'lap': if (!me.finished) say('', `${t('lap')} ${e.lap}`, time(e.time) + (e.lap > 1 && me.bestLap != null && e.time <= me.bestLap + 1e-6 ? `  ${t('bestLapNow')}` : ''), 2600); break;
         case 'finalLap': shout(t('finalLap'), '', '#ffc21a', 2000); break;
-        case 'finish': if (!cell) shout(t('finished'), t('place', { n: e.place ?? me.place }), css(karts[me.kart]?.color), 2600); break;
+        case 'finish': if (!cell) shout(t('finished'), t('place', { n: getLang() === 'en' ? ['', '1st', '2nd', '3rd', '4th', '5th', '6th'][e.place ?? me.place] : e.place ?? me.place }), css(karts[me.kart]?.color), 2600); break;
       } else if (byMe) {
         if (e.type === 'spin') say('bomb', t('youHit', { name: who(e.kart) }));
         else if (e.type === 'shieldBreak') say('shield', t('shieldOther', { name: who(e.kart) }));
