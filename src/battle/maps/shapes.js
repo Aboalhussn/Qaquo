@@ -5,7 +5,7 @@ export { G, shade, rng };
 const _m = new THREE.Matrix4(), _n = new THREE.Matrix3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _c = new THREE.Color();
 const CELL = 30, UP = new THREE.Vector3(0, 1, 0);
 // What a surface is made of, drawn by the shader from its place in the world. + SHELTER: no snow or dust falls on it.
-export const PAT = { plain: 0, brick: 1, boardsX: 2, boardsZ: 3, tin: 4, reed: 5, tiles: 6, stone: 7, bulb: 8, wool: 9 }, SHELTER = 20;
+export const PAT = { plain: 0, brick: 1, boardsX: 2, boardsZ: 3, tin: 4, reed: 5, tiles: 6, stone: 7, bulb: 8, strawX: 9, strawZ: 10 }, SHELTER = 20;
 export class Shapes {
   constructor(low) { this.low = low; this.bins = new Map(); this.tris = 0; }
   // geo: a geometry of G (painted) or any other with `color`; o: { x, y, z, ry, rx, rz, s, color, pat, mat, cast }

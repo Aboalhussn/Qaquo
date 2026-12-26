@@ -25,3 +25,11 @@ export function skirt(S, r0, r1, f, c, { rings = 14, seg = S.low ? 48 : 88, mat 
 export function rock(S, x, y, z, s, color, ry = r(0, 6)) { S.add(G.ball(1, S.low ? 0 : 1, color, shade(color, -0.25)), { x, y, z, ry, rx: r(-0.2, 0.2), s: Array.isArray(s) ? s : [s, s * 0.7, s * 0.9] }); }
 // A flight of steps as one body, from the step items of a plan (k = 0 .. n-1)
 export function step(S, b, color, o = {}) { const lip = o.lip; S.solid(b, b.k % 2 ? color : shade(color, 0.05), { bevel: 0.025, ...o }); if (lip) { const nose = 0.07; S.box(b.dir[0] ? -b.dir[0] * (b.hx - nose / 2) : 0, b.y1 - 0.06, b.dir[1] ? -b.dir[1] * (b.hz - nose / 2) : 0, b.dir[0] ? nose + 0.02 : b.hx * 2 + 0.02, 0.066, b.dir[1] ? nose + 0.02 : b.hz * 2 + 0.02, lip, { in: b, pat: o.pat && 0 }); } }
+// Boards laid across a long flat solid, with beams below and (if wanted) posts down to y = foot
+export function boards(S, b, color, { gap = 0.03, wide = 0.42, foot = null, beam = 0x6d4a2c, every = 3, pat = PAT.boardsZ } = {}) {
+  const ax = b.hx >= b.hz, L = (ax ? b.hx : b.hz) * 2, W = (ax ? b.hz : b.hx) * 2, n = Math.max(1, Math.round(L / (S.low ? wide * 1.6 : wide))), w = L / n, h = b.y1 - b.y0;
+  S.box(0, b.y0, 0, ax ? L - 0.06 : W - 0.16, h - 0.03, ax ? W - 0.16 : L - 0.06, shade(color, -0.45), { in: b });
+  for (let k = 0; k < n; k++) { const u = (k + 0.5) * w - L / 2, o = r(-0.05, 0.05); S.box(ax ? u : o, b.y1 - 0.06, ax ? o : u, ax ? w - gap : W, 0.06, ax ? W : w - gap, shade(color, r(-0.13, 0.12)), { in: b, pat }); }
+  for (const s of [-1, 1]) S.box(ax ? 0 : s * (W / 2 - 0.2), b.y0 - 0.12, ax ? s * (W / 2 - 0.2) : 0, ax ? L : 0.14, 0.12, ax ? 0.14 : L, beam, { in: b });
+  if (foot !== null) for (let k = 0, m = Math.max(1, Math.round(L / every)); k <= m; k++) for (const s of [-1, 1]) { const u = (k / m - 0.5) * (L - 0.4); S.box(ax ? u : s * (W / 2 - 0.02), foot, ax ? s * (W / 2 - 0.02) : u, 0.15, b.y1 - foot + 0.1, 0.15, beam, { in: b }); }
+}

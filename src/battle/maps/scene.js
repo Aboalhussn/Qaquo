@@ -29,6 +29,7 @@ vec3 pattern(vec3 c,float t,vec3 p,vec3 n){
   else if(t<5.5){float f=1.-smoothstep(.02,.09,aw);vec2 r=up>.5?q:q;float a=sin(r.x*62.)*.5+sin(r.x*39.+1.3+sin(r.y*3.)*.6)*.5;c*=1.+.2*a*f;return c*(1.-.28*(1.-smoothstep(.03,.05+aw,abs(fract(r.y/1.15)-.5)*1.15))*(1.-up));}
   else if(t<6.5){sz=vec2(.6,.6);gap=.012;k=.8;tone=.1;}
   else if(t<7.5){sz=vec2(1.3,.62);gap=.026;k=.62;tone=.12;shift=.5;}
+  else if(t>8.5&&t<10.5){float a=t<9.5?p.z:p.x,l=t<9.5?p.x:p.z;float f=1.-smoothstep(.02,.1,aw);vec2 g=vec2((up>.5?a:p.y)*34.,l*1.1);float s=bh(floor(g))*.5+bh(floor(g*vec2(.5,1.7)))*.5;return c*(1.+(s-.5)*.42*f);}
   else return c;
   float near=1.-smoothstep(.2,.7,max(w.x/sz.x,w.y/sz.y)); float row=floor(q.y/sz.y); q.x+=sz.x*shift*(shift>.45?mod(row,2.):bh(vec2(row,3.))*2.7); vec2 id=vec2(floor(q.x/sz.x),row),f=abs(fract(q/sz)-.5)*sz; float e=min(sz.x*.5-f.x,sz.y*.5-f.y);
   float ln=1.-smoothstep(gap-aw*.5,gap+aw*.8+.006,e); c*=mix(1.,1.-tone+2.*tone*bh(id+7.),near); return mix(c,c*k,ln*near);

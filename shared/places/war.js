@@ -6,4 +6,5 @@ export default [
   { id: 'forest', name: 'مخيم الغابة', line: 'أشجار وخيم' },
   { id: 'mountain', name: 'مرج الجبل', line: 'صخور وعلوّ' },
   { id: 'ziggurat', name: 'زقورة الغروب', line: 'معبد مدرّج ونفق وسطوح' },
+  { id: 'marsh', name: 'قرية الهور', line: 'جزر وجسور وبيوت قصب' },
 ];
