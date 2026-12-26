@@ -50,7 +50,7 @@ function painted(o, quality) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt, vFace;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position; vFace = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt, vFace; uniform float uT; ${GLSL} ${map ? 'uniform sampler2D uPrint;' : ''}`)
       .replace('#include <color_fragment>', `{ vec3 p = vAt, n = normalize(vFace), col = diffuseColor.rgb; float t = uT;
-        ${map ? `vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z; col *= texture2D(uPrint, p.zy * ${(1 / o.print.size).toFixed(3)}).rgb * w.x + texture2D(uPrint, p.xz * ${(1 / o.print.size).toFixed(3)}).rgb * w.y + texture2D(uPrint, p.xy * ${(1 / o.print.size).toFixed(3)}).rgb * w.z;` : ''}
+        ${map ? `vec3 side = pow(abs(n), vec3(4.0)); side /= side.x + side.y + side.z; col *= texture2D(uPrint, p.zy * ${(1 / o.print.size).toFixed(3)}).rgb * side.x + texture2D(uPrint, p.xz * ${(1 / o.print.size).toFixed(3)}).rgb * side.y + texture2D(uPrint, p.xy * ${(1 / o.print.size).toFixed(3)}).rgb * side.z;` : ''}
         ${o.ink ?? ''} diffuseColor.rgb = col; }`)
       .replace('#include <emissivemap_fragment>', `{ vec3 p = vAt, n = normalize(vFace), glow = vec3(0.0); float t = uT; ${o.shine ?? ''} totalEmissiveRadiance += glow; }`);
   };
@@ -139,3 +139,10 @@ export function shag(c, list, both = false) {
 }
 // Six-sided crystal standing on p and pointing along d.
 export function crystal(p, d, r, len, sides = 6) { const g = new THREE.LatheGeometry([[r * 0.8, 0], [r, len * 0.7], [0.0005, len]].map(q => new THREE.Vector2(...q)), sides).toNonIndexed(); g.computeVertexNormals(); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), V(...d).normalize())); return g.translate(...p); }
+// Woven cloth: one colour for every little square. at(u, v) -> [x, y, z]; hue(i, j); the side that is seen is the one where u x v points out (two: both).
+export function cloth(c, at, nu, nv, hue, { two = false, both = false } = {}) {
+  const p = [], a = [], N = []; const flat = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) flat.push(...at(i / nu, j / nv));
+  const w = nv + 1, ix = []; for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const q = i * w + j; ix.push(q, q + w, q + 1, q + 1, q + w, q + w + 1); }
+  const n = mesh(flat, ix).attributes.normal; for (let k = 0; k < ix.length; k++) { const q = Math.floor(k / 6), v = ix[k]; p.push(flat[v * 3], flat[v * 3 + 1], flat[v * 3 + 2]); N.push(n.getX(v), n.getY(v), n.getZ(v)); col.set(hue(Math.floor(q / nv), q % nv)); a.push(col.r, col.g, col.b); }
+  for (const s of two ? [1, -1] : [1]) { const g = new THREE.BufferGeometry(), I = ix.map((_, i) => (s > 0 ? i : i - (i % 3) + 2 - (i % 3))); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N.map(q => q * s), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(a, 3)); g.setIndex(I); g.userData = { keepColor: true }; both ? c.both(0, g) : c.add(0, g); }
+}

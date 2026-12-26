@@ -4,7 +4,7 @@ import { GOLDEN, GUNMETAL, bloom, glow, leaf, mesh, near, neon, put, ring, row, 
 
 const LIME = 0x7fd12b, LIME2 = 0x8fdd2f, INK = 0x262f4a, WHITE = 0xfdfbf5, GOLD = 0xffc53a, PINK = 0xff3f78, AQUA = 0x1fc8c4, SUN = 0xffd23c, DARK = 0x1c2029, SILVER = 0xd3dae6, GREY = 0x5a6172;
 const N_INK2 = 0x35406a, SHIRT = 0xfdf8ee, GLOVE = 0xffb02e, BOOT = 0x8a4a2a, SKIN = 0xd99a6c, H0 = 0x2c1613, H1 = 0x3d2019, H2 = 0x53301f, TAU = Math.PI * 2;
-const thinner = i => i > 1 && i % 6 === 4; // a few curls fewer pay for the rest
+const thinner = i => i % 7 === 3; // a few curls fewer pay for the rest
 const roof = (u, v, up = 0) => { const q = u * 2 - 1; return [q * 0.42, 1.74 - 0.09 * q * q - 0.08 * v + up, 0.36 + 0.34 * v]; }; // the canopy, as in tuktuk.js
 const HOOP = [[-0.41, 0.5, 0.42], [-0.465, 0.9, 0.45], [-0.46, 1.4, 0.49], [-0.4, 1.595, 0.5], [0, 1.66, 0.5], [0.4, 1.595, 0.5], [0.46, 1.4, 0.49], [0.465, 0.9, 0.45], [0.41, 0.5, 0.42]];
 const arc = (x, y, z, r, a, b, n) => row(n, k => { const q = near(a, b, k) * Math.PI / 180; return [x, y + Math.sin(q) * r, z - Math.cos(q) * r]; });
