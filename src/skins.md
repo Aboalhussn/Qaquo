@@ -8,3 +8,11 @@
 - Load what a skin needs only when somebody wears it, where that is easy (dynamic data), and keep the code small.
 - Everything is of our own invention: no characters, logos, patterns or names from other games, films or brands, no text or real religious text on a weapon or a person, no flags of parties or armies.
 - Workbench: `skins.html?show=gun-5-0,gun-5-1,gun-5-2,gun-5-3`; in scripts `window.show([...])`.
+
+## The war people (src/battle/chars)
+
+- `skins/<person>.js`: three `[dress, art]` each, put together in `skins.js`. `dress(M)` lays the person on the Clay with the pieces of `people.js` and `skins/kit.js`; the face always comes from `people.js`.
+- `art`: up to three drawings, white on black, that repeat at the edges; `cloth.js` puts them in the red, green and blue of one 256 px picture. A piece wears one with `pat: { ch, c, size, mode, only }`: drawing, colour (also 'T'), metres of a tile, 1 dye / 2 gold thread / 3 light / 4 light that climbs. So patterns cost no triangles and look the same in low.
+- Gloss of a piece: up to 1 shine, 1.2 (`METAL`) metal, 2 (`LIGHT`) light, 3 (`PULSE`) light that breathes.
+- Skin 0 has none of this: its geometry has no `pat` and it keeps its old material.
+- Pictures: `characters.html`, `window.shot('c=0,0,0,0&sk=0,1,2,3&st=run&team=1&yaw=2.7')`.

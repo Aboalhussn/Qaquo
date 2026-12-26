@@ -64,7 +64,7 @@ const marshArt = [
 
 // Super Bibi: she knitted the suit herself. Goggles, needles in the bun, a cape cut from her old headscarf, a ball of wool that glows on the chest
 function superBibi(M) {
-  const suit = 0xffc233, sh = 0xe79a1e, plum = 0x4d2a86, dk = 0x38206a, rose = 0xe8437a, sil = 0xd9d3d6, { skin } = F.BIBI, P = bibiBody(), H = F.bibiFace(M, { glasses: 0, silver: 0 }), wool = { ch: 0, c: sh, size: 0.17 }, roses = { ch: 2, c: 0xffd23f, size: 0.2 };
+  const suit = 0xffc233, sh = 0xe79a1e, plum = 0x4d2a86, dk = 0x38206a, rose = 0xe8437a, sil = 0xd9d3d6, { skin } = F.BIBI, P = bibiBody(), H = F.bibiFace(M, { glasses: 0, silver: 0 }), wool = { ch: 0, c: sh, size: 0.17 }, roses = { ch: 2, size: 0.2 };
   // silver hair, combed back into a bun with two needles
   overHead(M, H, [[0, 0.29], [30, 0.272], [55, 0.225], [72, 0.16], [88, 0.12], [110, 0.1], [150, 0.07], [180, 0.06]], { rows: 8, seg: 24, off: (t, h) => 0.006 + 0.024 * sm(0, 0.35, t) + 0.004 * Math.sin(h * 14), rim: true, inner: -0.002, col: sil, g: 0.5 });
   M.def = { w: 'head', part: 'x' }; M.ball(0, HEAD + 0.375, 0.068, 0.074, 0.062, 0.07, { col: 0xc9c2c8, seg: 12, rows: 8, g: 0.5 }); M.lathe([[0.05, -0.03], [0.066, -0.026], [0.066, -0.006], [0.05, 0]], { col: 'T', seg: 12, m: T(0, HEAD + 0.345, 0.055, -0.35) });
@@ -79,9 +79,9 @@ function superBibi(M) {
   // the sign: a ball of wool with its needles
   M.spot(P, 0, 1.09, 0.077, 0.077, { off: 0.012, col: plum, seg: 18, w: wTorso, part: 'torso' }); const zc = P.z(0, 1.09) - 0.016; for (const [, s] of SIDES) M.tube([[s * -0.058, 1.135, zc - 0.004], [s * 0.05, 1.045, zc - 0.004]], 0.0055, { col: GOLD, g: METAL, seg: 5, w: wTorso }); M.ball(0, 1.09, zc, 0.042, 0.042, 0.022, { col: 'T', g: PULSE, seg: 12, rows: 8, w: wTorso, pat: { ch: 1, c: 0xffffff, n: 2, size: 0.1, mode: 3 } });
   arms(M, { skin, cloth: suit, pat: wool, sleeve: 0.33, cuff: 'T', loose: 1.3, r: 1.02, glove: { col: plum, s: 1, tips: plum, cuff: plum, g: 0.4 } }); for (const [S, s] of SIDES) M.lathe([[0.042, 0.055], [0.066, 0.06], [0.068, 0.045], [0.05, -0.045], [0.04, -0.05]], { w: 'fore' + S, limb: true, seg: 12, col: r => (r < 2 ? 'T' : plum), g: 0.4, m: T(s * SH[0], 0.815, 0) });
-  // cape: the roses of the headscarf outside, the team inside
-  M.def = {}; cape(M, { y0: 1.275, y1: 0.36, top: 0.165, wide: 0.29, away: 0.055, flow: 0.13, col: rose, inside: 'T', hem: 'T', pat: { ...roses, only: r => r < (M.low ? 4 : 7) } });
-  M.grid(5, M.seg(18), (r, k) => { const f = (r / 4) * TAU, h = (k / M.seg(18)) * TAU, q = 0.03 - 0.01 * Math.cos(h), e = 0.095 + q * Math.cos(f); return [e * 1.2 * Math.sin(h), 1.282 - 0.02 * Math.cos(h) + q * Math.sin(f), 0.012 - e * Math.cos(h)]; }, { wrap: true, w: 'chest', part: 'torso', col: rose, pat: roses }); M.ball(0, 1.258, -0.125, 0.024, 0.024, 0.014, { col: GOLD, g: METAL, seg: 9, rows: 6, w: 'chest' });
+  // cape: the team's colour with the roses of the headscarf
+  M.def = {}; cape(M, { y0: 1.275, y1: 0.36, top: 0.165, wide: 0.29, away: 0.055, flow: 0.13, col: 'T', inside: plum, hem: plum, pat: { ...roses, c: 0xfff3d9, size: 0.25, only: r => r < (M.low ? 4 : 7) } });
+  M.grid(5, M.seg(18), (r, k) => { const f = (r / 4) * TAU, h = (k / M.seg(18)) * TAU, q = 0.03 - 0.01 * Math.cos(h), e = 0.095 + q * Math.cos(f); return [e * 1.2 * Math.sin(h), 1.282 - 0.02 * Math.cos(h) + q * Math.sin(f), 0.012 - e * Math.cos(h)]; }, { wrap: true, w: 'chest', part: 'torso', col: 'T', pat: { ...roses, c: 0xfff3d9 } }); M.ball(0, 1.258, -0.125, 0.024, 0.024, 0.014, { col: GOLD, g: METAL, seg: 9, rows: 6, w: 'chest' });
   shoes(M, { col: plum, sole: 'T', accent: 'T', toe: 0x6a3fb0, lace: null, high: 0.17, g: 0.5 }); for (const [S, s] of SIDES) M.lathe([[0.05, 0.12], [0.074, 0.13], [0.086, 0.3], [0.092, 0.325], [0.092, 0.35], [0.06, 0.352]], { w: 'shi' + S, part: 'x', seg: 12, col: r => (r > 1 ? 'T' : plum), g: 0.4, m: T(s * HIP[0], 0, 0.004) });
 }
 const superArt = [knit(7),
