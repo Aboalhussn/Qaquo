@@ -12,7 +12,9 @@ const clean = s => { if (!s || typeof s !== 'object' || s.v !== 1) return null; 
   return { v: 1, rev: whole(s.rev, 1e12), beads: whole(s.beads), chests, own, look: cleanLook(s.look).filter(id => own.includes(id)), points: whole(s.points, 1e6), turn: whole(s.turn, 1e9) }; };
 const parse = t => { try { return clean(JSON.parse(t)); } catch { return null; } };
 
-export function createWallet({ store = globalThis.localStorage, app = globalThis.window?.QaquoApp, rnd = Math.random } = {}) {
+const storage = () => { try { return globalThis.localStorage; } catch { return null; } }; // with cookies blocked even asking for it throws, and that would stop the whole game
+
+export function createWallet({ store = storage(), app = globalThis.window?.QaquoApp, rnd = Math.random } = {}) {
   const subs = new Set(); let s = FRESH();
   const read = () => { const all = []; try { all.push(parse(store.getItem(KEY))); } catch { /* private mode */ } try { all.push(parse(app?.kept?.())); } catch { /* an older app */ } return all.filter(Boolean).sort((a, b) => b.rev - a.rev)[0] || null; };
   const save = () => { s.rev++; const t = JSON.stringify(s); try { store.setItem(KEY, t); } catch { /* private mode: it lasts until the page closes */ } try { app?.keep?.(t); } catch { /* an older app */ } };
