@@ -5,7 +5,7 @@ import { Shapes } from '../../battle/maps/shapes.js';
 import { paint } from '../../world/core/kit.js';
 export const PARTS = 40, SWAY = 39; // SWAY: corners with this part move in the wind
 // + 32 on a pattern: no dirt at its foot
-export const PAT = { plain: 0, brick: 1, boardsX: 2, boardsZ: 3, slats: 4, tin: 5, glaze: 6, paving: 7, paint: 8, edge: 9, clothX: 10, clothZ: 11, plaster: 12, roof: 13, hazard: 14, kilim: 15, glow: 16, glass: 17, steel: 18, rubber: 19, melon: 20, leaf: 21, slide: 22, net: 23, wicker: 24, baklava: 28, copper: 29, tile: 30 };
+export const PAT = { plain: 0, brick: 1, boardsX: 2, boardsZ: 3, slats: 4, tin: 5, glaze: 6, paving: 7, paint: 8, edge: 9, clothX: 10, clothZ: 11, plaster: 12, roof: 13, hazard: 14, kilim: 15, glow: 16, glass: 17, steel: 18, rubber: 19, melon: 20, leaf: 21, slide: 22, net: 23, wicker: 24, baklava: 28, copper: 29, tile: 30, gloss: 31 };
 const RELIEF = `
 float bh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(bh(i),bh(i+vec2(1,0)),f.x),mix(bh(i+vec2(0,1)),bh(i+vec2(1,1)),f.x),f.y);}
@@ -42,6 +42,7 @@ vec3 surface(vec3 c,float t,vec3 p,vec3 n){
   if(t>27.5&&t<28.5){if(up<.5){float s=sin(p.y*120.);bump+=s*.002*near;return c*(.8+.12*s*near);}vec2 g=vec2(p.x/.62+p.z/.38,p.x/.62-p.z/.38),f=abs(fract(g)-.5);float ln=smoothstep(.40,.47,max(f.x,f.y)),nut=smoothstep(.2,.1,length(f)+.12*bn(p.xz*40.));bump+=(1.-ln)*.02;rough=.32;c*=.9+.2*bh(floor(g))+.12*(bn(q*30.)-.5);c=mix(c,vec3(.33,.52,.12)*(.75+.5*bn(p.xz*60.)),nut*.9);return mix(c,vec3(.36,.15,.04),ln*.8);}
   if(t>28.5&&t<29.5){rough=.3;metal=.42;float a=bn(p.xy*11.+p.z*3.)*bn(p.zy*11.+p.x*3.);bump+=a*.012*near;return c*(.88+.34*a)*(1.-.16*(1.-up)*smoothstep(.9,.0,p.y));}
   if(t>29.5&&t<30.5){vec3 o=cells(c,q,vec2(.3),.007,.74,.045,0.,aw,w);rough=.22;return o;}
+  if(t>30.5){rough=.25;metal=.12;return c;} // smooth and shining, also on something round
   vec3 o=c;float a=sin(q.x*70.),b=sin(q.y*70.);bump+=a*b*.006*near;return o*(1.+.2*a*b*near);
 }
 vec3 turnBump(vec3 pos,vec3 N,float h){vec3 sx=dFdx(pos),sy=dFdy(pos),r1=cross(sy,N),r2=cross(N,sx);float d=dot(sx,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*N-g);}
