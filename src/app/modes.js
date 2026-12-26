@@ -3,7 +3,7 @@ import race from './pic-race.webp';
 import war from './pic-war.webp';
 import paint from './pic-paint.webp';
 export const MODES = [
-  { id: 'race', name: 'سباق', line: 'ست سيارات بالجزيرة', pic: race },
+  { id: 'race', name: 'سباق', line: 'خمس حلبات مختلفة', pic: race },
   { id: 'war', name: 'حرب', line: 'عشر أسلحة وساحات', pic: war },
   { id: 'paint', name: 'صبغ', line: 'فريقين، منو يصبغ أكثر؟', pic: paint },
 ];
