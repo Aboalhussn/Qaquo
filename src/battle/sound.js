@@ -1,7 +1,10 @@
 import { PACKS, TICK } from './sound/guns.js';
 import file0 from './sound/guns.mp3?url';
 import file1 from './sound/pistol-sniper.mp3?url';
+import fileSlide from './sound/slide.mp3?url';
 const FILES = [file0, file1];
+// Sounds that go on: [file, start in seconds, samples at 44100, volume, how far it carries]. The file has the same tick at its start as the others.
+const RUNS = { slide: [fileSlide, 0.35, 29988, 0.62, 20] };
 // All sounds of war mode. Weapons are recordings (sound/), the small signals of the game are drawn here once into memory, so a
 // shot costs one small player. A limiter and a cap on voices keep six players from getting loud.
 const T2 = Math.PI * 2, RATE = 32000, clampv = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -83,19 +86,34 @@ export const ALIAS = { hit: 'tick', body: 'tick', head: 'headtick', spawn: 'back
 export const draw = name => { const [len, , , , , fn] = SOUNDS[name], b = new Float32Array((len * RATE) | 0); sd = 1 + name.length * 977 + name.charCodeAt(0) * 31; fn(b); let p = 0; for (let i = 0; i < b.length; i++) p = Math.max(p, Math.abs(b[i])); const k = 0.9 / (p || 1), tail = Math.min(b.length, 400); for (let i = 0; i < b.length; i++) b[i] *= k * Math.min(1, (b.length - i) / tail); return b; };
 
 export function createSound({ ctx: given = null } = {}) {
-  let ctx = given, bus, master, quiet = false, lx = 0, ly = 0, lz = 0, rx = 1, rz = 0, live = 0, loading = null; const VOICES = 18, bufs = {}, busy = {}, lastAt = {}, todo = Object.keys(SOUNDS); const packs = []; let asked = false; const turnOf = {}; for (const n of [...todo, ...Object.keys(REAL)]) { busy[n] = 0; lastAt[n] = -9; }
+  let ctx = given, bus, master, quiet = false, lx = 0, ly = 0, lz = 0, rx = 1, rz = 0, live = 0, loading = null; const VOICES = 18, bufs = {}, busy = {}, lastAt = {}, todo = Object.keys(SOUNDS); const packs = []; let asked = false, over = false, still = false; const loops = new Set(), runs = {}, page = typeof document !== 'undefined' && !given; const turnOf = {}; for (const n of [...todo, ...Object.keys(REAL)]) { busy[n] = 0; lastAt[n] = -9; }
   const make = n => { if (bufs[n]) return bufs[n]; const d = draw(n), a = ctx.createBuffer(1, d.length, RATE); a.copyToChannel(d, 0); return bufs[n] = a; };
   const build = () => { bus = ctx.createGain(); bus.gain.value = 1.05; const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -16; lim.knee.value = 10; lim.ratio.value = 14; lim.attack.value = 0.002; lim.release.value = 0.16; const clip = ctx.createWaveShaper(), c = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = i / 512 - 1; c[i] = Math.tanh(x * 1.1) * 0.62; } clip.curve = c; master = ctx.createGain(); master.gain.value = quiet ? 0 : 1; bus.connect(lim).connect(clip).connect(master).connect(ctx.destination); };
+  // Loops: a recording that runs on while something lasts. They are silent while the match waits or nobody looks at the page.
+  const fetchRuns = () => { for (const [name, [url, start, len]] of Object.entries(RUNS)) if (runs[name] === undefined) { runs[name] = null; (async () => { try { const r = await fetch(url); if (!r.ok) throw r.status; const d = await r.arrayBuffer(); if (over) return; const a = await new Promise((ok, no) => ctx.decodeAudioData(d, ok, no)?.catch(no)); if (over) return; const c = a.getChannelData(0), hz = a.sampleRate, n = Math.min(c.length, (0.17 * hz) | 0); let k = 0; for (let j = 1; j < n; j++) if (Math.abs(c[j]) > Math.abs(c[k])) k = j;
+    const i = Math.round(start * hz + (Math.abs(c[k]) > 0.05 ? k - TICK * hz : 0)), b = ctx.createBuffer(1, Math.round(len / 44100 * hz), hz); b.copyToChannel(c.subarray(i, i + b.length), 0); runs[name] = b; } catch (e) { if (over) return; console.warn('loop sound missing', name, e); setTimeout(() => { runs[name] = undefined; }, 5000); } })(); } };
+  const hush = () => still || (page && document.hidden), again = () => { for (const l of loops) l.set(); }; if (page) document.addEventListener('visibilitychange', again);
+  function loop(name, o = {}) {
+    const run = Object.hasOwn(RUNS, name) ? RUNS[name] : null, q = { x: o.x, y: o.y, z: o.z, vol: o.vol ?? 1, rate: o.rate ?? 1 }; let n = null, v = null, p = null, done = !run; const to = (k, x, t) => k.setTargetAtTime(x, ctx.currentTime, t);
+    const h = {
+      set(u) { if (done) return; if (u) for (const k in q) if (u[k] !== undefined) q[k] = u[k]; if (!ctx) return;
+        if (!n) { if (!runs[name] || hush() || (!given && ctx.state !== 'running')) return; n = ctx.createBufferSource(); v = ctx.createGain(); p = ctx.createStereoPanner?.() || null; n.buffer = runs[name]; n.loop = true; v.gain.value = 0; n.connect(v); (p ? v.connect(p) : v).connect(bus); n.start(ctx.currentTime, Math.random() * n.buffer.duration); }
+        let g = run[3] * clampv(q.vol, 0, 1.5), pan = 0; if (q.x !== undefined) { const dx = q.x - lx, dz = q.z - lz, d = Math.hypot(dx, (q.y ?? ly) - ly, dz), k = Math.max(0, 1 - d / run[4]); g *= k * k; pan = d > 0.5 ? clampv((dx * rx + dz * rz) / d * Math.min(1, d / 6), -1, 1) * 0.75 : 0; } // my own has no place: it is always the same, wherever the camera is
+        to(v.gain, hush() ? 0 : g, 0.035); if (p) to(p.pan, pan, 0.05); to(n.playbackRate, clampv(q.rate, 0.25, 4), 0.05); },
+      stop() { if (done) return; done = true; loops.delete(h); if (!n) return; to(v.gain, 0, 0.05); const a = n, b = v, c = p; n.onended = () => { a.disconnect(); b.disconnect(); c?.disconnect(); }; n.stop(ctx.currentTime + 0.3); n = null; },
+    };
+    if (!done) { loops.add(h); h.set(); } return h;
+  }
   // the recordings, one buffer for all; the tick at its start shows how much this browser's decoder shifted them
   const fetchGuns = () => { if (asked) return; asked = true; FILES.forEach(async (url, i) => { if (packs[i]) return; try { const r = await fetch(url); if (!r.ok) throw r.status; const d = await r.arrayBuffer(), a = await new Promise((ok, no) => ctx.decodeAudioData(d, ok, no)?.catch(no)), c = a.getChannelData(0), n = Math.min(c.length, (0.17 * a.sampleRate) | 0); let k = 0; for (let j = 1; j < n; j++) if (Math.abs(c[j]) > Math.abs(c[k])) k = j; packs[i] = { a, takes: PACKS[i], late: Math.abs(c[k]) > 0.05 ? k / a.sampleRate - TICK : 0 }; } catch (e) { console.warn('weapon sounds missing', e); setTimeout(() => { asked = false; }, 5000); } }); };
-  if (ctx) { build(); fetchGuns(); }
-  const warm = () => { const n = todo.shift(); if (!n) return; make(n); setTimeout(warm, 8); };
+  if (ctx) { build(); fetchGuns(); fetchRuns(); }
+  const warm = () => { const n = todo.shift(); if (!n || over) return; make(n); setTimeout(warm, 8); };
   return {
     // Call from a tap or a key press; browsers keep sound off until then.
-    unlock() { if (!ctx) { const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return; try { ctx = new A({ latencyHint: 'interactive' }); } catch { return; } build(); warm(); } fetchGuns(); if (ctx.state !== 'running' && ctx.resume) ctx.resume().catch(() => {}); },
+    unlock() { if (over) return; if (!ctx) { const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return; try { ctx = new A({ latencyHint: 'interactive' }); } catch { return; } build(); warm(); } fetchGuns(); fetchRuns(); if (ctx.state !== 'running' && ctx.resume) ctx.resume().catch(() => {}); },
     // name from SOUNDS. No x, y, z = my own sound, in the middle. vol 0..1.
     play(name, o) {
-      const here = o && o.x !== undefined; name = ALIAS[name] || name; if (name === 'tick' && here) name = 'hit:pistol'; /* a shot landing somewhere, not my hit mark */ let from; const real = REAL[name], s = real ? [0, ...real] : SOUNDS[name]; if (!s || (real && !(from = packs.find(q => q?.takes[name]))) || !ctx || quiet || (!given && ctx.state !== 'running')) return false; const at = (o && o.at) || ctx.currentTime; // `at` is only for tests
+      const here = o && o.x !== undefined; name = ALIAS[name] || name; if (name === 'tick' && here) name = 'hit:pistol'; /* a shot landing somewhere, not my hit mark */ let from; const real = REAL[name], s = real ? [0, ...real] : SOUNDS[name]; if (!s || (real && !(from = packs.find(q => q?.takes[name]))) || !ctx || over || quiet || (!given && ctx.state !== 'running')) return false; const at = (o && o.at) || ctx.currentTime; // `at` is only for tests
       if ((at - lastAt[name]) * 1000 < s[3] || busy[name] >= s[2]) return false; let g = s[1] * (o && o.vol !== undefined ? clampv(o.vol, 0, 1) : 1), pan = 0;
       if (here) { const far = s[4] || 26; const dx = o.x - lx, dy = (o.y ?? ly) - ly, dz = o.z - lz, d = Math.hypot(dx, dy, dz); if (d > far) return false; const k = 1 - d / far; g *= 0.75 * k * k; pan = d > 0.5 ? clampv(((dx * rx + dz * rz) / d) * Math.min(1, d / 6), -1, 1) * 0.75 : 0; }
       if (g < 0.008 || (live >= VOICES && g < 0.3) || live >= VOICES + 6) return false;
@@ -104,6 +122,9 @@ export function createSound({ ctx: given = null } = {}) {
     },
     listener(x, y, z, yaw) { lx = x; ly = y; lz = z; rx = Math.cos(yaw); rz = -Math.sin(yaw); },
     mute(b) { quiet = !!b; if (master) master.gain.setTargetAtTime(quiet ? 0 : 1, ctx.currentTime, 0.02); },
-    get muted() { return quiet; }, get ready() { return packs.filter(Boolean).length === FILES.length; }, get voices() { return live; },
+    // const s = sound.loop('slide', { x, y, z, vol, rate }); s.set({ ... }) every frame, s.stop(). Without a place it is my own, in the middle.
+    loop, still(b) { if (still !== !!b) { still = !!b; again(); } },
+    dispose() { over = true; if (page) document.removeEventListener('visibilitychange', again); for (const l of [...loops]) l.stop(); if (ctx && !given) { const c = ctx; setTimeout(() => c.close().catch(() => {}), 3000); } }, // the tune of the end may ring out
+    get loops() { return loops.size; }, get muted() { return quiet; }, get ready() { return packs.filter(Boolean).length === FILES.length; }, get voices() { return live; },
   };
 }

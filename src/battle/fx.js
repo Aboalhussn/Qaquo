@@ -30,6 +30,11 @@ const G = {
 for (const k in G) { const g = G[k]; g.light = !!g.hole; g.spikes ||= 6; g.sparks ||= 1; g.puffs ||= 1; }
 const EMBER = C(0xff7a1e), FIRE = [C(0xff8a1f), C(0xff6a14), C(0xffa52e)], SMOG = C(0xe9edf4), SOOT = C(0x4b4850), STONE = [C(0xd8cfc0), C(0xa79f97), C(0x6f6a70)], IRON = [C(0x59617a), C(0x8b95aa)];
 const ICE = [C(0xeefaff), C(0xbfeaff), C(0x8ed6ff)], COLD = C(0x7fd2ff), MIST = C(0xdff4ff);
+// What flies up under somebody who slides, by ground: puffs (chance of one), how thick, bits at once and their size
+const DUST = Object.fromEntries(Object.entries({
+  sand: [1, 0.62, 2, 0.016, 0.034, [0xf0d4bc, 0xe6c3a8], [0xcf9f7c, 0xa97c5c]], dirt: [1, 0.58, 2, 0.018, 0.04, [0xcdb189, 0xbfa27a], [0x9a7a50, 0x7f633f, 0xb0915f]], grass: [0.5, 0.42, 3, 0.02, 0.046, [0xcfc79a, 0xbfb585], [0x6f9a3c, 0x55802f, 0x86683f]],
+  snow: [1, 0.85, 3, 0.018, 0.042, [0xf3f8ff, 0xe2ecfb], [0xffffff, 0xe6effc]], stone: [0.8, 0.46, 1, 0.012, 0.026, [0xd8d2ca, 0xc6c0ba], [0xa79f97, 0x8d8780]], water: [0.5, 0.4, 5, 0.016, 0.034, [0xdff1f6, 0xcfe8f0], [0xcdeaf4, 0x9fd3e6]],
+}).map(([k, [puffs, thick, bits, s0, s1, puff, bit]]) => [k, { puffs, thick, bits, s0, s1, puff: puff.map(C), bit: bit.map(C) }]));
 const TONE = '#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 const quad = (n, floats, parts) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new Float32Array(n * floats), b = new THREE.InstancedInterleavedBuffer(a, floats); b.setUsage(THREE.DynamicDrawUsage); let o = 0; for (const [k, s] of parts) { g.setAttribute(k, new THREE.InterleavedBufferAttribute(b, s, o)); o += s; } g.instanceCount = n; return { g, a, b }; };
 
@@ -175,6 +180,11 @@ export function createFx(scene, { quality = 'high', groundAt = null } = {}) {
     slowed(x, y, z) { // x y z = the feet of somebody frozen; call about 8 times a second
       const fl = floorAt(x, y, z), a = R(0, 6.28), c = Math.cos(a), s = Math.sin(a), L = R(0.2, 0.42); glow.ice(x + c * 0.3, fl + 0.01, z + s * 0.3, c * L * 0.5, L, s * L * 0.5, COLD, L * 0.19, R(0, 9), R(0.55, 0.8));
       const b = R(0, 6.28), r = R(0.3, 0.4); if (R(0, 1) < 0.6) spit(BIT.ice, x + Math.cos(b) * r, y + R(0.4, 1.4), z + Math.sin(b) * r, Math.cos(b) * 0.4, R(-0.2, 0.4), Math.sin(b) * 0.4, R(0.022, 0.045), any(ICE), 0.7, 5, 1.2, fl); if (R(0, 1) < 0.6) glow.smoke(x + Math.cos(b) * 0.3, y + R(0.1, 1.1), z + Math.sin(b) * 0.3, R(-0.3, 0.3), R(-0.35, 0.05), R(-0.3, 0.3), MIST, 0.12, R(0.26, 0.42), 0.36, R(0, 9), R(0.5, 0.9)); if (R(0, 1) < 0.12) ring(MARK.frost, x, fl + 0.02, z, 0, 1, 0, 0.3, 0.55, WHITE, 1.6); },
+    // Somebody slides: x y z = the feet, ground = a key of DUST. Call about every 60 ms; first = the puff when it starts. Thrown up behind the shoes and left behind.
+    slide(x, y, z, vx, vz, ground = 'sand', first = false) {
+      const D = DUST[ground] || DUST.sand, v = Math.hypot(vx, vz) || 1, dx = vx / v, dz = vz / v, k = Math.min(1, v / 10), fl = y + 0.015;
+      for (let i = 0, n = first ? count(5) : R(0, 1) < rich * D.puffs ? 1 : 0; i < n; i++) { const a = R(-0.3, 0.3), b = R(0.05, 0.5); glow.smoke(x - dx * b - dz * a, y + R(0.05, 0.12), z - dz * b + dx * a, vx * 0.3 + R(-0.7, 0.7), R(0.3, 0.9), vz * 0.3 + R(-0.7, 0.7), any(D.puff), 0.09, R(0.32, 0.54) * (first ? 1.25 : 0.65 + 0.35 * k), D.thick, R(0, 9), R(0.4, 0.7)); }
+      for (let i = 0, n = first ? count(D.bits * 3) : R(0, 1) < rich ? Math.ceil(D.bits * k) : 0; i < n; i++) { const q = R(0, 1) < 0.5 ? 1 : -1, a = q * R(0.05, 0.32), s = q * R(0.3, 1.7); spit(BIT.chip, x + dx * 0.15 - dz * a, y + 0.05, z + dz * 0.15 + dx * a, vx * R(0.1, 0.5) - dz * s, R(0.7, 2.1), vz * R(0.1, 0.5) + dx * s, R(D.s0, D.s1), any(D.bit), R(0.3, 0.55), 11, 1, fl); } },
     out(x, y, z, color = 0xffc531) { const c = tint(color), fl = floorAt(x, y, z), Y = y + 0.95; // somebody is out: they break into splinters of light that rise and go
       glow.star(x, Y, z, c, 1.15, 10, R(0, 9), 0.16, 0.12); glow.ring(x, fl + 0.06, z, 0, 1, 0, c, 0.3, 2.3, 0.16, 0.5); glow.ring(x, Y, z, 0, 0, 0, WHITE, 0.25, 1.3, 0.07, 0.3); ring(MARK.dash, x, fl + 0.05, z, 0, 1, 0, 0.5, 1.15, c, 0.9);
       for (let i = 0, n = count(40); i < n; i++) { const a = R(0, 6.28), r = R(0.05, 0.32), s = R(0.4, 3.4); spit(BIT.light, x + Math.cos(a) * r, y + R(0.15, 1.7), z + Math.sin(a) * r, Math.cos(a) * s, R(0.2, 3), Math.sin(a) * s, R(0.05, 0.13), i % 3 ? c : WHITE, R(0.7, 1.7), -1.6, 2.6, fl); }
