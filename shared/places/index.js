@@ -3,8 +3,9 @@
 import race from './race.js';
 import war from './war.js';
 import paint from './paint.js';
-export const PLACES = { race, war, paint };
-export const PLACE_KEY = { race: 'track', war: 'arena', paint: 'map' }; // the word that carries the choice, alone and in rooms
+import bomb from './bomb.js';
+export const PLACES = { race, war, paint, bomb };
+export const PLACE_KEY = { race: 'track', war: 'arena', paint: 'map', bomb: 'yard' }; // the word that carries the choice, alone and in rooms
 export const isPlace = (kind, id) => PLACES[kind].some(p => p.id === id);
 export const placeOf = (kind, id) => PLACES[kind].find(p => p.id === id) || PLACES[kind][0]; // always a real one
 
