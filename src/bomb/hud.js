@@ -17,7 +17,7 @@ export const itemOf = id => ITEMS.find(i => i.id === id) || null;
 export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onMute, onNext }) {
   const root = el('div', { className: 'wb bb', hidden: true, dir: DIR }), touch = el('div', { className: 'wb-touch' });
   // top: my stars, the clock, who has it
-  const time = el('b', { className: 'wb-time', dir: 'ltr' }), starN = el('b', { dir: 'ltr' }), stars = el('span', { className: 'wb-side bb-stars' }, el('i', { innerHTML: STAR }), starN), who = el('span', { className: 'wb-side bb-who' }), top = el('div', { className: 'wb-top bb-top' }, stars, time, who);
+  const time = el('b', { className: 'wb-time', dir: 'ltr' }), starN = el('b', { dir: 'ltr' }), stars = el('span', { className: 'wb-side bb-stars' }, el('i', { innerHTML: STAR }), starN), who = el('span', { className: 'wb-side bb-who none' }), top = el('div', { className: 'wb-top bb-top' }, stars, time, who);
   const rows = [0, 1].map(n => { const name = el('span', { dir: 'auto' }), e = el('span', { className: 'bb-row', hidden: true }, el('i', { innerHTML: BOMB(n) }), name); who.append(e); return { e, name }; });
   const corner = el('div', { className: 'wb-corner' }, el('button', { className: 'wb-tap', type: 'button', 'aria-label': T('القائمة'), innerHTML: ICONS.menu, onclick: () => onMenu() })), feed = el('ol', { className: 'wb-feed bb-feed', 'aria-live': 'off' });
   // middle
@@ -41,12 +41,12 @@ export function createHud({ parent = document.body, onLeave, onPlay, onMenu, onM
   const ui = {
     root, touch, menu,
     show(v) { hide(root, !v); if (!v) hide(menu, true); }, buttons(b) { btn = b; },
-    reset() { for (const e of [end, count, item, watch, aim, cross, tip, ...rings, ...arrows.map(a => a.e), ...rows.map(r => r.e)]) hide(e, true); if (btn) btn.use.hidden = true; feed.replaceChildren(); feedT.length = 0; tagEls.forEach(t => t.e.remove()); tagEls.clear(); keep.clear(); pop.className = 'bb-pop'; line.className = 'bb-line'; edge.className = 'bb-edge'; flash.className = 'bb-flash'; for (const e of [edge, time, top, root]) for (const k of Object.keys(e)) if (k[0] === '.') delete e[k]; time.className = 'wb-time'; root.classList.remove('watcher', 'dance', 'over'); popT = lineT = 0; },
+    reset() { for (const e of [end, count, item, watch, aim, cross, tip, ...rings, ...arrows.map(a => a.e), ...rows.map(r => r.e)]) hide(e, true); who['.none'] = true; who.classList.add('none'); if (btn) btn.use.hidden = true; feed.replaceChildren(); feedT.length = 0; tagEls.forEach(t => t.e.remove()); tagEls.clear(); keep.clear(); pop.className = 'bb-pop'; line.className = 'bb-line'; edge.className = 'bb-edge'; flash.className = 'bb-flash'; for (const e of [edge, time, top, root]) for (const k of Object.keys(e)) if (k[0] === '.') delete e[k]; time.className = 'wb-time'; root.classList.remove('watcher', 'dance', 'over'); popT = lineT = 0; },
     state(s, isTouch) { hide(playL, s !== 'play'); if (menu.hidden !== (s !== 'menu')) { menu.hidden = s !== 'menu'; if (s === 'menu') { mute.checked = settings.mute; quiet.checked = !settings.music; cont.focus({ preventScroll: true }); } } root.classList.toggle('touch', isTouch); },
     // left: ms to the bang; lit: the bomb is out
     time(ms, lit) { const s = Math.max(0, Math.ceil(ms / 1000)), v = lit && s <= 10 ? String(s) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (time._t !== v) { text(time, v); if (lit && s <= 10) replay(time, 'beat'); } cls(time, 'last', lit && s <= 20); cls(time, 'ten', lit && s <= 10); },
     stars(n) { if (starN._t !== undefined && n > Number(starN._t)) replay(stars, 'up'); text(starN, n); },
-    holder(i, p, mine) { const r = rows[i]; hide(r.e, !p); if (p) { text(r.name, mine ? T('إنت') : p.name); css(r.e, '--p', p.css); cls(r.e, 'mine', mine); } },
+    holder(i, p, mine) { const r = rows[i]; hide(r.e, !p); if (p) { text(r.name, mine ? T('إنت') : p.name); css(r.e, '--p', p.css); cls(r.e, 'mine', mine); } cls(who, 'none', rows.every(q => q.e.hidden)); },
     item(id, isTouch) { const I = itemOf(id), i = I ? ICONS[I.key] : ''; if (btn) { btn.use.hidden = !I; if (I && btn.use._t !== i) { btn.use._t = i; btn.use.innerHTML = i; } } hide(item, !I || isTouch); if (I) { html(itemI, i); text(itemN, T(I.name)); } }, itemNew() { if (btn) replay(btn.use, 'new'); replay(item, 'new'); },
     hold(v, hot) { cls(edge, 'on', v); cls(edge, 'hot', v && hot); }, lock(v) { cls(edge, 'lock', v); cls(root, 'locked', v); },
     flash() { replay(flash, 'go'); }, cross(v, on) { hide(cross, !v); cls(cross, 'on', on); },
