@@ -2,4 +2,6 @@
 export const FILES = {
   'garage-a': () => import('./garage-a.js'),
   'garage-b': () => import('./garage-b.js'),
+  'ship-a': () => import('./ship-a.js'),
+  'ship-b': () => import('./ship-b.js'),
 };
