@@ -126,9 +126,10 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   const aimed = { yaw: 0, pitch: 0 };
   const solve = (spec, m, p = aimAt) => aiming.solve(spec, m, p, aimed);
   // The point this shot goes to: what the crosshair is on, for a thumb also somebody right beside it. A shot that takes time to fly goes to where they will be.
+  const ahead = (m, q) => (q.x - m.x) * fwd.x + (q.y - m.y) * fwd.y + (q.z - m.z) * fwd.z > 0.6 * Math.hypot(q.x - m.x, q.y - m.y, q.z - m.z); // never round to somebody at one's side or back
   const foes = []; function goal(spec, m) {
-    let p = S.enemy, at = aimAt; if (!p && st.touch && !S.friend) { foes.length = 0; for (const q of people.values()) if (q !== S.me && !q.out && q.seen && !q.safe && !mate(q)) foes.push(q); const h = aiming.helped(spec, camera.position, fwd, foes); if (h && sim.sees(S.arena, camera.position.x, camera.position.y, camera.position.z, h.x, h.y, h.z) && aiming.open(S.arena, m, h)) { p = h.who; at = h; } }
-    if (!p || spec.instant || spec === BALLOON) return at; const to = aiming.meet(spec, m, p === S.enemy ? { x: p.x, y: at.y, z: p.z } : at, p.vx, p.vz); return aiming.open(S.arena, m, to) ? to : at;
+    let p = S.enemy, at = aimAt; if (!p && st.touch && !S.friend) { foes.length = 0; for (const q of people.values()) if (q !== S.me && !q.out && q.seen && !q.safe && !mate(q)) foes.push(q); const h = aiming.helped(spec, v3.copy(camera.position).addScaledVector(fwd, S.camBack), fwd, foes); if (h && sim.sees(S.arena, camera.position.x, camera.position.y, camera.position.z, h.x, h.y, h.z) && ahead(m, h) && aiming.open(S.arena, m, h)) { p = h.who; at = h; } }
+    if (!p || spec.instant || spec === BALLOON) return at; const to = aiming.meet(spec, m, p === S.enemy ? { x: p.x, y: at.y, z: p.z } : at, p.vx, p.vz); return ahead(m, to) && aiming.open(S.arena, m, to) ? to : at;
   }
   const targets = [];
   function shoot(wid) {
