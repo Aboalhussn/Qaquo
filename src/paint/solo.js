@@ -22,7 +22,7 @@ export function createPaintSolo({ name = T('إنت'), char = 0, weapon = 0, map 
     now, raceTime: () => (net.race ? now() - net.race.at : 0),
     start() {
       stop(); seen.clear(); waiting = []; done = 0; if (no) net.room.map = map = played = drawPlace('paint', pick, played); const mine = match = new PaintMatch({ map, minutes, size, skill, send: (e, only) => { if (match === mine) heard(e, only); }, ink: d => { if (match === mine) later('ink', d); } }); match.addAll([player]);
-      player.racing = true; net.room.state = 'racing'; net.race = { kind: 'paint', no: ++no, at: now() + RULES.countdownMs, late: false, racing: true, map, ...match.info(), me: null }; net.race.spawn = net.race.states.find(s => s.id === ME).spawn; look();
+      player.racing = true; net.room.state = 'racing'; net.race = { kind: 'paint', no: ++no, at: now() + RULES.countdownMs, late: false, racing: true, map, ...match.info(), me: null }; net.race.spawn = net.race.states.find(s => s.id === ME).spawn; step();
       if (!manual) loop = setInterval(tick, 1000 / 30); fire('room', net.room); fire('start', net.race);
     },
     leave() { stop(); match = null; net.race = net.last = null; net.room.state = 'lobby'; fire('left'); }, backToLobby() { net.leave(); }, end() { if (match && net.raceTime() > 0) match.whistle(); }, close() { stop(); }, resume: () => false, get match() { return match; }, // for the staged pictures and tests
@@ -47,9 +47,9 @@ export function createPaintSolo({ name = T('إنت'), char = 0, weapon = 0, map 
   function heard(e, only) { if (only !== undefined && only !== ME) return; if (net.race) learnPaint(net.race, e, ME); later('paint', e); }
   function later(k, v) { waiting.push([k, v]); if (waiting.length === 1) queueMicrotask(flush); }
   function flush() { const l = waiting; waiting = []; for (const [k, v] of l) fire(k, v); }
-  function look() { const cars = match.cars(), t = match.now; net.last = { race: no, t, cars }; for (const c of cars) if (c.id !== ME) { const m = seen.get(c.id), q = { ...c, t }; seen.set(c.id, { was: m ? m.now : q, now: q }); } for (const id of seen.keys()) if (!cars.some(c => c.id === id)) seen.delete(id); }
+  function step() { const cars = match.cars(), t = match.now; net.last = { race: no, t, cars }; for (const c of cars) if (c.id !== ME) { const m = seen.get(c.id), q = { ...c, t }; seen.set(c.id, { was: m ? m.now : q, now: q }); } for (const id of seen.keys()) if (!cars.some(c => c.id === id)) seen.delete(id); }
   function tick() {
-    if (!match || !net.race || held) return; const t = net.raceTime(); if (!match.over) { match.tick(t); look(); } if (match.over && !done) done = t + RULES.endShowMs; if (!done || t < done) return;
+    if (!match || !net.race || held) return; const t = net.raceTime(); if (!match.over) { match.tick(t); step(); } if (match.over && !done) done = t + RULES.endShowMs; if (!done || t < done) return;
     stop(); const list = match.results(); net.lastWar = { kind: 'paint', share: match.share(), win: match.win }; player.racing = false; flush(); match = null; net.race = null; net.room.state = 'results'; fire('results', list); fire('room', net.room);
   }
   return net;

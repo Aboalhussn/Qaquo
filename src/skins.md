@@ -30,3 +30,9 @@
 - Costs: one mesh per effect plus one for all bits; the body is drawn as before, with another material. 3 at once in low, 4 in high, the oldest ends early. The code, two shaders and the coat's shader are loaded only when somebody in the match wears such a skin.
 - Never blood, never pieces of a body. `clearView` turns an effect to glass while somebody who still plays is behind it. prefers-reduced-motion: only the coat and a fade.
 - To look: `ko.html` (a press plays the next), in scripts `window.strip({ of, n, q, char, yaw, frames, from, to })`.
+
+## Splat effects of the paint weapons (src/skins/ko-paint.js, ko-paint/)
+- Whoever is splatted by a royal or legendary paint weapon leaves in the skin's own way. Only looks, 1.7 to 2 s, the ink of the scorer's team stays the main colour. How to call it stands at the top of `ko-paint.js`; the match does it in `leaves()` of `src/paint/index.js`, loaded only when somebody has such a skin. A bomb or a special counts for the weapon in the hand.
+- `acts.js`: one `{ time, build(k, low), step(o, t, s) }` for each skin. `build` puts shapes (`shapes.js`) into at most 64 pieces of one geometry, `step` places the pieces from the time alone. One draw call for each effect and one for the soft lights of all of them.
+- An effect in front of a living foe turns thin round that foe; nobody behind a wall or hidden in paint is given away. With `prefers-reduced-motion` things grow and fade in their place (`s.calm`).
+- Workbench: `paint-splat.html`, `window.strip({ list: [2, 12], times: [0.3, 0.8], team: 1, floor: 'own', q: 'low', calm: true })`.
