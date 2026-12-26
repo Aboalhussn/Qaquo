@@ -21,7 +21,7 @@ export function createSession({ link, karts, now = () => performance.now() }) {
   link.on('pads', pads => {
     for (const q of pads) {
       let p = seats.get(q.seat);
-      if (!p) seats.set(q.seat, p = { seat: q.seat, name: cleanName(q.name) || T`لاعب ${q.seat + 1}`, kart: freeKart(), late: phase !== 'lobby', latch: createLatch(), steer: 0, nudge: 0, buttons: 0, heard: 0 });
+      if (!p) seats.set(q.seat, p = { seat: q.seat, given: cleanName(q.name), get name() { return this.given || T`لاعب ${this.seat + 1}`; }, kart: freeKart(), late: phase !== 'lobby', latch: createLatch(), steer: 0, nudge: 0, buttons: 0, heard: 0 });
       if (p.on && !q.on) { p.steer = p.nudge = p.buttons = 0; p.latch.clear(); } p.on = q.on;
     }
     for (const seat of [...seats.keys()]) if (!pads.some(q => q.seat === seat)) seats.delete(seat);
@@ -34,7 +34,7 @@ export function createSession({ link, karts, now = () => performance.now() }) {
   });
   link.on('up', ({ seat, m }) => {
     const p = seats.get(seat); if (!p || !m) return;
-    if (m.k === 'name') { const n = cleanName(m.name); if (n) p.name = n; changed(); }
+    if (m.k === 'name') { const n = cleanName(m.name); if (n) p.given = n; changed(); }
     else if (m.k === 'kart') s.setKart(seat, m.kart); else if (m.k === 'laps') s.setLaps(m.laps); else if (m.k === 'track') s.setTrack(m.track); else if (m.k === 'cpu') s.setCpu(m.on);
     else if (['start', 'pause', 'resume', 'again', 'lobby'].includes(m.k)) s[m.k]();
   });

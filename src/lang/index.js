@@ -15,10 +15,15 @@ const missed = new Set(), said = new Map(); // text as shown -> how to say it: [
 const tell = (key, v) => { if (RTL) return fill(key, v); if (key in EN) return fill(EN[key], v) + (twin.get(key) || ''); if (/[\u0600-\u06ff]/.test(key) && !missed.has(key)) { missed.add(key); console.warn('no English for:', key); } return fill(key, v); };
 export function T(s, ...v) {
   const key = typeof s === 'string' ? s : s.join('{}'), out = tell(key, v);
-  if (!said.has(out)) { if (said.size > 6000) for (const k of said.keys()) { if (said.get(k)[1].length) said.delete(k); if (said.size < 4000) break; } said.set(out, [key, v]); } return out;
+  if (!said.has(out)) { if (said.size > room) forget(); said.set(out, [key, v]); } return out;
+}
+// A long evening says thousands of texts with numbers and names in them. The old ones go, but never what stands on the page
+let room = 6000; function forget() {
+  const keep = new Set(); if (typeof document !== 'undefined') each(document.body, s => { keep.add(s); return s; }); const old = [...said].filter(([k, q]) => q[1].length && !keep.has(k)); for (const [k] of old.slice(0, Math.max(0, said.size - 4000))) said.delete(k); room = Math.max(6000, said.size + 2000);
 }
 // A name with its own English, whatever en.js says of the same word. It carries an unseen mark, so it is told apart from that word
 export function both(ar, en) { const k = ar + MARK; EN[k] = en; return T(k); }
+export const plain = s => s.replace(/\u2060/g, ''); // for what leaves the page: without the unseen marks
 // A text that T gave earlier, in the language of now
 export const again = s => { const q = typeof s === 'string' && said.get(s); return q ? T(q[1].length ? { join: () => q[0] } : q[0], ...q[1].map(again)) : s; };
 
@@ -30,16 +35,16 @@ function copy(a, b) { for (const k of Object.keys(b)) if (typeof b[k] === 'strin
 export function rename(list, ...fields) { const born = [...list].map(o => fields.map(f => o[f])), put = () => [...list].forEach((o, i) => fields.forEach((f, k) => { if (typeof born[i][k] === 'string') o[f] = T(born[i][k]); })); put(); sets.push(put); }
 
 const ATTR = ['aria-label', 'title', 'placeholder', 'alt', 'aria-description'], page = () => { const d = document.documentElement; d.lang = LANG; d.dir = DIR; d.style.setProperty('--dir', DIR); };
-// Everything on the page that T said, also in what is hidden right now
-function retell(root) {
+// Everything on the page that T said, also in what is hidden right now: f(text) gives what should stand there
+function each(root, f) {
   const walk = document.createTreeWalker(root, 5 /* elements and texts */); for (let n = walk.currentNode; n; n = walk.nextNode()) {
-    if (n.nodeType === 3) { const t = n.data, s = said.has(t) ? t : t.trim(); if (s && said.has(s)) { const w = again(s); if (w !== s) n.data = t === s ? w : t.replace(s, () => w); } }
-    else for (const a of ATTR) { const s = n.getAttribute(a), w = s && again(s); if (w !== s) n.setAttribute(a, w); }
+    if (n.nodeType === 3) { const t = n.data, s = said.has(t) ? t : t.trim(); if (s && said.has(s)) { const w = f(s); if (w !== s) n.data = t === s ? w : t.replace(s, () => w); } }
+    else for (const a of ATTR) { const s = n.getAttribute(a), w = s && said.has(s) ? f(s) : s; if (w !== s) n.setAttribute(a, w); }
   }
 }
 export function switchLang(l) {
   if (!ok(l)) return; try { localStorage.setItem(KEY, l); } catch { /* private mode */ } if (l === LANG) return;
   LANG = l; RTL = l === 'ar'; DIR = RTL ? 'rtl' : 'ltr'; for (const f of sets) f();
-  if (typeof document !== 'undefined') { page(); document.title = again(document.title); retell(document.body); } for (const f of [...subs]) try { f(l); } catch (e) { console.warn(e); }
+  if (typeof document !== 'undefined') { page(); document.title = again(document.title); each(document.body, again); } for (const f of [...subs]) try { f(l); } catch (e) { console.warn(e); }
 }
 if (typeof document !== 'undefined') { page(); T('قاقو'); }

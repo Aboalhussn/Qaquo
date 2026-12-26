@@ -39,7 +39,12 @@
     }, { passive: true });
     d.addEventListener('touchend', function (e) { if (!box || !ax || e.touches.length || e.timeStamp - at > 80) return; var last = w.performance.now(); (function on() { run = w.requestAnimationFrame(function (now) { var ms = Math.min(50, now - last); last = now; by(v * ms); v *= Math.exp(-ms / 325); if (Math.abs(v) > 0.02) on(); }); })(); }, { passive: true });
   }
-  game.addEventListener('load', function () { fit(); try { scrolls(game.contentWindow); game.contentWindow.addEventListener('click', wide, true); game.contentWindow.focus(); } catch (x) { /* an error page */ } });
+  // The holder carries the game's title and language, also when the settings change them
+  function words(d) {
+    function copy() { document.title = game.title = d.title; root.lang = d.documentElement.lang; }
+    copy(); var see = new game.contentWindow.MutationObserver(copy); see.observe(d.documentElement, { attributes: true, attributeFilter: ['lang'] }); see.observe(d.head, { childList: true, subtree: true, characterData: true });
+  }
+  game.addEventListener('load', function () { fit(); try { words(game.contentDocument); scrolls(game.contentWindow); game.contentWindow.addEventListener('click', wide, true); game.contentWindow.focus(); } catch (x) { /* an error page */ } });
   addEventListener('resize', fit); vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', fit);
   document.addEventListener('touchmove', function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });
   game.src = location.pathname + (location.search ? location.search + '&' : '?') + 'side' + location.hash; // never the holder's own address: a page may not hold itself

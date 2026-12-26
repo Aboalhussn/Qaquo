@@ -1,5 +1,5 @@
 // The front screens over the live world. The start menu is a list low on the left (play, the computer's QR, settings, exit); play asks alone, with friends or a friend's room, then which mode. After it come the room, or the pages of src/app/solo.js.
-import { LANG, RTL, T, onLang, switchLang, words } from '../lang/index.js';
+import { LANG, RTL, T, onLang, plain, switchLang, words } from '../lang/index.js';
 import './lobby.css';
 import './home.css';
 import { logo } from '../app/logo.js';
@@ -105,13 +105,13 @@ export function createLobby(net, { onSolo = null, onNames = null, phone = null, 
   setTimeout(() => home.classList.remove('in'), 6000); addEventListener('keydown', e => { if (e.key !== 'Escape' || e.repeat || e.defaultPrevented || root.hidden || document.querySelector('.qq.ask:not([hidden]),.qq.scan:not([hidden])')) return; if (net.room) return void (roomUi.back() && e.preventDefault()); if (PARENT[step]) goStep(PARENT[step], true); });
   // room
   const invite = () => ({ war: T('نلعب حرب'), paint: T('نلعب صبغ'), bomb: T`نلعب ${MODE_NAME.name}` }[net.room.kind] || T('نتسابق'));
-  const share = el('button', { className: 'small', textContent: T('دز الرابط'), 'aria-live': 'polite', on: { click: async () => { if (phone) return shareRoom(); const link = linkOf(), text = T`تعال ${invite()} بقاقو! رمز الغرفة ${net.room.code}`; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: T('قاقو'), text, url: link }); else { await navigator.clipboard.writeText(`${text}\n${link}`); linkP.hidden = true; share.textContent = T('تم النسخ'); setTimeout(() => { share.textContent = T('دز الرابط'); }, 2000); } } catch (e) { if (e.name !== 'AbortError') show2(link); } } } });
+  const share = el('button', { className: 'small', textContent: T('دز الرابط'), 'aria-live': 'polite', on: { click: async () => { if (phone) return shareRoom(); const link = linkOf(), text = plain(T`تعال ${invite()} بقاقو! رمز الغرفة ${net.room.code}`); try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: plain(T('قاقو')), text, url: link }); else { await navigator.clipboard.writeText(`${text}\n${link}`); linkP.hidden = true; share.textContent = T('تم النسخ'); setTimeout(() => { share.textContent = T('دز الرابط'); }, 2000); } } catch (e) { if (e.name !== 'AbortError') show2(link); } } } });
   // Opened on localhost? The friends need this computer's wifi address, which the server tells in /lan.json. A real site keeps its own address.
   const L = () => (RTL ? '' : '&l=en'); let lan = null; const askLan = () => { if (!phone && /^(localhost|127\.|\[::1\])/.test(location.hostname)) fetch('/lan.json').then(r => r.json()).then(j => { lan = /^http:\/\/[\d.]+:\d+$/.test(j.url) ? j.url : null; if (lan && net.room) show2(linkOf()); }).catch(() => {}); };
   const linkOf = () => `${lan || location.origin}${location.pathname}?r=${net.room.code}${L()}`; askLan();
   // In the app the page is always on 127.0.0.1: friends need this phone's wifi address, or that of the server we are on.
   const mine = () => !!phone && !!net.room && net.url === phone.local, appLink = () => { const u = mine() ? phone.lanUrl() : toHttp(net.url); return u && `${u}/?r=${net.room.code}${L()}`; };
-  const shareRoom = () => { const u = appLink(); phone.share(T`تعال ${invite()} بقاقو! رمز الغرفة ${net.room.code}\nبالتطبيق: اكتب الرمز.${u ? T`\nبدون تطبيق: افتح الرابط بالمتصفح وإنت على نفس الواي فاي.\n${u}` : ''}`); };
+  const shareRoom = () => { const u = appLink(); phone.share(plain(T`تعال ${invite()} بقاقو! رمز الغرفة ${net.room.code}\nبالتطبيق: اكتب الرمز.${u ? T`\nبدون تطبيق: افتح الرابط بالمتصفح وإنت على نفس الواي فاي.\n${u}` : ''}`)); };
   const drawLink = () => { if (!phone || !net.room) return; const u = mine() || net.isHost ? appLink() : null; linkP.hidden = !u; if (u) linkP.textContent = u; noWifi.hidden = !mine() || !!u; }; if (phone) setInterval(drawLink, 3000); // the wifi may come, go or change
   const noWifi = el('p', { className: 'tell', role: 'status', hidden: true, textContent: T('أصدقاءك لازم على نفس الواي فاي، أو على نقطة اتصال تلفونك.') });
   const linkP = el('p', { className: 'url', dir: 'ltr', hidden: true }), show2 = link => { linkP.textContent = link; linkP.hidden = false; }; // no share or copy here: show the link to copy by hand
