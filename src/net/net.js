@@ -23,7 +23,7 @@ export function createNet({ look = null, url = `${location.protocol === 'https:'
   let token = store.get('qaquo-token'); if (!token) store.set('qaquo-token', token = newToken());
   let ws = null, want = null, tries = 0, timer = 0, pinger = 0, openedAt = 0, status = 'off', offset = 0, bestRtt = Infinity, rtt = 0, samples = 0, lastPong = 0, lastSent = 0, delay = 110, next = null, shown = null, shownAt = 0;
   let at = url, nextAt = url; // the server in use, and the one for the next connection
-  const buf = new Map(), jitter = []; let shotNo = 0;
+  const buf = new Map(), jitter = []; let shotNo = 0, told = null; // told: the look the room was told last
   const net = {
     lastKind: 'race', lastWar: null, // of the last results; lastWar = { mode, teams: [a, b] | null }, after paint { kind: 'paint', share: [a, b], win }, after bomb { kind: 'bomb', level }
     room: null, me: -1, race: null, status: 'off', ping: 0,
@@ -34,6 +34,7 @@ export function createNet({ look = null, url = `${location.protocol === 'https:'
     resume(gone) { if (want) return true; const { url: u, ...r } = JSON.parse(store.get('qaquo-room') || 'null') || {}; if (!r.code) return false; if (u && u === gone) { store.set('qaquo-room', null); return false; } nextAt = u || url; join({ t: 'rejoin', ...r }); return true; },
     leave() { say({ t: 'leave' }); drop(); fire('left'); },
     set(o) { say({ t: 'set', ...o }); }, config(o) { say({ t: 'cfg', ...o }); }, start() { say({ t: 'start' }); }, ready(track) { if (net.room) say({ t: 'has', track }); }, backToLobby() { say({ t: 'lobby' }); }, end() { say({ t: 'end' }); }, // host only
+    dress() { const l = look?.(), m = net.room?.players.find(p => p.id === net.me); if (l && m && String(l) !== (told ?? String(m.look || []))) { told = String(l); say({ t: 'set', look: l }); } }, // the skins changed in a room: tell it. With the line down it goes with the next connection
     get isHost() { return !!net.room && net.room.host === net.me; },
     // Two teams need somebody who is connected in each
     get canStart() { const r = net.room; if (r?.cup) return (r.cup.on && !r.cup.over) || r.players.filter(p => p.on).length >= CUP.least; if (r?.kind === 'bomb') return r.fill > 0 || r.players.filter(p => p.on).length > 1; return !!r && ((r.kind === 'paint' ? r.size > 0 : r.kind !== 'war' || r.mode !== 'teams') || [0, 1].every(t => r.players.some(p => p.on && p.team === t))); },
@@ -87,7 +88,7 @@ export function createNet({ look = null, url = `${location.protocol === 'https:'
     if (m.t === 'err') { if (net.room) { drop(); fire('left'); } else drop(); return fire('error', m.e); }
     if (m.t === 'old') return fire('outdated', m.name); // a friend whose game is older could not come in
     if (m.t === 'joined' && m.v !== CFG.v) { say({ t: 'leave' }); const was = net.room; drop(); if (was) fire('left'); return fire('error', 'newer'); } // a server from before versions were compared
-    if (m.t === 'joined') { tries = 0; net.me = m.you; const p = m.players.find(q => q.id === m.you); want = { t: 'rejoin', code: m.code, name: p.name, color: p.color, char: p.char, bchar: p.bchar, wchar: p.wchar, pchar: p.pchar, team: p.team, weapon: p.weapon }; store.set('qaquo-room', JSON.stringify({ code: m.code, name: p.name, color: p.color, ...(at === url ? {} : { url: at }) })); buf.clear(); room(m); set('on'); if (m.race) begin(m.race, true); else net.race = null; return fire('joined', { room: net.room, race: net.race }); }
+    if (m.t === 'joined') { tries = 0; net.me = m.you; const p = m.players.find(q => q.id === m.you); want = { t: 'rejoin', code: m.code, name: p.name, color: p.color, char: p.char, bchar: p.bchar, wchar: p.wchar, pchar: p.pchar, team: p.team, weapon: p.weapon }; store.set('qaquo-room', JSON.stringify({ code: m.code, name: p.name, color: p.color, ...(at === url ? {} : { url: at }) })); buf.clear(); room(m); set('on'); if (m.race) begin(m.race, true); else net.race = null; told = null; net.dress(); /* changed while it was joining */ return fire('joined', { room: net.room, race: net.race }); }
     if (m.t === 'room') { room(m); if (m.state !== 'racing' && net.race) net.race = null; return; }
     if (m.t === 'start') { room(m.room); begin(m.race, false); fire('start', net.race); return fire('room', net.room); } // again: by now the race or the war is really on
     if (m.t === 'lap') return fire('lap', m); if (m.t === 'fin') { if (m.id === net.me && net.race) { net.race.racing = false; net.race.rollTo = performance.now() + 4000; } /* the others still see us roll out */ return fire('finish', m); }

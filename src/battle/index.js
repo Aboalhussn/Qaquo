@@ -81,7 +81,7 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
 
   const full = w => ({ clip: WEAPONS[w].clip, spare: WEAPONS[w].clip * SHOP.extraClips });
   // ---- the shop
-  function openShop() { if (!S?.me || S.over || S.shop) return; S.shop = true; input.shop(true); const t = net.raceTime(); shop.show({ money: S.money, own: S.own, main: S.second > 0 ? S.second : S.cur, balloons: S.balloons, before: t < 0, bills: S.bills }); shop.clock(t < 0 && !net.solo ? Math.ceil(-t / 1000) : null); }
+  function openShop() { if (!S?.me || S.over || S.shop) return; S.shop = true; input.shop(true); const t = net.raceTime(); shop.show({ look: S.me.look, money: S.money, own: S.own, main: S.second > 0 ? S.second : S.cur, balloons: S.balloons, before: t < 0, bills: S.bills }); shop.clock(t < 0 && !net.solo ? Math.ceil(-t / 1000) : null); }
   function closeShop(done) { if (!S?.shop) return; S.shop = false; shop.hide(); if (done && net.raceTime() < 0) net.war.ready(); if (!S.over) input.shop(false); }
   function wallet(e) { // what the match says I own now
     S.money = e.money ?? S.money; S.balloons = e.balloons; S.own = e.own || []; for (const w in S.arms) if (Number(w) && !S.own.includes(Number(w))) delete S.arms[w];

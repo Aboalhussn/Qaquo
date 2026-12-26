@@ -14,8 +14,8 @@ const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, W / H, 0.
 const rim = new THREE.DirectionalLight(0xcfe0ff, 1.5); rim.position.set(3, 3, -4); scene.add(sun, rim, new THREE.HemisphereLight(0xe3edff, 0xc0a890, 1.25));
 const ARMED = { war: [5, 1, 6, 3, 2, 9], paint: [0, 2, 3, 5] };
 const POSE = Array.from({ length: 6 }, () => [165, {}, 60]), FACE = [[0.5, 0.2, 0.5], [0.5, 0.2, 0.5], [0.5, 0.2, 0.5], [0.5, 0.2, 0.6], [0.5, 0.2, 0.5], [0.5, 0.2, 0.5]]; // a toy's turn, what it does and after how many frames; the middle of the head in its picture and the size of the square, in widths
-window.portrait = (kind, i, yaw = 155, pose = POSE[i]) => {
-  const toy = kind === 'bomb', c = toy ? createToy(i, { quality: 'high', seed: 2 }) : kind === 'war' ? createCharacter(i, { quality: 'high' }) : createPainter(i, { teamColor: TEAMS[0].color, quality: 'high', ring: false, seed: i + 1 }), w = ARMED[kind]?.[i], g = new THREE.Group(); let arm;
+window.portrait = (kind, i, yaw = 155, pose = POSE[i], skin = 0) => { // skin: 1 to 3 = dressed, for people/worn (worn.mjs)
+  const toy = kind === 'bomb', c = toy ? createToy(i, { quality: 'high', seed: 2 }) : kind === 'war' ? createCharacter(i, { quality: 'high', skin }) : createPainter(i, { teamColor: TEAMS[0].color, quality: 'high', ring: false, seed: i + 1, skin }), w = ARMED[kind]?.[i], g = new THREE.Group(); let arm;
   if (toy) yaw = pose[0]; else if (kind === 'war') c.hand.add(createWeapon(w).root); else { arm = createArm(w, TEAMS[0].color, { quality: 'high' }); c.hand.add(arm.root); c.hand.userData.fore = arm.fore; const t = createTank(TEAMS[0].color, { quality: 'high' }); t.level(0.75); c.wear(t); }
   g.add(c.root); g.rotation.y = yaw * Math.PI / 180; scene.add(g); for (let k = 0; k < (toy ? pose[2] : 80); k++) c.update(1 / 60, toy ? pose[1] : {}); g.updateMatrixWorld(true); arm?.update(1 / 60, { fire: false, tank: 0.75, ground: 0, yaw: 0 });
   // fit by the picture itself: a wide shot first, then as close as it goes

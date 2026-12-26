@@ -63,3 +63,13 @@
 @media (max-height:560px){.cup-tabs{gap:9px;padding:0 4px}.qq .cup-tabs button{height:50px;border-radius:14px}.qq .cup-tabs button[aria-checked=true]{box-shadow:0 0 0 4px var(--yellow)}.cup-tabs span{padding:0 9px;line-height:1.2}.cup-tabs b{font-size:16px}.cup-tabs small{font-size:12px}.room.cup .who-in{gap:5px}
  .room.cup .mine{padding-top:4px;gap:10px}.room.cup[data-kind=paint] .mine{padding-top:4px;grid-template-rows:auto minmax(64px,.75fr) minmax(0,1.3fr)}}
 @media (min-width:1100px) and (min-height:561px){.kind{width:min(100%,960px)}}
+/* the inventory's button beside the place or the cup's switch, and the skins that are worn */
+.qq .r-bag{justify-items:center}
+.mine-top{display:flex;align-items:stretch;gap:11px;min-width:0}.mine-top>.brief,.mine-top>.cup-tabs{flex:1 1 0;min-width:0}
+.qq .r-bag{position:relative;flex:none;display:grid;grid-auto-flow:column;align-items:center;justify-content:center;gap:9px;min-width:48px;min-height:48px;padding:4px 18px 4px 16px;border-radius:19px;background:var(--cream);color:#4b2fd0;box-shadow:0 5px 0 rgba(20,26,66,.38);font-size:18px;line-height:1.25;white-space:nowrap;transition:transform .12s}
+.r-bag svg{display:block;width:28px;height:28px}.r-bag b{color:var(--navy);font-weight:900}.qq .r-bag:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(20,26,66,.38)}.qq .r-bag:focus-visible{outline:4px solid #fff;outline-offset:4px}
+.r-bag u{position:absolute;top:-5px;inset-inline-end:-5px;width:18px;height:18px;border-radius:50%;background:#ff4a2e;border:3px solid var(--cream)}
+.qq .room.cup .r-bag{grid-auto-flow:row;gap:1px;align-content:center;padding:4px 12px;font-size:15px}
+.qq .room li i img.dressed{width:100%;height:100%;object-fit:cover;object-position:50% 0;scale:2.1;transform-origin:50% 8%}.room li i:has(.dressed){overflow:hidden}
+@media (max-width:859px),(max-height:560px){.mine-top{gap:8px}.qq .r-bag,.qq .room.cup .r-bag{grid-auto-flow:row;gap:0;align-content:center;padding:3px 9px;border-radius:14px;font-size:12.500px;line-height:1.2;box-shadow:0 4px 0 rgba(20,26,66,.38)}.r-bag svg{width:23px;height:23px}}
+.room .arm-grid button>img{scale:1.28}
