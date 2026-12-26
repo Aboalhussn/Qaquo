@@ -7,7 +7,7 @@ const poses = A => ({
   hip: A([0.32, -0.66, 0], { pole: [1, 0.1, 0.75], f: [-0.42, -0.52, -0.75], p: [-0.9, 0.1, 0.35], c: 0.35 }), up: A([0.68, 0.72, -0.12], { pole: [1, -0.25, 0.25], c: 1.05 }), high: A([0.5, 0.86, -0.12], { pole: [1, -0.1, 0.3], c: 1.05 }),
   low: A([0.42, -0.86, -0.08], { pole: [0.6, -0.4, 0.8], c: 0.5 }), side: A([0.94, 0.06, -0.12], { pole: [0.2, -1, 0.4], c: 0.1 }), run: A([0.34, -0.3, -0.52], { pole: [0.8, -0.8, 0.5], c: 1.05 }), rear: A([0.42, -0.7, 0.36], { pole: [0.9, 0.2, 0.8], c: 1.05 }),
   flex: A([0.72, 0.42, -0.14], { pole: [0.7, -1, 0.15], c: 1.1, f: [-0.55, 0.8, 0.1], p: [-0.5, -0.4, 0.75] }), open: A([0.16, -0.22, -0.72], { mid: true, pole: [1, -0.5, 0.2] }),
-  clap: A([0.13, -0.18, -0.74], { mid: true, pole: [1, -0.55, 0.2], f: [-0.1, 0.8, -0.6], p: [-1, 0, 0], c: 0.12 }), wide: A([0.62, -0.1, -0.66], { mid: true, pole: [1, -0.55, 0.2], f: [0.25, 0.8, -0.5], p: [-1, 0, -0.1], c: 0.08 }),
+  clap: A([0.13, -0.18, -0.74], { mid: true, pole: [1, -0.55, 0.2], f: [-0.1, 0.8, -0.6], p: [-1, 0, 0], c: 0.12 }),
 });
 // cloth: the dancer swings a cloth in the right hand
 export const DANCES = {
@@ -85,10 +85,5 @@ export const DANCES = {
       set(P.hr, q * 0.35, -v * 0.3, l * 0.13); set(P.cr, q * 1.1 - j * 0.24 - Math.abs(l) * 0.05 - 0.05 * crowd, -v * 0.55 - l * 0.1, -l * 0.2 + 0.07 * crowd * Math.sin(b * Math.PI)); set(P.hd, q * 0.5 - j * 0.3 - 0.06 - 0.04 * Math.abs(l) + 0.09 * d * (j ? 0 : 1), l * -0.3 + v * 0.3, l * 0.1 + crowd * 0.1 * Math.sin(b * Math.PI));
       P.shR = P.shL = 0.02 * Math.min(1, j * 3) + 0.014 * crowd * pulse(b, 1, 1); P.wag = Math.sin(b * TAU) * 0.35; P.lid = 0.45 * Math.min(1, j * 3 + Math.abs(l) * 0.7);
     } };
-  },
-  // beside the podium: clap and sway
-  clap(R) {
-    const A = armOf(R), p = poses(A), arm = hit(2, [[0, p.clap, 0.42], [1, p.wide, 0.6]], 0), F = [foot(4, [[1.5, 2, 0.16, 0, { lift: 0.07 }], [3.55, 4, 0.02, 0, { lift: 0.07 }]]), foot(4, [[1.55, 2, -0.02, 0, { lift: 0.07 }], [3.5, 4, -0.16, 0, { lift: 0.07 }]])], sw = flow(4, [[0, -1], [2, 1]]);
-    return { beats: 4, feet: F, pose(b, P) { const s = sw(b), d = pulse(b, 1, 1.4), bob = pulse(b, 0.5, 2); arm(b, P.armR); arm(b, P.armL); P.hx = s * 0.05; P.hy = -0.07 - 0.05 * d; set(P.hr, 0.02, 0, s * 0.07); set(P.cr, 0.04 + 0.04 * bob, -s * 0.1, -s * 0.09); set(P.hd, 0.02 + 0.09 * bob, s * 0.12, -s * 0.13); P.shR = P.shL = 0.012 * bob; P.wag = s * 0.35; P.lid = 0.3 * bob; } };
   },
 };

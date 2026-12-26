@@ -6,7 +6,7 @@
 //   style: a name of STYLES; without one the seed picks. winner: true = the winner's own big dance.
 //   color: of the cloth that a chobi dancer swings (one small mesh in character.root).
 //   stop(): the dance fades out within 0.3 s; from then on character.update(dt, s) must run BEFORE update(). dispose() lets go at once.
-// crewStyles(n, seed) -> n different styles for the people on the steps, the winner's not among them. 'clap' is for those who stand beside: they clap and sway.
+// crewStyles(n, seed) -> n different styles for the people on the steps, the winner's not among them.
 import { Puppet, rigOf, newPose } from './dance/rig.js';
 import { DANCES } from './dance/dances.js';
 import { Cloth } from './dance/cloth.js';
