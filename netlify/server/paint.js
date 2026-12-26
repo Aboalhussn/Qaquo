@@ -33,7 +33,7 @@ export class PaintMatch {
     this.players = new Map(); this.shots = new Map(); this.rain = []; this.storms = []; this.over = false; this.win = -1; this.left = null; this.bareAt = 0; this.now = -RULES.countdownMs; this.was = 0; this.statAt = 0; this.lastSaid = false; this.serial = 0;
   }
   // ---- people
-  addAll(list) { const t = this.now; this.now = 0; for (const p of list) this.put(p); this.fill(false); this.now = t; } // a new match
+  addAll(list) { const t = this.now; this.now = 0; for (const p of list) this.put(p.bot ? this.mind(p) : p); this.fill(false); this.now = t; } // a new match
   join(o) { const p = this.put(o); this.fill(); this.tell(p); this.stat(); return p; } // somebody who arrives in the middle
   put({ id, team = 0, char: warChar = 0, pchar: char = warChar, name = '', color = 0, weapon = 0, brain = null }) {
     const p = { id, name, color, team: team ? 1 : 0, char: okPainter(char) ? char : id % PAINTERS.length, want: okWeapon(weapon) ? weapon : 0, weapon: 0, bot: !!brain, brain, cells: 0, splats: 0, outs: 0, special: 0, rushTill: -1e9, shieldTill: -1e9, shieldAt: 0, online: true, x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
@@ -43,6 +43,8 @@ export class PaintMatch {
   drop(p) { this.players.delete(p.id); for (const [k, s] of this.shots) if (s.from === p.id) this.shots.delete(k); this.rain = this.rain.filter(d => d.from !== p.id); this.send({ k: 'gone', id: p.id }); }
   remove(id) { const p = this.players.get(id); if (!p) return; this.drop(p); if (!this.over && this.people) this.fill(); this.stat(); }
   get people() { let n = 0; for (const p of this.players.values()) if (!p.bot) n++; return n; }
+  // A computer player somebody else chose (the cup alone): it keeps its id, name and person, and its weapon when one is given
+  mind(p) { const used = okWeapon(p.weapon) ? WEAPONS.map(w => w.id).filter(w => w !== p.weapon) : [...this.players.values()].filter(q => q.team === p.team).map(q => q.want), brain = createBot(p.id, this.map, this.skill, (this.random() * 1e9) | 0, used); return { ...p, weapon: brain.weapon, brain }; }
   // Computer players make both teams equally big: `size`, or as many as the bigger team has people (never more than 3)
   fill(say = true) {
     if (!this.size) return; const all = [...this.players.values()], of = (k, bot) => all.filter(p => p.team === k && p.bot === bot), want = Math.max(this.size, Math.min(3, Math.max(of(0, false).length, of(1, false).length)));

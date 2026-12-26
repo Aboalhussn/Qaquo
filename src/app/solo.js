@@ -1,17 +1,20 @@
 // Playing alone: the choices for a race, a war or a paint match against the computer, on two pages: the rules with the place, then the car or the person (and the weapon).
-// createSoloMenu({ onRace, onWar, onPaint, onBack }) -> { show('race' | 'war' | 'paint', page = 0), back(), hide(), root }
-// onRace({ kart, laps, track, bots }), onWar({ char, mode, arena, minutes, bots, skill }), onPaint({ char, weapon, map, minutes, size, skill })
+// The cup has four: its rules with the three drawn places, then what one takes into each round.
+// createSoloMenu({ onRace, onWar, onPaint, onCup, onBack }) -> { show('race' | 'war' | 'paint' | 'cup', page = 0), back(), hide(), draw(), root }
+// onRace({ kart, laps, track, bots }), onWar({ char, mode, arena, minutes, bots, skill }), onPaint({ char, weapon, map, minutes, size, skill }), onCup({ length, places, kart, char, pchar, weapon, skill })
 import { T } from '../lang/index.js';
 import '../net/lobby.css';
 import { CFG } from '../../shared/config.js';
 import { RULES, CHARACTERS } from '../../shared/battle/config.js';
 import { RULES as PAINT, WEAPONS as ARMS, PAINTERS } from '../../shared/paint/config.js';
-import { PLACES, RANDOM } from '../../shared/places/index.js';
+import { PLACES, RANDOM, placeOf } from '../../shared/places/index.js';
+import { CUP, cupPlaces } from '../../shared/cup.js';
 import { CARS } from '../net/cars.js';
 import { armPic, LINES } from '../paint/pics.js';
 import { MODES, STAR } from './modes.js';
 import { personPic } from './people.js';
-import { createPages, el, placePicker, radios, row } from './pages.js';
+import { createPages, DIE, el, placePicker, radios, row } from './pages.js';
+import { placePic } from './places.js';
 
 const SKILL = { easy: 0.15, medium: 0.5, hard: 0.9 }, LEVEL = { easy: T('سهل'), medium: T('وسط'), hard: T('صعب') }, BOTS = [1, 2, 3, 4, 5], ids = l => l.map(x => x.id);
 export const minutes = (b, v) => { b.textContent = T`${v} د`; b.setAttribute('aria-label', T`${v} دقايق`); }, laps = (b, v) => { b.textContent = v; b.setAttribute('aria-label', v === 2 ? T('لفتين') : T`${v} لفات`); };
@@ -27,10 +30,34 @@ function memory(key, lists, first) {
 // The big picture of the picked one, with a small jump when it changes
 function hero() {
   const img = el('img', { alt: '', draggable: false }), name = el('b'), art = el('div', { className: 'art' }); art.innerHTML = STAR; art.append(img); let last = '';
-  return { box: el('div', { className: 'hero' }, art, name), draw(src, text) { name.textContent = text; if (src === last) return; if (last && !matchMedia('(prefers-reduced-motion:reduce)').matches) img.animate?.([{ transform: 'translateY(7%) scale(.92)', opacity: 0.2 }, { transform: 'scale(1.03)', opacity: 1, offset: 0.65 }, { transform: 'none' }], { duration: 240, easing: 'ease-out' }); img.src = last = src; } };
+  return { box: el('div', { className: 'hero' }, art, name), draw(src, text) { name.textContent = text; if (src === last) return; if (last && !calm()) img.animate?.([{ transform: 'translateY(7%) scale(.92)', opacity: 0.2 }, { transform: 'scale(1.03)', opacity: 1, offset: 0.65 }, { transform: 'none' }], { duration: 240, easing: 'ease-out' }); img.src = last = src; } };
 }
 
-export function createSoloMenu({ onRace, onWar, onPaint, onBack }) {
+// ---- the cup's rules, alone and in a room (net/room.js). Every text is set in draw(), so another language only needs a draw.
+const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+// The three rounds in their order, each with its place, and the button that draws other places
+export function cupWay(onOther) {
+  const cards = CUP.rounds.map((k, i) => {
+    const m = MODES.find(x => x.id === k), pic = el('img', { className: 'pl', alt: '', draggable: false }), no = el('i'), name = el('b'), where = el('small'), li = el('li', { className: `t-${k}` }, pic, el('img', { className: 'who', src: m.pic, alt: '', draggable: false }), no, el('span', {}, name, where));
+    no.innerHTML = STAR; no.append(el('b', { textContent: i + 1 })); return { k, i, m, li, pic, name, where, id: '' };
+  }), t = el('b'), other = el('button', { type: 'button', className: 'other', onclick: onOther }); other.innerHTML = DIE; other.append(t);
+  return { box: el('div', { className: 'cup-way' }, el('ol', {}, ...cards.map(c => c.li)), other), focus: () => other.focus(), draw(places, off = false) {
+    other.disabled = off; t.textContent = off ? T('الأماكن يختارها صاحب الغرفة') : T('أماكن ثانية');
+    for (const c of cards) { const p = placeOf(c.k, places[c.k]); c.name.textContent = c.m.name; c.where.textContent = p.name; c.li.title = p.line; if (c.id === p.id) continue; c.pic.src = placePic(c.k, p.id); if (c.id && !calm()) c.li.animate?.([{ transform: 'perspective(900px) rotateY(88deg)' }, { transform: 'perspective(900px) rotateY(-9deg)', offset: 0.7 }, { transform: 'none' }], { duration: 380, delay: c.i * 70, easing: 'ease-out', fill: 'backwards' }); c.id = p.id; }
+  } };
+}
+export const cupLine = l => [CUP.laps[l] === 2 ? T('لفتين') : T`${CUP.laps[l]} لفات`, CUP.minutes[l] === 2 ? T('دقيقتين') : T`${CUP.minutes[l]} دقايق`].join(T('، '));
+export function cupLength(get, set) {
+  const big = CUP.lengths.map(() => el('b')), small = CUP.lengths.map(() => el('small')), r = radios({ label: T('طول الكأس'), className: 'pick seg len', items: CUP.lengths, get, set, fill(b, l) { const i = CUP.lengths.indexOf(l); b.append(big[i], small[i]); } });
+  return { box: r.box, draw(off) { r.box.setAttribute('aria-label', T('طول الكأس')); CUP.lengths.forEach((l, i) => { big[i].textContent = l === 'long' ? T('طويل') : T('قصير'); small[i].textContent = cupLine(l); }); r.draw(off); } };
+}
+// Who gets how much: the points by place, and the same in a sentence
+export function cupPoints() {
+  const say = el('p'), box = el('div', { className: 'cup-pts' }, el('ol', { 'aria-hidden': 'true' }, ...CUP.points.map((n, i) => { const li = el('li', {}, el('b', { textContent: n }), el('i', { textContent: i + 1 })); li.style.setProperty('--n', n); return li; })), say);
+  return { box, draw() { say.textContent = T`الأول ياخذ ${CUP.points[0]} نقاط، وبعده ${CUP.points[1]} و${CUP.points[2]} و${CUP.points[3]} و${CUP.points[4]} و${CUP.points[5]}، والفريق الفايز بالصبغ ${CUP.teamBonus} زيادة لكل واحد`; } };
+}
+
+export function createSoloMenu({ onRace, onWar, onPaint, onCup, onBack }) {
   const all = {};
   const make = (id, m, place, rules, who, picked, extra, goText, go) => {
     const h = hero(); m.draws.push(() => h.draw(...picked()));
@@ -50,7 +77,25 @@ export function createSoloMenu({ onRace, onWar, onPaint, onBack }) {
       m.pick('char', T('شخصيتك'), (b, v) => tile(b, personPic('paint', PAINTERS[v].key), PAINTERS[v].name), 'who-grid four'), () => [personPic('paint', PAINTERS[m.now.char].key), PAINTERS[m.now.char].name],
       el('div', { className: 'card arms-card' }, m.pick('weapon', T('سلاحك'), armTile, 'arm-grid').box, line), T('ابدي الصبغ'), () => { const { level, ...o } = m.now; onPaint({ ...o, skill: SKILL[level] }); }); }
 
+  let places = null;
+  function makeCup() {
+    const m = memory('qaquo-solo-cup', { length: CUP.lengths, level: Object.keys(SKILL), kart: ids(CARS), char: ids(CHARACTERS), pchar: ids(PAINTERS), weapon: ids(ARMS) }, { length: CUP.length, level: 'medium', kart: CARS[0].id, char: 0, pchar: 0, weapon: 0 });
+    const way = cupWay(() => { places = cupPlaces(places); m.draw(); }), length = cupLength(() => m.now.length, v => m.set('length', v)), points = cupPoints(), line = el('p', { className: 'arm-line', 'aria-hidden': 'true' });
+    m.draws.push(() => { places ||= cupPlaces(); way.draw(places); length.draw(); points.draw(); line.textContent = LINES[m.now.weapon]; });
+    const who = (name, k, label, className, fill, picked, extra = null) => { const h = hero(), p = m.pick(k, label, fill, 'who-grid ' + className); m.draws.push(() => h.draw(...picked())); return { name, focus: p.focus, body: el('div', { className: 'p-who' + (extra ? ' with-arms' : '') }, h.box, p.box, extra) }; };
+    const car = id => [personPic('race', id), CARS.find(c => c.id === id).name], person = (kind, list) => i => [personPic(kind, list[i].key), list[i].name], fighter = person('war', CHARACTERS), painter = person('paint', PAINTERS);
+    all.cup = createPages({ className: 'solo-cup', label: T('كأس قاقو'), title: T('كأس قاقو'), goText: T('ابدي الكأس'), onExit: () => onBack(), onStep: i => { root.dataset.wash = ['cup', ...CUP.rounds][i]; }, onGo: () => { const { level, ...o } = m.now; onCup({ ...o, places, skill: SKILL[level] }); }, pages: [
+      { name: T('القواعد'), focus: way.focus, body: el('div', { className: 'p-rules cup-rules' }, way.box, el('div', { className: 'card rules' }, row(T('الطول'), length.box), row(T('الصعوبة'), m.pick('level', T('الصعوبة'), words(LEVEL)).box), points.box)) },
+      who(T('السيارة'), 'kart', T('سيارتك'), 'cars-grid', (b, v) => tile(b, ...car(v)), () => car(m.now.kart)),
+      who(T('الحرب'), 'char', T('شخصيتك'), '', (b, v) => tile(b, ...fighter(v)), () => fighter(m.now.char)),
+      who(T('الصبغ'), 'pchar', T('شخصيتك'), 'four', (b, v) => tile(b, ...painter(v)), () => painter(m.now.pchar), el('div', { className: 'card arms-card' }, m.pick('weapon', T('سلاحك'), armTile, 'arm-grid').box, line))] });
+    m.draw(); all.cup.draws = m.draw;
+  }
+  makeCup();
+
   const root = el('div', { className: 'qq solo-page', hidden: true }, ...Object.values(all).map(p => p.root)); document.body.append(root); let on = 'war';
   addEventListener('keydown', e => { if (e.code !== 'Escape' || e.repeat || root.hidden || e.defaultPrevented) return; e.preventDefault(); all[on].back(); });
-  return { root, show(which = 'war', page = 0) { on = which; root.hidden = false; for (const [k, p] of Object.entries(all)) p.root.hidden = k !== which; root.dataset.wash = which; all[which].show(page); }, back: () => all[on].back(), hide() { root.hidden = true; }, get page() { return all[on].step; } };
+  return { root, show(which = 'war', page = 0) { on = which; root.hidden = false; for (const [k, p] of Object.entries(all)) p.root.hidden = k !== which; root.dataset.wash = which; if (which === 'cup') { places = cupPlaces(places || {}); all.cup.draws(); } all[which].show(page); }, back: () => all[on].back(), hide() { root.hidden = true; },
+    draw() { const old = all.cup, at = old.step, shown = !old.root.hidden; makeCup(); const note = old.root.querySelector('header .mu-b'); if (note) all.cup.root.querySelector('header').lastElementChild.before(note); all.cup.root.hidden = !shown; old.root.replaceWith(all.cup.root); if (shown) all.cup.show(at, false); }, // the cup's pages again, in the language of now
+    get page() { return all[on].step; } };
 }

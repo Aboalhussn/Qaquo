@@ -3,7 +3,7 @@ import { LANG, RTL, setLang, T } from '../lang/index.js';
 import './lobby.css';
 import './home.css';
 import { logo } from '../app/logo.js';
-import { MODES, tile } from '../app/modes.js';
+import { WAYS, tile } from '../app/modes.js';
 import { musicOn, setMusic, setSound, soundOn } from '../app/music.js';
 import { QUALITIES, quality, setQuality } from '../app/quality.js';
 import { CFG } from '../../shared/config.js';
@@ -52,10 +52,10 @@ export function createLobby(net, { onSolo = null, onNames = null, phone = null, 
   const soloB = item('solo', '<circle cx="12" cy="7.500" r="4.500"/><path d="M3.500 21c0-5 3.700-7.500 8.500-7.500s8.500 2.500 8.500 7.500z"/>', T('العب وحدك'), () => play('solo')), friendsB = item('friends', '<circle cx="8" cy="8" r="4"/><circle cx="16.800" cy="8.800" r="3.200"/><path d="M.8 20.500c0-4.600 3-7 7.200-7s7.200 2.400 7.200 7zM16.900 20.500h6.300c0-4.200-2.300-6.500-6-6.500-.9 0-1.700.1-2.400.4 1.400 1.400 2.100 3.500 2.100 6.100z"/>', T('ويه أصدقائك'), () => play('friends'));
   const joinIt = item('join', '<path d="M8.600 2.500h3l-.8 5h4.100l.8-5h3l-.8 5H21v3h-3.600l-.5 3H20v3h-3.600l-.8 5h-3l.8-5H9.300l-.8 5h-3l.8-5H3v-3h3.800l.5-3H4v-3h3.800zm1.700 8-.5 3h4.100l.5-3z" fill-rule="evenodd"/>', T('دخول غرفة'), code4);
   const list = (label, ...kids) => el('nav', { className: 'list', 'aria-label': label }, ...kids), menuP = list(T('القائمة'), playB, qrB, setB, outB), playP = list(T('شلون تريد تلعب؟'), onSolo && soloB, friendsB, joinIt, backTo('it back'));
-  const tiles = MODES.map(m => tile(m, () => pickMode(m.id)));
+  const tiles = WAYS.map(m => tile(m, () => pickMode(m.id)));
   const goStep = (to, focus) => { if (!net.room && (seeking || net.status === 'connecting')) { hunt++; seeking = false; making = null; net.status === 'connecting' ? leaveNow() : busy(); } step = home.dataset.step = to; err.hidden = true; after = null; root.scrollTop = 0; for (const [k, p] of Object.entries(panels)) p.hidden = k !== to; doing(''); addr.hidden = true; if (phone && (to === 'modes' || to === 'join')) (to === 'modes' ? foot : joinWay).before(tell, addr); to === 'modes' ? foot.before(err) : to === 'join' ? joinWay.before(err) : home.append(err); if (place) place.hidden = how === 'solo';
     if (focus && matchMedia('(pointer:fine)').matches) (to === 'join' ? boxes[0] : [...panels[to].querySelectorAll('button')].find(b => !b.hidden))?.focus({ preventScroll: true }); else if (focus) home.focus({ preventScroll: true }); };
-  const wash = () => { const m = net.room && (net.room.kind || 'race'); if (m) root.dataset.wash = m; else delete root.dataset.wash; }; // the colour behind the room
+  const wash = () => { const m = net.room && (net.room.cup ? 'cup' : net.room.kind || 'race'); if (m) root.dataset.wash = m; else delete root.dataset.wash; }; // the colour behind the room
   // Only in the app: the room is on this phone or on the PC, and a friend's room is looked for on the wifi.
   let seeking = false, last = null, onPc = saved('qaquo-place') === 'pc';
   const tell = el('p', { className: 'tell', role: 'status', hidden: true }), addrIn = el('input', { dir: 'ltr', inputMode: 'url', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, enterKeyHint: 'go', placeholder: '192.168.1.7', on: { keydown: e => { if (e.key === 'Enter') tryAddr(); } } });
@@ -101,7 +101,7 @@ export function createLobby(net, { onSolo = null, onNames = null, phone = null, 
   addEventListener('keydown', e => { if (e.defaultPrevented || root.hidden || home.hidden || document.querySelector('.qq.ask:not([hidden]),.qq.scan:not([hidden])')) return; const d = { ArrowDown: 1, ArrowUp: -1, ...(step === 'modes' && { ArrowLeft: RTL ? 1 : -1, ArrowRight: RTL ? -1 : 1 }) }[e.key]; if (!d || step === 'join' || e.target === nameIn) return; e.preventDefault(); const all = [...panels[step].querySelectorAll('button')].filter(b => b.offsetParent), i = all.indexOf(document.activeElement); all[i < 0 ? (d > 0 ? 0 : all.length - 1) : (i + d + all.length) % all.length].focus(); });
   setTimeout(() => home.classList.remove('in'), 6000); addEventListener('keydown', e => { if (e.key !== 'Escape' || e.repeat || e.defaultPrevented || root.hidden || document.querySelector('.qq.ask:not([hidden]),.qq.scan:not([hidden])')) return; if (net.room) return void (roomUi.back() && e.preventDefault()); if (PARENT[step]) goStep(PARENT[step], true); });
   // room
-  const invite = () => ({ war: T('نلعب حرب'), paint: T('نلعب صبغ') }[net.room.kind] || T('نتسابق'));
+  const invite = () => (net.room.cup ? T('نلعب كأس') : { war: T('نلعب حرب'), paint: T('نلعب صبغ') }[net.room.kind] || T('نتسابق'));
   const share = el('button', { className: 'small', textContent: T('دز الرابط'), 'aria-live': 'polite', on: { click: async () => { if (phone) return shareRoom(); const link = linkOf(), text = T`تعال ${invite()} بقاقو! رمز الغرفة ${net.room.code}`; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: T('قاقو'), text, url: link }); else { await navigator.clipboard.writeText(`${text}\n${link}`); linkP.hidden = true; share.textContent = T('تم النسخ'); setTimeout(() => { share.textContent = T('دز الرابط'); }, 2000); } } catch (e) { if (e.name !== 'AbortError') show2(link); } } } });
   // Opened on localhost? The friends need this computer's wifi address, which the server tells in /lan.json. A real site keeps its own address.
   const L = RTL ? '' : '&l=en'; let lan = null; const askLan = () => { if (!phone && /^(localhost|127\.|\[::1\])/.test(location.hostname)) fetch('/lan.json').then(r => r.json()).then(j => { lan = /^http:\/\/[\d.]+:\d+$/.test(j.url) ? j.url : null; if (lan && net.room) show2(linkOf()); }).catch(() => {}); };

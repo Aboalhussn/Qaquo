@@ -1,5 +1,6 @@
 // Paint mode alone with the computer. It looks like net (src/net/net.js) to the paint client and runs the room's own rules in the page.
 // const solo = createPaintSolo({ name, char, weapon, map, minutes, size, skill, team }); solo.on(...); solo.start();
+// The cup says who plays: color, and cast = the computer players [{ id 1.., name, color, pchar, team, weapon? }]
 import { T } from '../lang/index.js';
 import { RULES } from '../../shared/paint/config.js';
 import { PLACES, drawPlace } from '../../shared/places/index.js';
@@ -8,20 +9,20 @@ import { PaintMatch, okWeapon } from '../../netlify/server/paint.js';
 import { learnPaint } from '../net/net.js';
 const ME = 0; let played = null; // the map before this one, also of the match before
 
-export function createPaintSolo({ name = T('إنت'), char = 0, weapon = 0, map = PLACES.paint[0].id, minutes = RULES.defaultMinutes, size = RULES.defaultSize, skill = 0.5, team = 0, clock = () => performance.now(), manual = false } = {}) {
+export function createPaintSolo({ name = T('إنت'), char = 0, weapon = 0, map = PLACES.paint[0].id, minutes = RULES.defaultMinutes, size = RULES.defaultSize, skill = 0.5, team = 0, color = 0, cast = null, clock = () => performance.now(), manual = false } = {}) {
   const pick = map; map = played = drawPlace('paint', pick, played); // stands already while the first match is made ready
   const subs = {}, fire = (k, v) => (subs[k] || []).slice().forEach(f => f(v)); let time = 0, last = clock(), held = false, match = null, no = 0, loop = 0, shotNo = 0, waiting = [], done = 0;
   size = RULES.sizes.includes(size) ? size : RULES.defaultSize; if (!RULES.minutes.includes(minutes)) minutes = RULES.defaultMinutes; const seen = new Map(); // id -> the last two places of everybody else
   // A hidden or stuck page stops the match instead of skipping ahead.
   const now = () => { const t = clock(), d = t - last; last = t; if (!held) time += d > 400 ? 50 : Math.max(0, d); return time; };
-  const player = { id: ME, name, color: 0, on: true, racing: false, team: team ? 1 : 0, char, weapon: okWeapon(weapon) ? weapon : 0 };
+  const player = { id: ME, name, color, on: true, racing: false, team: team ? 1 : 0, char, weapon: okWeapon(weapon) ? weapon : 0 };
   const net = {
     solo: true, me: ME, isHost: true, status: 'on', ping: 0, race: null, last: null, lastKind: 'paint', lastWar: null, canStart: true,
     room: { code: '', state: 'lobby', host: ME, laps: 3, max: 6, players: [player], kind: 'paint', map, pminutes: minutes, size, skill, drawn: pick === 'random' },
     on(k, f) { (subs[k] ||= []).push(f); return () => { subs[k] = subs[k].filter(g => g !== f); }; },
     now, raceTime: () => (net.race ? now() - net.race.at : 0),
     start() {
-      stop(); seen.clear(); waiting = []; done = 0; if (no) net.room.map = map = played = drawPlace('paint', pick, played); const mine = match = new PaintMatch({ map, minutes, size, skill, send: (e, only) => { if (match === mine) heard(e, only); }, ink: d => { if (match === mine) later('ink', d); } }); match.addAll([player]);
+      stop(); seen.clear(); waiting = []; done = 0; if (no) net.room.map = map = played = drawPlace('paint', pick, played); const mine = match = new PaintMatch({ map, minutes, size, skill, send: (e, only) => { if (match === mine) heard(e, only); }, ink: d => { if (match === mine) later('ink', d); } }); match.addAll(cast ? [player, ...cast.map(c => ({ ...c, bot: true }))] : [player]);
       player.racing = true; net.room.state = 'racing'; net.race = { kind: 'paint', no: ++no, at: now() + RULES.countdownMs, late: false, racing: true, map, ...match.info(), me: null }; net.race.spawn = net.race.states.find(s => s.id === ME).spawn; look();
       if (!manual) loop = setInterval(tick, 1000 / 30); fire('room', net.room); fire('start', net.race);
     },

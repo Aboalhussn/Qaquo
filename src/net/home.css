@@ -28,13 +28,13 @@
 .foot{align-self:stretch;display:flex;align-items:center;justify-content:center;gap:calc(26*var(--k));flex:none;margin-top:calc(12*var(--k))}.qq .foot .small{min-width:110px}
 .where{display:flex;align-items:center;gap:10px;color:#fff;font-size:16px}.where .place{width:250px;color:var(--navy)}.qq .pickmode>.addr{width:min(100%,440px);padding:8px 12px;border-radius:16px;background:var(--cream)}
 /* tiles */
-.modes{display:flex;justify-content:center;gap:calc(20*var(--k));width:min(100%,calc(1060*var(--k)));flex:0 1 calc(400*var(--k));min-height:0}
+.modes{display:flex;justify-content:center;gap:calc(20*var(--k));width:min(100%,calc(1240*var(--k)));flex:0 1 calc(400*var(--k));min-height:0}
 .qq .tile{--t:var(--race);position:relative;flex:1 1 0;min-width:0;padding:0;border-radius:calc(30*var(--k));color:#fff;background:var(--t);box-shadow:0 calc(9*var(--k)) 0 color-mix(in srgb,var(--t) 58%,#101640),0 calc(16*var(--k)) calc(26*var(--k)) rgba(16,22,64,.28);transition:flex-grow .32s var(--e),translate .32s var(--e),box-shadow .2s;isolation:isolate}
-.qq .t-war{--t:var(--war)}.qq .t-paint{--t:var(--paint);background:linear-gradient(112deg,#ffa114 0 34%,var(--paint) 34.4%)}
+.qq .t-war{--t:var(--war)}.qq .t-paint{--t:var(--paint);background:linear-gradient(112deg,#ffa114 0 34%,var(--paint) 34.4%)}.qq .t-cup{--t:#20377f;background:linear-gradient(#3560cf,#20377f 74%)}.tile.t-cup .star{color:#9db8ff;opacity:.3}
 .tile .bg{position:absolute;z-index:-1;inset:0;border-radius:inherit;overflow:hidden}.tile .star{position:absolute;left:50%;top:40%;width:94%;height:auto;translate:-50% -50%;color:#fff;opacity:.13}
 .tile .art{position:absolute;inset:calc(-6*var(--k)) calc(6*var(--k)) 26%;pointer-events:none}
 .tile .art img{width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 5px 0 rgba(16,22,64,.25));transform-origin:50% 100%;transition:scale .32s var(--e)}
-.tile .say{position:absolute;inset:auto 0 0;height:28%;display:grid;align-content:center;justify-items:center;padding:0 10px 2%;border-radius:0 0 calc(30*var(--k)) calc(30*var(--k));background:color-mix(in srgb,var(--t) 80%,#101640)}.t-war img{scale:1.12}
+.tile .say{position:absolute;inset:auto 0 0;height:28%;display:grid;align-content:center;justify-items:center;padding:0 10px 2%;border-radius:0 0 calc(30*var(--k)) calc(30*var(--k));background:color-mix(in srgb,var(--t) 80%,#101640)}.tile.t-war img{scale:1.12}
 .tile .say b{font-size:calc(46*var(--k));line-height:1.3;font-weight:900}.tile .say small{font-size:max(12.5px,calc(16*var(--k)));line-height:1.35;white-space:nowrap}
 @media (hover:hover){.tile:not(:disabled):hover{translate:0 calc(-8*var(--k))}.tile:hover img{scale:1.07}}.tile:active{scale:.97}.qq .tile:disabled{opacity:.6;cursor:default}
 .qq .tile:focus-visible{outline:5px solid var(--yellow);outline-offset:calc(9*var(--k))}
@@ -51,7 +51,7 @@
  .qq .home>.card{padding:12px 16px 14px;gap:7px;width:400px;max-height:calc(100% - 50px)}.home>.card h2{font-size:21px}.qq .digits input{height:56px;font-size:29px}.qq .opt .seg{padding:0}.qq .opt .seg button{height:44px}.opt{font-size:15px}.qq .names{min-height:44px;padding:3px 2px}.home>.settings{gap:4px!important;padding-block:8px!important}
  .qq .pickmode{padding-top:4px;gap:8px}.pickmode h2{font-size:23px;line-height:44px}.foot{margin-top:6px}.qq .home[data-step=modes]>.logo svg{height:44px}.qq .foot .small{min-height:44px;padding-block:4px}.qq .where .seg{padding:0}.qq .where .seg button{height:44px}}
 @media (max-height:350px){.qq .home>.settings{width:min(100%,640px);grid-template-columns:1fr 1fr;column-gap:22px}.settings>header{grid-column:1/-1}.opt{grid-template-columns:70px minmax(0,1fr);gap:8px;font-size:14px;line-height:1.25}.qq .opt .seg button{font-size:15px;letter-spacing:-.02em;padding:0}.join .addr label{font-size:0;gap:0}.qq .home>.join{gap:6px;padding-block:8px 10px}.qq .digits input{height:48px}}
-@media (max-height:480px) and (max-width:700px){.qq .home[data-step=modes] .me input{width:150px}.pickmode h2{font-size:20px}.tile .say small{white-space:normal;text-align:center}.where span{display:none}}
+@media (max-height:480px) and (max-width:700px){.qq .home[data-step=modes] .me input{width:150px}.pickmode h2{font-size:20px}.tile .say small{white-space:normal;text-align:center;line-height:1.25}.tile .say b{font-size:27px;line-height:1.2}.tile .say{height:33%}.tile .art{bottom:31%}.where span{display:none}}
 /* a window that is taller than wide (tablets, narrow windows on a computer) */
 @media (max-aspect-ratio:1/1){.qq .home{--k:clamp(.7px,min(100vw/640,100vh/1000),1.5px)}.qq .home>.err{top:62px;left:0;translate:none;max-width:44%}
  .qq .pickmode{padding-top:calc(130*var(--k))}.qq .modes{flex-direction:column;flex:0 1 calc(640*var(--k))}.tile .art{inset:calc(-6*var(--k)) 50% 0 2%}.tile .star{left:26%;top:50%;width:auto;height:130%}
@@ -59,7 +59,7 @@
 @media (max-height:270px){.qq.front{overflow:hidden auto}.qq .home>.list,.qq .home>.card{position:relative;margin-top:50px;margin-right:auto;max-height:none}.qq .home>.logo{display:none}} /* the keyboard is open */
 @media (prefers-reduced-motion:no-preference){
  .in .logo{animation:home-pop .55s var(--e) backwards}.home .list .it{animation:home-in .34s var(--e) backwards}.list .it:nth-child(2){animation-delay:.05s}.list .it:nth-child(3){animation-delay:.1s}.list .it:nth-child(4){animation-delay:.15s}
- .pickmode .tile{animation:home-up .38s var(--e) backwards}.pickmode .tile:nth-child(2){animation-delay:.06s}.pickmode .tile:nth-child(3){animation-delay:.12s}
+ .pickmode .tile{animation:home-up .38s var(--e) backwards}.pickmode .tile:nth-child(2){animation-delay:.06s}.pickmode .tile:nth-child(3){animation-delay:.12s}.pickmode .tile:nth-child(4){animation-delay:.18s}
  .lg-lid{transform-box:fill-box;transform-origin:50% 0;animation:home-blink 5.2s infinite}.lg-wheel{animation:home-roll 7s linear infinite}
  .home>.card{animation:home-in .32s var(--e)}
 }
