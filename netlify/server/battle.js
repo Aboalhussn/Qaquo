@@ -9,7 +9,7 @@ const SEEN = 750;                // a target may be hit where it stood this long
 const RUN = BODY.sprint * 1.12, GLIDE = SLIDE.top * 1.06; // m/s on foot, and while sliding
 // A slide on the server: SLOP = what packets every 50 ms hide of its start, STILL = a frame moves the player's own world this far at the most (src/app/stage.js), so a phone
 // that stutters slides longer by the clock. GRACE = ms of trust for what cannot be explained like that; it is used up and grows back slowly, so it helps a bad line and no cheat.
-const SLOP = 150, STILL = 100, STALL = 600, GRACE = 1200, GROW = 0.04;
+const SLOP = 150, STILL = 100, STALL = 600 /* also: unheard of this long, nobody goes on sliding */, GRACE = 1200, GROW = 0.04;
 const num = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e5;
 const r2 = v => Math.round(v * 100) / 100, r5 = v => Math.round(v * 1e5) / 1e5;
 const segDist = (p, a, b) => {
@@ -201,6 +201,7 @@ export class Battle {
     for (const [c, at] of this.taken) if (t >= at) { this.taken.delete(c); this.send({ k: 'crateBack', c }); }
     for (const p of this.players.values()) {
       if (p.out) { if (t >= p.back) { this.place(p); this.send({ k: 'spawn', id: p.id, ...p.spawn }); } continue; }
+      if (p.flags & WF.SLIDE && t - p.hist[p.hist.length - 1][0] > STALL) { p.flags &= ~WF.SLIDE; p.hist.push([t, p.x, p.y, p.z, 0]); } // the line or the page went away in the middle of a slide: up again for the others, or it would scrape on and on
       for (const w in p.arms) { const a = p.arms[w]; if (a.reload && t >= a.reload) this.load(w, a); }
       if (p.hp < RULES.hp && t - p.hurtAt >= RULES.regenAfterMs && t - p.healAt >= 500) { p.healAt = t; p.hp = Math.min(RULES.hp, p.hp + RULES.regenPerSec / 2); this.send({ k: 'heal', id: p.id, hp: p.hp }); }
     }

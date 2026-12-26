@@ -131,6 +131,10 @@ test('a slide that a broken line or a new life cuts leaves nothing behind', () =
   at(1000, WF.SLIDE); at(1050, WF.SLIDE); b.online(0, false); b.now = 5000; b.online(0, true); at(5050, 0); at(5100, WF.SLIDE); assert.equal(p.flags & WF.SLIDE, WF.SLIDE); for (let t = 5150; t < 7300; t += 50) { at(t, WF.SLIDE); assert.ok(p.flags & WF.SLIDE, 'a full slide after coming back ' + t); }
   b.arena.spawns.length || (b.arena = { ...FLAT, spawns: [{ x: 5, y: 0, z: 5, yaw: 0 }] }); b.now = 7300; b.place(p); assert.equal(p.low, 0); at(7400, WF.SLIDE); assert.ok(p.flags & WF.SLIDE, 'a new life may slide at once');
 });
+test('whoever goes silent in the middle of a slide stands up again for the others', () => {
+  const b = new Battle({ minutes: 9 }); b.now = 0; b.addAll([{ id: 0 }, { id: 1 }]); const p = b.players.get(0), low = () => b.cars()[0].flags & WF.SLIDE, say = (t, k) => { b.now = t; b.move(0, { x: p.x + k, y: p.y, z: p.z, h: 0, v: 0, item: 0, flags: WF.SLIDE, t }); };
+  say(1000, 0.01); say(1050, 0.01); b.online(0, false); b.tick(1500); assert.ok(low(), 'a short gap changes nothing'); b.tick(1700); assert.equal(low(), 0); assert.equal(p.hist.at(-1)[4], 0, 'and is as tall as shown');
+});
 test('the version before the slide gets the clear message, and the room hears who it is', async t => {
   const s = await setup(t), { all: [a], code } = await s.room(1), c = await s.sock(); assert.equal(CFG.v, 4); for (const m of [{ t: 'join', code }, { t: 'create' }, { t: 'rejoin', code }]) assert.equal((await c.ask({ ...m, name: 'قديم', v: 3, token: T('old') })).e, 'old'); await until(() => a.last('old')); assert.equal(a.last('old').name, 'قديم');
 });
