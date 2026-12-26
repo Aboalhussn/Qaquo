@@ -12,7 +12,7 @@ import { createGround } from './ground.js';
 import { beatAt, crewStyles } from './dance.js';
 import { createDisc, starPlate, TOP } from './podium/disc.js';
 import { createConfetti } from './podium/confetti.js';
-import { Person } from './podium/crowd.js';
+import { Person, fetchToys } from './podium/crowd.js';
 const PARTY = 3.6, FLOOR = TOP, FRONT = 0.55, HIGH = [0, 1.12, 0.76, 0.48], METAL = [0, 0xffc63a, 0xd3dcec, 0xd98545], REST = 4.5; // PARTY: the paper starts to fall,  REST: the show is over and the camera stands
 const hex = n => '#' + (n ?? 0xa7a9bd).toString(16).padStart(6, '0'), calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = x => Math.min(1, Math.max(0, x)), ease = x => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); };
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) k in e ? (e[k] = v) : e.setAttribute(k, v); e.append(...kids); return e; };
@@ -21,7 +21,7 @@ const gap = s => (document.documentElement.dir === 'ltr' || /^[\u0600-\u06ff]/.t
 
 export function createPodium({ stage, tracks, quality = 'high', on = {}, parent = document.body }) {
   const { renderer, scene, camera } = stage, low = quality === 'low', root = new THREE.Group(), ground = createGround({ stage, tracks, quality }); root.name = 'podium';
-  let view = null, shown = false, time = 0, still = false, set = null, paper = null, numbers = null, steps = null, people = [], bounds = null, rested = false, gone = false, coming = null, want = 0, frozen = false, yaw = 0, fov = 30, war = false;
+  let view = null, shown = false, time = 0, still = false, set = null, paper = null, numbers = null, steps = null, people = [], bounds = null, rested = false, gone = false, coming = null, want = 0, frozen = false, yaw = 0, fov = 30, war = false, toys = false;
   // ---- the words
   const title = el('h2', { dir: 'auto' }), line = el('p', { className: 'pod-line' }), prize = el('p', { className: 'pod-prize' }), head = el('p', { className: 'pod-head' }), again = el('button', { type: 'button', className: 'big go', onclick: () => on.again?.() }), list = el('button', { type: 'button', className: 'big', onclick: () => on.table?.() }), home = el('button', { type: 'button', className: 'link', onclick: () => on.home?.() }), wait = el('p', { className: 'wait', role: 'status' });
   const panel = el('div', { className: 'pod-panel' }, head, title, line, prize, again, wait, el('div', { className: 'pod-two' }, list, home)), tags = el('div', { className: 'pod-tags' }), dom = el('section', { className: 'qq pod', hidden: true }, tags, panel); parent.append(dom);
@@ -47,7 +47,7 @@ export function createPodium({ stage, tracks, quality = 'high', on = {}, parent 
   // One block for each place; who shares a place shares the block. First in the middle, then left, then right; two alone behind the first stand one on each side of them
   function build(rows) {
     const SLOT = rows.length > 3 ? 0.94 : 1.12, groups = [...rows.reduce((m, r) => m.set(r.place, [...(m.get(r.place) || []), r]), new Map()).values()], b = new Build(), quads = { p: [], u: [], i: [] }, wide = g => g.length * SLOT + 0.06; if (groups.length === 2 && groups[1].length === 2) groups.push([groups[1].pop()]); crew = crewStyles(3, seedOf(rows)); let left = 0, right = 0; people = [];
-    const person = (row, o) => { const p = new Person(row, { war, quality, color: COLORS[row.color], seed: people.length + 1, ...o }); p.mid = o.mid; p.name = el('b', { dir: 'auto' }); p.pts = el('span'); p.tag = el('div', { className: 'pod-tag' }, p.name, p.pts); p.tag.style.setProperty('--p', hex(COLORS[row.color])); tags.append(p.tag); root.add(p.c.root); people.push(p); };
+    const person = (row, o) => { const p = new Person(row, { war, toys, quality, color: COLORS[row.color], seed: people.length + 1, ...o }); p.mid = o.mid; p.name = el('b', { dir: 'auto' }); p.pts = el('span'); p.tag = el('div', { className: 'pod-tag' }, p.name, p.pts); p.tag.style.setProperty('--p', hex(COLORS[row.color])); tags.append(p.tag); root.add(p.c.root); people.push(p); };
     groups.forEach((g, k) => {
       const place = g[0].place, w = wide(g), h = HIGH[place], x0 = k === 0 ? -w / 2 : k % 2 ? left - w : right, x1 = x0 + w, m = (x0 + x1) / 2, y = FLOOR + h, z = FRONT, from = still ? null : 2.6 - k * (groups.length > 2 ? 1.05 : 1.3); if (k === 0) { left = x0; right = x1; } else if (k % 2) left = x0; else right = x1;
       b.box(x0 + 0.015, x1 - 0.015, FLOOR - 0.02, y - 0.1, -z, z, 0xf3dcb4, 0, 0.03); b.box(x0, x1, y - 0.12, y, -z - 0.03, z + 0.04, METAL[place], 0, 0.035); b.box(x0 + 0.08, x1 - 0.08, y - 0.01, y + 0.006, -z + 0.06, z - 0.05, [0, 0x16a79b, 0x4a55b0, 0xb14a66][place]); b.box(x0 + 0.01, x1 - 0.01, y - 0.2, y - 0.14, z - 0.02, z + 0.012, 0x16a79b); b.box(x0, x1, FLOOR, FLOOR + 0.07, z - 0.02, z + 0.025, 0x33408f, 0, 0.01);
@@ -87,7 +87,8 @@ export function createPodium({ stage, tracks, quality = 'high', on = {}, parent 
   // The map first, then the podium in it. The clock of the show waits until the graphics card knows everything: the loading picture is still up
   async function rise(where, no) { // no: another show() or hide() may come meanwhile
     await ready; if (gone || no !== want) return void where.kept?.dispose(); note(was); place.copy(camera.position); turn.copy(camera.quaternion);
-    if (!await ground.stand({ ...where, before: () => note(was) })) return; if (!ground.map) note(was); note(mine); mine[5] = 0.3; mine[6] = fov; const at = ground.spot; war = where.kind === 'war'; side = at.side ?? 1; yaw = at.yaw; root.position.set(at.x, at.y, at.z); root.rotation.y = yaw; root.updateMatrixWorld(true);
+    if (where.kind === 'bomb') await fetchToys(); if (no !== want) return void where.kept?.dispose();
+    if (!await ground.stand({ ...where, before: () => note(was) })) return; if (!ground.map) note(was); note(mine); mine[5] = 0.3; mine[6] = fov; const at = ground.spot; war = where.kind === 'war'; toys = where.kind === 'bomb'; side = at.side ?? 1; yaw = at.yaw; root.position.set(at.x, at.y, at.z); root.rotation.y = yaw; root.updateMatrixWorld(true);
     shown = frozen = true; time = 0; rested = false; still = calm(); tags.replaceChildren(); build(view.rows.filter(r => r.place <= 3)); hidden.clear(); take(); scene.add(root);
     dom.classList.remove('on'); dom.classList.toggle('calm', still); dom.hidden = false; draw(); addEventListener('resize', layout); addEventListener('keydown', onKey, true); ground.settle(); if (still) { time = REST; rest(); } api.update(0);
     await Promise.race([renderer.compileAsync(scene, camera).catch(() => {}), new Promise(r => setTimeout(r, 6000))]); if (no === want) frozen = false;
