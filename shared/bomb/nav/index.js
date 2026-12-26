@@ -6,4 +6,6 @@ export const FILES = {
   'kiln-b': () => import('./kiln-b.js'),
   'toys-a': () => import('./toys-a.js'),
   'toys-b': () => import('./toys-b.js'),
+  'ship-a': () => import('./ship-a.js'),
+  'ship-b': () => import('./ship-b.js'),
 };

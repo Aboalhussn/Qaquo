@@ -45,7 +45,7 @@ vec3 turnBump(vec3 pos,vec3 N,float h){vec3 sx=dFdx(pos),sy=dFdy(pos),r1=cross(s
 `;
 const MOVE = `attribute float part;uniform mat4 uParts[${PARTS}];uniform float uTime;\nvec3 moved(vec3 p){int i=int(part+.5);if(i==${SWAY}){float a=uTime*2.1+p.x*.9+p.z*.7;return p+vec3(sin(a)*.07,abs(cos(a*1.3))*.02,cos(a*.8)*.08);}return i==0?p:(uParts[i]*vec4(p,1.)).xyz;}\n`;
 export function uniforms(size) { return { uParts: { value: Array.from({ length: PARTS }, () => new THREE.Matrix4()) }, uTime: { value: 0 }, uVol: { value: null }, uBox: { value: new THREE.Vector4(size, 12, 0, 0) }, uRing: { value: 999 }, uMap: { value: null }, uDust: { value: new THREE.Color(0xd9b98c) } }; }
-function dress(m, U, kind, low) { // kind: 'stuff' | 'sign' | 'ground' | 'far'
+function dress(m, U, kind, low, floor = '') { // kind: 'stuff' | 'sign' | 'ground' | 'far'
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); const pat = kind === 'stuff' || kind === 'far';
     s.vertexShader = `${pat ? 'attribute float pat;varying float vPat;' : ''}varying vec3 vRp;varying vec3 vRn;varying vec3 vWp;\n${kind === 'ground' ? '' : MOVE}` + s.vertexShader
@@ -54,18 +54,18 @@ function dress(m, U, kind, low) { // kind: 'stuff' | 'sign' | 'ground' | 'far'
     s.fragmentShader = `precision highp sampler3D;${pat ? 'varying float vPat;' : ''}varying vec3 vRp;varying vec3 vRn;varying vec3 vWp;uniform sampler3D uVol;uniform vec4 uBox;uniform float uRing;uniform vec3 uDust;${kind === 'ground' ? 'uniform sampler2D uMap;' : ''}\n${RELIEF}\n` + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 rn=normalize(vRn);${pat ? 'float pt=floor(vPat+.5),clean=step(31.5,pt);pt-=clean*32.;diffuseColor.rgb=surface(diffuseColor.rgb,pt,vRp,rn);' : ''}
         ${kind === 'sign' ? 'rough=.5;' : ''}
-        ${kind === 'ground' ? `{vec2 q=vRp.xz;float aw=max(fwidth(q.x),fwidth(q.y)),near=1.-smoothstep(.01,.07,aw);vec3 g=texture2D(uMap,q/uBox.x+.5).rgb;float s=bn(q*42.)*.5+bn(q*95.)*.5,m=bn(q*3.1)*.6+bn(q*.7)*.4;g*=1.+(s-.5)*.42*near;g*=.94+.12*m;float st=smoothstep(.8,.86,bn(q*33.+9.))*near;g=mix(g,g*1.35+.02,st*.5);bump+=(s*.5+st*.6)*.0045*near;float cr=abs(bn(q*.85+3.+bn(q*3.)*.35)-.5)+abs(bn(q*7.)-.5)*.05,cw=smoothstep(.016+aw*.3,.004,cr)*smoothstep(.6,.7,bn(q*.33+1.));g*=1.-.4*cw*(1.-smoothstep(.05,.3,aw));bump-=cw*.012*near;diffuseColor.rgb=g;rough=.93;}` : ''}
+        ${kind === 'ground' ? floor || `{vec2 q=vRp.xz;float aw=max(fwidth(q.x),fwidth(q.y)),near=1.-smoothstep(.01,.07,aw);vec3 g=texture2D(uMap,q/uBox.x+.5).rgb;float s=bn(q*42.)*.5+bn(q*95.)*.5,m=bn(q*3.1)*.6+bn(q*.7)*.4;g*=1.+(s-.5)*.42*near;g*=.94+.12*m;float st=smoothstep(.8,.86,bn(q*33.+9.))*near;g=mix(g,g*1.35+.02,st*.5);bump+=(s*.5+st*.6)*.0045*near;float cr=abs(bn(q*.85+3.+bn(q*3.)*.35)-.5)+abs(bn(q*7.)-.5)*.05,cw=smoothstep(.016+aw*.3,.004,cr)*smoothstep(.6,.7,bn(q*.33+1.));g*=1.-.4*cw*(1.-smoothstep(.05,.3,aw));bump-=cw*.012*near;diffuseColor.rgb=g;rough=.93;}` : ''}
         float far0=length(vWp.xz)-uRing;if(far0>0.&&lit<.5){float k=smoothstep(0.,.5,far0)*.55;float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l)*vec3(.62,.5,.62),k);}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metal;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${low ? '' : 'normal=turnBump(-vViewPosition,normal,bump*(1.-smoothstep(.003,.013,length(fwidth(vRp))*.7)));'}`)
       .replace('#include <aomap_fragment>', `${kind === 'far' ? '' : `{vec3 vp=vWp+normalize(vRn)*.42;vec3 vq=vec3(vp.x/uBox.x+.5,vp.y/uBox.y,vp.z/uBox.x+.5);vec2 lv=vq.y>=1.?vec2(1.,0.):texture(uVol,vq).rg;float ao=lv.r;vec3 sky=mix(vec3(ao*ao*.62+ao*.34+.04)*vec3(1.05,1.,.96),vec3(1.),ao);reflectedLight.indirectDiffuse*=sky;reflectedLight.indirectDiffuse+=diffuseColor.rgb*lv.g*vec3(1.,.83,.58)*.75;${low ? '' : 'reflectedLight.indirectSpecular*=ao*.8+.2;'}}`}if(lit>.5){reflectedLight.indirectDiffuse=diffuseColor.rgb;reflectedLight.directDiffuse=vec3(0.);${low ? '' : 'reflectedLight.indirectSpecular=reflectedLight.directSpecular=vec3(0.);'}}`);
   };
-  m.customProgramCacheKey = () => `bombmap-${kind}-${low}`; return m;
+  m.customProgramCacheKey = () => `bombmap-${kind}-${low}${floor}`; return m;
 }
-export function materials(U, low, map) {
+export function materials(U, low, map, floor) {
   const M = o => (low ? new THREE.MeshLambertMaterial(o) : new THREE.MeshStandardMaterial(o)), depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   depth.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = MOVE + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=moved(position);'); }; depth.customProgramCacheKey = () => 'bombmap-depth';
-  return { stuff: dress(M({ vertexColors: true }), U, 'stuff', low), sign: dress(M({ vertexColors: true, map, alphaTest: 0.5 }), U, 'sign', low), far: dress(M({ vertexColors: true }), U, 'far', low), ground: dress(M({}), U, 'ground', low), depth };
+  return { stuff: dress(M({ vertexColors: true }), U, 'stuff', low), sign: dress(M({ vertexColors: true, map, alphaTest: 0.5 }), U, 'sign', low), far: dress(M({ vertexColors: true }), U, 'far', low), ground: dress(M({}), U, 'ground', low, floor), depth };
 }
 // A box with cut edges whose light runs round them: 24 corners, 44 triangles. Base at y = 0.
 const CUT = (() => { const F = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]], v = [], id = {}, ix = []; for (const [a, s] of F) for (const p of [-1, 1]) for (const q of [-1, 1]) { const c = [0, 0, 0]; c[a] = s; c[(a + 1) % 3] = p; c[(a + 2) % 3] = q; id[a + ':' + c.join()] = v.length; v.push([a, c]); }
