@@ -150,8 +150,8 @@ async function all() {
 
   await step('8b the start menu, and the other language', 240000, async () => {
     const ready = () => inPage(() => { window.noRender = true; return window.ready === true; }, 110000, 'window.ready'), list = () => run(() => [...document.querySelectorAll('.home .list:not([hidden]) .it:not([hidden])')].map(b => b.innerText.split('\n')[0]));
-    const ar = await list(); need(ar.length === 4 && ar[3] === 'الخروج', 'the menu says ' + ar); await run(() => { document.querySelector('.it.set').click(); [...document.querySelectorAll('.settings button')].find(b => b.textContent === 'English').click(); return true; });
-    await inPage(() => document.documentElement.lang === 'en', 40000, 'English'); await ready(); need(await run(() => document.querySelector('.home').dataset.step === 'settings'), 'not back on the settings'); await cap('8-english'); await key('KEYCODE_BACK'); await sleep(800); const en = await list(); need(en[0] === 'Play' && en[3] === 'Exit', 'the menu says ' + en);
+    const ar = await list(); need(ar.length === 5 && ar[2] === 'المتجر' && ar[3] === 'الإعدادات' && ar[4] === 'الخروج', 'the menu says ' + ar); await run(() => { window.same = 1; document.querySelector('.it.set').click(); [...document.querySelectorAll('.settings button')].find(b => b.textContent === 'English').click(); return true; });
+    await inPage(() => document.documentElement.lang === 'en', 40000, 'English'); await sleep(1500); need(await run(() => window.same === 1 && window.ready === true), 'the page loaded again for the other language'); need(await run(() => document.querySelector('.home').dataset.step === 'settings'), 'not back on the settings'); await cap('8-english'); await key('KEYCODE_BACK'); await sleep(800); const en = await list(); need(en[0] === 'Play' && en[2] === 'Shop' && en[4] === 'Exit', 'the menu says ' + en);
     await run(() => { localStorage.setItem('qaquo.lang', 'ar'); location.reload(); return true; }); await inPage(() => document.documentElement.lang === 'ar', 40000, 'Arabic'); await ready(); return en;
   });
 
@@ -165,6 +165,11 @@ async function all() {
     const v = () => run(() => { const g = window.game.race; return g.sim.state.karts.find(k => k.id === g.localId).speed ?? null; }), hold = quiet(sh(`input swipe ${x} ${y} ${x} ${y} 6000`)); await sleep(4000); const speed = await v(); await hold; log('   speed with a finger on the gas', speed); need(speed > 3, 'the gas button does nothing: ' + speed);
   });
   await step('2b back pauses the race', 40000, async () => { await key('KEYCODE_BACK'); await inPage(() => !!document.querySelector('.qr-paused'), 15000, 'the pause menu'); need(await front(), 'the app went away'); await cap('2b-pause'); });
+  await step('8c the skin shop, and the app\'s own copy of the wallet', 120000, async () => {
+    await run(() => { window.game.go('front'); document.querySelector('.it.shop').click(); return true; }); await inPage(() => !!window.game.shop?.open, 60000, 'the shop'); await sleep(3000); await cap('8c-shop');
+    const kept = await run(() => { const w = window.qaquoWallet, was = w.beads; w.give({ beads: 5, why: 'test' }); return JSON.parse(window.QaquoApp.kept()).beads === was + 5; }); need(kept, 'the app did not keep the wallet');
+    await key('KEYCODE_BACK'); await sleep(1000); need(await front(), 'the app went away from the shop'); need(await run(() => window.game.where === 'front'), 'back does not leave the shop'); return 'kept';
+  });
   await step('3 war alone', 130000, async () => {
     await run(() => { window.game.go('front'); window.game.go('solo', 'war'); document.querySelectorAll('.solo-war .places button')[7].click(); const b = document.querySelector('.solo-war .go'); b.click(); b.click(); return true; });
     await inPage(() => window.game.where === 'war' && window.game.war?.state?.arena.id === 'station', 80000, 'the war at the station'); await run(() => { document.querySelector('.wb-play:not([hidden]) button')?.click(); return true; });
