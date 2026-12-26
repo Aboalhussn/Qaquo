@@ -70,14 +70,16 @@ export class Hub {
       if (!token) return say({ t: 'err', e: 'bad' });
       if (!name) return say({ t: 'err', e: 'name' });
       if (c.room && !(m.t !== 'create' && m.code === c.room.code && token === c.p.token)) c.room.leave(c.p);
-      let room;
+      let room; const other = m.v !== CFG.v && (m.v > CFG.v ? 'newer' : 'old');
       if (m.t === 'create') {
+        if (other) return say({ t: 'err', e: other });
         room = this.open(this.newCode(), c.ip);
         if (!room) return say({ t: 'err', e: 'busy' });
       } else {
         if (!isCode(m.code)) return say({ t: 'err', e: 'noroom' });
         room = this.rooms.get(m.code);
         if (this.tooManyMisses(c.ip) && !room?.seat(token)) return say({ t: 'err', e: 'slow' });
+        if (other) { if (!room) this.miss(c.ip); else if (other === 'old') room.outdated(name); return say({ t: 'err', e: room || m.t === 'rejoin' ? other : 'noroom' }); }
         // After a server restart the friends' phones bring the same room back.
         if (!room && m.t === 'rejoin' && (room = this.open(m.code, c.ip))) this.miss(c.ip); // counts as a guess
         if (!room) { this.miss(c.ip); return say({ t: 'err', e: 'noroom' }); }
@@ -106,6 +108,8 @@ class Room {
     this.map = PLACES.paint[0].id; this.pminutes = PAINT.defaultMinutes; this.size = PAINT.defaultSize; this.skill = 0.5; // paint
   }
   now() { return this.hub.now(); }
+  // Somebody with an older game knocked: their own game can't say it well, so the people inside are told
+  outdated(name) { const now = this.now(); if (now - (this.toldOld || 0) < 3000) return; this.toldOld = now; this.all({ t: 'old', name }); }
   seat(token) { return [...this.players.values()].find(q => q.token === token); }
   enter(c, token, name, m) {
     let p = this.seat(token); const fresh = !p;
@@ -121,7 +125,7 @@ class Room {
     if (fresh) { this.setWar(p, m); if (okPainter(m.char)) p.pchar = m.char; if (this.paint) p.team = smallTeam([...this.players.values()].filter(q => q !== p).map(q => q.team)); if (this.war && !this.war.over) { this.war.join(p); p.racing = true; } } // war: a late friend plays at once
     if (!fresh && this.paint && !this.paint.over && !this.paint.players.has(p.id)) { this.paint.join(p); p.racing = true; } // was away when it started
     if (!this.players.has(this.host) || !this.players.get(this.host).client) this.host = p.id;
-    this.to(p, { t: 'joined', you: p.id, ...this.info(), race: this.raceInfo(p) }); if (this.paint) this.bin(p, this.packet(4, this.paint.sheet()));
+    this.to(p, { t: 'joined', v: CFG.v, you: p.id, ...this.info(), race: this.raceInfo(p) }); if (this.paint) this.bin(p, this.packet(4, this.paint.sheet()));
     if (this.state === 'results' && this.lastResults) this.to(p, { t: 'results', ...this.lastWar, list: this.lastResults, room: this.info() });
     this.sync();
     return null;

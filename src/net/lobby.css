@@ -25,7 +25,7 @@
 .qq .pick{display:flex;gap:7px}
 .qq .pick button{min-width:46px;height:46px;border-radius:13px;background:#f4eedf;font-size:20px}.qq .pick button[aria-pressed=true]{background:var(--violet);color:#fff}
 .qq .link{background:rgba(42,49,96,.86);border-radius:14px;justify-self:center;padding:8px 20px;min-height:44px;color:#fff;font-size:16px}.qq .link:focus-visible{outline-color:var(--yellow)}
-.qq-net{position:fixed;inset-block-start:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:40;background:#2a3160;color:#fff;border-radius:14px;padding:8px 18px;font:800 16px Cairo,system-ui,sans-serif;direction:rtl}
+.qq-net{position:fixed;inset-block-start:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:40;width:max-content;max-width:min(92vw,560px);text-align:center;background:#2a3160;color:#fff;border-radius:14px;padding:8px 18px;font:800 16px Cairo,system-ui,sans-serif;direction:rtl}
 /* shared by the first screen, the pages for playing alone and the room */
 .qq button:focus-visible{outline:4px solid var(--ring);outline-offset:3px}
 .qq .go{--c:var(--yellow);color:var(--navy);font-weight:900}.qq.ask .go{--c:#d63a26;color:#fff}.qq .go:disabled{color:#fff}

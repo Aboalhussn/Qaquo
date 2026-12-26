@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { PLACES, PLACE_KEY, RANDOM, choiceOf, drawPlace, isPlace, placeOf } from '../shared/places/index.js';
 import { ARENAS } from '../shared/battle/config.js';
 import { Hub } from '../netlify/server/rooms.js';
+import { CFG } from '../shared/config.js';
 
 // Width and height from the head of a WebP file (lossy, lossless or extended)
 function webpSize(b) {
@@ -29,7 +30,7 @@ test('the random choice: a picture per mode, no place has its id, and it never g
 });
 test('random in a room: everybody hears one real place, a rematch another one, and the choice stays random', () => {
   const hub = new Hub(), box = () => { const got = []; return { got, ws: { readyState: 1, bufferedAmount: 0, send: s => typeof s === 'string' && got.push(JSON.parse(s)), close() {} }, room: null, p: null }; }, a = { ip: 'a', ...box() }, b = { ip: 'b', ...box() };
-  hub.onMsg(a, { t: 'create', token: 'a'.repeat(16), name: 'أ' }); hub.onMsg(b, { t: 'join', code: a.room.code, token: 'b'.repeat(16), name: 'ب' }); const r = a.room;
+  hub.onMsg(a, { t: 'create', v: 2, token: 'a'.repeat(16), name: 'أ' }); hub.onMsg(b, { t: 'join', code: a.room.code, v: 2, token: 'b'.repeat(16), name: 'ب' }); const r = a.room;
   for (const kind of ['race', 'war', 'paint']) {
     const key = PLACE_KEY[kind]; hub.onMsg(a, { t: 'cfg', kind, mode: 'ffa', [key]: 'random' }); let last = null;
     for (let i = 0; i < 12; i++) {
@@ -43,11 +44,18 @@ test('every war map has its data', () => { for (const p of PLACES.war) assert.ok
 test('the host picks the places, nobody else, and only real ones', () => {
   const hub = new Hub(), said = [], sock = () => ({ readyState: 1, bufferedAmount: 0, send: s => typeof s === 'string' && said.push(JSON.parse(s)), close() {} });
   const a = { ws: sock(), ip: 'a', room: null, p: null }, b = { ws: sock(), ip: 'b', room: null, p: null };
-  hub.onMsg(a, { t: 'create', token: 'a'.repeat(16), name: 'أ' }); const code = a.room.code; hub.onMsg(b, { t: 'join', code, token: 'b'.repeat(16), name: 'ب' });
+  hub.onMsg(a, { t: 'create', v: 2, token: 'a'.repeat(16), name: 'أ' }); const code = a.room.code; hub.onMsg(b, { t: 'join', code, v: 2, token: 'b'.repeat(16), name: 'ب' });
   const now = () => { const i = a.room.info(); return [i.track, i.arena, i.map]; }, first = ['race', 'war', 'paint'].map(k => PLACES[k][0].id), last = ['race', 'war', 'paint'].map(k => PLACES[k].at(-1).id);
   assert.deepEqual(now(), first); const [track, arena, map] = last;
   hub.onMsg(b, { t: 'cfg', track, arena, map }); assert.deepEqual(now(), first); hub.onMsg(a, { t: 'cfg', track, arena, map }); assert.deepEqual(now(), last);
   for (const bad of ['nowhere', '__proto__', 'constructor', 5, null, {}, ['city']]) hub.onMsg(a, { t: 'cfg', track: bad, arena: bad, map: bad }); assert.deepEqual(now(), last);
   hub.onMsg(a, { t: 'start' }); assert.equal(said.findLast(m => m.t === 'start').race.track, track); hub.close();
   assert.ok(!isPlace('race', 'x')); assert.equal(placeOf('war', 'x').id, first[1]);
+});
+test('a friend with another version of the game is told so, and the room hears it', () => {
+  const hub = new Hub(), sock = () => { const c = { ws: { readyState: 1, bufferedAmount: 0, send: s => typeof s === 'string' && c.log.push(JSON.parse(s)), close() {} }, ip: '1', room: null, p: null, log: [] }; return c; }, a = sock(), b = sock(), last = c => c.log.at(-1);
+  hub.onMsg(a, { t: 'create', token: 'a'.repeat(16), name: 'أ', v: CFG.v }); assert.equal(a.log[0].v, CFG.v); const { code } = a.room, say = o => hub.onMsg(b, { t: 'join', code, token: 'b'.repeat(16), name: 'ب', ...o });
+  say({}); assert.equal(last(b).e, 'old'); assert.deepEqual(last(a), { t: 'old', name: 'ب' }); assert.equal(a.room.players.size, 1);
+  say({ v: CFG.v + 1 }); assert.equal(last(b).e, 'newer'); say({ code: '0000' }); assert.equal(last(b).e, 'noroom'); say({ v: CFG.v }); assert.equal(b.log.find(m => m.t === 'joined').you, 1);
+  hub.onMsg(b, { t: 'create', token: 'c'.repeat(16), name: 'ب' }); assert.equal(last(b).e, 'old'); for (const r of hub.rooms.values()) r.stop();
 });

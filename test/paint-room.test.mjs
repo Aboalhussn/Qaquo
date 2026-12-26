@@ -131,7 +131,7 @@ class Walker {
   constructor(url, name, now, o = {}) { Object.assign(this, { url, name, now, token: 'paint' + Math.random().toString(36).slice(2).padEnd(14, 'x'), log: [], ev: [], fixes: 0, n: 0, claims: 0, sheets: 0, grid: createGrid(), flying: [], play: false }, o); }
   open(first) {
     return new Promise((ok, bad) => {
-      const ws = this.ws = new WebSocket(this.url); ws.binaryType = 'arraybuffer'; ws.on('error', bad); ws.on('open', () => ws.send(JSON.stringify({ name: this.name, token: this.token, ...first }))); ws.on('close', () => clearInterval(this.loop));
+      const ws = this.ws = new WebSocket(this.url); ws.binaryType = 'arraybuffer'; ws.on('error', bad); ws.on('open', () => ws.send(JSON.stringify({ name: this.name, token: this.token, v: 2, ...first }))); ws.on('close', () => clearInterval(this.loop));
       const later = (f, q) => { if (!this.lag) return f(); q.push(f); setTimeout(() => q.shift()(), this.lag * (0.6 + Math.random() * 0.8)); }, inn = [], outq = [], raw = ws.send.bind(ws); ws.send = d => later(() => ws.readyState === 1 && raw(d), outq); // an uneven line, in order
       ws.on('message', (d, bin) => later(() => {
         if (bin) { const u = new Uint8Array(d); if (u[0] === 3) { assert.equal(u.length, 4 + ((u[2] << 8) | u[3]) * 8); apply(this.grid, u.slice(4)); } else if (u[0] === 4) { this.sheets++; this.grid.unpack(u.subarray(2)); } else this.last = readSnap(d); return; } const m = JSON.parse(d); this.log.push(m); if (m.room) this.room = m.room;

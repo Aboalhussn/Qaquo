@@ -5,7 +5,7 @@ import { logo } from '../app/logo.js';
 import { MODES, STAR, tile } from '../app/modes.js';
 import { CFG } from '../../shared/config.js';
 import { createRoom } from './room.js';
-const ERR = { noroom: 'ماكو غرفة بهذا الرمز. تأكد من الأرقام وجرّب مرة ثانية.', full: `الغرفة ممتلئة، بيها ${CFG.maxPlayers} لاعبين.`, name: 'اكتب اسمك أول.', slow: 'جربت رموز هواية. انتظر دقيقة وجرّب مرة ثانية.', busy: 'كل الغرف مشغولة هسه. جرّب بعد شوية.', offline: 'ما كدرنا نتصل. تأكد من الانترنت وجرّب مرة ثانية.', elsewhere: 'اللعبة انفتحت بصفحة ثانية.', closed: 'صاحب الغرفة سدها.', bad: 'صار خطأ. حدّث الصفحة وجرّب مرة ثانية.' };
+const ERR = { noroom: 'ماكو غرفة بهذا الرمز. تأكد من الأرقام وجرّب مرة ثانية.', full: `الغرفة ممتلئة، بيها ${CFG.maxPlayers} لاعبين.`, name: 'اكتب اسمك أول.', slow: 'جربت رموز هواية. انتظر دقيقة وجرّب مرة ثانية.', busy: 'كل الغرف مشغولة هسه. جرّب بعد شوية.', offline: 'ما كدرنا نتصل. تأكد من الانترنت وجرّب مرة ثانية.', elsewhere: 'اللعبة انفتحت بصفحة ثانية.', closed: 'صاحب الغرفة سدها.', newer: 'الغرفة على نسخة قديمة من قاقو. لازم تتحدّث أول.', bad: 'صار خطأ. حدّث الصفحة وجرّب مرة ثانية.' };
 const latin = s => s.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6f0);
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) k === 'on' ? Object.entries(v).forEach(([a, f]) => e.addEventListener(a, f)) : k in e && k !== 'style' ? (e[k] = v) : e.setAttribute(k, v); e.append(...kids.filter(Boolean)); return e; };
 
@@ -15,6 +15,7 @@ const toWs = u => u.replace(/^http/, 'ws') + '/ws', toHttp = u => u.replace(/^ws
 
 // onSolo(name, mode): called when the player wants to play a mode alone, against the computer. onPad: this phone as a joystick for the computer, only in the app. phone: src/app/phone.js inside the Android app, null on the website
 export function createLobby(net, { onSolo = null, onPad = null, phone = null, parent = document.body } = {}) {
+  ERR.old = phone ? 'نسختك من قاقو قديمة. نزّل النسخة الجديدة وجرّب مرة ثانية.' : 'نسختك من قاقو قديمة. حدّث الصفحة وجرّب مرة ثانية.';
   let name = ''; try { name = localStorage.getItem('qaquo-name') || ''; } catch { /* private mode */ }
   const invited = (latin(new URLSearchParams(location.search).get('r') || '').match(/^\d{4}$/) || [''])[0];
   const err = el('p', { className: 'err', role: 'alert', hidden: true, on: { click: () => { err.hidden = true; } } }), note = el('div', { className: 'qq-net', role: 'status', hidden: true });
@@ -105,5 +106,6 @@ export function createLobby(net, { onSolo = null, onPad = null, phone = null, pa
   }
   const busy = (s = net.status) => { for (const b of [createB, joinB]) b.disabled = seeking || s === 'connecting' || (s === 'reconnecting' && !net.room); for (const b of [soloB, friendsB, addrB, padB, ...placeB]) b.disabled = seeking; note.hidden = seeking || s !== 'reconnecting'; note.textContent = 'انقطع الاتصال، دا نرجعك...'; };
   net.on('room', draw); net.on('left', draw); net.on('status', s => { busy(s); if (s === 'off') draw(); }); net.on('error', e => { draw(); if (seeking) return; show(ERR[e] || ERR.bad); if (e === 'noroom') { boxes.forEach(b => { b.value = ''; }); boxes[0].focus(); } });
+  let oldT = 0; net.on('outdated', n => { clearTimeout(oldT); note.textContent = `الغرفة ما تنفتح ويه نسخة ${n} القديمة. لازم تتحدّث أول.`; note.hidden = false; oldT = setTimeout(() => busy(), 9000); });
   draw(); return ui;
 }

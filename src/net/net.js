@@ -1,5 +1,5 @@
 // Connection to a room. No three.js and no page elements, so any part of the game can use it.
-// const net = createNet(); net.on('room' | 'joined' | 'start' | 'lap' | 'finish' | 'results' | 'event' | 'fix' | 'error' | 'status' | 'left' | 'war' | 'paint' | 'ink' | 'sheet', fn)
+// const net = createNet(); net.on('room' | 'joined' | 'start' | 'lap' | 'finish' | 'results' | 'event' | 'fix' | 'error' | 'outdated' | 'status' | 'left' | 'war' | 'paint' | 'ink' | 'sheet', fn)
 import { CFG, FLAG } from '../../shared/config.js';
 import { packUp, readSnap, norm } from '../../shared/protocol.js';
 
@@ -63,7 +63,7 @@ export function createNet({ url = `${location.protocol === 'https:' ? 'wss' : 'w
   function connect(swap = false) {
     const old = ws; if (!swap) { clearTimeout(timer); clearInterval(pinger); set(tries || net.room ? 'reconnecting' : 'connecting'); }
     const w = new WebSocket(at); if (swap) next = w; else ws = w; w.binaryType = 'arraybuffer'; const limit = setTimeout(() => w.readyState === 0 && w.close(), 8000);
-    w.onopen = () => { clearTimeout(limit); if (next === w) { next = null; if (ws !== old || !want) return w.close(); ws = w; } openedAt = lastPong = Date.now(); ping(); setTimeout(ping, 150); setTimeout(ping, 350); clearInterval(pinger); pinger = setInterval(() => { ping(); if (Date.now() - lastPong > 9000) lost(w); else rest(); }, 2000); say({ ...want, token }); };
+    w.onopen = () => { clearTimeout(limit); if (next === w) { next = null; if (ws !== old || !want) return w.close(); ws = w; } openedAt = lastPong = Date.now(); ping(); setTimeout(ping, 150); setTimeout(ping, 350); clearInterval(pinger); pinger = setInterval(() => { ping(); if (Date.now() - lastPong > 9000) lost(w); else rest(); }, 2000); say({ ...want, token, v: CFG.v }); };
     w.onmessage = e => { if (ws === w) typeof e.data === 'string' ? onText(JSON.parse(e.data)) : onBin(e.data); };
     w.onclose = e => { clearTimeout(limit); if (next === w) next = null; if (ws !== w) return; clearInterval(pinger); ws = null;
       if (e.code === 4001) { const was = net.room; drop(); if (was) fire('left'); return fire('error', 'elsewhere'); } if (!want) return set('off');
@@ -80,6 +80,8 @@ export function createNet({ url = `${location.protocol === 'https:' ? 'wss' : 'w
   function onText(m) {
     if (m.t === 'pong') { const now = Date.now(), r = performance.now() - m.c, o = m.s + r / 2 - now; lastPong = now; rtt = rtt ? rtt * 0.7 + r * 0.3 : r; net.ping = Math.round(rtt); if (samples && Math.abs(o - offset) > (r + bestRtt) / 2 + 20) { samples = 0; bestRtt = Infinity; } /* more than lag can explain: a clock was changed */ if (r < bestRtt + 8) { offset = samples && r > bestRtt ? offset * 0.7 + o * 0.3 : o; bestRtt = Math.min(bestRtt, r); } bestRtt += 0.4; samples++; return; }
     if (m.t === 'err') { if (net.room) { drop(); fire('left'); } else drop(); return fire('error', m.e); }
+    if (m.t === 'old') return fire('outdated', m.name); // a friend whose game is older could not come in
+    if (m.t === 'joined' && m.v !== CFG.v) { say({ t: 'leave' }); const was = net.room; drop(); if (was) fire('left'); return fire('error', 'newer'); } // a server from before versions were compared
     if (m.t === 'joined') { tries = 0; net.me = m.you; const p = m.players.find(q => q.id === m.you); want = { t: 'rejoin', code: m.code, name: p.name, color: p.color, char: p.char, team: p.team, weapon: p.weapon }; store.set('qaquo-room', JSON.stringify({ code: m.code, name: p.name, color: p.color, ...(at === url ? {} : { url: at }) })); buf.clear(); room(m); set('on'); if (m.race) begin(m.race, true); else net.race = null; return fire('joined', { room: net.room, race: net.race }); }
     if (m.t === 'room') { room(m); if (m.state !== 'racing' && net.race) net.race = null; return; }
     if (m.t === 'start') { room(m.room); begin(m.race, false); fire('start', net.race); return fire('room', net.room); } // again: by now the race or the war is really on

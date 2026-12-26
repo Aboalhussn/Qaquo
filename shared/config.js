@@ -1,5 +1,6 @@
 // Room and race rules that may change. Client and server both read this.
 export const CFG = {
+  v: 2, // raise it when two versions of the game can no longer play in one room (2 = the war guns of 1.3); 1.2 and older send none
   maxPlayers: 6, laps: 3, lapChoices: [2, 3, 5],
   tickHz: 20, sendHz: 20,
   countdownMs: 6000,       // from "start" to the green light

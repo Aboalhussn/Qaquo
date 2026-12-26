@@ -7,7 +7,7 @@ export class Bot {
   open(first) {
     return new Promise((ok, bad) => {
       const ws = this.ws = new WebSocket(this.url); ws.binaryType = 'arraybuffer';
-      ws.on('open', () => { ws.send(JSON.stringify({ name: this.name, token: this.token, ...first })); this.ping = setInterval(() => ws.readyState === 1 && ws.send('{"t":"ping","c":1}'), 200); });
+      ws.on('open', () => { ws.send(JSON.stringify({ v: 2, name: this.name, token: this.token, v: 2, ...first })); this.ping = setInterval(() => ws.readyState === 1 && ws.send('{"t":"ping","c":1}'), 200); });
       ws.on('error', bad); ws.on('close', c => { this.closed = c; clearInterval(this.loop); clearInterval(this.ping); });
       ws.on('message', (d, bin) => {
         if (bin) { this.snaps++; this.last = readSnap(d); return; }
