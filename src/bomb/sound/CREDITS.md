@@ -26,7 +26,20 @@ Steps and landings (ShoeConcrete), clothes, punches, swooshes, toon boings, cloc
 | push | Air Woosh Move (`airmove`) | Almitory | opengameart.org/content/air-woosh-move |
 | push, spring, shake, fall | 100 CC0 SFX, 100 CC0 SFX #2, 100 CC0 wood and metal SFX (`rb_*`) | rubberduck | github.com/lavenderdotpet/CC0-Public-Domain-Sounds |
 | win | party crackers (`cracker*`) | code4fukui | github.com/code4fukui/sound-cc0 |
-| smoke, climb, pad | Impact Sounds (`kn_*`) | Kenney | github.com/lavenderdotpet/CC0-Public-Domain-Sounds |
+| smoke, climb (also played as pushed), pad | Impact Sounds (`kn_*`) | Kenney | github.com/lavenderdotpet/CC0-Public-Domain-Sounds |
+
+## Not confirmed to be recordings of a real thing
+
+Ready-made files of the packs above, but neither the pack nor the file says how they were made; some may come from a synthesizer or a sampler. Kept as they are until somebody chooses others.
+
+| Part | What is unclear |
+|---|---|
+| star | bell tree (`oc_UIMisc_BelltreeUp`) and the pop under it (`oc_UIClick_CasualPopsConfirm`) |
+| win | mallet tune (`oc_MUSCStngr_VictoryMallet`) |
+| lose | mallet tune (`oc_MUSCStngr_LossMallet`) |
+| spring | cartoon boing (`oc_TOONBoing_BounceCartoony_OS_03`) and `rb_spring_02` |
+| pad | cartoon boing (`oc_TOONBoing_BounceCartoony_OS_01`) |
+| pop | no part of its own: the click `oc_UIClick_CasualPopsConfirm`, mixed quietly into star and pass |
 
 The files named opengameart.org were fetched from the copies at github.com/zuujis-cc0 (opengameart-sound-effect to -12), which list author, licence and source page for each.
 
