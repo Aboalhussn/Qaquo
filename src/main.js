@@ -70,7 +70,7 @@ async function build() {
   await loading.step(0.75, T('نبني الجزيرة'), 6000); world = await createWorld(scene, { quality, renderer });
   await loading.step(0.95, T('نجهّز السيارات'), 2500); const { createRaceMode } = await import('./race/index.js');
   tracks = createTracks({ scene, renderer, quality, island: world });
-  race = await createRaceMode({ look: () => wallet.look, renderer, scene, camera, world, tracks, quality, net, onQuit: quitRace, onDraw: id => announce('race', id), onStart: () => { prizes.hide(); queueMicrotask(curtain); }, onOver: prizes.race, onLoad: on => loading.busy(on ? T('نجهّز الحلبة') : null) });
+  race = await createRaceMode({ look: () => wallet.look, renderer, scene, camera, world, tracks, quality, net, onQuit: quitRace, onDraw: id => announce('race', id), onStart: () => { prizes.hide(); queueMicrotask(curtain); }, onOver: (r, ids, sec) => prizes.race(r, ids, sec, where === 'couch'), onLoad: on => loading.busy(on ? T('نجهّز الحلبة') : null) });
   couch = await createCouch({ race, onOpen: joined => up && where === 'front' && !net.room && go('couch', joined), onClose: () => go('front') }); tour = createTour({ stage, world, quality });
   lobby.shop(() => openShop()); const news = () => lobby.news(unseenCount(wallet)); news(); wallet.on(news);
   if (phone) lobby.qr(openScan); else if (couch) lobby.qr(() => go('couch')); // on a friend's phone the same page asks for the four digits, when a computer serves it
