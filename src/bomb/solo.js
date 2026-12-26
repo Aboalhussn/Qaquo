@@ -28,7 +28,7 @@ export function createBombSolo({ name = T('إنت'), char = 0, look = null, yard
     leave() { stop(); match = null; net.race = net.last = null; net.room.state = 'lobby'; fire('left'); }, backToLobby() { net.leave(); }, end() { if (match && net.raceTime() > 0) match.whistle(); }, close() { stop(); }, resume: () => false, get match() { return match; }, // for the staged pictures and tests
     set(o) { if (Number.isInteger(o.char)) player.char = o.char; }, config() {}, emit() {},
     send(c) { if (!match || !net.race || match.over) return; const t = net.raceTime(); if (t < 0) return; match.now = t; const f = match.move(ME, { ...c, t }); if (f) fire('fix', { t: 'fix', ...f }); },
-    bomb: { pass(to) { ask({ k: 'pass', to, t: net.raceTime() }); }, throw(yaw, pitch) { ask({ k: 'throw', yaw, pitch }); }, use() { ask({ k: 'use' }); } },
+    bomb: { pass(to) { ask({ k: 'pass', to, at: net.raceTime() }); }, throw(yaw, pitch) { ask({ k: 'throw', yaw, pitch }); }, use() { ask({ k: 'use' }); } },
     // The others between their last two steps, like the smoothed friends of an online room
     cars() {
       const out = [], t = net.raceTime(); if (!match || !net.race) return out;
@@ -47,7 +47,7 @@ export function createBombSolo({ name = T('إنت'), char = 0, look = null, yard
   function look2() { const cars = match.cars(), t = match.now; net.last = { race: no, t, cars }; for (const c of cars) if (c.id !== ME) { const m = seen.get(c.id), q = { ...c, t }; seen.set(c.id, { was: m ? m.now : q, now: q }); } for (const id of seen.keys()) if (!cars.some(c => c.id === id)) seen.delete(id); }
   function tick() {
     if (!match || !net.race || held) return; const t = net.raceTime(); match.tick(t); look2(); if (match.over && !done) done = t + RULES.endShowMs; if (!done || t < done) return;
-    stop(); const list = match.results(); net.lastWar = { kind: 'bomb', level }; if (match.lost?.length && level < LEVELS.length) onLevel(++level); player.racing = false; flush(); match = null; net.race = null; net.room.state = 'results'; fire('results', list); fire('room', net.room);
+    stop(); const list = match.results(); net.lastWar = { kind: 'bomb', level }; if (match.lost?.length && level < LEVELS.length) onLevel(++level); net.room.level = level; player.racing = false; flush(); match = null; net.race = null; net.room.state = 'results'; fire('results', list); fire('room', net.room);
   }
   return net;
 }

@@ -21,7 +21,7 @@ import { createCouch } from './couch/index.js';
 import { keepInk } from './paint/backlog.js';
 
 const net = createNet(), lobby = createLobby(net, { phone, onSolo: (name, mode) => { myName = name; go('solo', mode); }, onNames: () => music.names() }); createResults(net); keepInk(net); lobby.visible(false);
-const menu = createSoloMenu({ onRace: o => { go('race'); race.solo(o.kart, o.laps, o.track, o.bots); }, onWar: o => soloWar(o), onPaint: o => soloWar(o, 'paint'), onBack: () => go('front') });
+const menu = createSoloMenu({ onRace: o => { go('race'); race.solo(o.kart, o.laps, o.track, o.bots); }, onWar: o => soloWar(o), onPaint: o => soloWar(o, 'paint'), onBomb: o => soloWar(o, 'bomb'), onBack: () => go('front') });
 const music = createMusic({ front: lobby.root, solo: menu.root });
 let stage = null, myName = '', where = 'front', world = null, tracks = null, race = null, raceDone = false, war = null, warNet = null, warKind = '', warNo = 0, warResults = null, up = false, couch = null, tour = null;
 let scanning = false; const cover = () => { if (stage) stage.covered = scanning || (up && (where === 'solo' || (where === 'front' && !!net.room && !online() && net.room.state !== 'results'))); }; // the pages for playing alone and the room hide the whole picture
@@ -29,26 +29,26 @@ let scanning = false; const cover = () => { if (stage) stage.covered = scanning 
 // Only in the app: this phone as a joystick for the race on the computer. Its code comes when the button is pressed.
 let scan = null; const openScan = async () => { try { scan ||= (await import('./app/scan.js')).createScan({ phone, onChange: on => { scanning = on; cover(); } }); if (where === 'front' && !net.room) scan.open(); } catch (e) { console.warn(e); lobby.error(T('صار خطأ. سد اللعبة وافتحها وجرّب مرة ثانية.')); } };
 
-// where: front (the start menu, room) | solo (the pages with the choices for playing alone) | race (alone) | war (a war or a paint match alone) | couch (phones are the joysticks). Online matches start on top of 'front' by themselves.
+// where: front (the start menu, room) | solo (the pages with the choices for playing alone) | race (alone) | war (a war, a paint match or a round with the bomb alone) | couch (phones are the joysticks). Online matches start on top of 'front' by themselves.
 function go(to, mode, page) {
   const was = where; where = to; if (to !== 'front') tour?.stop(); if (was === 'couch' && to !== 'couch') couch.show(false); if (to !== 'war') endSoloWar(); if (to !== 'race') { race?.stop(); race?.hud.show('none', {}); }
   if (to === 'solo') menu.show(mode, page); else menu.hide(); if (to === 'couch') couch.show(true, mode); curtain();
 }
-const onFoot = k => k === 'war' || k === 'paint'; // these two share one place: `war` is the client of either
+const onFoot = k => k === 'war' || k === 'paint' || k === 'bomb'; // these share one place: `war` is the client of any of them
 const online = () => (net.race && net.room?.state === 'racing' ? net.race.kind || 'race' : null);
 const curtain = () => { couch?.front(up && where === 'front' && !net.room); lobby.visible(up && where === 'front' && !(online() && (onFoot(net.race.kind) || race?.online)) && net.room?.state !== 'results'); cover(); };
 // Leaving a race alone goes back to its choices: to the rules, or to the cars when it was over.
 const quitRace = () => (lobby.asking ? 0 /* 'stay' must find the race still on */ : where !== 'race' ? go('front') : go('solo', 'race', raceDone ? 1 : 0));
 
-// The war or paint client for this net: the room's, or a match alone. True when it is ready and still wanted.
+// The war, paint or bomb client for this net: the room's, or a match alone. True when it is ready and still wanted.
 async function startWar(n, kind = 'war') {
   const no = ++warNo; tour?.stop(); tracks.home(); war?.dispose(); war = null; warNet = n; warKind = kind; loading.busy(T('نجهّز الساحة'));
-  try { const create = kind === 'paint' ? (await import('./paint/index.js')).createPaint : (await import('./battle/index.js')).createBattle; if (no !== warNo) return false; war = create({ scene: stage.scene, camera: stage.camera, renderer: stage.renderer, world, net: n, quality, busy: t => loading.busy(t) }); await war.ready; }
+  try { const create = kind === 'bomb' ? (await import('./bomb/index.js')).createBomb : kind === 'paint' ? (await import('./paint/index.js')).createPaint : (await import('./battle/index.js')).createBattle; if (no !== warNo) return false; war = create({ scene: stage.scene, camera: stage.camera, renderer: stage.renderer, world, net: n, quality, busy: t => loading.busy(t) }); await war.ready; }
   catch (e) { if (no === warNo) { war?.dispose(); war = warNet = null; loading.fail('load', e); } return false; }
   if (no !== warNo) return false; loading.busy(null); return true;
 }
 async function soloWar(o, kind = 'war') {
-  go('war'); loading.busy(T('نجهّز الساحة')); let solo; try { solo = kind === 'paint' ? (await import('./paint/solo.js')).createPaintSolo : (await import('./battle/solo.js')).createSolo; } catch (e) { return loading.fail('load', e); } if (where !== 'war') return;
+  go('war'); loading.busy(T('نجهّز الساحة')); let solo; try { solo = kind === 'bomb' ? (await import('./bomb/solo.js')).createBombSolo : kind === 'paint' ? (await import('./paint/solo.js')).createPaintSolo : (await import('./battle/solo.js')).createSolo; } catch (e) { return loading.fail('load', e); } if (where !== 'war') return;
   const n = solo({ name: myName, ...o }), hold = n.pause; warResults = createResults(n); n.on('left', () => go('solo', kind));
   n.pause = on => hold(on || !!document.querySelector('.wb-play:not([hidden])')); // the countdown waits behind "press to play"
   if (!await startWar(n, kind)) return; n.on('start', r => { if (n.room.drawn) announce(kind, r[PLACE_KEY[kind]]); }); n.on('start', () => war?.input.play()); /* the press on start or rematch also takes the mouse, when the browser still counts it */ n.start();

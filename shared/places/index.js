@@ -14,4 +14,4 @@ export const placeOf = (kind, id) => PLACES[kind].find(p => p.id === id) || PLAC
 export const RANDOM = { id: 'random', name: 'اختيار عشوائي', line: 'كل مرة مكان يختلف' };
 export const isChoice = (kind, id) => id === RANDOM.id || isPlace(kind, id);
 export const choiceOf = (kind, id) => (id === RANDOM.id ? RANDOM : placeOf(kind, id)); // what to show for it
-export const drawPlace = (kind, id, last = null, random = Math.random) => { if (id !== RANDOM.id) return placeOf(kind, id).id; const l = PLACES[kind].filter(p => p.id !== last); return l[Math.floor(random() * l.length)].id; }; // never the one just played
+export const drawPlace = (kind, id, last = null, random = Math.random) => { if (id !== RANDOM.id) return placeOf(kind, id).id; const l = PLACES[kind].filter((p, i, all) => p.id !== last || all.length < 2); return l[Math.floor(random() * l.length)].id; }; // never the one just played, unless it is the only one

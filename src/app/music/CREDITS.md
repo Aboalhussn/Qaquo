@@ -16,3 +16,5 @@ All tracks are by real musicians and free to share. Changes made here: re-encode
 
 - CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/
 - CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+The bomb mode plays war-1, race-2 and war-2 again.

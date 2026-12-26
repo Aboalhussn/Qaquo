@@ -25,9 +25,10 @@ function floorAt(c, x, z, y, sh, foot = 0.12, lift = BODY.step) {
   fl.y = 0; fl.box = null; const l = near(c, x, z); for (let k = 0; k < l.length; k++) { const b = l[k]; if (gone(b, sh)) continue; const m = meet(b, x, z); if (m.d < foot && m.y > fl.y && m.y <= y + lift) { fl.y = m.y; fl.box = b; } } return fl.y;
 }
 function free(c, x, y, z, h, sh, r = R - SKIN) { const l = near(c, x, z); for (let k = 0; k < l.length; k++) { const b = l[k]; if (gone(b, sh)) continue; const m = meet(b, x, z); if (m.d < r && m.y > y + BODY.step && under(b, m.y) < y + h) return false; } return true; }
+function room(c, x, y, z, h, sh) { let d = R; for (const b of near(c, x, z)) { if (gone(b, sh)) continue; const m = meet(b, x, z); if (m.d < d && m.y > y + BODY.step && under(b, m.y) < y + h) d = m.d; } return d; } // how far the nearest wall is, at most R
 export const floorOf = (yard, x, z, y, sh = null) => floorAt(ctxOf(yard), x, z, y, sh);
 export function standAt(yard, x, z, y, sh = null) { if (Math.hypot(x, z) > (sh ? sh.r : yard.r) - R) return null; const c = ctxOf(yard), f = floorAt(c, x, z, y, sh); return free(c, x, f, z, BODY.height, sh) ? f : null; }
-export const isFree = (yard, x, y, z, h = BODY.height, sh = null) => free(ctxOf(yard), x, y, z, h, sh);
+export const isFree = (yard, x, y, z, h = BODY.height, sh = null, r = R - SKIN) => free(ctxOf(yard), x, y, z, h, sh, r);
 export const headRoom = (yard, w, sh = null) => free(ctxOf(yard), w.x, w.y, w.z, BODY.height, sh);
 
 export const newRunner = (s = {}) => ({ x: s.x || 0, y: s.y || 0, z: s.z || 0, vx: 0, vy: 0, vz: 0, yaw: s.yaw || 0, pitch: 0, ground: true, low: false, flags: 0, slide: 0, slideAt: 9, boostAt: 9, air: 0, buf: 0, held: false, slideBuf: 0, climb: null, left: 0, thrown: 0, land: 0 });
@@ -84,7 +85,7 @@ function tick(w, input, c, yard, sh) {
   // catching an edge: in the air, or on the ground with a press of the jump button
   if (go > 0.3 && mz > -0.1 && !w.ground && w.vy < 5.5) { const e = edge(w, c, ux / go, uz / go, sh); if (e) { const up = e.y - w.y; w.climb = { x0: w.x, y0: w.y, z0: w.z, x: e.x, y: e.y, z: e.z, t: 0, d: BODY.climb + BODY.climbPer * up, up }; w.slide = 0; w.vx = w.vz = w.vy = 0; return flags(w); } }
   // one step
-  const ox = w.x, oz = w.z; P.x = ox + w.vx * h; P.z = oz + w.vz * h; const fits = resolve(w, c, w.y, tall, lim, sh); let x = P.x, z = P.z; if (!fits && !free(c, x, w.y, z, tall, sh)) { x = ox; z = oz; w.vx = w.vz = 0; if (Math.hypot(x, z) > lim) { const k = lim / Math.hypot(x, z); x *= k; z *= k; } }
+  const ox = w.x, oz = w.z; P.x = ox + w.vx * h; P.z = oz + w.vz * h; const fits = resolve(w, c, w.y, tall, lim, sh); let x = P.x, z = P.z; if (!fits && !free(c, x, w.y, z, tall, sh)) { x = ox; z = oz; w.vx = w.vz = 0; if (go > 0.1 && !free(c, ox, w.y, oz, tall, sh)) { const tx = ox + ux * 2 * h, tz = oz + uz * 2 * h; if (room(c, tx, w.y, tz, tall, sh) >= room(c, ox, w.y, oz, tall, sh) - 1e-4) { x = tx; z = tz; } } /* fell into a gap too narrow for a body: squeeze along it */ if (Math.hypot(x, z) > lim) { const k = lim / Math.hypot(x, z); x *= k; z *= k; } }
   let y = w.y + w.vy * h; const f = floorAt(c, x, z, w.y, sh);
   if (w.ground) { if (w.y - f <= 0.45) y = f; else { w.ground = false; w.air = 0; w.vy = 0; y = w.y; } }
   else {

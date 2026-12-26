@@ -2,12 +2,13 @@
 // fades in, and each visit starts with another one. Quiet under the effects.
 //   const music = createMusic({ tracks, front, solo });   front, solo = the roots of those screens, they get the buttons
 //   music.follow({ race, war, warNet })   every frame, finds out by itself what should play
-//   music.play('menu' | 'race' | 'war' | null), duck(bool) quieter, rate(1.06) faster, mute(bool), dispose()
+//   music.play('menu' | 'race' | 'war' | 'bomb' | null), duck(bool) quieter, rate(1.06) faster, mute(bool), dispose()
 // The switch is settings.music, saved with the war's own settings; settings.mute silences everything, music too.
 // A track is loaded shortly before it is needed, and dropped after the change: a minute of music is 15 MB or more in memory.
 import { T } from '../lang/index.js';
 import { saveSettings, settings } from '../battle/input.js';
 import { TRACKS } from './tracks.js';
+import { MODE_NAME } from '../../shared/bomb/cast.js';
 import './music.css';
 
 const LEVEL = 0.35, DUCK = 0.35, FADE = 0.25, GONE = 1300, // FADE is a time constant: about a second until it cannot be heard
@@ -85,7 +86,7 @@ export function createMusic({ tracks = TRACKS, front = null, solo = null } = {})
   // ---- the buttons, and the window with the names
   const has = hasMusic(tracks), buttons = [], button = () => { const b = el('button', { type: 'button', className: 'mu-b', innerHTML: NOTE, onclick: () => setMusic(!musicOn()) }); buttons.push(b); return b; };
   let was = null, seen = null; const paint = () => { const v = musicOn(); if (v === shown) return; shown = v; for (const b of buttons) { b.setAttribute('aria-label', LABEL[v]); b.title = LABEL[v]; b.classList.toggle('off', !v); } };
-  const names = has ? [...credits(tracks), T('أصوات المسدس والقناص\nRed Eclipse Team, Q009\nCC BY-SA 4.0\nقصّيناها وساوينا علوها\nhttps://github.com/redeclipse/sounds'), T('أصوات باقي الأسلحة\nThe Free Firearm Sound Library\nCC0'), T('محرك صقر\nCar Engine Loop - Iwan Gabovitch (qubodup)\nCC BY-SA 3.0\nقصّيناه وساوينا علوه\nhttps://creativecommons.org/licenses/by-sa/3.0/'), T('محرك طنطل وهونها، وتيربو رعد وصقر وهونها\nOculus Audio Pack 01 - Oculus VR, LLC\nCC BY 4.0\nقصّيناها وساوينا علوها\nhttps://creativecommons.org/licenses/by/4.0/'), T('درفت رعد وشوارب وطنطل\nCar Tire Squeal Skid Loop - Tom Haigh, Iwan Gabovitch (qubodup)\nCC BY 3.0\nقصّيناه وساوينا علوه\nhttps://creativecommons.org/licenses/by/3.0/'), T('باقي أصوات السيارات\nKenney, Landeplage, Nic3_one, Marianne Gagnon\nCC0'), T('الخط والمكتبة\nCairo: SIL Open Font License 1.1\nthree.js: MIT')] : []; // the weapon and car sounds are named here too
+  const names = has ? [...credits(tracks), T('أصوات المسدس والقناص\nRed Eclipse Team, Q009\nCC BY-SA 4.0\nقصّيناها وساوينا علوها\nhttps://github.com/redeclipse/sounds'), T('أصوات باقي الأسلحة\nThe Free Firearm Sound Library\nCC0'), T('محرك صقر\nCar Engine Loop - Iwan Gabovitch (qubodup)\nCC BY-SA 3.0\nقصّيناه وساوينا علوه\nhttps://creativecommons.org/licenses/by-sa/3.0/'), T('محرك طنطل وهونها، وتيربو رعد وصقر وهونها\nOculus Audio Pack 01 - Oculus VR, LLC\nCC BY 4.0\nقصّيناها وساوينا علوها\nhttps://creativecommons.org/licenses/by/4.0/'), T('درفت رعد وشوارب وطنطل\nCar Tire Squeal Skid Loop - Tom Haigh, Iwan Gabovitch (qubodup)\nCC BY 3.0\nقصّيناه وساوينا علوه\nhttps://creativecommons.org/licenses/by/3.0/'), T('باقي أصوات السيارات\nKenney, Landeplage, Nic3_one, Marianne Gagnon\nCC0'), T('أصوات {}: الضربات والأقدام والأنغام\nOculus Audio Pack 01 - Oculus VR, LLC\nCC BY 4.0\nقصّيناها وخلطناها وساوينا علوها\nhttps://creativecommons.org/licenses/by/4.0/', T(MODE_NAME.name)), T('باقي أصوات {}\nBen Burnes, bart, BMacZero, AntumDeluge, rubberduck, Kenney, themightyglider, qubodup, code4fukui, Almitory, 0new4y\nCC0', T(MODE_NAME.name)), T('الخط والمكتبة\nCairo: SIL Open Font License 1.1\nthree.js: MIT')] : []; // the weapon and car sounds are named here too
   const shut = el('button', { type: 'button', className: 'big', textContent: T('رجوع'), onclick: () => close() }), dialog = el('div', { className: 'qq ask mu-ask', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-label': T('الموسيقى'), onclick: e => { if (e.target === dialog) close(); } },
     el('div', { className: 'card' }, el('h2', { textContent: T('الموسيقى والأصوات') }), el('ul', {}, ...names.map(s => el('li', {}, ...s.split('\n').map((l, i) => (/^https?:\/\/\S+$/.test(l) ? el('a', { href: l, target: '_blank', rel: 'noopener noreferrer', dir: 'ltr', textContent: l.replace(/^https?:\/\/(www\.)?/, '') }) : el(i ? 'span' : 'b', { dir: 'auto', textContent: l })))))), shut));
   let from = null; const open = () => { from = document.activeElement; dialog.hidden = false; shut.focus({ preventScroll: true }); seen = window.qaquoBack; if (seen) window.qaquoBack = () => { close(); return true; }; };
@@ -101,9 +102,10 @@ export function createMusic({ tracks = TRACKS, front = null, solo = null } = {})
     rate(x) { if (speed === x) return; if (ctx && cur) { cur.played = played(cur); cur.since = ctx.currentTime; } speed = x; if (cur) slide(cur.src.playbackRate, x, 0.4); },
     mute(b) { setMusic(!b); }, names: open, // the window with the names, from the settings
     follow({ race, war, warNet }) {
-      const fight = war?.state && warNet?.room?.state !== 'results', sim = !fight && race?.sim, st = sim ? sim.state : null, racing = st && st.phase !== 'finished', me = racing && st.karts.find(k => k.id === race.localId);
-      api.rate(me && st.phase === 'racing' && !me.finished && st.laps > 1 && me.lap >= st.laps - 1 ? 1.06 : 1); api.duck(fight ? war.input?.menu : racing && (race.hud.paused || race.paused));
-      api.play(fight ? 'war' : racing ? 'race' : 'menu'); const v = musicOn(); if (v !== was) { was = v; sync(); } // the war's menu and the race's sound button change the settings directly
+      const fight = war?.state && warNet?.room?.state !== 'results', sim = !fight && race?.sim, st = sim ? sim.state : null, racing = st && st.phase !== 'finished', bomb = fight && warNet?.race?.kind === 'bomb' && warNet.race, me = racing && st.karts.find(k => k.id === race.localId);
+      const left = bomb && !bomb.over ? bomb.boomAt - warNet.raceTime() : 1e9; // the bomb's last 20 seconds: a little faster in steps, up to 8 %
+      api.rate(bomb ? (left < 20000 && left > 0 ? 1 + Math.min(4, 1 + Math.floor((20000 - left) / 4000)) * 0.02 : 1) : me && st.phase === 'racing' && !me.finished && st.laps > 1 && me.lap >= st.laps - 1 ? 1.06 : 1); api.duck(fight ? war.input?.menu : racing && (race.hud.paused || race.paused));
+      api.play(bomb ? 'bomb' : fight ? 'war' : racing ? 'race' : 'menu'); const v = musicOn(); if (v !== was) { was = v; sync(); } // the war's menu and the race's sound button change the settings directly
       turn();
     },
     get now() { return { want, playing: cur?.name ?? null, track: cur?.i ?? null, left: cur ? (cur.len - played(cur)) / speed : null, ready: ready?.i ?? null, loading: job?.name ?? null, fading: old.size, state: ctx?.state ?? 'none', low, speed }; }, get ctx() { return ctx; }, get bus() { return bus; },

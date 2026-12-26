@@ -10,4 +10,4 @@ export const TOYS = [
 ];
 export const okToy = c => Number.isInteger(c) && c >= 0 && c < TOYS.length;
 // The name of the mode, for every screen. One place only.
-export const MODE_NAME = { name: 'القنبلة', line: 'خلّصها من إيدك قبل الدقيقة' };
+export const MODE_NAME = { name: 'الفتيلة', line: 'خلّصها من إيدك قبل الدقيقة' };

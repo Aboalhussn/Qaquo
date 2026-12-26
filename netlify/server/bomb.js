@@ -29,22 +29,24 @@ export class BombMatch {
     return this.put({ id, name: this.pick(names), color: colors[0] ?? id % 6, char: chars.length ? this.pick(chars) : id % TOYS.length, brain: createBot(id, this.yard, this.rules.skill, (this.random() * 1e9) | 0) });
   }
   join(o) { // a friend who comes late plays when the bomb is not out yet, or watches till the next round
-    const p = this.put(o); if (this.now > RULES.countMs) p.watch = p.out = true; this.send({ k: 'spawn', ...this.state(p) }); return p;
+    if (!this.lit && this.players.size >= Math.max(this.fill, 2)) { const bot = [...this.players.values()].findLast(p => p.bot); if (bot) this.remove(bot.id); } // a computer player gives them its place
+    const p = this.put(o); if (this.lit) p.watch = p.out = true; this.send({ k: 'spawn', ...this.state(p) }); return p;
   }
-  put({ id, name = '', color = 0, char = 0, look = null, brain = null }) {
+  put({ id, name = '', color = 0, char: other = 0, bchar: char = other, look = null, brain = null }) { // bchar: who a friend in a room is in this mode
     let s = null, best = -1; for (const o of this.yard.spawns) { let d = 50; for (const q of this.players.values()) d = Math.min(d, Math.hypot(q.x - o.x, q.z - o.z)); d += this.random() * 3; if (d > best) { best = d; s = o; } }
     const p = { id, name, color, char, look, bot: !!brain, brain, spawn: { x: s.x, y: s.y, z: s.z, yaw: s.yaw }, x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, flags: 0, t: -1e9, slack: 1.5, airAt: 0, fixAt: -1e9, hold: this.now, online: true, offAt: 0, out: false, watch: false, stunTill: -1e9, stars: 0, passes: 0, held: 0, item: 0, spot: { x: s.x, y: s.y, z: s.z }, hist: [[this.now, s.x, s.y, s.z]], w: brain ? newRunner(s) : null };
     this.players.set(id, p); return p;
   }
-  remove(id) { const p = this.players.get(id); if (!p) return; this.players.delete(id); this.send({ k: 'gone', id }); for (const b of this.bombs) if (b.id === id) this.rehome(b, 'left'); }
+  remove(id) { const p = this.players.get(id); if (!p) return; this.players.delete(id); this.send({ k: 'gone', id }); for (const b of [...this.bombs]) if (b.id === id) this.rehome(b, 'left'); if (this.lit && !this.two) this.finish([]); }
+  get two() { let n = 0; for (const p of this.players.values()) if (this.playing(p)) n++; return n > 1; } // one alone has nobody to hand it to
   online(id, on) { const p = this.players.get(id); if (!p || p.online === on) return; p.online = on; if (!on) p.offAt = this.now; else { p.t = -1e9; p.hold = this.now; } }
   playing(p) { return !p.watch && !p.out; }
   bombOf(id) { return this.bombs.find(b => b.id === id) || null; }
   // ---- the bombs
   light() { // the count is over: a bomb in somebody's hand
+    this.lit = true; if (!this.two) return this.finish([]);
     const all = [...this.players.values()].filter(p => this.playing(p) && p.online), n = Math.min(bombsFor(this.level, all.length), Math.max(1, all.length - 1));
     for (let i = 0; i < n && all.length; i++) { const p = all.splice(Math.floor(this.random() * all.length) % all.length, 1)[0]; this.bombs.push({ n: i, id: p.id, from: -1, guardTill: 0, fly: null, restTill: 0 }); this.send({ k: 'bomb', n: i, id: p.id, boomAt: this.boomAt }); }
-    this.lit = true;
   }
   // The holder went away: somebody else has it now, with some time left to do something about it
   rehome(b, why) {
@@ -106,16 +108,17 @@ export class BombMatch {
     const p = this.players.get(id), t = this.now; if (!p || p.bot || p.watch) return null; const at = Math.min(u.t, t + 250); if (!(at > p.t) || at < 0 || !num(u.x) || !num(u.y) || !num(u.z)) return null;
     if (p.out) return null; const dt = Math.min(1200, p.t < 0 ? 100 : at - p.t) / 1000, d = Math.hypot(u.x - p.x, u.z - p.z), allow = p.slack + dt * FAST;
     if (p.hold !== null) { if (d > 3 + FAST * Math.max(0, t - p.hold) / 1000) return t - p.hold > 700 ? this.fix(p) : null; p.hold = null; }
-    const sh = this.shape(), lim = (sh ? sh.r + 1.5 : this.yard.r) + 0.05; if (d > allow || u.y - p.y > 1.6 + dt * 15 || u.y < -0.5 || Math.hypot(u.x, u.z) > lim || !isFree(this.yard, u.x, u.y + 0.12, u.z, BODY.low - 0.2, sh)) return this.fix(p);
+    const up = !!(u.flags & BF.CLIMB), leg = Math.min(0.5, 0.12 + Math.max(0, p.y - u.y) / 2); // who falls fast past an edge, or climbs in a corner, touches it for a moment
+    const sh = this.shape(), lim = (sh ? sh.r + 1.5 : this.yard.r) + 0.05; if (d > allow || u.y - p.y > 1.6 + dt * 15 || u.y < -0.5 || Math.hypot(u.x, u.z) > lim || !isFree(this.yard, u.x, u.y + leg, u.z, up ? 0.3 : BODY.low - 0.08 - leg, sh, up ? BODY.radius * 0.5 : undefined)) return this.fix(p);
     const stands = u.y - floorOf(this.yard, u.x, u.z, u.y, sh) < 0.35 || !!(u.flags & BF.CLIMB); if (stands || u.y < p.y - 0.2) p.airAt = 0; else p.airAt ||= t || 1; if (p.airAt && t - p.airAt > 2600) return this.fix(p); // nobody hangs in the air
     p.slack = clamp(allow - d, 0, 2.5); p.yaw = u.h || 0; p.pitch = u.v || 0; p.flags = u.flags & 15; p.t = at; this.went(p, u.x, u.y, u.z); return null;
   }
   went(p, x, y, z) { p.x = x; p.y = y; p.z = z; const t = this.now; p.hist.push([t, x, y, z]); while (p.hist.length > 2 && p.hist[1][0] < t - SEEN - 100) p.hist.shift(); this.pickups(p); }
   fix(p) { const t = this.now; p.hold = t; if (t - p.fixAt < 250) return null; p.fixAt = t; p.slack = 1.5; p.fixes = (p.fixes || 0) + 1; return { x: p.x, y: p.y, z: p.z, h: p.yaw }; }
-  // ---- what a client asks for: { k: 'pass', to, t } (a tap on somebody near), { k: 'throw', yaw, pitch, t }, { k: 'use' }. Anything odd is ignored.
+  // ---- what a client asks for: { k: 'pass', to, at } (a tap on somebody near, at: the race time of the tap), { k: 'throw', yaw, pitch }, { k: 'use' }. Anything odd is ignored.
   ask(id, m) {
     const p = this.players.get(id); if (!p || !m || typeof m !== 'object' || this.over || !this.playing(p)) return; if (m.k === 'use') return this.use(p); if (!this.lit) return;
-    if (m.k === 'pass') { const q = this.players.get(m.to), late = num(m.t) && m.t <= this.boomAt - RULES.lockMs && this.now - m.t < LATE + 250 && this.now < this.boomAt; if (this.locked && !late) return this.no(p); if (q && this.can(p, q, 1.1, SEEN)) this.hand(p, q, 'tap'); else this.no(p); return; }
+    if (m.k === 'pass') { const q = this.players.get(m.to), late = Number.isFinite(m.at) && m.at <= this.boomAt - RULES.lockMs && this.now - m.at < LATE + 250 && this.now < this.boomAt; if (this.locked && !late) return this.no(p); if (q && this.can(p, q, 1.1, SEEN)) this.hand(p, q, 'tap'); else this.no(p); return; }
     if (m.k === 'throw' && num(m.yaw) && num(m.pitch)) this.throwBomb(p, m.yaw, m.pitch);
   }
   no(p) { this.send({ k: 'no', id: p.id }, p.id); } // too far, hidden or too late: the page takes its guess back

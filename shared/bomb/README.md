@@ -11,6 +11,8 @@ Metres, seconds unless a name ends in Ms, Y up. `yaw` 0 faces -Z: forward = (-si
 | `map.js`, `maps/<id>.js` | `getYard(id, layout)` -> `{ r, solids, pads, stars, boxes, spawns, podium, plan, layout }`. `solids[k] = plan.items[k]`'s numbers; `wave` 1..3 = when it falls at the end, 0 = never. `tilt/along/sign` = a ramp |
 | `learn.js` | keeps `net.race` up to date from the events |
 | `bots.js` | `createBot(id, yard, skill, seed).think(view, dt)` -> input + `{ pass: id }`, `{ throw: { yaw, pitch } }`, `{ use: true }`; `view` = `BombMatch.view()` |
+| `nav.js`, `nav/<id>-<layout>.js` | the ways of the computer players: `loadNav(yard)` -> Promise, `navOf(yard)`. Baked by `node scripts/bomb/nav.mjs [id]`: **run it after every change of a map or of BODY**, a test fails when the files are old. It also tells of stars nobody reaches and of gaps people get stuck in |
+| `../../scripts/bomb/duel.mjs` | plays many rounds and counts: `node scripts/bomb/duel.mjs 40 garage --level 3 --human 0.5 --still` |
 | `../../netlify/server/bomb.js` | `BombMatch`, the rules, the same code in a room and alone |
 | `../../src/bomb/solo.js` | `createBombSolo({ name, char, look, yard, bots, level, onLevel })`: looks like net, with `net.bomb` |
 
@@ -30,3 +32,6 @@ Last 20 s (`shrinkMs`): the outer pieces fall in three waves (each shakes for `w
 `net.on('results', list)`: `{ id, name, color, char, look, bot, pos, win, lost, away, stars, passes, held }`, winners first, all winners `pos` 1. `net.lastKind === 'bomb'`, `net.lastWar = { kind: 'bomb', level }`. This list is what the cup reads.
 
 People are the six toys of `cast.js` (`char` = id there), not the war mode's. `MODE_NAME` in the same file is the name of the mode, the only place it is written. `look` = skin of the shop for this person, or null: whatever builds a body or a hand takes `(char, look)` and reads its colours and pieces from one table per toy, so a skin can replace entries of it.
+
+## Sound (`src/bomb/sound.js`)
+`createSound()` -> `unlock() play(name, { x, y, z, vol, rate, heavy }) loop(name, { x, y, z, vol, rate }) -> { set(o), stop() } listener(x, y, z, yaw) mute(b) dispose() ready`. No place = my own, in the middle. `heavy: true` on `step`: a holder's feet, lower, louder, heard further. Names: `SOUNDS` and `RUNS` in the file. One file of recordings, packed by `scripts/bomb/pack-sounds.py`, credits in `src/bomb/sound/CREDITS.md`.
