@@ -43,6 +43,7 @@ export class Battle {
         if (q === p || q.out) continue; const d = Math.hypot(q.x - s.x, q.z - s.z);
         if (this.enemy(p, q)) far = Math.min(far, d); else mate = Math.max(mate, d); if (this.arena.own && this.enemy(p, q) && sees(this.arena, q.x, q.y + 1.55, q.z, s.x, s.y + 1.2, s.z)) seen = 22; if (d < 2) far -= 40;
       }
+      if (this.arena.own && far < 21) seen += (21 - far) * 3; // out of sight is no help right beside somebody
       const v = far - seen - mate * 0.15 + this.random() * 2; if (v > top) { top = v; best = s; }
     }
     return best;

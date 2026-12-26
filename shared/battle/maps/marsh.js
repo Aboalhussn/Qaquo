@@ -44,7 +44,7 @@ export default function marsh({ r }) {
     for (const [x, z, q] of [[24.2, -9.6, 1.5], [15.4, -17.6, 1.6], [-4.6, -19.6, 1.7], [-7.4, -13.2, 1.1], [21.6, 9.4, 1.2], [36.4, -10.6, 1.3], [-29.6, -28, 1.4], [2, -35.4, 1.5], [23.2, -33, 1.6], [-14.8, -31.2, 1.3]]) P.drum(x, z, q, BED - 0.2, 3.4, { t: 'reeds', noShade: true });
     // woven screens, taller than a person: whoever comes back stands behind one and leaves on either side
     for (const [x, z, w] of [[30.55, -18.5, 3.2], [-24.9, -20.9, 2.8]]) { const y = P.height(x, z); P.box(x, z, w, 0.2, y - 0.4, 2.5, { t: 'screen', rot: Math.atan2(x, z) }); }
-    P.spawn(33.2, 6).spawn(29.4, 13.4).spawn(32, -19.4).spawn(15.6, -33.2).spawn(6.4, -32.6).spawn(-26.2, -22);
+    P.spawn(33.2, 6, 0.2).spawn(29.4, 13.4).spawn(31.7, -19.1).spawn(15.6, -33.2, 1.4).spawn(6.4, -32.6).spawn(-26.2, -22);
     P.crate('ammo', 17.6, -8.6, HIGH).crate('ammo', 29.6, 6.6, 0).crate('health', 29, -17.2).crate('balloon', -22.4, -21.6);
   });
   P.crate('ammo', 0, 0, 0);
