@@ -21,7 +21,8 @@ export function P(g, color, o = {}) {
   const s = o.s ?? 1; g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(o.x || 0, o.y || 0, o.z || 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ')), Array.isArray(s) ? new THREE.Vector3(...s) : new THREE.Vector3(s, s, s)));
   g.morphAttributes = {}; return g;
 }
-export const merge = list => { const g = mergeGeometries(list); g.computeBoundingSphere(); return g; };
+// userData.parts remembers which vertices came from which part, so that a skin can dress every part by itself (skins/dress.js)
+export const merge = list => { const parts = []; let at = 0; for (const p of list) { const n = p.attributes.position.count; for (const [a, m] of p.userData.parts || [[0, n]]) parts.push([at + a, m]); at += n; } const g = mergeGeometries(list); g.userData.parts = parts; g.computeBoundingSphere(); return g; };
 export const tris = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
 // Box with soft cut edges: 44 triangles, normals of the big faces, so light rolls over the edge.
 export function chunk(w, h, d, c = 0.015) {
