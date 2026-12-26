@@ -49,23 +49,23 @@ export function face(M, H, { skin, iris = 0x5a3420, lash = 0x2a1a18, lashes = 0,
 }
 export function neck(M, skin, r = 0.056) { M.def = { w: (x, y) => [['chest', 1 - sm(1.27, 1.34, y) + 1e-4], ['head', sm(1.27, 1.36, y) + 1e-4]] }; M.shell(new Prof([[1.24, r * 1.25, r * 1.1, r * 1.2], [1.29, r, r, r], [1.33, r * 0.95, r * 0.95, r], [1.39, r, r, r]], { cz: 0.008 }), { ys: [1.24, 1.29, 1.33, 1.39], seg: 12, col: skin }); }
 // arm: r scale, sleeveTo = distance below the shoulder where the sleeve ends, cuff colour; skin below. Returns nothing.
-export function arms(M, { skin, cloth, r = 1, sleeve = 0.42, cuff, cuffW = 0.03, loose = 1.15, band = 'T', glove, handS = 1.2, stripe }) {
+export function arms(M, { skin, cloth, r = 1, sleeve = 0.42, cuff, cuffW = 0.03, loose = 1.15, band = 'T', glove, handS = 1.2, stripe, pat, cuffPat, bandG = 0.2, handPat }) {
   for (const [S, s] of SIDES) {
     const rows = [[0.054, 0.001], [0.046, 0.028], [0.027, 0.049], [0, 0.058], [-0.07, 0.056], [-0.15, 0.05], [-0.2, 0.047], [-0.23, 0.047], [-0.27, 0.047], [-0.33, 0.044], [-0.4, 0.036], [-0.45, 0.033]].map(([y, q]) => [SH[1] + y, q * r, q * r, q * r * 1.05]).reverse(), P = new Prof(rows, { n: 2.1, cx: s * SH[0] }), w = wArm(S);
     M.def = { w, limb: true };
     if (sleeve < 0.4) M.shell(P, { ys: [0.45, 0.4, 0.33, 0.27, 0.23, 0.18, Math.min(0.16, sleeve - 0.02)].map(d => SH[1] - d), seg: 10, col: skin, g: 0.3 });
     const ds = [0.42, 0.34, 0.265, 0.23, 0.195, 0.11, 0.03, -0.027, -0.046, -0.054].filter(d => d < sleeve - 0.012), top = [sleeve, ...ds];
-    M.shell(P, { ys: top.map(d => SH[1] - d), seg: 11, rim: false, off: (t, h, y) => { const d = SH[1] - y; return d < -0.04 ? 0 : (loose - 1) * 0.05 * sm(0.0, 0.13, d) + (d > 0.1 ? 0.0028 * Math.sin(h * 3 + d * 40) + 0.0032 * Math.sin(d * 75 + h) : 0); }, col: (q, k, h, t) => stripe && Math.cos(h - s * Math.PI / 2) > 0.8 ? stripe : cloth });
-    const cy = SH[1] - sleeve; if (cuff !== undefined) M.shell(P, { ys: [cy, cy + cuffW], rim: true, seg: 12, off: (loose - 1) * 0.05 + 0.007, inner: 0.0, col: cuff });
-    if (S === 'L' && band) M.shell(P, { ys: [SH[1] - 0.135, SH[1] - 0.12, SH[1] - 0.095, SH[1] - 0.08], rim: true, seg: 12, off: t => (loose - 1) * 0.05 + (t > 0.2 && t < 0.8 ? 0.0105 : 0.008), col: band, g: 0.2 });
-    hand(M, S, s, glove ? glove.col : skin, handS * (glove ? glove.s || 1 : 1), glove);
+    M.shell(P, { ys: top.map(d => SH[1] - d), seg: 11, rim: false, off: (t, h, y) => { const d = SH[1] - y; return d < -0.04 ? 0 : (loose - 1) * 0.05 * sm(0.0, 0.13, d) + (d > 0.1 ? 0.0028 * Math.sin(h * 3 + d * 40) + 0.0032 * Math.sin(d * 75 + h) : 0); }, col: (q, k, h, t) => stripe && Math.cos(h - s * Math.PI / 2) > 0.8 ? stripe : cloth, pat });
+    const cy = SH[1] - sleeve; if (cuff !== undefined) M.shell(P, { ys: [cy, cy + cuffW], rim: true, seg: 12, off: (loose - 1) * 0.05 + 0.007, inner: 0.0, col: cuff, pat: cuffPat });
+    if (S === 'L' && band) M.shell(P, { ys: [SH[1] - 0.135, SH[1] - 0.12, SH[1] - 0.095, SH[1] - 0.08], rim: true, seg: 12, off: t => (loose - 1) * 0.05 + (t > 0.2 && t < 0.8 ? 0.0105 : 0.008), col: band, g: bandG });
+    hand(M, S, s, glove ? glove.col : skin, handS * (glove ? glove.s || 1 : 1), glove, handPat);
   }
 }
 // a fist round a grip: fingers down (-Y), palm inward, thumb to the front (-Z)
 export const GRIP = [0.03, -0.075];
-function hand(M, S, s, c, k, glove) {
-  const m = T(s * SH[0], SH[1] - ELB - WR, 0, 0, 0, 0, [s * k, k, k]), o = { w: 'hand' + S, limb: true, m, col: c, g: glove ? 0.1 : 0.3 }; M.def = {};
-  M.ball(0.006, -0.042, 0, 0.0225, 0.052, 0.046, { ...o, seg: 10, rows: 6, n: 2.6 }); M.tube([[0, 0.015, 0], [0.002, -0.02, 0]], [0.031, 0.034], { ...o, seg: 9, up: [0, 0, 1] });
+function hand(M, S, s, c, k, glove, pat) {
+  const m = T(s * SH[0], SH[1] - ELB - WR, 0, 0, 0, 0, [s * k, k, k]), o = { w: 'hand' + S, limb: true, m, col: c, g: glove ? glove.g ?? 0.1 : 0.3 }; M.def = {};
+  M.ball(0.006, -0.042, 0, 0.0225, 0.052, 0.046, { ...o, seg: 10, rows: 6, n: 2.6, pat }); M.tube([[0, 0.015, 0], [0.002, -0.02, 0]], [0.031, 0.034], { ...o, seg: 9, up: [0, 0, 1] });
   const G = [-GRIP[0], GRIP[1]], N = M.low ? 1 : 4, tips = glove?.tips ?? c;
   for (let i = 0; i < N; i++) { const z = N === 1 ? 0 : -0.034 + i * 0.0228, R = 0.034 - (i === 3 ? 0.004 : 0), pts = [15, -50, -118, -190].map(a => [G[0] + Math.cos((a * Math.PI) / 180) * R, G[1] + Math.sin((a * Math.PI) / 180) * R * 0.95, z]), q = N === 1 ? 0.0145 : i === 3 ? 0.0118 : 0.0135; M.tube(pts, N === 1 ? 0.016 : [q, q * 1.12, q * 1.06, q * 0.85], { ...o, seg: 4, up: [0, 0, 1], ...(N === 1 ? { flat2: 2.7 } : {}), col: r => (r >= 2 ? tips : c) }); }
   M.tube([[0.004, -0.018, -0.03], [-0.008, -0.04, -0.052], [-0.028, -0.062, -0.056], [-0.05, -0.07, -0.05]], [0.016, 0.0175, 0.0155, 0.012], { ...o, seg: 7 });
@@ -73,24 +73,24 @@ function hand(M, S, s, c, k, glove) {
   if (glove?.pad && !M.low) M.ball(0.03, -0.045, 0, 0.007, 0.034, 0.034, { ...o, col: glove.pad, seg: 8, rows: 5, n: 3 });
 }
 // legs: cloth to `to` (height above ground), then skin/sock
-export function legs(M, { cloth, skin, r = 1, to = 0.1, flare = 1, cuff, sock, sockTo = 0, fold = 1, side, knee }) {
+export function legs(M, { cloth, skin, r = 1, to = 0.1, flare = 1, cuff, sock, sockTo = 0, fold = 1, side, knee, pat, sockPat, cuffPat, g }) {
   for (const [S, s] of SIDES) {
     const base = [[0.07, 0.046], [0.17, 0.052], [0.28, 0.066], [0.39, 0.061], [0.445, 0.062], [0.5, 0.066], [0.6, 0.079], [0.72, 0.089], [0.81, 0.082], [0.87, 0.04], [0.885, 0.001]], P = new Prof(base.map(([y, q]) => [y, q * r, q * r * 1.02, q * r * 1.06]), { n: 2.1, cx: s * HIP[0] }), w = wLeg(S), Lp = { w, part: 'x', limb: false }; M.def = Lp;
     if (to > 0.15) M.shell(P, { ys: [0.07, 0.12, 0.18, 0.27, 0.36, 0.41, 0.45, 0.49, 0.55].filter(y => y < to + 0.06), seg: 10, g: 0.3, col: (q, k, h, t) => (skin) });
-    if (sockTo) M.shell(P, { ys: [0.08, 0.14, 0.2, 0.28, 0.34, sockTo - 0.05, sockTo - 0.025, sockTo], rim: true, seg: 11, off: 0.006, col: q => (q === 5 ? 'T' : q === 6 ? sock : sock) });
+    if (sockTo) M.shell(P, { ys: [0.08, 0.14, 0.2, 0.28, 0.34, sockTo - 0.05, sockTo - 0.025, sockTo], rim: true, seg: 11, off: 0.006, col: q => (q === 5 ? 'T' : Array.isArray(sock) ? sock[s > 0 ? 0 : 1] : sock), pat: sockPat && { ...sockPat, only: q => q < 5 } });
     const ys = [to, ...base.map(b => b[0]).filter(y => y > to + 0.02)]; if (to < 0.15) ys.splice(1, 0, to + 0.015);
-    M.shell(P, { ys, seg: 13, off: (t, h, y) => (y > 0.86 ? 0 : 0.004 + (flare - 1) * 0.05 * sm(0.7, 0.2, y)) + fold * (0.004 * Math.sin(y * 60 + h * 2 + s) * sm(0.36, 0.12, y) + 0.0045 * Math.sin(y * 70 + Math.cos(h) * 2) * Math.exp(-(((y - 0.45) / 0.07) ** 2)) + 0.003 * Math.sin(h * 4 + y * 9)), col: (q, k, h) => side !== undefined && Math.cos(h - s * Math.PI / 2) > 0.82 ? side : cloth });
-    if (cuff !== undefined) M.shell(P, { ys: [to - 0.004, to + 0.036], rim: true, seg: 12, off: 0.011 + (flare - 1) * 0.05, col: cuff });
+    M.shell(P, { ys, seg: 13, off: (t, h, y) => (y > 0.86 ? 0 : 0.004 + (flare - 1) * 0.05 * sm(0.7, 0.2, y)) + fold * (0.004 * Math.sin(y * 60 + h * 2 + s) * sm(0.36, 0.12, y) + 0.0045 * Math.sin(y * 70 + Math.cos(h) * 2) * Math.exp(-(((y - 0.45) / 0.07) ** 2)) + 0.003 * Math.sin(h * 4 + y * 9)), col: (q, k, h) => side !== undefined && Math.cos(h - s * Math.PI / 2) > 0.82 ? side : cloth, pat, g });
+    if (cuff !== undefined) M.shell(P, { ys: [to - 0.004, to + 0.036], rim: true, seg: 12, off: 0.011 + (flare - 1) * 0.05, col: cuff, pat: cuffPat });
     if (knee) M.spot(P, 0, 0.45, 0.042, 0.045, { col: knee, off: 0.019, seg: 10 });
   }
 }
 // shoe pointing -Z. style: col, sole, toe, lace, high (ankle height), len
-export function shoes(M, { col, sole = 0xfff6e6, toe, lace = 0xffffff, high = 0.12, accent, k = 1, tread }) {
+export function shoes(M, { col, sole = 0xfff6e6, toe, lace = 0xffffff, high = 0.12, accent, k = 1, tread, g = 0.35 }) {
   for (const [S, s] of SIDES) {
     const m = T(s * HIP[0], 0, 0, 0, -s * 0.1, 0, [s * k, 1, k]); M.def = { w: 'foot' + S, part: 'x', m };
     // side view rows from heel to toe: z, half width, bottom, top
     const Z = [[0.078, 0.001, 0.05, 0.06], [0.074, 0.03, 0.026, high * 0.86], [0.045, 0.044, 0.024, high], [-0.04, 0.05, 0.024, high * 0.8], [-0.085, 0.057, 0.024, 0.082], [-0.13, 0.06, 0.024, 0.073], [-0.178, 0.047, 0.024, 0.06], [-0.2, 0.001, 0.034, 0.042]], S2 = M.seg(12);
-    M.grid(Z.length, S2, (r, q) => { const [z, w, b, t] = Z[r], h = (q / S2) * Math.PI * 2, c = Math.cos(h), y = (b + t) / 2 + ((t - b) / 2) * Math.sign(c) * Math.pow(Math.abs(c), 0.85), nar = c > 0 ? 1 - 0.32 * c * c * (z > -0.1 ? 1 : 0.4) : 1; return [w * nar * Math.sign(Math.sin(h)) * Math.pow(Math.abs(Math.sin(h)), 0.8), y, z]; }, { wrap: true, g: 0.35, col: (r, q) => { const h = Math.abs((((q + 0.5) / S2) * 2 + 1) % 2 - 1) ; return r >= 5 && toe !== undefined ? toe : accent !== undefined && r === 2 && h > 0.25 && h < 0.75 ? accent : r === 0 && accent !== undefined ? accent : col; } });
+    M.grid(Z.length, S2, (r, q) => { const [z, w, b, t] = Z[r], h = (q / S2) * Math.PI * 2, c = Math.cos(h), y = (b + t) / 2 + ((t - b) / 2) * Math.sign(c) * Math.pow(Math.abs(c), 0.85), nar = c > 0 ? 1 - 0.32 * c * c * (z > -0.1 ? 1 : 0.4) : 1; return [w * nar * Math.sign(Math.sin(h)) * Math.pow(Math.abs(Math.sin(h)), 0.8), y, z]; }, { wrap: true, g, col: (r, q) => { const h = Math.abs((((q + 0.5) / S2) * 2 + 1) % 2 - 1) ; return r >= 5 && toe !== undefined ? toe : accent !== undefined && r === 2 && h > 0.25 && h < 0.75 ? accent : r === 0 && accent !== undefined ? accent : col; } });
     const O = 15, out = q => { const h = (q / M.seg(O)) * Math.PI * 2, c = Math.cos(h), z = c > 0 ? 0.088 * c : 0.212 * c, w = z < -0.02 ? 0.068 : 0.056; return [w * Math.sign(Math.sin(h)) * Math.pow(Math.abs(Math.sin(h)), 0.75), z]; };
     M.grid(3, M.seg(O), (r, q) => { const [x, z] = out(q), e = [0.95, 1, 0.92][r], up = z < -0.15 ? 0.008 : 0; return [x * e, [0.0, 0.026, 0.037][r] + up, z * e]; }, { wrap: true, col: r => r === 0 && tread ? tread : sole, g: 0.2 });
     if (!M.low && lace !== null) for (let i = 0; i < 2; i++) { const z = -0.045 - i * 0.034, y = [high * 0.8 + 0.002, 0.088][i] - (high > 0.13 ? 0 : 0); M.tube([[-0.026, y - 0.006, z], [0, y + 0.004, z - 0.002], [0.026, y - 0.006, z]], 0.0062, { col: lace, seg: 4 }); }
