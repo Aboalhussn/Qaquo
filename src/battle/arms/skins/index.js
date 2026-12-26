@@ -17,7 +17,9 @@ import shotgun from './shotgun.js';
 import shock from './shock.js';
 import frost from './frost.js';
 import ricochet from './ricochet.js';
-const ALL = { 0: pistol, 1: sniper, 2: launcher, 3: shotgun, 4: shock, 5: rifle, 6: frost, 7: ricochet };
+import blade from './blade.js';
+import smg from './smg.js';
+const ALL = [pistol, sniper, launcher, shotgun, shock, rifle, frost, ricochet, blade, smg];
 const NAMES = { 0x1d2230: 'INK', 0x2b3142: 'GRAPH', 0x465069: 'SLATE', 0x8b95aa: 'STEEL', 0xc3cad8: 'STEEL', 0xdfe4ee: 'PALE', 0x86d62a: 'SHELL', 0x07090f: 'BLACK', 0x10131c: 'BLACK', 0x120d04: 'BLACK', 0xa8ffe4: 'HOT', 0xfff3c8: 'HOT', 0xff8ade: 'HOT', 0xb8630c: 'DEEP' }; // everything else that is solid is the HULL
 const span = s => new Set(s.split(' ').flatMap(r => { const [a, b = a] = r.split('-').map(Number); return Array.from({ length: b - a + 1 }, (_, i) => a + i); }));
 const cache = new Map();
