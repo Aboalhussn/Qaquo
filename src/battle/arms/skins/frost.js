@@ -1,7 +1,7 @@
 // «صقيع»: نعناع (mint), موطا (ice cream on wafer), تاج الثلج (a crown of ice).
 import * as THREE from 'three';
-import { fill, poly, line, disc, down, rnd, dots, wrap } from './paint.js';
-import { S, both, plate, slab, box, gem, cone, part, tube, HP } from './forms.js';
+import { fill, poly, line, disc, down, rnd, wrap } from './paint.js';
+import { S, both, plate, box, gem, part } from './forms.js';
 // ---- 1
 const mintLeaf = (g, r, a, c, d, v) => { g.save(); g.rotate(a); const e = []; for (let i = 0; i <= 12; i++) { const t = i / 12, w = Math.sin(Math.PI * t ** 0.8) * r * 0.36; e.push([t * r, -w * (i % 2 ? 1.1 : 0.94)]); } const b = e.map(([x, y]) => [x, -y]); poly(g, [...e, ...b.reverse()], c); poly(g, [...e, [r, 0], [0, 0]], d); line(g, [[0, 0], [r * 0.94, 0]], v, 2.4); for (const t of [0.25, 0.45, 0.65]) for (const s of S) line(g, [[t * r, 0], [(t + 0.17) * r, s * r * 0.24]], v, 1.4); g.restore(); };
 const mint = { tex: [g => { fill(g, '#9ff0cf'); const q = rnd(4); for (let i = 0; i < 18; i++) wrap(g, q() * 256, q() * 256, 10, g => disc(g, 0, 0, 3 + q() * 4, '#c9fbe6')); for (const [x, y, a, r] of [[40, 50, -0.4, 62], [170, 40, 0.5, 56], [100, 130, 2.6, 60], [225, 140, -1.1, 58], [40, 200, 0.7, 60], [165, 215, -0.7, 64]]) wrap(g, x, y, 76, g => { mintLeaf(g, r, a, '#18a673', '#27c48a', '#d7ffee'); mintLeaf(g, r * 0.72, a + 1.2, '#0f8a60', '#1fb27d', '#d7ffee'); }); },

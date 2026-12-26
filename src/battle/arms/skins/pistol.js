@@ -1,7 +1,7 @@
 // «برق»: فيروز (glazed tiles), سدو (woven bands), بوابة عشتار (lapis bricks, golden beasts).
 import * as THREE from 'three';
 import { fill, poly, line, disc, down, rnd } from './paint.js';
-import { S, both, slab, box, cone, ring, part } from './forms.js';
+import { S, both, slab, box, cone, part } from './forms.js';
 const square = (g, r, a, c) => poly(g, [0, 1, 2, 3].map(i => [Math.cos(a + i * Math.PI / 2) * r, Math.sin(a + i * Math.PI / 2) * r]), c);
 const star = (g, r, c) => { square(g, r, 0, c); square(g, r, Math.PI / 4, c); };
 export const rosette = (g, x, y, r, n, petal, eye) => { g.save(); g.translate(x, y); g.fillStyle = petal; for (let i = 0; i < n; i++) { g.rotate(Math.PI * 2 / n); g.beginPath(); g.ellipse(0, -r * 0.6, r * 0.2, r * 0.4, 0, 0, 7); g.fill(); } disc(g, 0, 0, r * 0.26, eye); g.restore(); };

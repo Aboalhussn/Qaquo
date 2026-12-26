@@ -8,3 +8,8 @@
 - Load what a skin needs only when somebody wears it, where that is easy (dynamic data), and keep the code small.
 - Everything is of our own invention: no characters, logos, patterns or names from other games, films or brands, no text or real religious text on a weapon or a person, no flags of parties or armies.
 - Workbench: `skins.html?show=gun-5-0,gun-5-1,gun-5-2,gun-5-3`; in scripts `window.show([...])`.
+
+## Weapons of the war mode (src/battle/arms/skins/)
+- One file per gun with its three skins as data; `index.js` says what a skin may say and builds it, `dress.js` puts styles on the parts of the original model (the numbers are the order of the parts in guns/*.js, `merge()` remembers them: **adding or removing a part in guns/*.js shifts them**), `forms.js` = cheap shapes for new parts, `paint.js` = the painted pictures, `material.js` = the one shader of all skins.
+- Pictures: 256 px in high, 128 px in low, at most four per skin, layers of one array texture; its alpha is light. Moving light and drifting patterns run on the one time uniform.
+- Shots, flashes and marks keep the colour of the weapon (TINT), whatever its skin glows like.

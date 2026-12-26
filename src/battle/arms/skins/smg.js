@@ -1,7 +1,7 @@
 // «زنبور»: عسل (honey running down), خلية (cells of wax, some alight), ملكة النحل (striped fur, eyes, crown and wings).
 import * as THREE from 'three';
-import { fill, poly, line, disc, down, rnd, dots, wrap } from './paint.js';
-import { S, both, plate, slab, box, cone, leaf, part, ball, gem, flat, HP } from './forms.js';
+import { fill, poly, line, disc, down, rnd, wrap } from './paint.js';
+import { both, cone, leaf, part, ball, gem, flat, HP } from './forms.js';
 import { fur } from './rifle.js';
 const hexa = (g, x, y, r, c) => poly(g, [0, 1, 2, 3, 4, 5].map(i => [x + Math.cos(i * Math.PI / 3 + HP / 3) * r, y + Math.sin(i * Math.PI / 3 + HP / 3) * r]), c);
 // grid of 4 x 4 cells, 64 wide and 64 high (a little squeezed, so that it repeats)
@@ -34,5 +34,5 @@ const queen = { tex: [queenFur, [g => veins(g), g => veins(g, 1)]], by: { INK: B
       part(flat(new THREE.CylinderGeometry(0.024, 0.021, 0.014, 8)), GLD, { y: 0.171, z: -0.128 }), ...Array.from({ length: high ? 6 : 5 }, (_, i) => cone(0.008, 0.024, 4, GLD, { z: 0.02, y: 0.004 }).rotateY(i * Math.PI * 2 / (high ? 6 : 5)).translate(0, 0.171, -0.128)), gem(0.007, { c: 0xff2f55, rough: 0.1, metal: 2 }, { y: 0.172, z: -0.152 }),
       // abdomen with a sting in place of the brace
       part(flat(new THREE.LatheGeometry([[0, 0.168], [0.004, 0.142], [0.018, 0.128], [0.029, 0.1], [0.032, 0.076], [0.026, 0.05]].reverse().map(p => new THREE.Vector2(...p)), high ? 9 : 7).rotateX(HP - 0.08)), { ...FUZZ, k: [11, 8] }, { y: 0.116, z: 0.02 })],
-    2: both(s => [wing(s, 0.235, 0.115, 0.95, 0.36, 0.014, 0.006, -0.075), wing(s, 0.165, 0.09, 1.35, 0.16, 0.016, -0.004, -0.06)]) }) };
+    2: both(s => [wing(s, 0.21, 0.108, 0.95, 0.36, 0.014, 0.006, -0.075), wing(s, 0.165, 0.09, 1.35, 0.16, 0.016, -0.004, -0.06)]) }) };
 export default [amber, hive, queen];

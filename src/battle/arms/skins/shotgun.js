@@ -1,8 +1,7 @@
 // «سبع»: جذع النخلة (bark and fronds), نمر (tiger with fangs), أسد بابل (a lion carved in basalt, its mane round the barrels).
 import * as THREE from 'three';
 import { fill, poly, line, disc, down, rnd, dots, wrap } from './paint.js';
-import { S, both, plate, slab, box, cone, leaf, part, ball } from './forms.js';
-import { fur } from './rifle.js';
+import { both, plate, slab, box, cone, leaf, part } from './forms.js';
 // ---- 1: old leaf stumps in rows
 const bark = g => { const q = rnd(3); fill(g, '#4a2f1a'); for (let j = 9; j >= -2; j--) for (let i = -1; i < 5; i++) { const y = j * 32, d = rnd(((i + 4) % 4) * 31 + ((j + 8) % 8) * 7 + 1)(); g.save(); g.translate(i * 64 + (j & 1) * 32, y); poly(g, [[0, 0], [32, -26], [64, 0], [58, 22], [32, 46], [6, 22]], '#3a2412'); poly(g, [[4, 0], [32, -21], [60, 0], [54, 20], [32, 40], [10, 20]], ['#9a6a3a', '#8a5c30', '#a87644'][d * 3 | 0]); poly(g, [[8, 0], [32, -18], [56, 0], [32, 9]], '#cf9d62'); poly(g, [[16, -1], [32, -11], [48, -1], [32, 4]], '#6d4524'); for (const x of [18, 26, 38, 46]) line(g, [[x, 12], [x + (32 - x) * 0.3, 28]], '#6d4524', 2); g.restore(); } };
 const frond = g => { fill(g, '#2f6b2c'); for (let i = -1; i < 11; i++) { poly(g, [[i * 25.6, 256], [i * 25.6 + 11, 256], [i * 25.6 + 40, 0], [i * 25.6 + 34, 0]], '#5fae45'); line(g, [[i * 25.6 + 6, 256], [i * 25.6 + 37, 0]], '#a6d86a', 2.5); poly(g, [[i * 25.6 + 13, 256], [i * 25.6 + 20, 256], [i * 25.6 + 44, 0]], '#1f4d22'); } };

@@ -1,7 +1,7 @@
 // «هلال»: زيتون (olive branches), خنجر (silver filigree, watered steel), فانوس رمضان (brass lattice, coloured light, lanterns on the limbs).
 import * as THREE from 'three';
-import { fill, poly, line, disc, down, rnd, dots, wrap } from './paint.js';
-import { S, both, plate, slab, box, gem, cone, ball, part, HP } from './forms.js';
+import { fill, poly, line, disc, down, rnd, wrap } from './paint.js';
+import { both, plate, box, gem, cone, ball, part, HP } from './forms.js';
 // ---- 1
 const twig = (g, dark) => { line(g, [[-52, 14], [-20, 4], [18, -4], [54, -14]], '#6a5a2a', 3.4); for (const [x, y, a, r] of [[-44, 12, -2.4, 30], [-34, 8, 0.7, 30], [-16, 3, -1.9, 32], [-6, 1, 0.9, 32], [14, -3, -1.6, 32], [22, -5, 0.8, 30], [40, -10, -1.3, 27], [50, -13, 0.1, 28]]) { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(r * 0.5, -r * 0.34, r, 0); g.quadraticCurveTo(r * 0.5, r * 0.34, 0, 0); g.fillStyle = dark ? '#4c6b2c' : '#7f9a45'; g.fill(); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(r * 0.5, -r * 0.34, r, 0); g.fillStyle = '#b9cf7c'; g.fill(); g.restore(); }
   for (const [x, y, c] of [[-26, 18, '#4a2f55'], [4, 15, '#a8b83a'], [30, 9, '#4a2f55'], [-4, -20, '#a8b83a']]) { g.save(); g.translate(x, y); g.scale(1.25, 1); disc(g, 0, 0, 7.5, c); disc(g, -2.4, -2.6, 2.2, '#ffffff'); g.restore(); } };

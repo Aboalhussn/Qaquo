@@ -1,7 +1,7 @@
 // «صدى»: حلقوم (sugared cubes), كاسيت (a tape that runs), العود (the lute: ribbed bowl, rosette, strings, bent peg box).
 import * as THREE from 'three';
-import { fill, poly, line, disc, down, rnd, dots, wrap } from './paint.js';
-import { S, both, plate, slab, box, cone, part, tube, flat, HP } from './forms.js';
+import { fill, poly, line, disc, rnd, wrap } from './paint.js';
+import { S, both, plate, slab, box, part, HP } from './forms.js';
 const round = (g, x, y, w, h, r, c) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = c; g.fill(); };
 // ---- 1
 const sugar = (g, n, seed, a = 0.9) => { const q = rnd(seed); g.globalAlpha = a; for (let i = 0; i < n; i++) { g.fillStyle = '#ffffff'; const s = 1 + q() * 2.4; g.fillRect(q() * 256, q() * 256, s, s); } g.globalAlpha = 1; };

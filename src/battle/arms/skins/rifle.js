@@ -1,7 +1,7 @@
 // «ذيب»: رمادي (frosty fur with claw marks), نيون بغداد (the city's skyline in neon), ذيب القمر (silver wolf's head, phases of the moon).
 import * as THREE from 'three';
 import { fill, poly, line, disc, down, rnd, dots, wrap } from './paint.js';
-import { S, both, plate, slab, box, cone, leaf, part, HP } from './forms.js';
+import { both, plate, slab, box, cone, leaf, part, HP } from './forms.js';
 // Fur that lies back and a little down, light hairs over dark ones
 export const fur = (g, base, cs, n, len, seed = 1, w = 3) => { fill(g, base); fur2(g, cs, n, len, seed, w); };
 export const fur2 = (g, cs, n, len, seed = 1, w = 3) => { const q = rnd(seed); for (let i = 0; i < n; i++) { const c = cs[Math.min(cs.length - 1, (i / n * cs.length + q()) | 0)], l = len * (0.6 + q() * 0.7), d = (q() - 0.3) * 0.7; wrap(g, q() * 256, q() * 256, len * 1.4, g => poly(g, [[0, -w * 0.6], [-l * 0.5, l * d * 0.5 - w * 0.3], [-l, l * d], [-l * 0.45, l * d * 0.5 + w * 0.8], [0, w * 0.6]], c)); } };
