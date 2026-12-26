@@ -1,6 +1,6 @@
 // War mode physics: walking, shots, damage. Plain maths, the same in Node and in the browser. See README.md for the contract.
 import { groundAt } from '../layout.js';
-import { BODY, BALLOON, WF, shotSpec } from './config.js';
+import { BODY, BALLOON, STEADY, WF, shotSpec } from './config.js';
 
 export const SHOT_GRAVITY = 12;                 // m/s2 for a shot with drop 1
 const R = BODY.radius, H = BODY.height, FOOT = 0.3; // FOOT: how far from the middle a solid's top still carries you
@@ -189,11 +189,11 @@ export function sees(arena, ax, ay, az, bx, by, bz) {
   const dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.hypot(dx, dy, dz); return l < 0.01 || !rayHit(arena, ax, ay, az, dx / l, dy / l, dz / l, l - 0.01);
 }
 export function rng(seed) { let a = (seed ^ 0x9e3779b9) >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-export function aimDirs(weaponId, yaw, pitch, seed) {
+export function aimDirs(weaponId, yaw, pitch, seed, aim = false) { // aim: taken with the sights, so the shots stay closer together
   const s = shotSpec(weaponId), rnd = rng(seed | 0), n = s.pellets || 1, out = [], sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
   for (let k = 0; k < n; k++) {
     // several pellets share out the circle, so a blast is always round
-    const a = (n > 1 ? (k + rnd()) / n : rnd()) * Math.PI * 2, r = Math.sqrt(rnd()) * (s.spread || 0), u = Math.cos(a) * r, v = Math.sin(a) * r;
+    const a = (n > 1 ? (k + rnd()) / n : rnd()) * Math.PI * 2, r = Math.sqrt(rnd()) * (s.spread || 0) * (aim ? STEADY : 1), u = Math.cos(a) * r, v = Math.sin(a) * r;
     const x = -sy * cp + cy * u + sy * sp * v, y = sp + cp * v, z = -cy * cp - sy * u + cy * sp * v, l = Math.hypot(x, y, z); out.push({ x: x / l, y: y / l, z: z / l });
   }
   return out;

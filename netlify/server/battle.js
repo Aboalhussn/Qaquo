@@ -120,13 +120,13 @@ export class Battle {
       a.clip--; a.next = Math.max(t, a.next) + 1000 / WEAPONS[w].rate; if (!a.clip) this.startReload(w, a);
     }
     p.safeTill = Math.min(p.safeTill, t); // no shooting from behind the shield
-    const pitch = Math.max(-1.55, Math.min(1.55, m.pitch)), spec = shotSpec(w), s = { id: sid, from: p.id, w, x: m.x, y: m.y, z: m.z, yaw: m.yaw, pitch, seed, at: t };
+    const pitch = Math.max(-1.55, Math.min(1.55, m.pitch)), spec = shotSpec(w), s = { id: sid, from: p.id, w, x: m.x, y: m.y, z: m.z, yaw: m.yaw, pitch, seed, aim: m.aim === true, at: t };
     this.shots.set(sid, { ...s, team: p.team, hits: spec.pellets || 1, path: null }); this.send({ k: 'shot', ...s, ...(spec.bounce ? { x: r5(s.x), y: r5(s.y), z: r5(s.z) } : { x: r2(s.x), y: r2(s.y), z: r2(s.z) }), at: Math.round(t) }); // a centimetre can change a bounce
   }
   // The way each pellet really flies, from the same numbers the browsers use
   fly(s) {
-    const spec = shotSpec(s.w), dt = 1 / 30;
-    return aimDirs(s.w, s.yaw, s.pitch, s.seed).map(d => {
+    const spec = shotSpec(s.w), dt = spec.bounce ? 1 / 120 : 1 / 30; // never two bounces in one step
+    return aimDirs(s.w, s.yaw, s.pitch, s.seed, s.aim).map(d => {
       const q = { w: s.w, x: s.x, y: s.y, z: s.z, vx: d.x * spec.speed, vy: d.y * spec.speed, vz: d.z * spec.speed, age: 0, from: s.from }, way = [{ x: q.x, y: q.y, z: q.z, t: 0 }];
       for (let k = 0, b = 0; k * dt < spec.life + dt; k++) { const e = stepShot(q, dt, this.arena, []), t = q.age; if (q.bounced > b) { b = q.bounced; way.push({ x: q.bx, y: q.by, z: q.bz, t: q.t0 }); } way.push(e ? { x: e.x, y: e.y, z: e.z, nx: e.nx, ny: e.ny, nz: e.nz, t } : { x: q.x, y: q.y, z: q.z, t }); if (e) break; }
       return way;

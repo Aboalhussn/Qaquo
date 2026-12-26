@@ -9,20 +9,24 @@ export const RULES = {
 export const TEAMS = [{ id: 0, name: 'المرجاني', color: 0xff6b57 }, { id: 1, name: 'الفيروزي', color: 0x18b7a6 }];
 export const BODY = { radius: 0.42, height: 1.75, eye: 1.55, step: 0.45, speed: 6.4, sprint: 8.6, aimSpeed: 3.6, accel: 48, airAccel: 14, gravity: 22, jump: 7.6, maxSlope: 1.15 };
 // speed m/s, drop = share of gravity, spread in radians, dmg per hit, splash radius in metres, push m/s, rate shots per second, clip shots, reload ms.
+// instant = the whole way (speed x life metres) is flown at the moment of the shot, like the guns of other war games: what the crosshair is on is hit;
+// the bolt of light that follows is only for the eyes. The others fly, and the shooter's page sends them to where the target will be (aim.js).
+// help = degrees beside a body that a thumb may miss by (touch screens only).
 export const WEAPONS = [
-  { id: 0, key: 'pistol', name: 'برق', auto: true, rate: 4.5, clip: 14, reload: 1200, speed: 95, drop: 0, spread: 0.01, pellets: 1, dmg: 18, head: 1.6, splash: 0, push: 0.6, life: 0.7, start: true },
-  { id: 1, key: 'sniper', name: 'صقر', auto: false, rate: 0.9, clip: 5, reload: 2300, speed: 150, drop: 0, spread: 0.0015, pellets: 1, dmg: 72, head: 1.7, splash: 0, push: 3, life: 0.8, zoom: 22 },
-  { id: 2, key: 'launcher', name: 'بركان', auto: false, rate: 1.2, clip: 4, reload: 2200, speed: 42, drop: 0.6, spread: 0.006, pellets: 1, dmg: 60, head: 1, splash: 3.8, push: 7, life: 3 },
-  { id: 3, key: 'shotgun', name: 'سبع', auto: false, rate: 1.2, clip: 6, reload: 1900, speed: 80, drop: 0, spread: 0.07, pellets: 8, dmg: 10, head: 1.3, splash: 0, push: 1.6, life: 0.3 },
-  { id: 4, key: 'shock', name: 'عاصفة', auto: false, rate: 1.7, clip: 5, reload: 1900, speed: 46, drop: 0.1, spread: 0.008, pellets: 1, dmg: 40, head: 1, splash: 2.7, push: 14, life: 1.6 },
+  { id: 0, key: 'pistol', name: 'برق', auto: true, rate: 4.5, clip: 14, reload: 1200, speed: 900, drop: 0, spread: 0.01, pellets: 1, dmg: 18, head: 1.6, splash: 0, push: 0.6, instant: true, help: 2.2, life: 0.075, start: true },
+  { id: 1, key: 'sniper', name: 'صقر', auto: false, rate: 0.9, clip: 5, reload: 2300, speed: 900, drop: 0, spread: 0.0015, pellets: 1, dmg: 72, head: 1.7, splash: 0, push: 3, instant: true, help: 0.8, life: 0.14, zoom: 22 },
+  { id: 2, key: 'launcher', name: 'بركان', auto: false, rate: 1.2, clip: 4, reload: 2200, speed: 70, drop: 0.6, spread: 0.006, pellets: 1, dmg: 60, head: 1, splash: 3.8, push: 7, help: 2.5, fat: 0.15, life: 2.4 },
+  { id: 3, key: 'shotgun', name: 'سبع', auto: false, rate: 1.2, clip: 6, reload: 1900, speed: 900, drop: 0, spread: 0.07, pellets: 8, dmg: 10, head: 1.3, splash: 0, push: 1.6, instant: true, help: 3, life: 0.028 },
+  { id: 4, key: 'shock', name: 'عاصفة', auto: false, rate: 1.7, clip: 5, reload: 1900, speed: 75, drop: 0.1, spread: 0.008, pellets: 1, dmg: 40, head: 1, splash: 2.7, push: 14, help: 2.5, fat: 0.22, life: 1.1 },
   // slow = ms a hit slows somebody down · bounce = how often a shot jumps off solids, keep = the speed it keeps each time
   // turn = m/s2 pulling a shot back the way it came, so it flies out and returns · fat = extra reach of a hit in metres
-  { id: 5, key: 'rifle', name: 'ذيب', auto: true, rate: 8.5, clip: 26, reload: 2000, speed: 110, drop: 0, spread: 0.016, pellets: 1, dmg: 13, head: 1.5, splash: 0, push: 0.8, life: 0.7 },
-  { id: 6, key: 'frost', name: 'صقيع', auto: false, rate: 2.5, clip: 8, reload: 1900, speed: 62, drop: 0.1, spread: 0.01, pellets: 1, dmg: 30, head: 1.2, splash: 1.8, push: 1, life: 1.6, slow: 2400 },
-  { id: 7, key: 'ricochet', name: 'صدى', auto: false, rate: 2.4, clip: 8, reload: 1900, speed: 58, drop: 0, spread: 0.005, pellets: 1, dmg: 34, head: 1.4, splash: 0, push: 2, life: 2.2, bounce: 4, keep: 0.92, fat: 0.08 },
-  { id: 8, key: 'blade', name: 'هلال', auto: false, rate: 1, clip: 4, reload: 1800, speed: 48, drop: 0, spread: 0.003, pellets: 1, dmg: 52, head: 1.4, splash: 0, push: 4, life: 1.95, turn: 50, fat: 0.2 },
-  { id: 9, key: 'smg', name: 'زنبور', auto: true, rate: 12, clip: 32, reload: 1600, speed: 95, drop: 0, spread: 0.034, pellets: 1, dmg: 9, head: 1.4, splash: 0, push: 0.5, life: 0.45 },
+  { id: 5, key: 'rifle', name: 'ذيب', auto: true, rate: 8.5, clip: 26, reload: 2000, speed: 900, drop: 0, spread: 0.016, pellets: 1, dmg: 13, head: 1.5, splash: 0, push: 0.8, instant: true, help: 2, life: 0.088 },
+  { id: 6, key: 'frost', name: 'صقيع', auto: false, rate: 2.5, clip: 8, reload: 1900, speed: 100, drop: 0.1, spread: 0.01, pellets: 1, dmg: 30, head: 1.2, splash: 1.8, push: 1, help: 2.2, fat: 0.12, life: 1.1, slow: 2400 },
+  { id: 7, key: 'ricochet', name: 'صدى', auto: false, rate: 2.4, clip: 8, reload: 1900, speed: 100, drop: 0, spread: 0.005, pellets: 1, dmg: 34, head: 1.4, splash: 0, push: 2, help: 2.2, life: 1.3, bounce: 4, keep: 0.92, fat: 0.14 },
+  { id: 8, key: 'blade', name: 'هلال', auto: false, rate: 1, clip: 4, reload: 1800, speed: 70, drop: 0, spread: 0.003, pellets: 1, dmg: 52, head: 1.4, splash: 0, push: 4, help: 2.5, life: 1.33, turn: 106.5, fat: 0.24 },
+  { id: 9, key: 'smg', name: 'زنبور', auto: true, rate: 12, clip: 32, reload: 1600, speed: 900, drop: 0, spread: 0.034, pellets: 1, dmg: 9, head: 1.4, splash: 0, push: 0.5, instant: true, help: 2.6, life: 0.05 },
 ];
+export const STEADY = 0.6; // share of a gun's spread that is left while aiming
 export const SLOWED = 0.5; // share of the normal walking speed while slowed down
 export const BALLOON = { id: 15, key: 'balloon', name: 'رمانة', speed: 17, drop: 1, dmg: 42, head: 1, splash: 3.8, push: 5, life: 3, carry: 2, cooldownMs: 900 };
 export const shotSpec = w => (w === BALLOON.id ? BALLOON : WEAPONS[w]);

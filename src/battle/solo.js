@@ -74,7 +74,7 @@ export function createSolo({ name = 'إنت', char = 0, mode = 'ffa', arena = 'c
       if (o.reload) ask(m.id, { k: 'reload', w }); const g = p.arms[w]; if (o.fire && t >= m.next && g.clip > 0 && !g.reload) shoot(m, w, t); if (o.balloon && p.balloons && t >= p.balloonAt) shoot(m, BALLOON.id, t);
       for (const c of net.race.crates.slice()) { const k = b.crateOf.get(c); if (Math.hypot(k.x - m.w.x, k.z - m.w.z) < 1.4) ask(m.id, { k: 'crate', c }); }
     }
-    for (let i = flying.length - 1; i >= 0; i--) { const s = flying[i], e = stepShot(s, dt, b.arena, bodies); if (!e) continue; flying.splice(i, 1); if (e.target >= 0 || shotSpec(s.w).splash) ask(s.from, { k: 'hit', shot: s.id, target: e.target, x: e.x, y: e.y, z: e.z, head: e.head }); }
+    for (let i = flying.length - 1; i >= 0; i--) { const s = flying[i], e = stepShot(s, shotSpec(s.w).instant ? 1 : dt, b.arena, bodies); if (!e) continue; flying.splice(i, 1); if (e.target >= 0 || shotSpec(s.w).splash) ask(s.from, { k: 'hit', shot: s.id, target: e.target, x: e.x, y: e.y, z: e.z, head: e.head }); }
     b.tick(t); net.last = { race: no, t, cars: b.cars() };
     if (done === -1) { done = t; b.over = true; } if (b.over && !done) done = t + RULES.resultsDelayMs; if (!done || t < done) return;
     stop(); const list = b.results(); net.lastWar = { mode, teams: b.teams ? [...b.total] : null }; for (const p of players) p.racing = false; flush(); battle = null; net.race = null; net.room.state = 'results'; fire('results', list); fire('room', net.room);
