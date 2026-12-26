@@ -1,11 +1,11 @@
 /* The computer's screens for phones as joysticks. Read from a sofa, so everything is measured in --u: 1% of a 16:9 screen's width. */
-.cc{--navy:#2a3160;--violet:#7a5cff;--yellow:#ffc531;--cream:#fffdf6;--line:#e6dcc6;--u:max(8px,min(1vw,1.7778vh));font:800 calc(1.7*var(--u))/1.4 Cairo,system-ui,sans-serif;color:var(--navy);direction:rtl;-webkit-user-select:none;user-select:none}
+.cc{--navy:#2a3160;--violet:#7a5cff;--yellow:#ffc531;--cream:#fffdf6;--line:#e6dcc6;--u:max(8px,min(1vw,1.7778vh));font:800 calc(1.7*var(--u))/1.4 Cairo,system-ui,sans-serif;color:var(--navy);direction:var(--dir,rtl);-webkit-user-select:none;user-select:none}
 .cc[hidden],.cc [hidden]{display:none!important}
 .cc *{box-sizing:border-box}
 .cc h2,.cc p,.cc ul,.cc ol{margin:0;padding:0;list-style:none}
 .cc h2{font-size:calc(2.9*var(--u));line-height:1.35;font-weight:900}
 .cc button{font:inherit;color:inherit;border:0;cursor:pointer}
-.cc button:focus-visible,.cc-front:focus-visible{outline:calc(.35*var(--u)) solid var(--violet);outline-offset:calc(.25*var(--u))}
+.cc button:focus-visible{outline:calc(.35*var(--u)) solid var(--violet);outline-offset:calc(.25*var(--u))}
 .cc-page{position:fixed;inset:0;z-index:24;overflow:hidden auto;display:grid;place-items:center;padding:calc(1.9*var(--u)) calc(3*var(--u)) calc(2.1*var(--u));box-sizing:border-box}
 .cc-page:focus{outline:0}
 .cc-card{background:var(--cream);border-radius:calc(2*var(--u));padding:calc(1.7*var(--u)) calc(2*var(--u));box-shadow:0 calc(.55*var(--u)) 0 rgba(20,26,66,.38)}
@@ -80,17 +80,6 @@
 /* toasts in a race: under the top edge, out of the way of the split screens' own signs */
 .cc-toasts{position:fixed;inset:calc(1.2*var(--u)) 0 auto;z-index:26;display:grid;justify-items:center;gap:calc(.6*var(--u));pointer-events:none}
 .cc-toasts p{background:rgba(42,49,96,.94);color:#fff;border-radius:calc(1.4*var(--u));padding:calc(.5*var(--u)) calc(2*var(--u));font-size:calc(1.9*var(--u))}.cc-toasts .cc-bad{background:#b3261a}
-/* a small card in the corner of the first screen; it opens the big one */
-.cc-front{display:none}
-@media (min-width:860px) and (min-height:561px) and (not (pointer:coarse)){
- .cc-front{--q:clamp(82px,12vh,150px);--u:calc(var(--q)/12);position:fixed;z-index:21;bottom:max(16px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));box-sizing:border-box;display:grid;grid-template-columns:var(--q) auto;grid-template-rows:1fr auto;align-items:center;gap:2px calc(1.1*var(--u));padding:calc(.9*var(--u))!important;text-align:start;background:var(--cream)!important;border-radius:22px;box-shadow:0 6px 0 rgba(20,26,66,.38);transition:translate .15s}
- .cc-front .cc-qr{grid-area:1/1/3/2;border:0;border-radius:calc(.8*var(--u))}
- .cc-front strong{align-self:end;width:min-content;min-width:calc(7.4*var(--u));font-size:max(14px,calc(1.45*var(--u)));line-height:1.35;font-weight:900}
- .cc-front .cc-line{display:block}.cc-front .cc-line .cc-key{font-size:max(24px,calc(2.7*var(--u)))}
- .cc-front:hover{translate:0 -3px}
-}
-body:has(.home[data-step=friends]) .cc-front{display:none}
-body:has(.qq:not([hidden])>.room:not([hidden])) .cc-front{display:none} /* inside an online room */
 @media (max-aspect-ratio:5/4){ /* a tall window: one column that scrolls */
  .cc-page{--u:max(8px,min(1.7vw,1.5vh))}.cc-lobby,.cc-results{grid-template-columns:min(56*var(--u),94vw)}.cc-large,.cc-help .cc-large{width:calc(30*var(--u))}
 }

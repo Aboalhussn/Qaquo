@@ -1,4 +1,5 @@
 // Paint mode: keyboard and mouse, or two thumbs, as one state object. The look settings are shared with the war mode.
+import { T } from '../lang/index.js';
 import { settings } from '../battle/input.js';
 export { settings, saveSettings } from '../battle/input.js';
 const MOUSE = 0.0021, TOUCH = 0.0062, STICK = 52; // radians per pixel, stick radius in pixels
@@ -7,7 +8,7 @@ export const ICONS = {
   fire: svg('<circle cx="12" cy="12" r="6.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>'), jump: svg('<path d="M5 13l7-7 7 7M5 20l7-7 7 7"/>'), dive: svg('<path d="M12 2.500v10M7.500 8.500l4.500 4.500 4.500-4.500"/><path d="M2.500 18c2.400-2.200 4.700-2.200 7 0s4.700 2.200 7 0c1.700-1.600 3.300-2.100 5-1.500"/>'),
   bomb: svg('<path d="M12 6 6 12.500a6.400 6.400 0 1 0 12 0z" fill="currentColor"/><path d="M12 6V3h4"/>'), special: svg('<path d="m13 2-8 12h6l-1 8 9-13h-6z" fill="currentColor"/>', 2), eye: svg('<path d="M2 12s3.700-6.500 10-6.500S22 12 22 12s-3.700 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.800" fill="currentColor"/>', 2.3), map: svg('<path d="m3 6 6-2.500 6 2.500 6-2.500V18l-6 2.500L9 18l-6 2.500zM9 3.500V18M15 6v14.500"/>', 2.3), menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'), home: svg('<path d="M4 11.500 12 4l8 7.500V20h-5.500v-5h-5v5H4z"/>', 2.3),
 };
-const LABEL = { fire: 'اصبغ', dive: 'انزل بالصبغ', jump: 'اقفز', bomb: 'قنبلة صبغ', special: 'الضربة الخاصة' };
+const LABEL = { fire: T('اصبغ'), dive: T('انزل بالصبغ'), jump: T('اقفز'), bomb: T('قنبلة صبغ'), special: T('الضربة الخاصة') };
 
 export function createInput({ canvas, layer }) {
   // bomb: held, the way of the throw is shown; bombTap: let go, it flies

@@ -1,14 +1,15 @@
 // War mode alone against bots. It looks like net (src/net/net.js) to the war client and runs the room's own rules in the browser.
 // const solo = createSolo({ name, char, mode, arena, minutes, bots, skill, team }); solo.on(...); solo.start();
+import { T } from '../lang/index.js';
 import { RULES, CHARACTERS, BODY, WEAPONS, BALLOON, TEAMS, WF, SLOWED, shotSpec } from '../../shared/battle/config.js';
 import { newWalker, stepWalker, knock, muzzle, aimDirs, stepShot } from '../../shared/battle/sim.js';
 import { createBot, botBuys } from '../../shared/battle/bots.js';
 import { drawPlace } from '../../shared/places/index.js';
 import { norm } from '../../shared/protocol.js';
 import { Battle } from '../../netlify/server/battle.js';
-const NAMES = ['حمودي', 'زهراء', 'كرار', 'نور', 'سجاد', 'مريم', 'علاوي', 'رسل'], ME = 0; let played = null; // the arena before this one, also of the match before
+const NAMES = [T('حمودي'), T('زهراء'), T('كرار'), T('نور'), T('سجاد'), T('مريم'), T('علاوي'), T('رسل')], ME = 0; let played = null; // the arena before this one, also of the match before
 
-export function createSolo({ name = 'إنت', char = 0, mode = 'ffa', arena = 'city', minutes = RULES.defaultMinutes, bots = 5, skill = 0.5, team = 0, clock = () => performance.now(), manual = false } = {}) {
+export function createSolo({ name = T('إنت'), char = 0, mode = 'ffa', arena = 'city', minutes = RULES.defaultMinutes, bots = 5, skill = 0.5, team = 0, clock = () => performance.now(), manual = false } = {}) {
   const subs = {}, fire = (k, v) => (subs[k] || []).slice().forEach(f => f(v)); let time = 0, last = clock(), held = false, battle = null, no = 0, loop = 0, shotNo = 0, waiting = [], done = 0;
   const pick = arena; arena = played = drawPlace('war', pick, played); // stands already while the first match is made ready
   const minds = new Map(), flying = []; bots = Math.max(1, Math.min(5, Math.round(bots) || 1)); if (mode !== 'teams') mode = 'ffa';

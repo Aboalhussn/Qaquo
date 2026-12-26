@@ -263,7 +263,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void share(String text) {
             runOnUiThread(() -> {
                 Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
-                try { startActivity(Intent.createChooser(i, getString(R.string.share_title))); } catch (ActivityNotFoundException e) { /* nothing to share with */ }
+                try { startActivity(Intent.createChooser(i, words().getString(R.string.share_title))); } catch (ActivityNotFoundException e) { /* nothing to share with */ }
             });
         }
         @JavascriptInterface public void play(boolean on) { runOnUiThread(() -> setPlaying(on)); }
@@ -273,6 +273,8 @@ public class MainActivity extends Activity {
                 try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); } catch (ActivityNotFoundException e) { /* no such screen */ }
             });
         }
+        // The game's own language, so that the app's few messages speak it too.
+        @JavascriptInterface public void lang(String l) { getPreferences(MODE_PRIVATE).edit().putString("lang", "en".equals(l) ? "en" : "ar").apply(); }
         @JavascriptInterface public void exit() { runOnUiThread(MainActivity.this::finishAndRemoveTask); }
     }
 
@@ -447,7 +449,7 @@ public class MainActivity extends Activity {
         PackageInfo p = WebView.getCurrentWebViewPackage();
         boolean chrome = p != null && "com.android.chrome".equals(p.packageName); // Android 8 and 9 use Chrome itself
         String id = chrome ? "com.android.chrome" : "com.google.android.webview";
-        message(getString(R.string.old_title), getString(R.string.old_text, chrome ? "Google Chrome" : "Android System WebView"), getString(R.string.old_button), () -> {
+        message(words().getString(R.string.old_title), words().getString(R.string.old_text, chrome ? "Google Chrome" : "Android System WebView"), words().getString(R.string.old_button), () -> {
             if (!view("market://details?id=" + id)) view("https://play.google.com/store/apps/details?id=" + id);
         });
     }
@@ -460,7 +462,16 @@ public class MainActivity extends Activity {
         if (dead) return;
         dropPage();
         setPlaying(false);
-        message(getString(R.string.fail_title), getString(R.string.fail_text), getString(R.string.fail_button), () -> { crashes = 0; begin(); });
+        message(words().getString(R.string.fail_title), words().getString(R.string.fail_text), words().getString(R.string.fail_button), () -> { crashes = 0; begin(); });
+    }
+
+    // The texts in the game's language, whatever the phone speaks. Arabic until the game says otherwise.
+    private boolean english() { return "en".equals(getPreferences(MODE_PRIVATE).getString("lang", "ar")); }
+
+    private Context words() {
+        Configuration c = new Configuration(getResources().getConfiguration());
+        c.setLocale(new Locale(english() ? "en" : "ar"));
+        return createConfigurationContext(c);
     }
 
     private void message(String title, String text, String button, Runnable tap) {
@@ -494,7 +505,7 @@ public class MainActivity extends Activity {
         t.setTextSize(size);
         t.setTextColor(Color.WHITE);
         t.setGravity(Gravity.CENTER);
-        t.setTextDirection(View.TEXT_DIRECTION_RTL);
+        t.setTextDirection(english() ? View.TEXT_DIRECTION_LTR : View.TEXT_DIRECTION_RTL);
         return t;
     }
 

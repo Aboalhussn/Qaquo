@@ -134,7 +134,7 @@ async function all() {
   });
   for (const b of bots) b.ws?.terminate();
   // The phone as a joystick. These emulators have no camera, so the digits are typed. The front page is left here; step 8 opens it again.
-  let screen = null; const padB = () => run(() => { document.querySelector('.padb').click(); return true; }), scanning = () => run(() => !!document.querySelector('.qq.scan:not([hidden])'));
+  let screen = null; const padB = () => run(() => { document.querySelector('.it.pc').click(); return true; }), scanning = () => run(() => !!document.querySelector('.qq.scan:not([hidden])'));
   await step('9 the scanner opens, and back closes it', 40000, async () => { await toFront(); await padB(); await until(scanning, 10000, 'the scanner'); await sleep(2500); await cap('9-scan'); await key('KEYCODE_BACK'); await until(async () => !(await scanning()), 8000, 'the scanner closed'); need(await front(), 'the app went away'); });
   await step('9b four digits open the joystick page', 110000, async () => {
     await startServer(); const s = screen = { ws: new WebSocket('ws://127.0.0.1:5173/pad'), key: '', pads: [] }; bots.push(s); s.ws.on('error', e => log('  screen:', e.message)); s.ws.on('open', () => s.ws.send(JSON.stringify({ t: 'screen', token: 'emulator-screen-1' }))); s.ws.on('message', d => { try { const m = JSON.parse(d); if (m.key) s.key = m.key; if (m.pads) s.pads = m.pads; } catch { /* binary */ } });
@@ -147,6 +147,13 @@ async function all() {
   await step('9d from the joystick back to the front page', 30000, async () => { await run(() => { location.href = 'index.html'; return true; }); await inPage(() => location.pathname === '/index.html' && !!window.QaquoApp?.version(), 20000, 'index.html'); });
   screen?.ws.terminate(); stopServer();
   await step('8 installs over itself', 220000, async () => { page?.ws.terminate(); page = null; await install(); await open(); await attach(30000); need(await run(() => localStorage.getItem('qaquo-name')), 'what was saved is gone'); await draw(false).catch(() => {}); await inPage(() => { window.noRender = true; return window.ready === true; }, 150000, 'window.ready'); });
+
+  await step('8b the start menu, and the other language', 240000, async () => {
+    const ready = () => inPage(() => { window.noRender = true; return window.ready === true; }, 110000, 'window.ready'), list = () => run(() => [...document.querySelectorAll('.home .list:not([hidden]) .it:not([hidden])')].map(b => b.innerText.split('\n')[0]));
+    const ar = await list(); need(ar.length === 4 && ar[3] === 'الخروج', 'the menu says ' + ar); await run(() => { document.querySelector('.it.set').click(); [...document.querySelectorAll('.settings button')].find(b => b.textContent === 'English').click(); return true; });
+    await inPage(() => document.documentElement.lang === 'en', 40000, 'English'); await ready(); need(await run(() => document.querySelector('.home').dataset.step === 'settings'), 'not back on the settings'); await cap('8-english'); await key('KEYCODE_BACK'); await sleep(800); const en = await list(); need(en[0] === 'Play' && en[3] === 'Exit', 'the menu says ' + en);
+    await run(() => { localStorage.setItem('qaquo.lang', 'ar'); location.reload(); return true; }); await inPage(() => document.documentElement.lang === 'ar', 40000, 'Arabic'); await ready(); return en;
+  });
 
   // Drawing comes last: software graphics sometimes take the whole emulator down
   await step('2 race alone', 120000, async () => {

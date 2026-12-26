@@ -1,5 +1,6 @@
 // War mode in the browser: camera over the shoulder, own movement, shots, everyone else, and the HUD.
 // createBattle({ scene, camera, renderer, world, net, quality, onMusic }) -> { update(dt), dispose(), ready }. onMusic(on) = the music box in the menu. Rules and hits are decided by the server (or by solo.js).
+import { T } from '../lang/index.js';
 import * as THREE from 'three';
 import { BODY, WEAPONS, BALLOON, SHOP, TEAMS, RULES, CHARACTERS, WF, SLOWED, STEADY, shotSpec } from '../../shared/battle/config.js';
 import * as sim from '../../shared/battle/sim.js';
@@ -42,7 +43,7 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   function person(id) {
     let p = people.get(id); if (p) return p; const r = net.room?.players.find(q => q.id === id), s = S.race.states?.find(q => q.id === id), team = S.teams ? s?.team ?? r?.team ?? 0 : null;
     const color = team !== null ? TEAMS[team].color : COLORS[r?.color] ?? 0xa7a9bd, ch = P.createCharacter(s?.char ?? r?.char ?? id % CHARACTERS.length, { teamColor: team !== null ? color : null, quality });
-    p = { id, char: s?.char ?? r?.char ?? id % CHARACTERS.length, name: r?.name || s?.name || 'لاعب', team, color, css: css(color), ch, guns: {}, gun: null, item: -1, hp: s?.hp ?? RULES.hp, score: s?.score || 0, outs: s?.outs || 0, out: false, outT: 0, safe: false, seen: id === net.me, x: 0, y: 0, z: 0, px: 0, pz: 0, vx: 0, vz: 0, hurt: 0, fireT: 0, slowT: 0, dripT: 0, flags: 0, tag: 0,
+    p = { id, char: s?.char ?? r?.char ?? id % CHARACTERS.length, name: r?.name || s?.name || T('لاعب'), team, color, css: css(color), ch, guns: {}, gun: null, item: -1, hp: s?.hp ?? RULES.hp, score: s?.score || 0, outs: s?.outs || 0, out: false, outT: 0, safe: false, seen: id === net.me, x: 0, y: 0, z: 0, px: 0, pz: 0, vx: 0, vz: 0, hurt: 0, fireT: 0, slowT: 0, dripT: 0, flags: 0, tag: 0,
       anim: { speed: 0, forward: 0, side: 0, air: false, aim: false, fire: false, reload: false, out: false, safe: false, pitch: 0, hurt: 0 }, target: { id, x: 0, y: 0, z: 0, team, flags: 0 } };
     ch.root.visible = false; group.add(ch.root); people.set(id, p); return p;
   }
@@ -89,15 +90,15 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   const news = {
     shot(e) { if (e.from === net.me) return; const p = people.get(e.from), spec = shotSpec(e.w); launch(e.w, e.x, e.y, e.z, e.yaw, e.pitch, e.seed, e.from, -1, e.aim); if (p) { p.fireT = 0.18; if (e.w !== BALLOON.id) p.gun?.kick(); } say(spec.key, e.x, e.y, e.z); },
     hurt(e) { const p = people.get(e.id); if (!p) return; p.hp = e.hp; p.hurt = 0.35; if (e.slow) p.slowT = Math.max(p.slowT, e.slow / 1000);
-      if (e.id === net.me) { S.hp = e.hp; if (S.shop && !net.pause) { closeShop(); hud.pop('انضربت', 'kill'); } if (S.w && !S.back) knock(e); const f = people.get(e.from); hud.damage(f && f !== p ? Math.atan2(-(f.x - p.x), -(f.z - p.z)) : S.yaw, e.dmg); S.shake = Math.min(1, S.shake + e.dmg / 60); say('hurt'); }
+      if (e.id === net.me) { S.hp = e.hp; if (S.shop && !net.pause) { closeShop(); hud.pop(T('انضربت'), 'kill'); } if (S.w && !S.back) knock(e); const f = people.get(e.from); hud.damage(f && f !== p ? Math.atan2(-(f.x - p.x), -(f.z - p.z)) : S.yaw, e.dmg); S.shake = Math.min(1, S.shake + e.dmg / 60); say('hurt'); }
       if (e.from === net.me && e.id !== net.me) { fx.number(e.x ?? p.x, (e.y ?? p.y + 1.2) + 0.35, e.z ?? p.z, e.dmg, e.head); if (performance.now() - S.markAt > 400) mark('body'); } },
     out(e) { const p = people.get(e.id); if (!p) return; p.out = true; p.outT = 0; p.hp = p.slowT = 0; fx.out(p.x, p.y, p.z, p.color); say('out', p.x, p.y, p.z); const by = e.by !== e.id && e.by >= 0 ? people.get(e.by) : null; hud.feed(by, p, icon(e.w ?? 0), e.id === net.me || e.by === net.me);
-      if (e.id === net.me) goOut(by, e.w ?? 0, e.back); else if (by && e.by === net.me) { mark('out'); hud.pop(`طلّعت ${p.name}`, 'kill'); say('win1'); } },
+      if (e.id === net.me) goOut(by, e.w ?? 0, e.back); else if (by && e.by === net.me) { mark('out'); hud.pop(T`طلّعت ${p.name}`, 'kill'); say('win1'); } },
     spawn(e) { const p = person(e.id); p.out = false; p.hp = RULES.hp; p.slowT = 0; p.px = p.x = e.x; p.y = e.y; p.pz = p.z = e.z; p.seen = p.seen && e.id === net.me; if (e.id === net.me) spawn(e); fx.spawnRing(e.x, e.y, e.z, p.color); say('spawn', e.x, e.y, e.z); },
     crate(e) { const c = S.crates.find(q => q.id === e.c); if (!c) return; c.o.visible = false; say('pickup', c.x, c.y, c.z); }, crateBack(e) { const c = S.crates.find(q => q.id === e.c); if (c) { c.o.visible = true; fx.spawnRing(c.x, c.base, c.z, 0xffc531); } },
     gain(e) { if (e.id !== net.me || !S.w) return;
-      if (e.ammo) { for (const w of S.own) if (S.arms[w]) S.arms[w].spare = WEAPONS[w].clip * SHOP.extraClips; hud.pop('ذخيرة كاملة', 'good'); say('pickup'); }
-      if (e.balloon !== undefined) { S.balloons = e.balloon; hud.pop(BALLOON.name, 'good'); } if (e.hp !== undefined) { S.hp = e.hp; hud.pop('رجعت صحتك', 'good'); say('heal'); } },
+      if (e.ammo) { for (const w of S.own) if (S.arms[w]) S.arms[w].spare = WEAPONS[w].clip * SHOP.extraClips; hud.pop(T('ذخيرة كاملة'), 'good'); say('pickup'); }
+      if (e.balloon !== undefined) { S.balloons = e.balloon; hud.pop(BALLOON.name, 'good'); } if (e.hp !== undefined) { S.hp = e.hp; hud.pop(T('رجعت صحتك'), 'good'); say('heal'); } },
     arms(e) { if (S.w && !S.back) { S.reloadTo = 0; arms(e); if (!S.arms[S.cur]) take(0); } }, // the server did not accept a shot
     wallet(e) { if (e.id === net.me && S.me) wallet(e); }, cash(e) { if (e.id !== net.me || !S.me) return; S.money = e.money; hud.cash(S.money, canBuy(S.money, S.own), e.add); shop.set({ money: S.money }); }, go() {},
     heal(e) { const p = people.get(e.id); if (p) p.hp = e.hp; if (e.id === net.me) S.hp = e.hp; },
@@ -239,8 +240,8 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
       if (!S) { input.endFrame(); return; } if (net.pause) { const hold = !S.over && (uiState === 'menu' || uiState === 'shop' || (uiState === 'play' && net.raceTime() > 0)); net.pause(hold); if (hold && !(uiState === 'shop' && net.raceTime() <= 0)) { input.endFrame(); return; } } dt = Math.min(dt, 0.1); /* alone, the menu stops the match */ S.frame++; const t = net.raceTime(), end = S.race.endAt || 0, live = t >= 0 && (!end || t < end);
       if (S.arena.own) place.update(dt); if (S.me) S.me.safe = t < S.safeTo;
       others(dt); if (S.me) own(dt, live); else watch(dt); flyShots(dt); fx.update(dt, camera); tags(dt);
-      const c = t < 0 ? Math.ceil(-t / 1000) : t < 800 ? 'يلا' : null; if (S.shop) { if (t >= 0 && S.before) closeShop(); else if (t < 0 && !net.solo) shop.clock(Math.ceil(-t / 1000)); } S.before = t < 0; hud.count(S.shop ? null : c); if (c !== S.beep) { S.beep = c; if (typeof c === 'number' && c <= 3) say('beep'); if (c === 'يلا') say('go'); } hud.time(end ? end - Math.max(0, t) : 0);
-      if (end && t >= end && !S.over) { S.over = true; const [a, b] = S.teamScore, me = S.me?.team ?? 0, d = me ? b - a : a - b, win = S.teams ? d > 0 : S.won; hud.end({ win, title: 'خلص الوقت', text: S.teams ? (d > 0 ? `فاز فريقك، ${TEAMS[me].name}` : d < 0 ? `فاز الفريق ${TEAMS[1 - me].name}` : 'تعادل') : win ? 'إنت الأول' : S.pos === 1 ? 'تعادل' : `مركزك ${S.pos} من ${S.list.length}` }); say(win ? 'win' : 'lose'); if (S.me) S.me.anim.cheer = win; }
+      const c = t < 0 ? Math.ceil(-t / 1000) : t < 800 ? T('يلا') : null; if (S.shop) { if (t >= 0 && S.before) closeShop(); else if (t < 0 && !net.solo) shop.clock(Math.ceil(-t / 1000)); } S.before = t < 0; hud.count(S.shop ? null : c); if (c !== S.beep) { S.beep = c; if (typeof c === 'number' && c <= 3) say('beep'); if (c === T('يلا')) say('go'); } hud.time(end ? end - Math.max(0, t) : 0);
+      if (end && t >= end && !S.over) { S.over = true; const [a, b] = S.teamScore, me = S.me?.team ?? 0, d = me ? b - a : a - b, win = S.teams ? d > 0 : S.won; hud.end({ win, title: T('خلص الوقت'), text: S.teams ? (d > 0 ? T`فاز فريقك، ${TEAMS[me].name}` : d < 0 ? T`فاز الفريق ${TEAMS[1 - me].name}` : T('تعادل')) : win ? T('إنت الأول') : S.pos === 1 ? T('تعادل') : T`مركزك ${S.pos} من ${S.list.length}` }); say(win ? 'win' : 'lose'); if (S.me) S.me.anim.cheer = win; }
       hud.scores(st.scores, S.list, S.teams ? TEAMS.map((q, i) => ({ id: q.id, name: q.name, color: q.color, score: S.teamScore[i] })) : null, net.me); hud.update(dt); input.endFrame();
     },
     dispose() { gone = true; stop(); place?.dispose(); place = null; offs.forEach(f => f()); removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock); input.dispose(); hud.dispose(); shop.dispose(); fx?.clear(); fx?.dispose?.(); group.removeFromParent(); },

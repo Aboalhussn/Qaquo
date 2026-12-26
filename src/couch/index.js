@@ -1,5 +1,6 @@
 // Phones as joysticks, joined: the line to the phones, the session, the screens and the race on the divided screen. See README.md.
 // createCouch({ race, onOpen, onClose }) -> { front(on), show(on), root }; it asks the computer that serves the page for its wifi address.
+import { T } from '../lang/index.js';
 import { KARTS } from '../race/karts/index.js';
 import { createScreenLink } from './link.js';
 import { createSession } from './session.js';
@@ -36,7 +37,7 @@ export async function createCouch({ race, onOpen, onClose }) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) session.pause(); });
 
   // Browsers keep the sound off until somebody touches this computer once, and here the phones do everything.
-  const hush = document.createElement('p'); hush.className = 'cc cc-hush'; hush.textContent = 'حتى يطلع الصوت، دوس أي زر بالحاسبة'; hush.hidden = true; document.body.append(hush);
+  const hush = document.createElement('p'); hush.className = 'cc cc-hush'; hush.textContent = T('حتى يطلع الصوت، دوس أي زر بالحاسبة'); hush.hidden = true; document.body.append(hush);
   const quiet = () => { hush.hidden = !shown || !!navigator.userActivation?.hasBeenActive; }; for (const n of ['pointerup', 'keyup']) addEventListener(n, quiet, true);
   return { session, link, ui, front: ui.front, show(on, joined) { shown = on; on ? session.open() : session.close(); ui.show(on, joined); quiet(); } };
 }

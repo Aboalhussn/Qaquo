@@ -37,15 +37,24 @@ html,body{margin:0;height:100%;overflow:hidden;background:#7cc8ff}canvas{display
 </div>
 </div>
 <script>
-// Before the game's own code: the bar, and a clear message when something stops the game from starting.
+// Before the game's own code: the bar, and a clear message when something stops the game from starting. In the game's language (see src/lang/index.js).
 (function () {
-  var root = document.getElementById('load'), say = root.querySelector('p'), bar = root.querySelector('i'), bad = root.querySelector('.bad'), up = false, WHY = {
+  var lang = null; try { lang = localStorage.getItem('qaquo.lang'); } catch (e) { /* private mode */ } if (lang !== 'ar' && lang !== 'en') lang = /[?&]l=en\b/.test(location.search) ? 'en' : 'ar'; var en = lang === 'en';
+  if (en) { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; document.title = 'Qaquo'; }
+  var root = document.getElementById('load'), say = root.querySelector('p'), bar = root.querySelector('i'), bad = root.querySelector('.bad'), up = false, WHY = en ? {
+    webgl: ["The browser couldn't draw the game", 'Update the browser, turn on "hardware acceleration" in its settings, or try Chrome.'],
+    load: ["The game didn't finish loading", 'Check that the game is still running on the computer, then reload the page.'],
+    old: ['This browser is too old for the game', 'Update the browser or try Chrome.'],
+    file: ["The game can't open straight from the file", 'Run it with its start file, which opens the right page.'],
+    lost: ['The picture stopped', 'The graphics card gave up for a moment. Reload the page and the game comes back.']
+  } : {
     webgl: ['المتصفح ما كدر يرسم اللعبة', 'حدّث المتصفح، أو شغّل "تسريع الأجهزة" من إعداداته، أو جرّب كروم.'],
     load: ['اللعبة ما كملت تحميل', 'تأكد إن اللعبة بعدها شغّالة على الحاسبة، وبعدين حدّث الصفحة.'],
     old: ['المتصفح قديم على اللعبة', 'حدّث المتصفح أو جرّب كروم.'],
     file: ['اللعبة ما تنفتح من الملف مباشرة', 'شغّلها من ملف التشغيل، وهو يفتح الصفحة الصحيحة.'],
     lost: ['وكف رسم اللعبة', 'كارت الشاشة تعب شوية. حدّث الصفحة وترجع اللعبة.']
   };
+  if (en) { say.textContent = 'Loading the game'; bad.querySelector('button').textContent = 'Reload the page'; root.querySelector('img').alt = 'Qaquo'; }
   var ui = window.qaquo = {
     step: function (to, text, ms) { up = true; if (text) say.textContent = text; bar.style.transitionDuration = (ms || 0) + 'ms'; bar.style.transform = 'translateX(' + (to - 1) * 100 + '%)'; },
     fail: function (why) { if (location.protocol === 'file:') why = 'file'; var w = WHY[why] || WHY.load; bad.children[0].textContent = w[0]; bad.children[1].textContent = w[1]; root.className = 'bad'; },
@@ -56,7 +65,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#7cc8ff}canvas{display
   addEventListener('error', function (e) { var t = e.target; if (up || (t !== window && t.tagName !== 'SCRIPT')) return; ui.fail(t === window && /SyntaxError/.test(e.message) ? 'old' : 'load'); }, true);
   requestAnimationFrame(function () { requestAnimationFrame(function () { if (!up) { ui.step(0.2, '', 4000); up = false; } }); });
   if (location.protocol === 'file:') ui.fail('file'); else if (!('noModule' in document.createElement('script'))) ui.fail('old');
-  setTimeout(function () { if (!up) say.textContent = 'التحميل يطول شوية، انتظر'; }, 15000);
+  setTimeout(function () { if (!up) say.textContent = en ? 'This takes a little longer, please wait' : 'التحميل يطول شوية، انتظر'; }, 15000);
 })();
 </script>
 <script type="module" src="/src/start.js"></script>

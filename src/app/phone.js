@@ -27,7 +27,7 @@ function createPhone() {
     // Addresses of phones that host end in #phone. pc: only computers
     find: pc => (finding ||= found(() => app.find()).finally(() => { finding = null; })).then(l => l.filter(u => !pc || !u.endsWith('#phone')).map(plain)),
     check: text => checked(() => app.check(String(text))).then(plain),
-    share: text => app.share(String(text)), play: on => app.play(!!on), exit: () => app.exit(), settings: app.settings && (() => app.settings()), version: () => app.version(),
+    share: text => app.share(String(text)), play: on => app.play(!!on), exit: () => app.exit(), lang: l => app.lang?.(l), settings: app.settings && (() => app.settings()), version: () => app.version(),
   };
 }
 export const phone = app ? createPhone() : null;

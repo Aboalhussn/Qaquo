@@ -5,17 +5,20 @@
 //   music.play('menu' | 'race' | 'war' | null), duck(bool) quieter, rate(1.06) faster, mute(bool), dispose()
 // The switch is settings.music, saved with the war's own settings; settings.mute silences everything, music too.
 // A track is loaded shortly before it is needed, and dropped after the change: a minute of music is 15 MB or more in memory.
+import { T } from '../lang/index.js';
 import { saveSettings, settings } from '../battle/input.js';
 import { TRACKS } from './tracks.js';
 import './music.css';
 
 const LEVEL = 0.35, DUCK = 0.35, FADE = 0.25, GONE = 1300, // FADE is a time constant: about a second until it cannot be heard
   AHEAD = 9, CROSS = 2.2, SLOW = 0.7; // seconds before the end: the next track is loaded, the next track starts; the slower fade between two tracks of a list
-const PRESSES = ['pointerdown', 'pointerup', 'touchend', 'keydown'], LABEL = { true: 'سكّت الموسيقى', false: 'شغّل الموسيقى' };
+const PRESSES = ['pointerdown', 'pointerup', 'touchend', 'keydown'], LABEL = { true: T('سكّت الموسيقى'), false: T('شغّل الموسيقى') };
 const watchers = new Set();
 export const hasMusic = (tracks = TRACKS) => Object.values(tracks).flat().some(t => t.url);
 export const musicOn = () => settings.music !== false && !settings.mute;
 // Turning music on while all sound is off turns the sound on too, otherwise the button would seem broken.
+export const soundOn = () => !settings.mute;
+export function setSound(on) { settings.mute = !on; saveSettings(); for (const f of watchers) f(); } // off silences the music too
 export function setMusic(on) { settings.music = !!on; if (on) settings.mute = false; saveSettings(); for (const f of watchers) f(); }
 
 // One text for each piece, a piece used twice is named once.
@@ -82,14 +85,13 @@ export function createMusic({ tracks = TRACKS, front = null, solo = null } = {})
   // ---- the buttons, and the window with the names
   const has = hasMusic(tracks), buttons = [], button = () => { const b = el('button', { type: 'button', className: 'mu-b', innerHTML: NOTE, onclick: () => setMusic(!musicOn()) }); buttons.push(b); return b; };
   let was = null, seen = null; const paint = () => { const v = musicOn(); if (v === shown) return; shown = v; for (const b of buttons) { b.setAttribute('aria-label', LABEL[v]); b.title = LABEL[v]; b.classList.toggle('off', !v); } };
-  const names = has ? [...credits(tracks), 'أصوات المسدس والقناص\nRed Eclipse Team, Q009\nCC BY-SA 4.0\nقصّيناها وساوينا علوها\nhttps://github.com/redeclipse/sounds', 'أصوات باقي الأسلحة\nThe Free Firearm Sound Library\nCC0', 'محرك صقر\nCar Engine Loop - Iwan Gabovitch (qubodup)\nCC BY-SA 3.0\nقصّيناه وساوينا علوه\nhttps://creativecommons.org/licenses/by-sa/3.0/', 'محرك طنطل وهونها، وتيربو رعد وصقر وهونها\nOculus Audio Pack 01 - Oculus VR, LLC\nCC BY 4.0\nقصّيناها وساوينا علوها\nhttps://creativecommons.org/licenses/by/4.0/', 'درفت رعد وشوارب وطنطل\nCar Tire Squeal Skid Loop - Tom Haigh, Iwan Gabovitch (qubodup)\nCC BY 3.0\nقصّيناه وساوينا علوه\nhttps://creativecommons.org/licenses/by/3.0/', 'باقي أصوات السيارات\nKenney, Landeplage, Nic3_one, Marianne Gagnon\nCC0', 'الخط والمكتبة\nCairo: SIL Open Font License 1.1\nthree.js: MIT'] : []; // the weapon and car sounds are named here too
-  const shut = el('button', { type: 'button', className: 'big', textContent: 'رجوع', onclick: () => close() }), dialog = el('div', { className: 'qq ask mu-ask', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-label': 'الموسيقى', onclick: e => { if (e.target === dialog) close(); } },
-    el('div', { className: 'card' }, el('h2', { textContent: 'الموسيقى والأصوات' }), el('ul', {}, ...names.map(s => el('li', {}, ...s.split('\n').map((l, i) => (/^https?:\/\/\S+$/.test(l) ? el('a', { href: l, target: '_blank', rel: 'noopener noreferrer', dir: 'ltr', textContent: l.replace(/^https?:\/\/(www\.)?/, '') }) : el(i ? 'span' : 'b', { dir: 'auto', textContent: l })))))), shut));
-  const link = el('button', { type: 'button', className: 'mu-link', textContent: 'i', title: 'أصحاب الموسيقى والأصوات', 'aria-label': 'أصحاب الموسيقى والأصوات', 'aria-haspopup': 'dialog', onclick: () => { dialog.hidden = false; shut.focus({ preventScroll: true }); seen = window.qaquoBack; if (seen) window.qaquoBack = () => { close(); return true; }; } });
-  function close() { if (dialog.hidden) return; dialog.hidden = true; if (seen) window.qaquoBack = seen; seen = null; link.focus({ preventScroll: true }); }
+  const names = has ? [...credits(tracks), T('أصوات المسدس والقناص\nRed Eclipse Team, Q009\nCC BY-SA 4.0\nقصّيناها وساوينا علوها\nhttps://github.com/redeclipse/sounds'), T('أصوات باقي الأسلحة\nThe Free Firearm Sound Library\nCC0'), T('محرك صقر\nCar Engine Loop - Iwan Gabovitch (qubodup)\nCC BY-SA 3.0\nقصّيناه وساوينا علوه\nhttps://creativecommons.org/licenses/by-sa/3.0/'), T('محرك طنطل وهونها، وتيربو رعد وصقر وهونها\nOculus Audio Pack 01 - Oculus VR, LLC\nCC BY 4.0\nقصّيناها وساوينا علوها\nhttps://creativecommons.org/licenses/by/4.0/'), T('درفت رعد وشوارب وطنطل\nCar Tire Squeal Skid Loop - Tom Haigh, Iwan Gabovitch (qubodup)\nCC BY 3.0\nقصّيناه وساوينا علوه\nhttps://creativecommons.org/licenses/by/3.0/'), T('باقي أصوات السيارات\nKenney, Landeplage, Nic3_one, Marianne Gagnon\nCC0'), T('الخط والمكتبة\nCairo: SIL Open Font License 1.1\nthree.js: MIT')] : []; // the weapon and car sounds are named here too
+  const shut = el('button', { type: 'button', className: 'big', textContent: T('رجوع'), onclick: () => close() }), dialog = el('div', { className: 'qq ask mu-ask', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-label': T('الموسيقى'), onclick: e => { if (e.target === dialog) close(); } },
+    el('div', { className: 'card' }, el('h2', { textContent: T('الموسيقى والأصوات') }), el('ul', {}, ...names.map(s => el('li', {}, ...s.split('\n').map((l, i) => (/^https?:\/\/\S+$/.test(l) ? el('a', { href: l, target: '_blank', rel: 'noopener noreferrer', dir: 'ltr', textContent: l.replace(/^https?:\/\/(www\.)?/, '') }) : el(i ? 'span' : 'b', { dir: 'auto', textContent: l })))))), shut));
+  let from = null; const open = () => { from = document.activeElement; dialog.hidden = false; shut.focus({ preventScroll: true }); seen = window.qaquoBack; if (seen) window.qaquoBack = () => { close(); return true; }; };
+  function close() { if (dialog.hidden) return; dialog.hidden = true; if (seen) window.qaquoBack = seen; seen = null; from?.focus({ preventScroll: true }); }
   const key = e => { if (dialog.hidden) return; if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); } else if (e.code === 'Tab') { const all = [...dialog.querySelectorAll('a,button')], i = all.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1); e.preventDefault(); all[(i + all.length) % all.length].focus(); } };
-  const corner = el('div', { className: 'mu' });
-  if (has) { corner.append(button()); if (names.length) corner.append(link); front?.append(corner); for (const h of [...(solo?.querySelectorAll('header') || []), ...(front?.querySelectorAll('.room>header') || [])]) h.lastElementChild.before(button()); document.body.append(dialog); }
+  if (has) { for (const h of [...(solo?.querySelectorAll('header') || []), ...(front?.querySelectorAll('.room>header') || [])]) h.lastElementChild.before(button()); document.body.append(dialog); }
 
   for (const n of PRESSES) addEventListener(n, press, { capture: true, passive: true }); addEventListener('keydown', key, { capture: true }); document.addEventListener('visibilitychange', sync); watchers.add(sync); paint();
 
@@ -97,7 +99,7 @@ export function createMusic({ tracks = TRACKS, front = null, solo = null } = {})
     play(name) { if (name === want) return; want = name; broken.clear(); sync(); },
     duck(b) { if (low !== !!b) { low = !!b; level(); } },
     rate(x) { if (speed === x) return; if (ctx && cur) { cur.played = played(cur); cur.since = ctx.currentTime; } speed = x; if (cur) slide(cur.src.playbackRate, x, 0.4); },
-    mute(b) { setMusic(!b); },
+    mute(b) { setMusic(!b); }, names: open, // the window with the names, from the settings
     follow({ race, war, warNet }) {
       const fight = war?.state && warNet?.room?.state !== 'results', sim = !fight && race?.sim, st = sim ? sim.state : null, racing = st && st.phase !== 'finished', me = racing && st.karts.find(k => k.id === race.localId);
       api.rate(me && st.phase === 'racing' && !me.finished && st.laps > 1 && me.lap >= st.laps - 1 ? 1.06 : 1); api.duck(fight ? war.input?.menu : racing && (race.hud.paused || race.paused));
@@ -107,7 +109,7 @@ export function createMusic({ tracks = TRACKS, front = null, solo = null } = {})
     get now() { return { want, playing: cur?.name ?? null, track: cur?.i ?? null, left: cur ? (cur.len - played(cur)) / speed : null, ready: ready?.i ?? null, loading: job?.name ?? null, fading: old.size, state: ctx?.state ?? 'none', low, speed }; }, get ctx() { return ctx; }, get bus() { return bus; },
     dispose() {
       for (const n of PRESSES) removeEventListener(n, press, { capture: true }); removeEventListener('keydown', key, { capture: true }); document.removeEventListener('visibilitychange', sync); watchers.delete(sync); clearTimeout(sleep);
-      job?.stop.abort(); job = ready = null; if (cur) drop(cur); cur = null; for (const v of [...old]) drop(v); close(); corner.remove(); dialog.remove(); for (const b of buttons) b.remove(); ctx?.close().catch(() => {}); ctx = null;
+      job?.stop.abort(); job = ready = null; if (cur) drop(cur); cur = null; for (const v of [...old]) drop(v); close(); dialog.remove(); for (const b of buttons) b.remove(); ctx?.close().catch(() => {}); ctx = null;
     },
   };
   return api;

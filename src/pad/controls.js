@@ -2,6 +2,7 @@
 // and gas, drift, brake and the item under the other.
 // Fingers are followed one by one and judged by where they are, so sliding between buttons works. All positions are in the
 // stage's own axes: `at(e)` turns a touch round when the stage is drawn sideways on an upright phone.
+import { T } from '../lang/index.js';
 import { BTN } from '../../shared/pads.js';
 import { el, setClass } from '../race/ui/dom.js';
 import { ITEM, UI } from '../race/ui/icons.js';
@@ -14,8 +15,8 @@ export function createControls(root, { at, size, send, tick }) {
   const L = el('div', 'ctl-l', '', layer), R = el('div', 'ctl-r', '', layer);
   const way = { left: el('div', 'way left', UI.left, L), right: el('div', 'way right', UI.right, L) };
   const btn = {
-    gas: el('div', 'tb gas', `${UI.gas}<span>بنزين</span>`, R), drift: el('div', 'tb drift', `${UI.drift}<span>درفت</span>`, R),
-    brake: el('div', 'tb brake', `${UI.brake}<span>بريك</span>`, R), item: el('div', 'tb item', '<em></em>', R),
+    gas: el('div', 'tb gas', T`${UI.gas}<span>بنزين</span>`, R), drift: el('div', 'tb drift', T`${UI.drift}<span>درفت</span>`, R),
+    brake: el('div', 'tb brake', T`${UI.brake}<span>بريك</span>`, R), item: el('div', 'tb item', '<em></em>', R),
   };
   const face = btn.item.firstChild;
 

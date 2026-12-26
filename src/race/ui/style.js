@@ -97,7 +97,7 @@ const CSS = `
 .is-over .qr-done{visibility:visible}.is-over .qr-pos,.is-over .qr-info,.is-over .qr-itembox,.is-over .qr-speed,.is-over .qr-wrong,.is-over .qr-banner{visibility:hidden}
 .qr.qr-board{display:grid;place-content:center;justify-items:center;gap:10u;background:#232a52}
 .qr-board h2{margin:0;font-size:22u;line-height:26u;font-weight:900;color:var(--yellow)}
-.qr-board-body{display:flex;align-items:center;gap:26u;direction:rtl}
+.qr-board-body{display:flex;align-items:center;gap:26u;direction:var(--dir,rtl)}
 .qr-board-map{direction:ltr}.is-tall .qr-board-body{flex-direction:column}
 .qr-board ol{list-style:none;margin:0;padding:0;display:grid;gap:5u;width:200u}
 .qr-board li{display:flex;align-items:center;gap:9u;height:32u;padding:0 10u;border-radius:9u;background:rgb(255 250 240/.1);font-size:16u}

@@ -1,11 +1,16 @@
-// The Arabic front screens over the live world: the first screen (name, the three modes, play alone or with friends), the friends' page (make a room or four digits) and the room.
+// The front screens over the live world. The start menu is a list low on the left (play, the computer's QR, settings, exit); play asks alone, with friends or a friend's room, then which mode. After it come the room, or the pages of src/app/solo.js.
+import { LANG, RTL, setLang, T } from '../lang/index.js';
 import './lobby.css';
 import './home.css';
 import { logo } from '../app/logo.js';
-import { MODES, STAR, tile } from '../app/modes.js';
+import { MODES, tile } from '../app/modes.js';
+import { musicOn, setMusic, setSound, soundOn } from '../app/music.js';
+import { QUALITIES, quality, setQuality } from '../app/quality.js';
 import { CFG } from '../../shared/config.js';
 import { createRoom } from './room.js';
-const ERR = { noroom: 'ماكو غرفة بهذا الرمز. تأكد من الأرقام وجرّب مرة ثانية.', full: `الغرفة ممتلئة، بيها ${CFG.maxPlayers} لاعبين.`, name: 'اكتب اسمك أول.', slow: 'جربت رموز هواية. انتظر دقيقة وجرّب مرة ثانية.', busy: 'كل الغرف مشغولة هسه. جرّب بعد شوية.', offline: 'ما كدرنا نتصل. تأكد من الانترنت وجرّب مرة ثانية.', elsewhere: 'اللعبة انفتحت بصفحة ثانية.', closed: 'صاحب الغرفة سدها.', newer: 'الغرفة على نسخة قديمة من قاقو. لازم تتحدّث أول.', bad: 'صار خطأ. حدّث الصفحة وجرّب مرة ثانية.' };
+const ERR = { noroom: T('ماكو غرفة بهذا الرمز. تأكد من الأرقام وجرّب مرة ثانية.'), full: T`الغرفة ممتلئة، بيها ${CFG.maxPlayers} لاعبين.`, name: T('اكتب اسمك أول.'), slow: T('جربت رموز هواية. انتظر دقيقة وجرّب مرة ثانية.'), busy: T('كل الغرف مشغولة هسه. جرّب بعد شوية.'), offline: T('ما كدرنا نتصل. تأكد من الانترنت وجرّب مرة ثانية.'), elsewhere: T('اللعبة انفتحت بصفحة ثانية.'), closed: T('صاحب الغرفة سدها.'), newer: T('الغرفة على نسخة قديمة من قاقو. لازم تتحدّث أول.'), bad: T('صار خطأ. حدّث الصفحة وجرّب مرة ثانية.') };
+// After a change of language or quality the page opens on the settings again
+const reopened = () => { try { const s = sessionStorage.getItem('qaquo-open'); sessionStorage.removeItem('qaquo-open'); return s; } catch { return null; } };
 const latin = s => s.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6f0);
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) k === 'on' ? Object.entries(v).forEach(([a, f]) => e.addEventListener(a, f)) : k in e && k !== 'style' ? (e[k] = v) : e.setAttribute(k, v); e.append(...kids.filter(Boolean)); return e; };
 
@@ -13,99 +18,118 @@ const saved = (k, v) => { try { return v === undefined ? localStorage.getItem(k)
 const within = (p, ms, none) => Promise.race([Promise.resolve(p).catch(() => none), new Promise(r => setTimeout(r, ms, none))]);
 const toWs = u => u.replace(/^http/, 'ws') + '/ws', toHttp = u => u.replace(/^ws/, 'http').replace(/\/ws$/, '');
 
-// onSolo(name, mode): called when the player wants to play a mode alone, against the computer. onPad: this phone as a joystick for the computer, only in the app. phone: src/app/phone.js inside the Android app, null on the website
-export function createLobby(net, { onSolo = null, onPad = null, phone = null, parent = document.body } = {}) {
-  ERR.old = phone ? 'نسختك من قاقو قديمة. نزّل النسخة الجديدة وجرّب مرة ثانية.' : 'نسختك من قاقو قديمة. حدّث الصفحة وجرّب مرة ثانية.';
+// onSolo(name, mode): called when the player wants to play a mode alone, against the computer. onNames: the window with the names of the musicians. phone: src/app/phone.js inside the Android app, null on the website
+export function createLobby(net, { onSolo = null, onNames = null, phone = null, parent = document.body } = {}) {
+  ERR.old = phone ? T('نسختك من قاقو قديمة. نزّل النسخة الجديدة وجرّب مرة ثانية.') : T('نسختك من قاقو قديمة. حدّث الصفحة وجرّب مرة ثانية.');
   let name = ''; try { name = localStorage.getItem('qaquo-name') || ''; } catch { /* private mode */ }
   const invited = (latin(new URLSearchParams(location.search).get('r') || '').match(/^\d{4}$/) || [''])[0];
   const err = el('p', { className: 'err', role: 'alert', hidden: true, on: { click: () => { err.hidden = true; } } }), note = el('div', { className: 'qq-net', role: 'status', hidden: true });
-  const nameIn = el('input', { value: name, maxLength: 14, autocomplete: 'nickname', enterKeyHint: 'done', placeholder: 'شنو اسمك؟', 'aria-label': 'اسمك باللعبة', on: { keydown: e => { if (e.key === 'Enter' && !e.isComposing) { const go = after; after = null; if (go) go(); else if (code().length === 4) join(); else nameIn.blur(); } } } });
-  const boxes = Array.from({ length: 4 }, (_, i) => el('input', { inputMode: 'numeric', autocomplete: 'off', maxLength: 4, value: invited[i] || '', 'aria-label': `الرقم ${i + 1} من 4`, on: {
+  const nameIn = el('input', { value: name, maxLength: 14, autocomplete: 'nickname', enterKeyHint: 'done', placeholder: T('شنو اسمك؟'), 'aria-label': T('اسمك باللعبة'), on: { keydown: e => { if (e.key === 'Enter' && !e.isComposing) { const go = after; after = null; if (go) go(); else if (step === 'join' && code().length === 4) join(); else nameIn.blur(); } } } });
+  const boxes = Array.from({ length: 4 }, (_, i) => el('input', { inputMode: 'numeric', autocomplete: 'off', maxLength: 4, value: invited[i] || '', 'aria-label': T`الرقم ${i + 1} من 4`, on: {
     input: e => { const d = latin(e.target.value).replace(/\D/g, ''); e.target.value = ''; for (let k = 0; k < d.length && i + k < 4; k++) boxes[i + k].value = d[k]; if (d) boxes[Math.min(3, i + d.length)].focus(); if (code().length === 4 && d) join(); },
     keydown: e => { if (e.key === 'Backspace' && !boxes[i].value && i) { boxes[i - 1].value = ''; boxes[i - 1].focus(); } if (e.key === 'ArrowLeft' && i) boxes[i - 1].focus(); if (e.key === 'ArrowRight' && i < 3) boxes[i + 1].focus(); if (e.key === 'Enter') join(); }, focus: e => e.target.select() } }));
   const code = () => boxes.map(b => b.value).join('');
   let after = null; // what to go on with once the name is there
   const ok = go => { name = nameIn.value.trim(); if (!name) { after = go; show(ERR.name); nameIn.focus(); return false; } after = null; try { localStorage.setItem('qaquo-name', name); } catch { /* private mode */ } err.hidden = true; return true; };
-  const join = () => { if (net.status === 'connecting') return; if (code().length < 4) { show('اكتب الأرقام الأربعة مال الغرفة.'); boxes.find(b => !b.value).focus(); return; } if (ok(join)) phone ? seek(joinRoom) : net.join(code(), name); };
+  const join = () => { if (net.status === 'connecting') return; if (code().length < 4) { show(T('اكتب الأرقام الأربعة مال الغرفة.')); boxes.find(b => !b.value).focus(); return; } if (ok(join)) phone ? seek(joinRoom) : net.join(code(), name); };
   const show = t => { err.textContent = t; err.hidden = false; };
-  const createB = el('button', { className: 'big make', textContent: 'سوّي غرفة جديدة', on: { click: () => create() } }), joinB = el('button', { className: 'big go', textContent: 'ادخل الغرفة', on: { click: join } });
+  const joinB = el('button', { className: 'big go', textContent: T('ادخل'), on: { click: join } });
   const create = () => { if (!ok(create)) return; if (phone) return seek(makeRoom); making = mode; net.create(name); };
-  // The new room plays the mode that was picked on the first screen
+  // The new room plays the mode that was picked before it
   let making = null; net.on('joined', () => { const k = making; making = null; if (k && net.isHost && net.room.state === 'lobby' && net.room.kind !== k) net.config({ kind: k }); }); net.on('error', () => { making = null; });
-  const digits = el('div', { className: 'digits', role: 'group', 'aria-label': 'رمز الغرفة' }, ...boxes), or = el('div', { className: 'or', textContent: 'عندك رمز؟' });
-  // the first screen: one mode is always picked, and the two ways to play it are always there
-  let mode = MODES.some(m => m.id === saved('qaquo-mode')) ? saved('qaquo-mode') : 'race', step = invited ? 'friends' : 'modes';
+  const digits = el('div', { className: 'digits', role: 'group', 'aria-label': T('رمز الغرفة') }, ...boxes);
+  // The steps: menu -> play -> modes (alone, or a new room) | join (a friend's room), and menu -> settings.
+  const PARENT = { play: 'menu', settings: 'menu', modes: 'play', join: 'play' };
+  let mode = 'race', how = 'solo', step = invited ? 'join' : reopened() || 'menu';
   const alone = () => { if (!ok(alone)) return; if (phone?.hosting) phone.stopHub(); onSolo(name, mode); };
-  const pic = d => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${d}</svg>`, act = (cls, d, text, click) => { const b = el('button', { className: 'big ' + cls, on: { click } }, el('span', { textContent: text })); b.insertAdjacentHTML('afterbegin', pic(d)); return b; };
-  const soloB = act('solo', '<circle cx="12" cy="7.500" r="4.500"/><path d="M3.500 21c0-5 3.700-7.500 8.500-7.500s8.500 2.500 8.500 7.500z"/>', 'العب وحدك', alone), friendsB = act('friends', '<circle cx="8" cy="8" r="4"/><circle cx="16.800" cy="8.800" r="3.200"/><path d="M.8 20.500c0-4.600 3-7 7.200-7s7.200 2.400 7.200 7zM16.900 20.500h6.300c0-4.200-2.300-6.500-6-6.500-.9 0-1.700.1-2.400.4 1.400 1.400 2.100 3.500 2.100 6.100z"/>', 'ويه أصدقائك', () => goStep('friends', true));
-  const tiles = MODES.map(m => tile(m, () => choose(m.id))), modes = el('div', { className: 'modes', role: 'radiogroup', 'aria-label': 'شتريد تلعب؟', on: { keydown: e => { const d = { ArrowLeft: 1, ArrowDown: 1, ArrowRight: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const i = (MODES.findIndex(m => m.id === mode) + d + MODES.length) % MODES.length; choose(MODES[i].id); tiles[i].focus(); } } }, ...tiles);
-  const choose = id => { mode = id; saved('qaquo-mode', id); drawModes(); }, drawModes = () => { home.dataset.mode = mode; const m = MODES.find(x => x.id === mode); stagePic.innerHTML = `${STAR}<img src="${m.pic}" alt="" draggable="false">`; stageName.textContent = m.name; tiles.forEach((t, i) => { const on = MODES[i].id === mode; t.setAttribute('aria-checked', String(on)); t.tabIndex = on ? 0 : -1; }); wash(); };
-  const goStep = (to, focus) => { step = home.dataset.step = to; err.hidden = true; root.scrollTop = 0; wash(); if (focus) (to === 'friends' ? createB : friendsB).focus({ preventScroll: true }); };
-  const wash = () => { const m = net.room ? net.room.kind || 'race' : step === 'friends' ? mode : ''; if (m) root.dataset.wash = m; else delete root.dataset.wash; }; // the colour behind the page
-  const padB = el('button', { className: 'big padb', on: { click: () => { const n = nameIn.value.trim(); if (n) saved('qaquo-name', n); onPad(); } } }, el('span', {}, 'جوستك للحاسبة', el('small', { textContent: 'صوّر الكود اللي على شاشة الحاسبة' }))); padB.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 48 32" aria-hidden="true"><path d="M13 3h22c7 0 11 8 11 17 0 6-2 9-6 9s-6-7-10-7H18c-4 0-6 7-10 7s-6-3-6-9C2 11 6 3 13 3z" fill="#2a3160"/><path d="M15 8v10M10 13h10" stroke="#fffdf6" stroke-width="3.6" stroke-linecap="round"/><circle cx="32" cy="16" r="2.7" fill="#ff6b57"/><circle cx="37" cy="10" r="2.7" fill="#7cc8ff"/></svg>');
+  const pic = d => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${d}</svg>`, item = (cls, d, text, click, small = '') => { const b = el('button', { type: 'button', className: 'it ' + cls, on: { click } }, el('span', {}, text, small && el('small', { textContent: small }))); b.insertAdjacentHTML('afterbegin', pic(d)); return b; };
+  const pickMode = id => { if (seeking || net.status === 'connecting') return; mode = id; how === 'solo' ? alone() : create(); }, play = h => { const go = () => play(h); if (!ok(go)) return; how = h; goStep('modes', true); }, code4 = () => { if (ok(code4)) goStep('join', true); };
+  const playB = item('play', '<path d="M6 3.600v16.800c0 1.100 1.200 1.800 2.200 1.200l13.200-8.400c.9-.6.9-1.800 0-2.400L8.200 2.400C7.200 1.800 6 2.500 6 3.600z"/>', T('اللعب'), () => goStep('play', true));
+  const qrB = item('pc', '<path d="M3 3h8v8H3zm2.500 2.500v3h3v-3zM13 3h8v8h-8zm2.500 2.500v3h3v-3zM3 13h8v8H3zm2.500 2.500v3h3v-3zM13 13h3.500v3.500H13zm4.500 0H21V17h-3.500zM13 17.500h3.500V21H13zm5 .500h3v3h-3z" fill-rule="evenodd"/>', T('QR الحاسبة'), () => { const n = nameIn.value.trim(); if (n) saved('qaquo-name', n); onQr?.(); }, T('التلفون يصير جوستك')); qrB.hidden = true; let onQr = null;
+  const setB = item('set', '<path d="M10.300 1.500h3.400l.6 2.900 1.900.8 2.500-1.600 2.400 2.400-1.600 2.500.8 1.900 2.900.6v3.400l-2.900.6-.8 1.900 1.600 2.500-2.400 2.400-2.500-1.600-1.900.8-.6 2.900h-3.400l-.6-2.900-1.900-.8-2.500 1.600-2.400-2.400 1.600-2.500-.8-1.900-2.900-.6v-3.400l2.900-.6.8-1.900-1.600-2.500 2.400-2.400 2.500 1.600 1.900-.8zM12 8.200a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 0 0 0-7.600z" transform="translate(.4 .4) scale(.967)" fill-rule="evenodd"/>', T('الإعدادات'), () => goStep('settings', true));
+  const outB = phone?.exit && item('exit', '<path d="M4 2.500h9a1.500 1.500 0 0 1 1.500 1.500v4h-3V5.500h-6v13h6V16h3v4a1.500 1.500 0 0 1-1.500 1.500H4A1.500 1.500 0 0 1 2.500 20V4A1.500 1.500 0 0 1 4 2.500zM16.500 6.500 22.300 12l-5.800 5.500v-4H8.500v-3h8z"/>', T('الخروج'), () => phone.exit());
+  const backTo = cls => el('button', { type: 'button', className: cls, textContent: T('رجوع'), on: { click: () => goStep(PARENT[step], true) } });
+  const soloB = item('solo', '<circle cx="12" cy="7.500" r="4.500"/><path d="M3.500 21c0-5 3.700-7.500 8.500-7.500s8.500 2.500 8.500 7.500z"/>', T('العب وحدك'), () => play('solo')), friendsB = item('friends', '<circle cx="8" cy="8" r="4"/><circle cx="16.800" cy="8.800" r="3.200"/><path d="M.8 20.500c0-4.600 3-7 7.200-7s7.200 2.400 7.200 7zM16.900 20.500h6.300c0-4.200-2.300-6.500-6-6.500-.9 0-1.700.1-2.400.4 1.400 1.400 2.100 3.500 2.100 6.100z"/>', T('ويه أصدقائك'), () => play('friends'));
+  const joinIt = item('join', '<path d="M8.600 2.500h3l-.8 5h4.100l.8-5h3l-.8 5H21v3h-3.600l-.5 3H20v3h-3.600l-.8 5h-3l.8-5H9.300l-.8 5h-3l.8-5H3v-3h3.800l.5-3H4v-3h3.800zm1.700 8-.5 3h4.100l.5-3z" fill-rule="evenodd"/>', T('دخول غرفة'), code4);
+  const list = (label, ...kids) => el('nav', { className: 'list', 'aria-label': label }, ...kids), menuP = list(T('القائمة'), playB, qrB, setB, outB), playP = list(T('شلون تريد تلعب؟'), onSolo && soloB, friendsB, joinIt, backTo('it back'));
+  const tiles = MODES.map(m => tile(m, () => pickMode(m.id)));
+  const goStep = (to, focus) => { step = home.dataset.step = to; err.hidden = true; after = null; root.scrollTop = 0; for (const [k, p] of Object.entries(panels)) p.hidden = k !== to; doing(''); addr.hidden = true; if (phone && (to === 'modes' || to === 'join')) (to === 'modes' ? foot : joinWay).before(tell, addr); if (place) place.hidden = how === 'solo';
+    if (focus && matchMedia('(pointer:fine)').matches) (to === 'join' ? boxes[0] : [...panels[to].querySelectorAll('button')].find(b => !b.hidden))?.focus({ preventScroll: true }); else if (focus) home.focus({ preventScroll: true }); };
+  const wash = () => { const m = net.room && (net.room.kind || 'race'); if (m) root.dataset.wash = m; else delete root.dataset.wash; }; // the colour behind the room
   // Only in the app: the room is on this phone or on the PC, and a friend's room is looked for on the wifi.
   let seeking = false, last = null, onPc = saved('qaquo-place') === 'pc';
   const tell = el('p', { className: 'tell', role: 'status', hidden: true }), addrIn = el('input', { dir: 'ltr', inputMode: 'url', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, enterKeyHint: 'go', placeholder: '192.168.1.7', on: { keydown: e => { if (e.key === 'Enter') tryAddr(); } } });
-  const addrB = el('button', { className: 'small', textContent: 'جرّب', on: { click: () => tryAddr() } }), addr = el('div', { className: 'addr', hidden: true }, el('label', {}, 'عنوان الحاسبة', addrIn), addrB);
-  const placeB = [['هذا التلفون', false], ['الحاسبة', true]].map(([t, pc]) => el('button', { textContent: t, on: { click: () => { onPc = pc; saved('qaquo-place', pc ? 'pc' : 'phone'); err.hidden = addr.hidden = true; drawPlace(); } } })), place = el('div', { className: 'pick seg place', role: 'group', 'aria-label': 'وين تصير الغرفة' }, ...placeB);
+  const addrB = el('button', { className: 'small', textContent: T('جرّب'), on: { click: () => tryAddr() } }), addr = el('div', { className: 'addr', hidden: true }, el('label', {}, T('عنوان الحاسبة'), addrIn), addrB);
+  const placeB = !phone ? [] : [[T('هذا التلفون'), false], [T('الحاسبة'), true]].map(([t, pc]) => el('button', { textContent: t, on: { click: () => { onPc = pc; saved('qaquo-place', pc ? 'pc' : 'phone'); err.hidden = addr.hidden = true; drawPlace(); } } })), place = phone && el('div', { className: 'where' }, el('span', { textContent: T('الغرفة تصير على') }), el('div', { className: 'pick seg place', role: 'group', 'aria-label': T('وين تصير الغرفة') }, ...placeB));
   const drawPlace = () => placeB.forEach((b, i) => b.setAttribute('aria-pressed', String(!!i === onPc))); drawPlace();
   const doing = t => { tell.textContent = t; tell.hidden = !t; }, askAddr = () => { addr.hidden = false; addrIn.value ||= (saved('qaquo-pc') || '').replace(/^http:\/\//, ''); };
   const tryAddr = () => { const t = latin(addrIn.value).replace(/[٫,،]/g, '.').replace(/\s/g, ''); if (!t) return addrIn.focus(); if (last === joinRoom && code().length < 4) return join(); if (ok()) seek(last, t); };
   // One thing at a time; job gives back the text of what went wrong
   async function seek(job, typed = '') { if (seeking) return; seeking = true; last = job; err.hidden = addr.hidden = true; busy(); let bad; try { bad = await job(typed); } catch { bad = ERR.bad; } seeking = false; doing(''); busy(); if (bad && !net.room) { if (!addr.hidden) askAddr(); show(bad); } }
   const attempt = (url, go) => new Promise(done => { const offs = ['joined', 'error'].map(k => net.on(k, v => { offs.forEach(f => f()); done(k === 'error' ? v : ''); })); net.use(url); go(); }); // '' or the error's name
-  const check = u => within(phone.check(u), 20000, null), noGame = 'ماكو لعبة بهذا العنوان. تأكد منه وجرّب مرة ثانية.';
+  const check = u => within(phone.check(u), 20000, null), noGame = T('ماكو لعبة بهذا العنوان. تأكد منه وجرّب مرة ثانية.');
   async function makeRoom(typed) {
     making = mode;
-    if (!onPc) { doing('نفتح الغرفة...'); await within(phone.startHub(), 12000, false); const e = await attempt(phone.local, () => net.create(name)); return e === 'offline' ? 'ما كدرنا نفتح الغرفة على هذا التلفون. سد اللعبة وافتحها وجرّب مرة ثانية.' : e && (ERR[e] || ERR.bad); }
-    doing('ندور على الحاسبة...'); const old = saved('qaquo-pc'), pc = typed ? await check(typed) : (old && await check(old)) || (await within(phone.find(true), 20000, []))[0];
+    if (!onPc) { doing(T('نفتح الغرفة...')); await within(phone.startHub(), 12000, false); const e = await attempt(phone.local, () => net.create(name)); return e === 'offline' ? T('ما كدرنا نفتح الغرفة على هذا التلفون. سد اللعبة وافتحها وجرّب مرة ثانية.') : e && (ERR[e] || ERR.bad); }
+    doing(T('ندور على الحاسبة...')); const old = saved('qaquo-pc'), pc = typed ? await check(typed) : (old && await check(old)) || (await within(phone.find(true), 20000, []))[0];
     if (pc) { const e = await attempt(toWs(pc), () => net.create(name)); if (!e) { saved('qaquo-pc', pc); saved('qaquo-at', pc); return ''; } if (e !== 'offline') return ERR[e] || ERR.bad; }
-    addr.hidden = false; return typed ? noGame : 'ما لكينا الحاسبة. شغّل اللعبة عليها، وخلي التلفون والحاسبة على نفس الواي فاي.';
+    addr.hidden = false; return typed ? noGame : T('ما لكينا الحاسبة. شغّل اللعبة عليها، وخلي التلفون والحاسبة على نفس الواي فاي.');
   }
   async function joinRoom(typed) {
     making = null;
-    doing('ندور على الغرفة...'); if (phone.hosting) await phone.stopHub(); const c = code(), tried = new Set();
+    doing(T('ندور على الغرفة...')); if (phone.hosting) await phone.stopHub(); const c = code(), tried = new Set();
     const at = async u => { if (!u || tried.has(u)) return 'noroom'; tried.add(u); const e = await attempt(toWs(u), () => net.join(c, name)); if (!e) saved('qaquo-at', u); return e; }, next = e => e === 'noroom' || e === 'offline';
     let e = 'noroom';
     if (typed) { const u = await check(typed); if (!u) { addr.hidden = false; return noGame; } e = await at(u); }
     else { const old = saved('qaquo-at'); if (old) e = await at(await check(old)); if (next(e)) for (const u of await within(phone.find(), 20000, [])) { e = await at(u); if (!next(e)) break; } }
-    if (!next(e)) return e && (ERR[e] || ERR.bad); addr.hidden = false; return 'ما لكينا الغرفة. تأكد من الرمز، ولازم تكونون على نفس الواي فاي أو على نقطة اتصال واحد منكم.';
+    if (!next(e)) return e && (ERR[e] || ERR.bad); addr.hidden = false; return T('ما لكينا الغرفة. تأكد من الرمز، ولازم تكونون على نفس الواي فاي أو على نقطة اتصال واحد منكم.');
   }
-  const title = el('h1', { className: 'logo', 'aria-label': 'قاقو' }); title.innerHTML = logo();
-  const card = el('div', { className: 'card with' }, el('header', {}, el('h2', { textContent: 'ويه أصدقائك' }), el('button', { className: 'small', textContent: 'رجوع', on: { click: () => goStep('modes', true) } })), phone && tell, phone && addr, el('div', { className: 'way' }, createB, phone && place), or, el('div', { className: 'way' }, digits, joinB)); if (invited) card.classList.add('invited');
-  const stagePic = el('div', { className: 'art' }), stageName = el('b'), stage = el('div', { className: 'stage' }, stagePic, stageName);
-  const home = el('div', { className: 'home in', tabIndex: -1 }, el('label', { className: 'me' }, nameIn), err, title, modes, el('div', { className: 'acts' }, onSolo && soloB, friendsB), stage, card, phone && onPad && padB); home.dataset.step = step;
-  setTimeout(() => home.classList.remove('in'), 6000); addEventListener('keydown', e => { if (e.key === 'Escape' && !e.repeat && !e.defaultPrevented && !root.hidden && net.room && ask.hidden && !document.querySelector('.qq.ask:not([hidden])')) return void (roomUi.back() && e.preventDefault()); if (e.key === 'Escape' && !e.repeat && !e.defaultPrevented && !root.hidden && !net.room && step === 'friends' && document.querySelector('.qq.ask:not([hidden]),.qq.scan:not([hidden])') === null) goStep('modes', true); });
+  const foot = el('div', { className: 'foot' }, backTo('small'), place), modesP = el('section', { className: 'pickmode', 'aria-label': T('شتريد تلعب؟') }, el('h2', { textContent: T('شتريد تلعب؟') }), el('div', { className: 'modes' }, ...tiles), foot);
+  const head = t => el('header', {}, el('h2', { textContent: t }), backTo('small')), joinWay = el('div', { className: 'way' }, digits, joinB), joinP = el('div', { className: 'card join' }, head(T('رمز الغرفة')), joinWay);
+  // settings: what changes the whole page (quality, language) is saved and the page loads again, back on this step
+  const again = () => { try { sessionStorage.setItem('qaquo-open', 'settings'); } catch { /* private mode */ } const u = new URL(location.href); u.searchParams.delete('q'); u.searchParams.delete('l'); u.searchParams.delete('r'); history.replaceState(null, '', u); window.qaquo?.show(); window.qaquo?.step(0.1, T('نطبّق التغيير...'), 0); setTimeout(() => location.reload(), 60); };
+  const seg = (label, items, now, set) => { const all = items.map(([v, t, lang]) => el('button', { type: 'button', textContent: t, ...(lang && { lang }), on: { click: () => { if (v !== now()) { set(v); draw(); } } } })), draw = () => all.forEach((b, i) => b.setAttribute('aria-pressed', String(items[i][0] === now()))); draw(); return Object.assign(el('div', { className: 'opt' }, el('span', { textContent: label }), el('div', { className: 'pick seg', role: 'group', 'aria-label': label, style: `grid-template-columns:repeat(${items.length},1fr)` }, ...all)), { draw }); };
+  const ON = [[true, T('شغّال')], [false, T('طافي')]], musicO = seg(T('الموسيقى'), ON, musicOn, v => { setMusic(v); soundO.draw(); }), soundO = seg(T('أصوات اللعبة'), ON, soundOn, v => { setSound(v); musicO.draw(); });
+  const settingsP = el('div', { className: 'card settings' }, head(T('الإعدادات')),
+    seg(T('الدقة'), QUALITIES, () => quality, v => { setQuality(v); again(); }), seg(T('اللغة'), [['ar', 'عربي', 'ar'], ['en', 'English', 'en']], () => LANG, v => { setLang(v); again(); }), musicO, soundO,
+    onNames && el('button', { type: 'button', className: 'names', textContent: T('أصحاب الموسيقى والأصوات'), on: { click: onNames } }));
+  const panels = { menu: menuP, play: playP, modes: modesP, join: joinP, settings: settingsP };
+  const title = el('h1', { className: 'logo', 'aria-label': T('قاقو') }); title.innerHTML = logo() + (RTL ? '' : '<b>Qaquo</b>');
+  const home = el('div', { className: 'home in', tabIndex: -1 }, el('label', { className: 'me' }, nameIn), title, ...Object.values(panels), err);
+  // the arrow keys walk through what is on the page
+  home.addEventListener('keydown', e => { const d = { ArrowDown: 1, ArrowUp: -1, ...(step === 'modes' && { ArrowLeft: RTL ? 1 : -1, ArrowRight: RTL ? -1 : 1 }) }[e.key]; if (!d || step === 'join' || e.target === nameIn) return; e.preventDefault(); const all = [...panels[step].querySelectorAll('button')].filter(b => b.offsetParent), i = all.indexOf(document.activeElement); all[i < 0 ? (d > 0 ? 0 : all.length - 1) : (i + d + all.length) % all.length].focus(); });
+  setTimeout(() => home.classList.remove('in'), 6000); addEventListener('keydown', e => { if (e.key !== 'Escape' || e.repeat || e.defaultPrevented || root.hidden || document.querySelector('.qq.ask:not([hidden]),.qq.scan:not([hidden])')) return; if (net.room) return void (roomUi.back() && e.preventDefault()); if (PARENT[step]) goStep(PARENT[step], true); });
   // room
-  const invite = () => ({ war: 'نلعب حرب', paint: 'نلعب صبغ' }[net.room.kind] || 'نتسابق');
-  const share = el('button', { className: 'small', textContent: 'دز الرابط', 'aria-live': 'polite', on: { click: async () => { if (phone) return shareRoom(); const link = linkOf(), text = `تعال ${invite()} بقاقو! رمز الغرفة ${net.room.code}`; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: 'قاقو', text, url: link }); else { await navigator.clipboard.writeText(`${text}\n${link}`); linkP.hidden = true; share.textContent = 'تم النسخ'; setTimeout(() => { share.textContent = 'دز الرابط'; }, 2000); } } catch (e) { if (e.name !== 'AbortError') show2(link); } } } });
+  const invite = () => ({ war: T('نلعب حرب'), paint: T('نلعب صبغ') }[net.room.kind] || T('نتسابق'));
+  const share = el('button', { className: 'small', textContent: T('دز الرابط'), 'aria-live': 'polite', on: { click: async () => { if (phone) return shareRoom(); const link = linkOf(), text = T`تعال ${invite()} بقاقو! رمز الغرفة ${net.room.code}`; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: T('قاقو'), text, url: link }); else { await navigator.clipboard.writeText(`${text}\n${link}`); linkP.hidden = true; share.textContent = T('تم النسخ'); setTimeout(() => { share.textContent = T('دز الرابط'); }, 2000); } } catch (e) { if (e.name !== 'AbortError') show2(link); } } } });
   // Opened on localhost? The friends need this computer's wifi address, which the server tells in /lan.json. A real site keeps its own address.
-  let lan = null; const askLan = () => { if (!phone && /^(localhost|127\.|\[::1\])/.test(location.hostname)) fetch('/lan.json').then(r => r.json()).then(j => { lan = /^http:\/\/[\d.]+:\d+$/.test(j.url) ? j.url : null; if (lan && net.room) show2(linkOf()); }).catch(() => {}); };
-  const linkOf = () => `${lan || location.origin}${location.pathname}?r=${net.room.code}`; askLan();
+  const L = RTL ? '' : '&l=en'; let lan = null; const askLan = () => { if (!phone && /^(localhost|127\.|\[::1\])/.test(location.hostname)) fetch('/lan.json').then(r => r.json()).then(j => { lan = /^http:\/\/[\d.]+:\d+$/.test(j.url) ? j.url : null; if (lan && net.room) show2(linkOf()); }).catch(() => {}); };
+  const linkOf = () => `${lan || location.origin}${location.pathname}?r=${net.room.code}${L}`; askLan();
   // In the app the page is always on 127.0.0.1: friends need this phone's wifi address, or that of the server we are on.
-  const mine = () => !!phone && !!net.room && net.url === phone.local, appLink = () => { const u = mine() ? phone.lanUrl() : toHttp(net.url); return u && `${u}/?r=${net.room.code}`; };
-  const shareRoom = () => { const u = appLink(); phone.share(`تعال ${invite()} بقاقو! رمز الغرفة ${net.room.code}\nبالتطبيق: اكتب الرمز.${u ? `\nبدون تطبيق: افتح الرابط بالمتصفح وإنت على نفس الواي فاي.\n${u}` : ''}`); };
+  const mine = () => !!phone && !!net.room && net.url === phone.local, appLink = () => { const u = mine() ? phone.lanUrl() : toHttp(net.url); return u && `${u}/?r=${net.room.code}${L}`; };
+  const shareRoom = () => { const u = appLink(); phone.share(T`تعال ${invite()} بقاقو! رمز الغرفة ${net.room.code}\nبالتطبيق: اكتب الرمز.${u ? T`\nبدون تطبيق: افتح الرابط بالمتصفح وإنت على نفس الواي فاي.\n${u}` : ''}`); };
   const drawLink = () => { if (!phone || !net.room) return; const u = mine() || net.isHost ? appLink() : null; linkP.hidden = !u; if (u) linkP.textContent = u; noWifi.hidden = !mine() || !!u; }; if (phone) setInterval(drawLink, 3000); // the wifi may come, go or change
-  const noWifi = el('p', { className: 'tell', role: 'status', hidden: true, textContent: 'أصدقاءك لازم على نفس الواي فاي، أو على نقطة اتصال تلفونك.' });
+  const noWifi = el('p', { className: 'tell', role: 'status', hidden: true, textContent: T('أصدقاءك لازم على نفس الواي فاي، أو على نقطة اتصال تلفونك.') });
   const linkP = el('p', { className: 'url', dir: 'ltr', hidden: true }), show2 = link => { linkP.textContent = link; linkP.hidden = false; }; // no share or copy here: show the link to copy by hand
   const roomUi = createRoom({ net, share, linkP, noWifi: phone && noWifi, onLeave: () => net.leave() }), room = roomUi.root; room.hidden = true;
-  const root = el('div', { className: 'qq front' }, home, room); parent.append(root, note); drawModes();
+  const root = el('div', { className: 'qq front' }, home, room); parent.append(root, note); goStep(step);
   // Phones draw the keyboard over the page: keep the screens in the part that stays visible
   const vv = window.visualViewport, fit = () => { const kb = vv.scale < 1.01 && innerHeight - vv.height > 80; root.style.inset = kb ? `${vv.offsetTop}px 0 auto` : ''; root.style.height = kb ? `${vv.height}px` : ''; };
   const reveal = () => { const a = document.activeElement; if (a?.tagName === 'INPUT' && root.contains(a)) a.scrollIntoView({ block: 'center' }); }; vv?.addEventListener('resize', () => { fit(); reveal(); }); vv?.addEventListener('scroll', fit);
   // The app's own question before leaving. A room on this phone ends for everybody when its player leaves, from whatever screen that is.
-  const askT = el('p'), stayB = el('button', { className: 'big', textContent: 'ابقى', on: { click: () => stay() } }), ask = el('div', { className: 'qq ask', hidden: true, role: 'alertdialog', 'aria-label': 'تطلع من الغرفة؟' }, el('div', { className: 'card' }, askT, el('div', { className: 'two' }, el('button', { className: 'big go', textContent: 'اطلع', on: { click: () => { stay(); leaveNow(); } } }), stayB))); if (phone) parent.append(ask);
+  const askT = el('p'), stayB = el('button', { className: 'big', textContent: T('ابقى'), on: { click: () => stay() } }), ask = el('div', { className: 'qq ask', hidden: true, role: 'alertdialog', 'aria-label': T('تطلع من الغرفة؟') }, el('div', { className: 'card' }, askT, el('div', { className: 'two' }, el('button', { className: 'big go', textContent: T('اطلع'), on: { click: () => { stay(); leaveNow(); } } }), stayB))); if (phone) parent.append(ask);
   const stay = () => { ask.hidden = true; }, leaveNow = net.leave;
-  const askLeave = () => { askT.textContent = mine() ? 'الغرفة على تلفونك، إذا طلعت تنسد على الكل.' : 'تطلع من الغرفة؟'; ask.hidden = false; stayB.focus({ preventScroll: true }); };
+  const askLeave = () => { askT.textContent = mine() ? T('الغرفة على تلفونك، إذا طلعت تنسد على الكل.') : T('تطلع من الغرفة؟'); ask.hidden = false; stayB.focus({ preventScroll: true }); };
   if (phone) { net.leave = () => (mine() && net.room.players.some(p => p.on && p.id !== net.me) ? askLeave() : leaveNow()); const end = () => { if (!net.room) { stay(); if (phone.hosting) phone.stopHub(); } }; net.on('left', end); net.on('error', end); }
-  const ui = { root, visible: v => { root.hidden = !v; }, error: show, back: () => { if (net.room) return roomUi.back(); if (step === 'modes') return false; goStep('modes'); return true; }, // back: true when it went one step back
+  const ui = { root, visible: v => { root.hidden = !v; }, error: show, back: () => { if (net.room) return roomUi.back(); if (!PARENT[step]) return false; goStep(PARENT[step]); return true; }, // back: true when it went one step back
+    qr(go) { onQr = go; qrB.hidden = !go; }, // what the computer's QR button does; without it there is no button
     askLeave, stay, get asking() { return !ask.hidden; } };
   function draw() {
     const r = net.room, swap = home.hidden === !r; home.hidden = !!r; room.hidden = !r;
-    if (swap) { linkP.hidden = true; root.scrollTop = 0; if (r) { askLan(); roomUi.enter(); } else { home.focus({ preventScroll: true }); if (step !== 'modes') goStep('modes'); } } wash(); if (r) { drawLink(); roomUi.draw(); }
+    if (swap) { linkP.hidden = true; root.scrollTop = 0; if (r) { askLan(); roomUi.enter(); } else { home.focus({ preventScroll: true }); goStep('menu'); } } wash(); if (r) { drawLink(); roomUi.draw(); }
   }
-  const busy = (s = net.status) => { for (const b of [createB, joinB]) b.disabled = seeking || s === 'connecting' || (s === 'reconnecting' && !net.room); for (const b of [soloB, friendsB, addrB, padB, ...placeB]) b.disabled = seeking; note.hidden = seeking || s !== 'reconnecting'; note.textContent = 'انقطع الاتصال، دا نرجعك...'; };
-  net.on('room', draw); net.on('left', draw); net.on('status', s => { busy(s); if (s === 'off') draw(); }); net.on('error', e => { draw(); if (seeking) return; show(ERR[e] || ERR.bad); if (e === 'noroom') { boxes.forEach(b => { b.value = ''; }); boxes[0].focus(); } });
-  let oldT = 0; net.on('outdated', n => { clearTimeout(oldT); note.textContent = `الغرفة ما تنفتح ويه نسخة ${n} القديمة. لازم تتحدّث أول.`; note.hidden = false; oldT = setTimeout(() => busy(), 9000); });
+  const busy = (s = net.status) => { for (const b of [...tiles, joinB]) b.disabled = seeking || s === 'connecting' || (s === 'reconnecting' && !net.room); for (const b of [addrB, ...placeB]) b.disabled = seeking; note.hidden = seeking || s !== 'reconnecting'; note.textContent = T('انقطع الاتصال، دا نرجعك...'); };
+  net.on('room', draw); net.on('left', draw); net.on('status', s => { busy(s); if (s === 'off') draw(); }); net.on('error', e => { draw(); if (seeking) return; show(ERR[e] || ERR.bad); if (e === 'noroom' && step === 'join') { boxes.forEach(b => { b.value = ''; }); boxes[0].focus(); } });
+  let oldT = 0; net.on('outdated', n => { clearTimeout(oldT); note.textContent = T`الغرفة ما تنفتح ويه نسخة ${n} القديمة. لازم تتحدّث أول.`; note.hidden = false; oldT = setTimeout(() => busy(), 9000); });
   draw(); return ui;
 }

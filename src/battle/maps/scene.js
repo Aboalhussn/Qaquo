@@ -5,9 +5,10 @@ import { noise } from '../../../shared/battle/maps/plan.js';
 const col = h => new THREE.Color(h);
 
 // ---------- light of the lamps, worked out once into a small picture: two layers, near the ground and up high
-export function bakeLamps(lamps, size, low) {
+// The two long sums are generators: the menu's tour takes them in small bites (index.js)
+export function* bakeLamps(lamps, size, low) {
   const n = low ? 96 : 160, d = new Uint8Array(n * n * 2 * 4); // side by side: left low, right high
-  for (let layer = 0; layer < 2; layer++) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+  for (let layer = 0; layer < 2; layer++) for (let j = 0; j < n; yield, j++) for (let i = 0; i < n; i++) {
     const x = ((i + 0.5) / n - 0.5) * size, z = ((j + 0.5) / n - 0.5) * size, y = layer ? 5.5 : 0.8; let r = 0, g = 0, b = 0;
     for (const l of lamps) { const q = Math.hypot(x - l.x, z - l.z, (y - l.y) * 0.8), f = 1 - q / l.r; if (f <= 0) continue; const k = f * f * (l.k ?? 1); r += l.c.r * k; g += l.c.g * k; b += l.c.b * k; }
     const o = (j * n * 2 + i + layer * n) * 4; d[o] = Math.min(255, Math.sqrt(Math.min(1, r / 2)) * 255); d[o + 1] = Math.min(255, Math.sqrt(Math.min(1, g / 2)) * 255); d[o + 2] = Math.min(255, Math.sqrt(Math.min(1, b / 2)) * 255); d[o + 3] = 255;
@@ -65,13 +66,13 @@ export function groundMesh(plan, mat) {
   const m = new THREE.Mesh(g, mat); m.name = 'map:ground'; m.receiveShadow = true; m.castShadow = !!plan.extra.deep; m.matrixAutoUpdate = false; return m;
 }
 // colour(x, z, y, out) writes the ground's own colour (0..1, as on a screen) into out; the shade at the foot of solids is added here.
-export function paintGround(plan, colour, low) {
+export function* paintGround(plan, colour, low) {
   const size = (plan.n) * 2, n = low ? 512 : 1024, d = new Uint8Array(n * n * 4), ao = new Float32Array(n * n).fill(1), px = size / n, out = [0, 0, 0], at = v => (v / size + 0.5) * n;
-  for (const b of plan.items) {
+  let c0 = 0; for (const b of plan.items) { if (++c0 % 8 === 0) yield;
     if (b.solid === false || b.noShade) continue; const g = plan.ground(b.x, b.z).y, up = b.y0 - g; if (up > 2.4 || b.y1 < g + 0.1) continue; const R = 1.1, dark = up > 0.6 ? 0.8 : 0.6, e = Math.hypot(b.hx, b.hz) + R, c = Math.cos(b.rot), s = Math.sin(b.rot);
     for (let j = Math.max(0, Math.floor(at(b.z - e))); j <= Math.min(n - 1, at(b.z + e)); j++) for (let i = Math.max(0, Math.floor(at(b.x - e))); i <= Math.min(n - 1, at(b.x + e)); i++) { const dx = (i + 0.5) * px - size / 2 - b.x, dz = (j + 0.5) * px - size / 2 - b.z, q = Math.hypot(Math.max(0, Math.abs(c * dx - s * dz) - b.hx), Math.max(0, Math.abs(s * dx + c * dz) - b.hz)); if (q < R) { const t = q / R, v = dark + (1 - dark) * Math.sqrt(t), o = j * n + i; if (v < ao[o]) ao[o] = v; } }
   }
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + 0.5) * px - size / 2, z = (j + 0.5) * px - size / 2, o = j * n + i, k = o * 4, a = ao[o]; colour(x, z, plan.ground(x, z).y, out); d[k] = Math.max(0, Math.min(255, out[0] * a * 255)); d[k + 1] = Math.max(0, Math.min(255, out[1] * (0.03 + a * 0.97) * 255)); d[k + 2] = Math.max(0, Math.min(255, out[2] * (0.1 + a * 0.9) * 255)); d[k + 3] = 255; }
+  for (let j = 0; j < n; yield, j++) for (let i = 0; i < n; i++) { const x = (i + 0.5) * px - size / 2, z = (j + 0.5) * px - size / 2, o = j * n + i, k = o * 4, a = ao[o]; colour(x, z, plan.ground(x, z).y, out); d[k] = Math.max(0, Math.min(255, out[0] * a * 255)); d[k + 1] = Math.max(0, Math.min(255, out[1] * (0.03 + a * 0.97) * 255)); d[k + 2] = Math.max(0, Math.min(255, out[2] * (0.1 + a * 0.9) * 255)); d[k + 3] = 255; }
   const t = new THREE.DataTexture(d, n, n); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = low ? 2 : 8; t.needsUpdate = true; return t;
 }
 export const tint = (out, hex, k = 1) => { out[0] = (hex >> 16 & 255) / 255 * k; out[1] = (hex >> 8 & 255) / 255 * k; out[2] = (hex & 255) / 255 * k; };
@@ -112,5 +113,11 @@ export function createMotes({ count, color, size, box = [40, 16, 40], fall = 1, 
   const o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = 6; o.name = 'map:motes'; o.onBeforeRender = r => { m.uniforms.h.value = r.domElement.height * 0.7; }; return o;
 }
 // What is under a roof: nothing falls there. A small picture of how high the roofs are.
-export function roofPlan(plan) { const n = 192, size = plan.n * 2, d = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = ((i + 0.5) / n - 0.5) * size, z = ((j + 0.5) / n - 0.5) * size; let h = 0; for (const b of plan.items) if (b.y0 > 2.2 && b.y1 > h) { const c = Math.cos(b.rot), s = Math.sin(b.rot), dx = x - b.x, dz = z - b.z; if (Math.abs(c * dx - s * dz) <= b.hx + 0.1 && Math.abs(s * dx + c * dz) <= b.hz + 0.1) h = b.y1; } d[(j * n + i) * 4] = Math.min(255, h * 16); } const t = new THREE.DataTexture(d, n, n); t.needsUpdate = true; return { texture: t, size }; }
+export function roofPlan(plan) {
+  const n = 192, size = plan.n * 2, d = new Uint8Array(n * n * 4), at = v => (v / size + 0.5) * n - 0.5, no = (a, lo) => Math.max(0, Math.min(n - 1, lo ? Math.floor(a) : Math.ceil(a)));
+  for (const b of plan.items) if (b.y0 > 2.2) {
+    const c = Math.cos(b.rot), s = Math.sin(b.rot), hx = b.hx + 0.1, hz = b.hz + 0.1, ex = Math.abs(c) * hx + Math.abs(s) * hz, ez = Math.abs(s) * hx + Math.abs(c) * hz, h = Math.min(255, b.y1 * 16);
+    for (let j = no(at(b.z - ez), true); j <= no(at(b.z + ez)); j++) for (let i = no(at(b.x - ex), true); i <= no(at(b.x + ex)); i++) { const dx = ((i + 0.5) / n - 0.5) * size - b.x, dz = ((j + 0.5) / n - 0.5) * size - b.z, k = (j * n + i) * 4; if (d[k] < h && Math.abs(c * dx - s * dz) <= hx && Math.abs(s * dx + c * dz) <= hz) d[k] = h; }
+  }
+  const t = new THREE.DataTexture(d, n, n); t.needsUpdate = true; return { texture: t, size }; }
 export { wind };

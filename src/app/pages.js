@@ -1,4 +1,5 @@
 // The choices before a match, one page after the other: first the rules (with the place), then the person or the car. Used alone (solo.js) and in rooms (net/lobby.js).
+import { T } from '../lang/index.js';
 import './pages.css';
 import { PLACES, RANDOM } from '../../shared/places/index.js';
 import { placePic } from './places.js';
@@ -27,24 +28,24 @@ export function radios({ label, className = 'pick', items, fill, get, set, block
 // The places of a mode as pictures, and the random choice at the end. Up to nine places are all in view, more of them scroll.
 export function placePicker(kind, { get, set }) {
   const real = PLACES[kind], full = real.length > 5 && real.length % 3 === 0, list = [...real, RANDOM], n = full ? real.length : list.length, c = n < 5 ? 2 : 3, spare = (c - n % c) % c; // full: the places fill the grid, so random is a low strip under them
-  const p = radios({ label: 'المكان', className: `places${n > 9 ? ' many' : ''}${full ? ' strip' : ''}`, items: list.map(x => x.id), get, set, fill(b, id) { const x = list.find(q => q.id === id), src = placePic(kind, id); if (src) b.append(el('img', { src, alt: '', draggable: false })); b.append(el('span', {}, el('b', { textContent: x.name }), el('small', { textContent: x.line }))); if (full && x === RANDOM) b.lastChild.insertAdjacentHTML('afterbegin', DIE); b.setAttribute('aria-label', `${x.name}، ${x.line}`); } });
+  const p = radios({ label: T('المكان'), className: `places${n > 9 ? ' many' : ''}${full ? ' strip' : ''}`, items: list.map(x => x.id), get, set, fill(b, id) { const x = list.find(q => q.id === id), src = placePic(kind, id); if (src) b.append(el('img', { src, alt: '', draggable: false })); b.append(el('span', {}, el('b', { textContent: x.name }), el('small', { textContent: x.line }))); if (full && x === RANDOM) b.lastChild.insertAdjacentHTML('afterbegin', DIE); b.setAttribute('aria-label', T`${x.name}، ${x.line}`); } });
   p.box.style.setProperty('--c', c); p.box.style.setProperty('--rows', Math.ceil(n / c)); if (spare) p.all[0].style.gridColumn = `span ${spare + 1}`; return p; // no hole in the grid
 }
 export const row = (label, box) => el('div', { className: 'rule' }, el('span', { textContent: label }), box);
 
 // pages: [{ name, body, focus() }]. onExit: back from the first page. onGo: the start button of the last page. head: something for the top beside the steps.
 // -> { root, step, show(i), back(), next(), only(i | null), goB, backB }; only(i): just that page, without the steps (friends in a room).
-export function createPages({ className = '', label, title = '', head = null, pages, onExit, onGo, goText, exitText = 'رجوع', onStep = () => {} }) {
+export function createPages({ className = '', label, title = '', head = null, pages, onExit, onGo, goText, exitText = T('رجوع'), onStep = () => {} }) {
   let step = 0, just = null; const last = () => just !== null || step === pages.length - 1;
   const steps = pages.map((p, i) => el('button', { type: 'button', onclick: () => show(i) }, el('i', { textContent: i + 1 }), el('span', { textContent: p.name })));
   const backB = el('button', { type: 'button', className: 'small back', onclick: () => back() }), backT = el('span'); backB.innerHTML = ARROW; backB.append(backT);
   const goB = el('button', { type: 'button', className: 'big go', onclick: () => next() }), goT = el('span'), star = el('i'), arrow = el('i'); star.innerHTML = STAR; arrow.innerHTML = ARROW; goB.append(star, goT, arrow);
-  const nav = el('nav', { className: 'steps', 'aria-label': 'الصفحات' }, ...steps), bodies = pages.map(p => { p.body.classList.add('page'); return p.body; }), mid = el('div', { className: 'mid' }, ...bodies);
+  const nav = el('nav', { className: 'steps', 'aria-label': T('الصفحات') }, ...steps), bodies = pages.map(p => { p.body.classList.add('page'); return p.body; }), mid = el('div', { className: 'mid' }, ...bodies);
   const root = el('section', { className: 'pages ' + className, tabIndex: -1, 'aria-label': label }, el('header', {}, title && el('h2', { textContent: title }), head, nav), mid, el('footer', {}, backB, goB)); let go = goText;
   function draw() {
     root.dataset.step = step; root.classList.toggle('one', just !== null); nav.hidden = just !== null; bodies.forEach((b, i) => { b.hidden = i !== step; });
     steps.forEach((b, i) => { b.setAttribute('aria-current', i === step ? 'step' : 'false'); b.classList.toggle('done', i < step); });
-    goT.textContent = last() ? go : 'التالي'; star.hidden = !last(); arrow.hidden = last(); backT.textContent = step === 0 || just !== null ? exitText : pages[step - 1].name;
+    goT.textContent = last() ? go : T('التالي'); star.hidden = !last(); arrow.hidden = last(); backT.textContent = step === 0 || just !== null ? exitText : pages[step - 1].name;
   }
   function show(i, focus = true) { step = just ?? Math.max(0, Math.min(pages.length - 1, i)); draw(); mid.scrollTop = 0; if (focus) root.focus({ preventScroll: true }); onStep(step); }
   const back = () => { if (just === null && step > 0) { show(step - 1); return true; } onExit(); return false; }, next = () => (last() ? onGo() : show(step + 1));

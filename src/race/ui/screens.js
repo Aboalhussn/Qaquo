@@ -1,6 +1,6 @@
 // Menu, results and pause. Built when shown or when the language changes; they cost nothing during the race.
 import { css, el, inkOn, play } from './dom.js';
-import { changeLang, getLang, pick, t, time } from './i18n.js';
+import { getLang, pick, t, time } from './i18n.js';
 import { kartPicture, star, UI } from './icons.js';
 import { hasMusic, musicOn, setMusic } from '../../app/music.js';
 
@@ -13,11 +13,6 @@ export function picture(ctx, id) {
   if (p instanceof HTMLCanvasElement) p = ctx.thumbs[id] = p.toDataURL();
   return p ? `<img src="${esc(p)}" alt="" draggable="false">` : kartPicture(css(ctx.karts[id]?.color));
 }
-const langButton = (parent, ctx) => {
-  const b = el('button', 'qr-lang', t('other'), parent);
-  b.setAttribute('aria-label', t('otherHint')); b.lang = getLang() === 'ar' ? 'en' : 'ar';
-  b.onclick = () => { changeLang(b.lang); ctx.on.lang?.(getLang()); };
-};
 // One choice out of several: arrow keys move, as in a native radio group.
 function radios(box, label, items, value, make, change) {
   box.setAttribute('role', 'radiogroup'); box.setAttribute('aria-label', label);
@@ -34,7 +29,6 @@ export function menuScreen(ctx, choice) {
   if (!LAPS.includes(choice.laps)) choice.laps = 3;
   const head = el('header', '', `<div class="qr-word" lang="ar">قاقو</div><h2>${t('pickKart')}</h2>`, root);
   el('button', 'qr-lang qr-back', t('back'), head).onclick = () => ctx.on.quit?.();
-  langButton(head, ctx);
   const picks = el('div', 'qr-picks', '', root), stage = el('div', 'qr-stage', star('qr-fill'), root);
   const pic = el('div', 'qr-pic', '', stage), name = el('h3', '', '', stage), driver = el('p', 'qr-driver', '', stage);
   el('p', 'qr-note', t('sameSpeed'), stage);
@@ -106,7 +100,6 @@ export function pauseScreen(ctx, resume, quit) {
     const draw = () => { m.textContent = t(ctx.on.muted() ? 'soundOn' : 'soundOff'); if (n) n.textContent = t(musicOn() ? 'musicOff' : 'musicOn'); };
     m.onclick = () => { ctx.on.mute(!ctx.on.muted()); draw(); }; if (n) n.onclick = () => { setMusic(!musicOn()); ctx.on.mute(ctx.on.muted()); draw(); }; draw();
   }
-  langButton(root, ctx);
   return { el: root, focus: () => b.focus({ preventScroll: true }), dispose: () => root.remove() };
 }
 export const pauseIcon = UI.pause;

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Send the link to your friends</string>
+    <string name="old_title">Your phone needs a small update</string>
+    <string name="old_text">To run Qaquo, update “%1$s” from the store, then come back and open the game.</string>
+    <string name="old_button">Open the store</string>
+    <string name="fail_title">The game didn\'t start</string>
+    <string name="fail_text">Something went wrong while starting. Close your other apps and try again.</string>
+    <string name="fail_button">Try again</string>
+</resources>

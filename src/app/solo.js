@@ -1,6 +1,7 @@
 // Playing alone: the choices for a race, a war or a paint match against the computer, on two pages: the rules with the place, then the car or the person (and the weapon).
 // createSoloMenu({ onRace, onWar, onPaint, onBack }) -> { show('race' | 'war' | 'paint', page = 0), back(), hide(), root }
 // onRace({ kart, laps, track, bots }), onWar({ char, mode, arena, minutes, bots, skill }), onPaint({ char, weapon, map, minutes, size, skill })
+import { T } from '../lang/index.js';
 import '../net/lobby.css';
 import { CFG } from '../../shared/config.js';
 import { RULES, CHARACTERS } from '../../shared/battle/config.js';
@@ -12,10 +13,10 @@ import { MODES, STAR } from './modes.js';
 import { personPic } from './people.js';
 import { createPages, el, placePicker, radios, row } from './pages.js';
 
-const SKILL = { easy: 0.15, medium: 0.5, hard: 0.9 }, LEVEL = { easy: 'سهل', medium: 'وسط', hard: 'صعب' }, BOTS = [1, 2, 3, 4, 5], ids = l => l.map(x => x.id);
-export const minutes = (b, v) => { b.textContent = `${v} د`; b.setAttribute('aria-label', `${v} دقايق`); }, laps = (b, v) => { b.textContent = v; b.setAttribute('aria-label', v === 2 ? 'لفتين' : `${v} لفات`); };
+const SKILL = { easy: 0.15, medium: 0.5, hard: 0.9 }, LEVEL = { easy: T('سهل'), medium: T('وسط'), hard: T('صعب') }, BOTS = [1, 2, 3, 4, 5], ids = l => l.map(x => x.id);
+export const minutes = (b, v) => { b.textContent = T`${v} د`; b.setAttribute('aria-label', T`${v} دقايق`); }, laps = (b, v) => { b.textContent = v; b.setAttribute('aria-label', v === 2 ? T('لفتين') : T`${v} لفات`); };
 const words = names => (b, v) => { b.textContent = names[v] ?? v; }, tile = (b, src, name) => { b.append(el('img', { src, alt: '', draggable: false }), el('b', { textContent: name })); b.setAttribute('aria-label', name); };
-export const armTile = (b, w) => { const pic = el('i'); armPic(pic, w); b.append(pic, el('b', { textContent: ARMS[w].name })); b.setAttribute('aria-label', `${ARMS[w].name}، ${LINES[w]}`); };
+export const armTile = (b, w) => { const pic = el('i'); armPic(pic, w); b.append(pic, el('b', { textContent: ARMS[w].name })); b.setAttribute('aria-label', T`${ARMS[w].name}، ${LINES[w]}`); };
 
 // The choices of one mode, remembered on this device
 function memory(key, lists, first) {
@@ -33,21 +34,21 @@ export function createSoloMenu({ onRace, onWar, onPaint, onBack }) {
   const all = {};
   const make = (id, m, place, rules, who, picked, extra, goText, go) => {
     const h = hero(); m.draws.push(() => h.draw(...picked()));
-    all[id] = createPages({ className: `solo-${id}`, label: `${MODES.find(x => x.id === id).name} وحدك`, title: MODES.find(x => x.id === id).name, goText, onExit: () => onBack(), onGo: go, pages: [
-      { name: 'القواعد', focus: place.focus, body: el('div', { className: 'p-rules' }, place.box, el('div', { className: 'card rules' }, ...rules)) },
-      { name: id === 'race' ? 'السيارة' : 'الشخصية', focus: who.focus, body: el('div', { className: 'p-who' + (extra ? ' with-arms' : '') }, h.box, who.box, extra) }] }); m.draw();
+    all[id] = createPages({ className: `solo-${id}`, label: T`${MODES.find(x => x.id === id).name} وحدك`, title: MODES.find(x => x.id === id).name, goText, onExit: () => onBack(), onGo: go, pages: [
+      { name: T('القواعد'), focus: place.focus, body: el('div', { className: 'p-rules' }, place.box, el('div', { className: 'card rules' }, ...rules)) },
+      { name: id === 'race' ? T('السيارة') : T('الشخصية'), focus: who.focus, body: el('div', { className: 'p-who' + (extra ? ' with-arms' : '') }, h.box, who.box, extra) }] }); m.draw();
   };
   { const m = memory('qaquo-solo-race', { track: [...ids(PLACES.race), RANDOM.id], laps: CFG.lapChoices, bots: BOTS, kart: ids(CARS) }, { track: PLACES.race[0].id, laps: CFG.laps, bots: 5, kart: CARS[0].id }), name = id => CARS.find(c => c.id === id).name;
-    make('race', m, m.places('track', 'race'), [row('اللفات', m.pick('laps', 'كم لفة', laps).box), row('الخصوم', m.pick('bots', 'كم سيارة كمبيوتر', words({})).box)],
-      m.pick('kart', 'سيارتك', (b, v) => tile(b, personPic('race', v), name(v)), 'who-grid cars-grid'), () => [personPic('race', m.now.kart), name(m.now.kart)], null, 'ابدي السباق', () => onRace({ ...m.now })); }
+    make('race', m, m.places('track', 'race'), [row(T('اللفات'), m.pick('laps', T('كم لفة'), laps).box), row(T('الخصوم'), m.pick('bots', T('كم سيارة كمبيوتر'), words({})).box)],
+      m.pick('kart', T('سيارتك'), (b, v) => tile(b, personPic('race', v), name(v)), 'who-grid cars-grid'), () => [personPic('race', m.now.kart), name(m.now.kart)], null, T('ابدي السباق'), () => onRace({ ...m.now })); }
   { const m = memory('qaquo-solo-war', { char: ids(CHARACTERS), mode: RULES.modes, arena: [...ids(PLACES.war), RANDOM.id], minutes: RULES.minutes, bots: BOTS, level: Object.keys(SKILL) }, { char: 0, mode: 'ffa', arena: PLACES.war[0].id, minutes: 3, bots: 5, level: 'medium' });
-    make('war', m, m.places('arena', 'war'), [m.pick('mode', 'شلون تلعبون', words({ ffa: 'كل واحد ضد الكل', teams: 'فريقين' }), 'pick seg').box, row('الوقت', m.pick('minutes', 'الوقت بالدقايق', minutes).box), row('الخصوم', m.pick('bots', 'كم لاعب كمبيوتر', words({})).box), row('الصعوبة', m.pick('level', 'الصعوبة', words(LEVEL)).box)],
-      m.pick('char', 'شخصيتك', (b, v) => tile(b, personPic('war', CHARACTERS[v].key), CHARACTERS[v].name), 'who-grid'), () => [personPic('war', CHARACTERS[m.now.char].key), CHARACTERS[m.now.char].name], null, 'ابدي الحرب', () => { const { level, ...o } = m.now; onWar({ ...o, skill: SKILL[level] }); }); }
+    make('war', m, m.places('arena', 'war'), [m.pick('mode', T('شلون تلعبون'), words({ ffa: T('كل واحد ضد الكل'), teams: T('فريقين') }), 'pick seg').box, row(T('الوقت'), m.pick('minutes', T('الوقت بالدقايق'), minutes).box), row(T('الخصوم'), m.pick('bots', T('كم لاعب كمبيوتر'), words({})).box), row(T('الصعوبة'), m.pick('level', T('الصعوبة'), words(LEVEL)).box)],
+      m.pick('char', T('شخصيتك'), (b, v) => tile(b, personPic('war', CHARACTERS[v].key), CHARACTERS[v].name), 'who-grid'), () => [personPic('war', CHARACTERS[m.now.char].key), CHARACTERS[m.now.char].name], null, T('ابدي الحرب'), () => { const { level, ...o } = m.now; onWar({ ...o, skill: SKILL[level] }); }); }
   { const m = memory('qaquo-solo-paint', { char: ids(PAINTERS), weapon: ids(ARMS), map: [...ids(PLACES.paint), RANDOM.id], minutes: PAINT.minutes, size: PAINT.sizes, level: Object.keys(SKILL) }, { char: 0, weapon: 0, map: PLACES.paint[0].id, minutes: PAINT.defaultMinutes, size: PAINT.defaultSize, level: 'medium' });
     const line = el('p', { className: 'arm-line', 'aria-hidden': 'true' }); m.draws.push(() => { line.textContent = LINES[m.now.weapon]; });
-    make('paint', m, m.places('map', 'paint'), [row('الوقت', m.pick('minutes', 'الوقت بالدقايق', minutes).box), row('الفريق', m.pick('size', 'كم لاعب بكل فريق', (b, v) => { b.textContent = `${v} ضد ${v}`; }).box), row('الصعوبة', m.pick('level', 'الصعوبة', words(LEVEL)).box)],
-      m.pick('char', 'شخصيتك', (b, v) => tile(b, personPic('paint', PAINTERS[v].key), PAINTERS[v].name), 'who-grid four'), () => [personPic('paint', PAINTERS[m.now.char].key), PAINTERS[m.now.char].name],
-      el('div', { className: 'card arms-card' }, m.pick('weapon', 'سلاحك', armTile, 'arm-grid').box, line), 'ابدي الصبغ', () => { const { level, ...o } = m.now; onPaint({ ...o, skill: SKILL[level] }); }); }
+    make('paint', m, m.places('map', 'paint'), [row(T('الوقت'), m.pick('minutes', T('الوقت بالدقايق'), minutes).box), row(T('الفريق'), m.pick('size', T('كم لاعب بكل فريق'), (b, v) => { b.textContent = T`${v} ضد ${v}`; }).box), row(T('الصعوبة'), m.pick('level', T('الصعوبة'), words(LEVEL)).box)],
+      m.pick('char', T('شخصيتك'), (b, v) => tile(b, personPic('paint', PAINTERS[v].key), PAINTERS[v].name), 'who-grid four'), () => [personPic('paint', PAINTERS[m.now.char].key), PAINTERS[m.now.char].name],
+      el('div', { className: 'card arms-card' }, m.pick('weapon', T('سلاحك'), armTile, 'arm-grid').box, line), T('ابدي الصبغ'), () => { const { level, ...o } = m.now; onPaint({ ...o, skill: SKILL[level] }); }); }
 
   const root = el('div', { className: 'qq solo-page', hidden: true }, ...Object.values(all).map(p => p.root)); document.body.append(root); let on = 'war';
   addEventListener('keydown', e => { if (e.code !== 'Escape' || e.repeat || root.hidden || e.defaultPrevented) return; e.preventDefault(); all[on].back(); });

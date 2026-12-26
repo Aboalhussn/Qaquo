@@ -6,6 +6,7 @@ test('the QR on the computer opens the joystick page', () => {
   assert.deepEqual(readCode('http://192.168.1.7:5173/j?k=0821'), { k: '0821', at: '192.168.1.7:5173' });
   assert.equal(padPage(readCode('http://192.168.1.7:5173/j?k=0821')), 'pad.html?k=0821&at=192.168.1.7:5173');
   for (const h of ['10.0.0.2:80', '172.16.0.1:9', '172.31.255.254:65535', 'my-pc.local:5173']) assert.equal(readCode(`http://${h}/j?k=1234`)?.at, h);
+  assert.equal(readCode('http://192.168.1.7:5173/j?k=0821&l=en').k, '0821');
   assert.equal(readCode('http://192.168.1.7/j?k=1234').at, '192.168.1.7:80');
 });
 test('any other code is refused', () => {

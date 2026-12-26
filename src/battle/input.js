@@ -1,3 +1,4 @@
+import { T } from '../lang/index.js';
 // Everything the player does, from a keyboard and mouse or from two thumbs, as one state object. No three.js here.
 const KEY = 'qaquo-war-look';
 export const settings = { sens: 1, invert: false, mute: false, music: true };
@@ -17,7 +18,7 @@ export function createInput({ canvas, layer }) {
   const keys = new Set(), offs = [], on = (t, k, f, o) => { t.addEventListener(k, f, o); offs.push(() => t.removeEventListener(k, f, o)); };
   let enabled = false, menu = false, shop = false, onShop = () => {}, everLocked = false, free = false, mouseFire = false, mouseAim = false, touchAim = false, onState = () => {};
   const stick = document.createElement('div'), nub = document.createElement('i'), pad = document.createElement('div'); stick.className = 'wb-stick'; stick.append(nub); pad.className = 'wb-pad';
-  const btn = {}; for (const [k, label] of [['fire', 'ارمي'], ['jump', 'اقفز'], ['aim', 'صوّب'], ['balloon', 'رمانة'], ['reload', 'عبّي'], ['swap', 'بدّل السلاح']]) { const b = btn[k] = document.createElement('div'); b.className = `wb-b wb-b-${k}`; b.setAttribute('role', 'button'); b.setAttribute('aria-label', label); b.innerHTML = (ICONS[k] || '') + '<b></b>'; }
+  const btn = {}; for (const [k, label] of [['fire', T('ارمي')], ['jump', T('اقفز')], ['aim', T('صوّب')], ['balloon', T('رمانة')], ['reload', T('عبّي')], ['swap', T('بدّل السلاح')]]) { const b = btn[k] = document.createElement('div'); b.className = `wb-b wb-b-${k}`; b.setAttribute('role', 'button'); b.setAttribute('aria-label', label); b.innerHTML = (ICONS[k] || '') + '<b></b>'; }
   pad.append(stick, ...Object.values(btn)); layer.append(pad);
 
   const locked = () => document.pointerLockElement === canvas;

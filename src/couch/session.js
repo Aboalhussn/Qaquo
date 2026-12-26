@@ -1,5 +1,6 @@
 // Everything the couch race knows: who sits where, what they drive, and in which phase we are. No page elements and no three.js,
 // so node can test it. The phones ask, this decides, and every change goes back to all of them. Contract: README.md.
+import { T } from '../lang/index.js';
 import { BTN, PADS } from '../../shared/pads.js';
 import { emptyInput } from '../race/sim/state.js';
 import { createLatch } from '../race/input/latch.js';
@@ -20,7 +21,7 @@ export function createSession({ link, karts, now = () => performance.now() }) {
   link.on('pads', pads => {
     for (const q of pads) {
       let p = seats.get(q.seat);
-      if (!p) seats.set(q.seat, p = { seat: q.seat, name: cleanName(q.name) || `لاعب ${q.seat + 1}`, kart: freeKart(), late: phase !== 'lobby', latch: createLatch(), steer: 0, nudge: 0, buttons: 0, heard: 0 });
+      if (!p) seats.set(q.seat, p = { seat: q.seat, name: cleanName(q.name) || T`لاعب ${q.seat + 1}`, kart: freeKart(), late: phase !== 'lobby', latch: createLatch(), steer: 0, nudge: 0, buttons: 0, heard: 0 });
       if (p.on && !q.on) { p.steer = p.nudge = p.buttons = 0; p.latch.clear(); } p.on = q.on;
     }
     for (const seat of [...seats.keys()]) if (!pads.some(q => q.seat === seat)) seats.delete(seat);

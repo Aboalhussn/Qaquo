@@ -1,5 +1,6 @@
 // Paint mode alone with the computer. It looks like net (src/net/net.js) to the paint client and runs the room's own rules in the page.
 // const solo = createPaintSolo({ name, char, weapon, map, minutes, size, skill, team }); solo.on(...); solo.start();
+import { T } from '../lang/index.js';
 import { RULES } from '../../shared/paint/config.js';
 import { PLACES, drawPlace } from '../../shared/places/index.js';
 import { norm } from '../../shared/protocol.js';
@@ -7,7 +8,7 @@ import { PaintMatch, okWeapon } from '../../netlify/server/paint.js';
 import { learnPaint } from '../net/net.js';
 const ME = 0; let played = null; // the map before this one, also of the match before
 
-export function createPaintSolo({ name = 'إنت', char = 0, weapon = 0, map = PLACES.paint[0].id, minutes = RULES.defaultMinutes, size = RULES.defaultSize, skill = 0.5, team = 0, clock = () => performance.now(), manual = false } = {}) {
+export function createPaintSolo({ name = T('إنت'), char = 0, weapon = 0, map = PLACES.paint[0].id, minutes = RULES.defaultMinutes, size = RULES.defaultSize, skill = 0.5, team = 0, clock = () => performance.now(), manual = false } = {}) {
   const pick = map; map = played = drawPlace('paint', pick, played); // stands already while the first match is made ready
   const subs = {}, fire = (k, v) => (subs[k] || []).slice().forEach(f => f(v)); let time = 0, last = clock(), held = false, match = null, no = 0, loop = 0, shotNo = 0, waiting = [], done = 0;
   size = RULES.sizes.includes(size) ? size : RULES.defaultSize; if (!RULES.minutes.includes(minutes)) minutes = RULES.defaultMinutes; const seen = new Map(); // id -> the last two places of everybody else

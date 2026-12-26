@@ -5,12 +5,13 @@ import { Shapes } from './shapes.js';
 import { people } from '../characters.js';
 import { bakeLamps, makeMaterials, groundMesh, paintGround, createSky, createLight, environment, wind } from './scene.js';
 const looks = import.meta.glob(['./*.look.js']);
-export async function createPlace(arena, { quality = 'high', renderer }) {
+export async function createPlace(arena, { quality = 'high', renderer, rest = null }) { // rest: async, called between the parts of the work, so that a page in use is not held up (src/app/tour.js)
   const low = quality === 'low', plan = arena.plan, { default: look } = await looks[`./${arena.id}.look.js`](), root = new THREE.Group(); root.name = 'map:' + arena.id; root.userData.watched = false;
   const mood = look.mood, size = plan.n * 2, U = { uLamp: { value: null }, uSize: { value: size }, uPlan: { value: null } }, mats = makeMaterials(U, mood, low), S = new Shapes(low), lamps = [], ups = [], own = [];
+  const bites = async g => { for (let t = performance.now();;) { const r = g.next(); if (r.done) return r.value; if (rest && performance.now() - t > 9) { await rest(); t = performance.now(); } } };
   // The look of a map: build(ctx) fills S with shapes; ctx.lamp(x, y, z, r, colour, k) lights its surroundings; ctx.each(fn) runs every frame.
   const ctx = { THREE, S, plan, items: plan.items, root, low, mats, U, lamp: (x, y, z, r, c, k = 1) => lamps.push({ x, y, z, r, c: new THREE.Color(c), k }), each: f => ups.push(f), keep: o => (own.push(o), o), ground: (x, z) => plan.ground(x, z).y };
-  look.build(ctx); U.uLamp.value = bakeLamps(lamps, size, low); U.uPlan.value = paintGround(plan, look.colour(plan), low); root.add(groundMesh(plan, mats.ground)); S.build(mats, root);
+  if (rest) await rest(); look.build(ctx); if (rest) await rest(); U.uLamp.value = await bites(bakeLamps(lamps, size, low)); if (rest) await rest(); U.uPlan.value = await bites(paintGround(plan, look.colour(plan), low)); root.add(groundMesh(plan, mats.ground)); if (rest) await rest(); S.build(mats, root); if (rest) await rest();
   const sky = createSky(mood), light = createLight(mood, arena.r, low), fog = new THREE.Fog(mood.fog.color, mood.fog.near, mood.fog.far); root.add(sky, ...light.list); let env = environment(renderer, mood);
   const was = {}, again = () => { env.dispose(); env = environment(renderer, mood); if (root.parent) root.parent.environment = env.texture; renderer.shadowMap.needsUpdate = true; }; renderer.domElement.addEventListener('webglcontextrestored', again); let time = 0, n = 0;
   return {

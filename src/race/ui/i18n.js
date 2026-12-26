@@ -1,4 +1,5 @@
 // Words of the race screens: Iraqi Arabic first, English second. Digits stay 0-9 in both.
+import { LANG } from '../../lang/index.js'; // chosen in the game's settings
 const KEY = 'qaquo.lang';
 export const TEXT = {
   ar: {
@@ -11,7 +12,7 @@ export const TEXT = {
     rocket: 'انطلاقة صاروخ!', stall: 'طفى المحرك!', stallSub: 'دست بنزين من وكت',
     finished: 'خلّصت!', place: 'المركز {n}', waiting: 'ننتظر الباقين',
     pause: 'وقفة', resume: 'كمّل', quit: 'اطلع من السباق', soundOn: 'شغّل الصوت', soundOff: 'سكّت الصوت', musicOn: 'شغّل الموسيقى', musicOff: 'سكّت الموسيقى', pauseHint: 'وقّف السباق',
-    pickKart: 'اختار سيارتك', laps: 'كم لفة؟', start: 'يلا نبدي', other: 'English', otherHint: 'Switch to English',
+    pickKart: 'اختار سيارتك', laps: 'كم لفة؟', start: 'يلا نبدي',
     sameSpeed: 'كلهن نفس السرعة، اختار اللي يعجبك',
     results: 'النتائج', time: 'الوقت', bestLap: 'أسرع لفة', you: 'انت', racing: 'بعده يسوق', dnf: 'ما كمّل',
     rematch: 'نعيدها', back: 'رجوع', change: 'غيّر السيارة',
@@ -27,7 +28,7 @@ export const TEXT = {
     rocket: 'Rocket start!', stall: 'Engine stalled!', stallSub: 'Gas pressed too early',
     finished: 'Finished!', place: 'Place {n}', waiting: 'Waiting for the others',
     pause: 'Paused', resume: 'Resume', quit: 'Leave race', soundOn: 'Sound on', soundOff: 'Mute', musicOn: 'Music on', musicOff: 'Music off', pauseHint: 'Pause',
-    pickKart: 'Pick your kart', laps: 'How many laps?', start: 'Start race', other: 'عربي', otherHint: 'حوّل للعربي',
+    pickKart: 'Pick your kart', laps: 'How many laps?', start: 'Start race',
     sameSpeed: 'All drive the same. Pick your favourite.',
     results: 'Results', time: 'Time', bestLap: 'Best lap', you: 'You', racing: 'Still racing', dnf: 'Did not finish',
     rematch: 'Race again', back: 'Back', change: 'Change kart',
@@ -37,7 +38,7 @@ export const TEXT = {
 
 const ok = l => l === 'ar' || l === 'en';
 export function savedLang() { try { const l = localStorage.getItem(KEY); return ok(l) ? l : null; } catch { return null; } }
-let lang = savedLang() ?? 'ar';
+let lang = LANG;
 const subs = new Set();
 
 export const getLang = () => lang;

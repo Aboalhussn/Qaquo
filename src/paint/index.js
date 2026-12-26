@@ -1,5 +1,6 @@
 // Paint mode in the browser: camera over the shoulder, own movement, diving, shots, everyone else, the painted arena and the HUD.
 // createPaint({ scene, camera, renderer, world, net, quality, busy }) -> { ready, update(dt), dispose(), state, input }, used like createBattle. Paint, hits and shares are decided by the server (or by solo.js).
+import { T } from '../lang/index.js';
 import * as THREE from 'three';
 import { BODY, WEAPONS, BOMB, SPECIALS, TEAMS, RULES, PAINTERS, PF } from '../../shared/paint/config.js';
 import * as sim from '../../shared/paint/sim.js';
@@ -38,7 +39,7 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
   // ---- people
   function person(id) {
     let p = people.get(id); if (p) return p; const s = S.race.states?.find(q => q.id === id), r = net.room?.players?.find(q => q.id === id), team = s?.team ?? r?.team ?? 0, char = s?.char ?? r?.char ?? id % PAINTERS.length, color = TEAMS[team].color, ch = (P.createPainter || P.createCharacter)(char, { teamColor: color, quality }), diver = P.createDiver(color, { quality }), tank = P.createTank(color, { quality });
-    p = { id, name: s?.name || r?.name || 'لاعب', team, char, key: PAINTERS[char]?.key, color, css: css(color), ch, diver, tank, arms: {}, arm: null, item: -1, hp: s?.hp ?? RULES.hp, special: pct(s?.special), points: s?.points || 0, out: !!s?.back, outT: s?.back ? 9 : 0, wasDive: false, pop: 9, off: false, safe: false, seen: id === net.me, bot: !!s?.bot,
+    p = { id, name: (s?.bot ? T(s.name) : s?.name) || r?.name || T('لاعب'), team, char, key: PAINTERS[char]?.key, color, css: css(color), ch, diver, tank, arms: {}, arm: null, item: -1, hp: s?.hp ?? RULES.hp, special: pct(s?.special), points: s?.points || 0, out: !!s?.back, outT: s?.back ? 9 : 0, wasDive: false, pop: 9, off: false, safe: false, seen: id === net.me, bot: !!s?.bot,
       x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0, hurt: 0, fireT: 0, flags: 0, charge: 0, shieldTill: 0, bubble: null, tag: 0, trailT: 0, stepT: 0, dive: false, inPaint: false, nx: 0, nz: 0,
       anim: { speed: 0, forward: 0, side: 0, air: false, aim: false, fire: false, reload: false, out: false, safe: false, pitch: 0, hurt: 0, cheer: false, roll: false, charge: 0 }, swim: { speed: 0, inPaint: false, climb: false, nx: 0, nz: 0, own: false }, use: { fire: false, roll: false, charge: 0, tank: 1 } };
     if (ch.wear) ch.wear(tank); else if (!P.wearTank?.(ch, tank)) { ch.root.add(tank.root); tank.root.position.set(0, 1.15, 0.26); }
@@ -52,7 +53,7 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
   let near = 0.3, fov = 65, order = 'XYZ';
   function begin(race) {
     match = race; if (!P || gone) return; clean(); if (race.kind !== 'paint') { match = null; return; }
-    const map = mapOf(race.map); if (building === map) return; if (building || map !== MAP) { building = map; if (log) log.live = false; Promise.resolve(wait('نجهّز الساحة')).then(() => raise(P, map)).then(up => { if (!up) return; building = null; wait(null); if (match) begin(match); if (log) log.live = !building; }); return; }
+    const map = mapOf(race.map); if (building === map) return; if (building || map !== MAP) { building = map; if (log) log.live = false; Promise.resolve(wait(T('نجهّز الساحة'))).then(() => raise(P, map)).then(up => { if (!up) return; building = null; wait(null); if (match) begin(match); if (log) log.live = !building; }); return; }
     const mine = race.states?.find(s => s.id === net.me);
     S = { race, team: mine?.team ?? 0, me: null, w: null, prev: { x: 0, y: 0, z: 0 }, acc: 0, yaw: 0, pitch: 0, dip: 0, dipV: 0, bombHeld: 0, arc: null, arcAt: 0, boomAt: null, hp: RULES.hp, ink: RULES.tank, special: 0, shown: 0, weapon: mine?.weapon ?? 0, next: mine?.weapon ?? 0, nextAt: 0, laid: 0, keep: 0, rollT: 0, rest: 0, spins: 0, bombAt: 0, wind: 0, charge: 0, roll: false, holdFire: false, quiet: 0, dryAt: 0, back: 0, by: null, byIcon: '', busy: null, share: race.share ? [...race.share] : [0, 0],
       camBack: CAM.back, camSide: CAM.side, eye: BODY.eye, eyeY: 0, kick: 0, shake: 0, wide: 0, zoom: 0, jump: false, fire: false, enemy: null, far: false, frame: 0, markAt: 0, safeTo: 0, beep: 99, lastGround: true, lastDive: false, map: false, cx: 0, cy: 0, end: null, tick: 0, spin: 0, loops: {}, mates: [], faces: [] };
@@ -86,7 +87,7 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
       if (e.id === net.me) { S.hp = e.hp; if (e.from >= 0) { const f = people.get(e.from); hud.damage(f ? Math.atan2(-(f.x - p.x), -(f.z - p.z)) : S.yaw); S.shake = Math.min(1, S.shake + (e.dmg || 20) / 60); say('hurt'); if (st.touch) navigator.vibrate?.(25); push(e, f); } }
       else if (e.from === net.me) { fx.number(e.x ?? p.x, (e.y ?? p.y + 1.2) + 0.35, e.z ?? p.z, e.dmg); if (performance.now() - S.markAt > 350) mark('body'); } },
     out(e) { const p = people.get(e.id); if (!p) return; p.out = true; p.outT = 0; p.hp = 0; p.shieldTill = 0; const by = e.by >= 0 && e.by !== e.id ? people.get(e.by) : null; fx.out(p.x, p.y, p.z, by ? by.color : TEAMS[1 - p.team].color); say('out', p.x, p.y, p.z); hud.feed(by, p, what(e.w), e.id === net.me || e.by === net.me);
-      if (e.id === net.me) goOut(by, by ? what(e.w) : e.w === 'river' ? arena.look?.fell || 'وكعت بالنهر' : '', e.back); else if (by && e.by === net.me) { mark('out'); hud.pop(`طشّيت ${p.name}`, 'kill'); say('win1'); } faces(); },
+      if (e.id === net.me) goOut(by, by ? what(e.w) : e.w === 'river' ? T(arena.look?.fell || 'وكعت بالنهر') : '', e.back); else if (by && e.by === net.me) { mark('out'); hud.pop(T`طشّيت ${p.name}`, 'kill'); say('win1'); } faces(); },
     spawn(e) { const p = person(e.id); p.out = false; p.outT = 0; p.hp = RULES.hp; p.px = p.x = e.x; p.py = p.y = e.y; p.pz = p.z = e.z; p.seen = e.id === net.me; hold(p, e.weapon); if (e.id === net.me) spawn(e, net.raceTime() > 0 ? 2.6 : 0); fx.spawn(e.x, e.y, e.z, p.color); say('spawn', e.x, e.y, e.z); faces(); },
     heal(e) { const p = people.get(e.id); if (p) p.hp = e.hp; if (e.id === net.me) S.hp = e.hp; }, gone(e) { const p = people.get(e.id); if (p && p !== S.me) { drop(p); faces(); } },
     storm(e) { fx.storm(e, TEAMS[e.team].color); say('storm', e.x, e.y, e.z); if (e.from === net.me) S.special = 0; },
@@ -97,7 +98,7 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
     leap(e) { const p = people.get(e.id), ms = e.land - net.raceTime(); if (!p) return; fx.landing(e.tx, e.ty, e.tz, p.color, ms); say('leap', e.x, e.y, e.z); if (e.id === net.me && S.w) { S.busy = { kind: 'leap', at: e.at, land: e.land, x: e.x, y: e.y, z: e.z, tx: e.tx, ty: e.ty, tz: e.tz }; S.charge = S.wind = 0; S.yaw = Math.atan2(-(e.tx - e.x), -(e.tz - e.z)); } },
     stat(e) { if (e.share) S.share = e.share; for (const [id, points, splats, outs, special] of e.list || []) { const p = people.get(id); if (!p) continue; Object.assign(p, { points, splats, outs, special: pct(special) }); if (id === net.me) S.special = p.special; } hud.lead(S.share[S.team] - S.share[1 - S.team]); },
     tank(e) { if (e.ink !== undefined) S.ink = e.ink; if (e.special !== undefined) S.special = pct(e.special); },
-    ready() { if (S.special < 1) S.special = 1; if (S.back) return; hud.pop('ضربتك جاهزة', 'good'); say('ready'); }, last() { hud.news('باقي دقيقة'); say('last'); },
+    ready() { if (S.special < 1) S.special = 1; if (S.back) return; hud.pop(T('ضربتك جاهزة'), 'good'); say('ready'); }, last() { hud.news(T('باقي دقيقة')); say('last'); },
     whistle(e) { S.result = e; if (e.share) S.share = e.share; finish(); },
   };
   function push(e, from) { // a hit moves the one who is hit a little, a blast throws them
@@ -135,7 +136,7 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
     launch(e, net.paint.shoot(e), S.team, true); S.safeTo = 0; S.quiet = 0; S.me.fireT = 0.2; S.me.arm?.kick(); say(SHOT[id], undefined, 0, 0, id === 0 ? 0.8 : 1); if (!calm) { S.kick += KICK[id] * (0.35 + 0.65 * charge); if (charge > 0.5) S.shake = Math.min(1, S.shake + JOLT[id]); } if (st.touch) navigator.vibrate?.(BUZZ[id]);
   }
   const rushing = () => S.boost?.kind === 'rush' && net.raceTime() < S.boost.until;
-  function dry(now) { if (now < S.dryAt) return; S.dryAt = now + 900; hud.dry('انزل بالصبغ حتى تعبّي'); say('empty'); }
+  function dry(now) { if (now < S.dryAt) return; S.dryAt = now + 900; hud.dry(T('انزل بالصبغ حتى تعبّي')); say('empty'); }
   // What the weapon does this frame. The server keeps the real tank and says so when it disagrees.
   function weapon(dt, now, can, dist) {
     const w = S.w, s = WEAPONS[S.weapon], held = can && (st.fire || S.fire) && !S.map && !w.dive; S.roll = S.holdFire = false; if (w.dive) { S.nextAt = Math.max(S.nextAt, now + 90); if (S.charge < 1) S.charge = S.keep = 0; else { S.keep ||= now + (s.keepMs || 0); if (now > S.keep) S.charge = 0; } /* a full charge stays ready under the paint for a moment */ if (S.wind) S.wind = 0; }
@@ -152,8 +153,8 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
       if (w.dive) { /* kept above */ } else if (held && now >= S.nextAt) { S.fire = false; if (S.ink < s.inkMin) dry(now); else { S.holdFire = true; const most = clamp((S.ink - s.inkMin) / (s.ink - s.inkMin), 0.001, 1); if (!S.charge) say('charge'); S.charge = Math.min(most, S.charge + dt * 1000 / s.chargeMs * (w.ground ? 1 : s.airCharge)); } }
       else if (S.charge > 0) { const c = S.charge; S.charge = 0; shoot(c); S.ink = Math.max(0, S.ink - (s.inkMin + (s.ink - s.inkMin) * c)); S.nextAt = now + 1000 / s.rate; }
     }
-    if (st.bombTap && !S.map && now > S.bombAt) { const rush = rushing(); if (rush || S.ink >= BOMB.ink) { S.bombAt = now + (rush ? SPECIALS.rush.gapMs : BOMB.cooldownMs); S.nextAt = Math.max(S.nextAt, now + 250); S.charge = 0; const m = sim.muzzle(w, MAP), e = { w: BOMB.id, x: m.x, y: m.y, z: m.z, yaw: S.yaw, pitch: S.pitch, seed: 0, air: !w.ground }; launch(e, net.paint.bomb(e), S.team, true); if (!rush) { S.ink -= BOMB.ink; S.rest = now + BOMB.restMs; } S.me.fireT = 0.2; S.me.ch.toss?.(); S.quiet = 0; say('bomb'); } else { hud.dry('القنبلة تحتاج صبغ أكثر'); say('empty'); } }
-    if (st.specialTap && !S.map) { if (S.special >= 1) net.paint.special({ yaw: S.yaw }); else { hud.pop('اصبغ أكثر حتى تجهز'); } }
+    if (st.bombTap && !S.map && now > S.bombAt) { const rush = rushing(); if (rush || S.ink >= BOMB.ink) { S.bombAt = now + (rush ? SPECIALS.rush.gapMs : BOMB.cooldownMs); S.nextAt = Math.max(S.nextAt, now + 250); S.charge = 0; const m = sim.muzzle(w, MAP), e = { w: BOMB.id, x: m.x, y: m.y, z: m.z, yaw: S.yaw, pitch: S.pitch, seed: 0, air: !w.ground }; launch(e, net.paint.bomb(e), S.team, true); if (!rush) { S.ink -= BOMB.ink; S.rest = now + BOMB.restMs; } S.me.fireT = 0.2; S.me.ch.toss?.(); S.quiet = 0; say('bomb'); } else { hud.dry(T('القنبلة تحتاج صبغ أكثر')); say('empty'); } }
+    if (st.specialTap && !S.map) { if (S.special >= 1) net.paint.special({ yaw: S.yaw }); else { hud.pop(T('اصبغ أكثر حتى تجهز')); } }
     const using = S.holdFire || S.roll; if (using) S.quiet = 0; else S.quiet += dt; S.rollT = S.roll && dist > 0.01 ? S.rollT + dt * 1000 : 0; if (now < S.rest) { /* right after a bomb nothing comes in */ } else if (w.dive && w.own || w.climb) S.ink += RULES.refillDive * dt; else if (S.quiet > 0.42) S.ink += RULES.refillStand * dt; S.ink = Math.min(RULES.tank, S.ink);
   }
 
@@ -248,7 +249,7 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
   }
   const tagList = Array.from({ length: 6 }, () => ({ id: 0, name: '', css: '', x: 0, y: 0, hp: 0, foe: false }));
   function tags(dt) { let n = 0; if (!S.end) for (const p of people.values()) { if (p === S.me || p.out || !p.seen) { p.tag = 0; continue; } const friend = mate(p); if (!friend && p.dive && p.inPaint) { p.tag = 0; continue; } p.tag = p === S.enemy ? 0.35 : p.tag - dt; if (!friend && p.tag <= 0) continue; v3.set(p.x, p.y + (p.dive ? 0.7 : BODY.height + 0.42), p.z).project(camera); if (v3.z > 1 || Math.abs(v3.x) > 1 || Math.abs(v3.y) > 1 || n >= 6) continue; const t = tagList[n++]; t.id = p.id; t.name = p.name; t.css = p.css; t.x = (v3.x + 1) / 2 * innerWidth; t.y = (1 - v3.y) / 2 * innerHeight; if (!friend) t.y = Math.min(t.y, innerHeight / 2 - 30); t.hp = p.hp; t.foe = !friend; } hud.tags(tagList, n); }
-  const deck = { id: -1, name: 'منصتنا', key: null, x: 0, z: 0, out: false }, spot = { x: 0, z: 0, yaw: 0 };
+  const deck = { id: -1, name: T('منصتنا'), key: null, x: 0, z: 0, out: false }, spot = { x: 0, z: 0, yaw: 0 };
   const foes = []; function drawMap() { const m = S.mates; m.length = 0; foes.length = 0; for (const p of people.values()) if (p.team !== S.team && p.seen && !p.out && p.hp <= 80) foes.push(p); for (const p of people.values()) if (mate(p) && (p.seen || p.out)) m.push(p); map2d.refresh(); const me = S.me && !S.back ? Object.assign(spot, { x: S.me.x, z: S.me.z, yaw: S.yaw }) : null; if (S.map) { const s = MAP.spawns.filter(q => q.team === S.team)[1]; deck.x = s.x; deck.z = s.z; m.push(deck); hud.bigMap(map2d, me, m, S.share, foes); } else hud.mini(map2d, me, m, foes); }
   function mapKeys() { if (!S.map) return; const lock = input.locked(); S.cx = clamp(S.cx + st.cx, 0, innerWidth); S.cy = clamp(S.cy + st.cy, 0, innerHeight); const b = hud.cursor(S.cx, S.cy, lock && !st.touch); if (st.num) { const p = S.mates[st.num - 1]; if (p) leapTo(p.id); } else if (st.pick && lock && b) b.click(); }
 
@@ -258,7 +259,7 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
     const e = S.end; e.t = (net.raceTime() - e.at) / 1000; if (e.t < 1.15) return; if (e.step === 0) { e.step = 1; hud.whistle(false); }
     const k = calm ? 1 : clamp((e.t - 1.15) / 1.5, 0, 1); arena.overview(camera, k); if (e.t < 2.7 || !S.result) return; if (e.step === 1) { e.step = 2; e.fill = e.t; say('tally'); }
     const u = clamp((e.t - e.fill) / 2.1, 0, 1), q = u < 0.55 ? ease(u / 0.55) * 0.7 : u < 0.7 ? 0.7 : 0.7 + 0.3 * ease((u - 0.7) / 0.3), sh = S.result.share || S.share; if (u < 1) return hud.tally(sh, q, null);
-    if (e.step === 2) { e.step = 3; const win = S.result.win, mine = win < 0 ? 0 : win === S.team ? 1 : -1; hud.tally(sh, 1, { win: mine, title: win < 0 ? 'تعادل' : !S.me ? `فاز ${TEAMS[win].name}` : mine > 0 ? 'فزتوا!' : 'خسرتوا هالمرة' }); say(mine >= 0 ? 'win' : 'lose'); }
+    if (e.step === 2) { e.step = 3; const win = S.result.win, mine = win < 0 ? 0 : win === S.team ? 1 : -1; hud.tally(sh, 1, { win: mine, title: win < 0 ? T('تعادل') : !S.me ? T`فاز ${TEAMS[win].name}` : mine > 0 ? T('فزتوا!') : T('خسرتوا هالمرة') }); say(mine >= 0 ? 'win' : 'lose'); }
   }
   function watch(dt) { S.spin += dt * 0.06; camera.position.set(Math.sin(S.spin) * 40, 34, Math.cos(S.spin) * 52); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); hud.blocked(null); hud.cross(0, false, false, false); hud.tank(0, { show: false }); }
 
@@ -267,7 +268,7 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
     update(dt) {
       if (!S) { input.endFrame(); return; } if (net.pause) { const hold = !S.end && (uiState === 'menu' || (uiState === 'play' && net.raceTime() > 0)); net.pause(hold); if (hold) { input.endFrame(); return; } } dt = Math.max(0, Math.min(dt, 0.1)); /* alone, the menu stops the match */ S.frame++; const t = net.raceTime(), end = S.race.endAt || 0, live = t >= 0 && !S.end && (!end || t < end);
       if (S.me) S.me.safe = t < Math.max(S.safeTo, S.me.shieldTill); others(dt); if (S.me) own(dt, live); else if (!S.end) watch(dt); flyShots(dt); if (S.end) ending(); fx.update(dt, camera, t); arena.update(dt, camera); tags(dt); mapKeys();
-      const last = end ? Math.ceil((end - t) / 1000) : 99, c = t < 0 ? Math.ceil(-t / 1000) : t < 800 ? 'يلا' : last <= 10 && last > 0 ? last : null; if (!S.end) { hud.count(c, t > 800); if (c !== S.beep) { S.beep = c; if (typeof c === 'number' && (t > 0 || c <= 3)) say('count'); if (c === 'يلا') say('go'); } } hud.time(end ? end - Math.max(0, t) : 0);
+      const last = end ? Math.ceil((end - t) / 1000) : 99, c = t < 0 ? Math.ceil(-t / 1000) : t < 800 ? T('يلا') : last <= 10 && last > 0 ? last : null; if (!S.end) { hud.count(c, t > 800); if (c !== S.beep) { S.beep = c; if (typeof c === 'number' && (t > 0 || c <= 3)) say('count'); if (c === T('يلا')) say('go'); } } hud.time(end ? end - Math.max(0, t) : 0);
       if (end && t >= end && !S.end) finish(); S.tick -= dt; if (S.tick <= 0) { S.tick = quality === 'low' ? 0.33 : 0.22; if (!S.end) drawMap(); faces(); } hud.update(dt); input.endFrame();
     },
     dispose() { gone = true; if (log) log.live = false; stop(); offs.forEach(f => f()); removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock); input.dispose(); hud.dispose(); fx?.clear(); fx?.dispose?.(); arena?.dispose?.(); group.removeFromParent(); },

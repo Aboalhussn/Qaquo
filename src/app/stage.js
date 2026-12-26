@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createAutoResolution, createWarmer } from './perf.js';
 export function createStage({ quality }) {
-  const still = new URLSearchParams(location.search).has('shot'), most = Math.min(devicePixelRatio || 1, quality === 'low' ? 1.5 : 2);
+  const still = new URLSearchParams(location.search).has('shot'), most = Math.min(devicePixelRatio || 1, quality === 'high' ? 2 : 1.5);
   const renderer = new THREE.WebGLRenderer({ antialias: quality !== 'low', powerPreference: 'high-performance', preserveDrawingBuffer: still });
   renderer.setPixelRatio(most); renderer.toneMapping = THREE.NeutralToneMapping; renderer.shadowMap.enabled = true; document.body.prepend(renderer.domElement);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, 0.2, 2600);
