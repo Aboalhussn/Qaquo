@@ -32,6 +32,7 @@ import { createNameTags } from './render/nameTags.js';
 import { createOnline, KART_BY_COLOR } from './online.js';
 import { createRaceSound } from './sound.js';
 import { worn } from '../../shared/skins/index.js';
+import { boostOf } from '../skins/boost.js';
 
 const PICS = import.meta.glob('./karts/pics/*.webp', { eager: true, query: '?url', import: 'default' });
 // look(): the skins of whoever plays on this device (shared/skins); online every player brings their own.
@@ -82,10 +83,10 @@ export async function createRaceMode({ renderer, scene, camera, world, tracks = 
       if (!mode.has(s.track)) { mode.stop(); hud.show('none', {}); return mode.load(s.track).then(ok => { if (ok) mode.start(s); return ok; }); }
       mode.stop(); if (tracks) move(tracks.world); setup = s; couch = s.couch ?? null; localId = couch ? couch.locals[0] : s.localId; const n = couch?.locals.length ?? 0, look = n > 2 ? 'low' : quality; // small views: the lighter karts are enough
       sim = createSim({ env, laps: s.laps, seed: s.seed, players: s.players, online: !!s.online }); if (s.online) tags = createNameTags({ scene }); else if (n > 1) tags = createNameTags({ scene, who: k => couch.locals.includes(k.id) });
-      const dress = k => { const p = s.players.find(q => q.id === k.id), of = KART_BY_COLOR.indexOf(k.kart); return worn(p?.look ?? (s.online || p?.cpu ? null : wears?.()), 'racer', of); };
-      for (const k of sim.state.karts) { const v = createKartView(kartById(k.kart), { quality: look, shadow: quality !== 'low' && n < 2, skin: dress(k) }); v.capture(k); v.update(0, k, 1); scene.add(v.group); views.set(k.id, v); }
+      const dress = k => { const p = s.players.find(q => q.id === k.id), of = KART_BY_COLOR.indexOf(k.kart); return [of, worn(p?.look ?? (s.online || p?.cpu ? null : wears?.()), 'racer', of)]; };
+      for (const k of sim.state.karts) { const [of, skin] = dress(k), v = createKartView(kartById(k.kart), { quality: look, shadow: quality !== 'low' && n < 2, skin }); v.boost = boostOf(of, skin); v.capture(k); v.update(0, k, 1); scene.add(v.group); views.set(k.id, v); }
       movers = createMoverViews({ scene, env, world, quality: look }); items = createItemViews({ scene, env, quality: look }); if (couch) split = createSplit({ locals: couch.locals, renderer, scene, world, env, root, karts: kartInfo, sim, views, tags, effects: () => effects });
-      effects = createEffects({ scene, camera, env, root, quality: look, eyes: n > 1 ? split.eyes : null });
+      effects = createEffects({ scene, camera, env, root, quality: look, eyes: n > 1 ? split.eyes : null, skins: [...views.values()].some(v => v.boost) });
       acc = 0; paused = false; shownResults = false; pending = [];
       sound.start(); if (couch) return hud.show('none', {});
       chase.snap(sim.state.karts.find(k => k.id === localId)); hud.show('race', {}); input.setTouchVisible(true); onStart?.();
