@@ -92,7 +92,7 @@ export function createCupTable({ parent = document.body, on = {} } = {}) {
     pic.hidden = small.hidden = rule.hidden = !quit; mist.hidden = !!quit; what.classList.toggle('ct-lot', !quit);
     if (quit) { const k = order[round], m = modeLook(k), place = placeOf(k, places[k]), src = placePic(k, place.id); if (pic.getAttribute('src') !== src) pic.setAttribute('src', src); put(small, T`نعيد الجولة: ${m.name}`); put(what, place.name); put(rule, m.rule); }
     else { const left = modes.filter(k => !order.slice(0, round).includes(k)); while (pics.children.length > left.length) pics.lastChild.remove(); pics.style.setProperty('--k', left.length); left.forEach((k, i) => { const m = modeLook(k), e = pics.children[i] || pics.appendChild(el('img', { alt: '', draggable: false })); e.style.setProperty('--c', m.color); if (e.getAttribute('src') !== m.pic) e.setAttribute('src', m.pic); }); put(what, T('القرعة تختار الجاي')); }
-    go.hidden = !(host || v.solo); wait.hidden = !go.hidden; put(waitS, v.hostName ? T`لو يبديها \u2068${v.hostName}\u2069` : ''); waitS.hidden = !v.hostName;
+    go.hidden = !(host || v.solo); wait.hidden = !go.hidden; put(waitS, v.hostName ? T`لو يبديها المضيف \u2068${v.hostName}\u2069` : ''); waitS.hidden = !v.hostName;
   }
   function tick() { // until the draw
     if (!v || v.over) return; const on = v.drawAt > 0, ms = on ? Math.max(0, v.drawAt - v.now()) : 0, s = Math.ceil(ms / 1000), key = on ? s : -2; if (key === left) return; left = key; ring.hidden = !on;

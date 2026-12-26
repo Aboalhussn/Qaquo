@@ -18,6 +18,7 @@ const SLOT = 0.94, CUP_AT = 1.1, FLOOR = TOP, FRONT = 0.55, HIGH = [0, 1.12, 0.7
 const hex = n => '#' + (n ?? 0xa7a9bd).toString(16).padStart(6, '0'), calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = x => Math.min(1, Math.max(0, x)), ease = x => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); };
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) k in e ? (e[k] = v) : e.setAttribute(k, v); e.append(...kids); return e; };
 const points = n => (n === 1 ? T('نقطة وحدة') : n === 2 ? T('نقطتين') : n % 100 > 2 && n % 100 < 11 ? T`${n} نقاط` : T`${n} نقطة`), own = s => `\u2068${s}\u2069`; // a name in the other script must not turn the sentence around
+const gap = s => (document.documentElement.dir === 'ltr' || /^[\u0600-\u06ff]/.test(s) ? '' : '\u00a0'); // "و Ali", not "وAli"
 
 export function createPodium({ stage, tracks, quality = 'high', on = {}, parent = document.body }) {
   const { renderer, scene, camera } = stage, low = quality === 'low', root = new THREE.Group(), ground = createGround({ stage, tracks, quality }); root.name = 'podium';
@@ -27,9 +28,9 @@ export function createPodium({ stage, tracks, quality = 'high', on = {}, parent 
   const panel = el('div', { className: 'pod-panel' }, head, title, line, prize, again, wait, el('div', { className: 'pod-two' }, list, home)), tags = el('div', { className: 'pod-tags' }), dom = el('section', { className: 'qq pod', hidden: true }, tags, panel); parent.append(dom);
   function draw() {
     if (!view) return; const { rows } = view, best = people.filter(p => p.row.place === 1).map(p => p.row), me = people.find(p => p.row.id === view.me)?.row; dom.setAttribute('aria-label', T('منصة الفايزين')); head.innerHTML = STAR; head.append(T('كأس قاقو'));
-    const names = best.map(r => own(r.name)); title.textContent = names.length === 1 ? T`الفايز: ${names[0]}` : names.length === 2 ? T`الفايزين: ${T`${names[0]} و${names[1]}`}` : T`تعادل، ${names.length} فايزين`;
-    line.textContent = !me ? '' : me.place === 1 ? T('الكأس إلك، مبروك!') : `${T`مكانك ${me.place}`}${T('، ')}${points(me.total)}`; line.hidden = !me; gift();
-    again.textContent = T('كأس ثاني'); again.hidden = !view.host || view.alone; wait.hidden = view.host; wait.textContent = view.hostName ? T`ننتظر ${own(view.hostName)} يبدي كأس ثاني` : T('ننتظر المضيف'); list.textContent = T('النقاط'); home.textContent = view.solo ? T('رجوع') : view.host ? T('رجوع للغرفة') : T('اطلع من الغرفة');
+    const names = best.map(r => own(r.name)); title.textContent = names.length === 1 ? T`الفايز: ${names[0]}` : names.length === 2 ? T`الفايزين: ${T`${names[0]} و${gap(best[1].name) + names[1]}`}` : T`تعادل، ${names.length} فايزين`;
+    line.textContent = !me ? '' : me.place === 1 ? T('الكأس إلك، مبروك!') : `${T`مكانك ${me.place}`} · ${points(me.total)}`; line.hidden = !me; gift();
+    again.textContent = T('كأس ثاني'); again.hidden = !view.host || view.alone; wait.hidden = view.host; wait.textContent = view.hostName ? T`ننتظر المضيف ${own(view.hostName)}` : T('ننتظر المضيف'); list.textContent = T('النقاط'); home.textContent = view.solo ? T('رجوع') : view.host ? T('رجوع للغرفة') : T('اطلع من الغرفة');
     for (const p of people) { p.name.textContent = p.row.name; p.pts.textContent = points(p.row.total); p.tag.classList.toggle('pod-me', p.row.id === view.me); } layout();
   }
   // What this cup gave for the skin shop. The pictures are the shop's own.
@@ -72,8 +73,8 @@ export function createPodium({ stage, tracks, quality = 'high', on = {}, parent 
   }
   const project = (x, y, z) => root.localToWorld(P.set(x, y, z)).project(camera);
   function layout() {
-    if (!shown || !bounds) return; const W = innerWidth, H = innerHeight, q = panel.getBoundingClientRect(), beside = q.width < W * 0.62, s = getComputedStyle(dom), pad = k => parseFloat(s[k]) || 0; let x0 = pad('paddingLeft'), x1 = W - pad('paddingRight'), y0 = pad('paddingTop'), y1 = H - pad('paddingBottom') - 50;
-    if (beside) q.left > W / 2 ? (x1 = q.left - 10) : (x0 = q.right + 10); else y1 = q.top - 54;
+    if (!shown || !bounds) return; const W = innerWidth, H = innerHeight, q = panel.getBoundingClientRect(), beside = q.width < W * 0.62, s = getComputedStyle(dom), pad = k => parseFloat(s[k]) || 0; let x0 = pad('paddingLeft'), x1 = W - pad('paddingRight'), y0 = pad('paddingTop'), y1 = H - pad('paddingBottom') - (H > 560 ? 62 : 50);
+    if (beside) q.left > W / 2 ? (x1 = q.left - 10) : (x0 = q.right + 10); else y1 = q.top - (H > 560 ? 66 : 54);
     camera.aspect = W / H; const top = FLOOR + HIGH[1] + 2; // the free part of the picture as -1..1, then nearer and sideways until the people fill it
     const l = x0 / W * 2 - 1, r = x1 / W * 2 - 1, t = 1 - y0 / H * 2, b = 1 - y1 / H * 2;
     // A long lens looks best, but the camera must not stand in a wall: where there is less room the lens is wider
