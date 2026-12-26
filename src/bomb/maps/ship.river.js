@@ -17,15 +17,15 @@ export function water(mood, low, root, each) {
     fragmentShader: `varying vec3 w;uniform float t;uniform vec3 top,mid,lo,glow,sd,fogc,deep;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 void main(){vec3 to=w-cameraPosition;float far=length(to);vec3 V=to/far;vec2 p=w.xz+vec2(t*1.3,0.);float r=length(w.xz);
-vec2 k=vec2(cos(p.x*.62+p.y*.35+t*.7)+.6*cos(p.x*1.31-p.y*.83-t*.9),cos(p.y*.71-p.x*.22+t*.6)+.6*cos(p.y*1.63+p.x*.47+t*1.1));float a=n(p*vec2(.75,1.5)+t*.25)-.5;${low ? '' : 'float b=n(p*vec2(1.7,3.4)-t*.3)-.5;'}
-k=k*.022+vec2(a,${low ? 'a' : 'b'})*.11;vec3 N=normalize(vec3(k.x,1.,k.y));float up=max(-dot(V,N),0.);vec3 R=reflect(V,N);R.y=max(R.y,.012);
+vec2 k=vec2(cos(p.x*.62+p.y*.35+t*.7)+.6*cos(p.x*1.31-p.y*.83-t*.9),cos(p.y*.71-p.x*.22+t*.6)+.6*cos(p.y*1.63+p.x*.47+t*1.1));float a=n(p*vec2(.75,1.5)+t*.25)-.5;${low ? '' : 'float b=n(p*vec2(1.7,3.4)-t*.3)-.5,e2=n(p*vec2(3.1,5.3)+t*.5+7.)-.5;'}
+k=k*.022+${low ? 'vec2(a,a)*.11' : 'vec2(a*.6+e2*.6,b*.8+e2*.5)*.11'};vec3 N=normalize(vec3(k.x,1.,k.y));float up=max(-dot(V,N),0.);vec3 R=reflect(V,N);R.y=max(R.y,.012);
 vec3 sky=mix(lo,mid,smoothstep(0.,.32,R.y));sky=mix(sky,top,smoothstep(.22,.8,R.y));sky+=glow*pow(max(dot(R,sd),0.),6.)*.3;
 float z=R.z<0.?-${BANK}.:${BANK}.,d=(z-w.z)/(abs(R.z)<1e-3?1e-3:R.z);if(d>0.&&d<420.){float x=w.x+R.x*d,y=R.y*d;float id=floor(x/8.),H=6.+9.*h(vec2(id,z));sky=mix(sky,mix(vec3(.13,.12,.25),fogc,.35),smoothstep(H+1.5,H-1.,y)*.72);
 float e=floor(x/${STEP}.),cx=(e+.2+.6*fract(e*.618034))*${STEP}.,l=1.-smoothstep(.15,.95+d*.004,abs(x-cx));l*=smoothstep(11.,3.,y)*smoothstep(0.,1.5,y+.8);vec3 lc=mix(vec3(1.,.62,.22),vec3(1.,.8,.45),fract(e*.37));sky+=lc*l*1.25;
 float wi=step(.62,h(vec2(floor(x/1.6),floor(y/2.2)+z)))*step(y,H-1.)*step(2.5,y);sky+=vec3(1.,.66,.28)*wi*.32*smoothstep(1.2,.3,R.y);}
 float fr=.2+.8*pow(1.-up,2.6);vec3 col=mix(deep*(1.+a*.7),sky,fr);
-float ed=r-25.7+a*1.4;col+=vec3(1.,.66,.32)*exp(-max(ed,0.)*.3)*(.16+max(a,0.)*.6);col=mix(col,vec3(.86,.88,.95),smoothstep(.9,.0,abs(ed-.5))*smoothstep(-.12,.25,a+.12*sin(atan(w.z,w.x)*40.+t*2.))*.4);
-float sp=smoothstep(.3,.42,a+k.x*2.);col+=lo*sp*.1;col=mix(col,fogc,smoothstep(${mood.fog.near}.,${mood.fog.far}.,far)*.8);
+${low ? 'float fo=a;' : 'float fo=a*.6+b*.6+e2*.5;'}float ed=r-25.7+a*1.4;col+=vec3(1.,.66,.32)*exp(-max(ed,0.)*.3)*(.16+max(fo,0.)*.5);col=mix(col,vec3(.86,.88,.95),smoothstep(.9,.0,abs(ed-.5))*smoothstep(-.12,.25,fo+.12*sin(atan(w.z,w.x)*40.+t*2.))*.4);
+float sp=smoothstep(.3,.42,a+k.x*2.)*smoothstep(.75,.3,up);col+=lo*sp*.1;col=mix(col,fogc,smoothstep(${mood.fog.near}.,${mood.fog.far}.,far)*.8);
 gl_FragColor=vec4(col,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -36,7 +36,7 @@ const MOVE = `attribute float part;uniform mat4 uParts[${PARTS}];vec4 moved(vec3
 // Soft round lights, always turned to the eye: one draw for all. list: [x, y, z, size, colour, the moving piece it hangs on]
 export function halos(list, root, U) {
   const p = [], e = [], c = [], s = [], col = new THREE.Color(); for (const l of list) { p.push(l[0], l[1], l[2]); s.push(l[3]); e.push(l[5] || 0); col.set(l[4] ?? 0xffb347); c.push(col.r, col.g, col.b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('tone', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('size', new THREE.Float32BufferAttribute(s, 1)); g.setAttribute('part', new THREE.Float32BufferAttribute(e, 1));
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, uniforms: { h: { value: 700 }, uParts: U.uParts }, vertexShader: MOVE + 'attribute float size;attribute vec3 tone;uniform float h;varying vec3 c;void main(){vec4 v=viewMatrix*moved(position);v.xyz*=1.-.35/max(1.,length(v.xyz));gl_Position=projectionMatrix*v;gl_PointSize=min(h*.42,size*projectionMatrix[1][1]*h/max(.5,-v.z));c=tone*smoothstep(.4,2.2,-v.z);}', fragmentShader: 'varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.,a=max(0.,1.-d);gl_FragColor=vec4(c*(a*a*a*.75),1.);\n#include <colorspace_fragment>\n}' });
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, uniforms: { h: { value: 700 }, uParts: U.uParts }, vertexShader: MOVE + 'attribute float size;attribute vec3 tone;uniform float h;varying vec3 c;void main(){vec4 w=moved(position);float on=part<.5?1.:smoothstep(.6,.95,w.y/max(position.y,.1))*min(1.,length(uParts[int(part+.5)][1].xyz)); /* goes out with the piece that falls */ vec4 v=viewMatrix*w;v.xyz*=1.-.35/max(1.,length(v.xyz));gl_Position=projectionMatrix*v;gl_PointSize=min(h*.42,size*projectionMatrix[1][1]*h/max(.5,-v.z));c=tone*smoothstep(.4,2.2,-v.z)*on;}', fragmentShader: 'varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.,a=max(0.,1.-d);gl_FragColor=vec4(c*(a*a*a*.75),1.);\n#include <colorspace_fragment>\n}' });
   const o = new THREE.Points(g, m); o.name = 'map:halos'; o.renderOrder = 5; o.matrixAutoUpdate = false; const v = new THREE.Vector2(); o.onBeforeRender = r => { m.uniforms.h.value = r.getDrawingBufferSize(v).y / 2; }; g.computeBoundingSphere(); root.add(o); return o;
 }
 // Smoke that rises and thins out. from: [x, y, z, size, height, count, piece]
