@@ -4,9 +4,11 @@ import { unpack } from '../unpack.js';
 import { Table, sew } from './sew.js';
 import zain from './zain.js';
 import sama from './sama.js';
-export const DRESS = { zain, sama };
+import jad from './jad.js';
+import dima from './dima.js';
+export const DRESS = { zain, sama, jad, dima };
 const made = new Map();
 export function sewn(key, low, n, data) {
-  const id = key + n + (low ? 'l' : 'h'); let g = made.get(id); if (g) return g; const S = DRESS[key][n], q = low ? data.low : data.high, D = { ...data, mats: { ...data.mats, ...S.mats }, remat: S.remat, dress: true }, T = new Table(data.rig, low); S.build?.(T, data.rig);
+  const id = key + n + (low ? 'l' : 'h'); let g = made.get(id); if (g) return g; const S = DRESS[key][n], q = low ? data.low : data.high, D = { ...data, mats: { ...data.mats, ...S.mats }, remat: S.remat, dress: true }, T = new Table(data.rig, low); S.R = data.rig; S.build?.(T, data.rig);
   made.set(id, g = [sew(unpack(D, q, false), T, S), unpack(D, q.slice(2), true)]); return g;
 }
