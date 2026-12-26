@@ -1,5 +1,6 @@
 // createCharacter(charId, { teamColor, quality, skin }) -> { root, update(dt, s), hand, height, kick(strength), dispose() }
 // s = { speed, forward, side, air, aim, fire, reload, out, safe, pitch, hurt, cheer }. forward/side give the direction only. hurt: raise the number (or false -> true) for a flinch.
+// parts and act(state) are for what a skin does to somebody who is out (src/skins/ko.js): the state is played instead of the one of update(), { hold: true } stands still, null ends it.
 // hand.userData.fore = [x, y, z] may say where the left hand holds the weapon (default [0, 0, -0.21] in front of the grip).
 import * as THREE from 'three';
 import { Clay } from './chars/build.js';
@@ -32,6 +33,6 @@ export function createCharacter(charId = 0, { teamColor = null, quality = 'high'
   for (const [n, par, x, y, z] of BONES) { const o = new THREE.Bone(); o.name = n; o.userData.w = [x, y, z]; if (par) { const q = b[par].userData.w; o.position.set(x - q[0], y - q[1], z - q[2]); b[par].add(o); } else o.position.set(x, y, z); b[n] = o; list.push(o); }
   const mesh = new THREE.SkinnedMesh(geo, n ? clothMaterial(low, id * 10 + n, SKINS[id][n - 1][1], () => material(low, true)) : material(low)); mesh.add(b.hips); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(list)); mesh.boundingSphere = geo.boundingSphere.clone(); mesh.boundingBox = geo.boundingBox.clone(); mesh.castShadow = true; mesh.receiveShadow = !low;
   body.scale.setScalar(SCALE[id]); body.add(mesh, hand); root.add(body); const stars = starMesh(); body.add(stars); let ring = null; if (teamColor !== null) { ring = ringMesh(teamColor); root.add(ring); }
-  const mover = new Mover(b, { root, body, hand, stars, ring, fist: id === 1 ? 1.24 : 1 }, 0.37 * ++made % 5), still = {}; mover.update(0, still);
-  return { root, hand, height: 1.75 * SCALE[id], update: (dt, s) => { if (n) clock.value = (performance.now() / 1000) % 1000; mover.update(dt, s || still); }, kick: k => mover.bump(k), triangles: geo.index.count / 3, dispose() { root.removeFromParent(); mesh.skeleton.dispose(); } };
+  let over = null; const mover = new Mover(b, { root, body, hand, stars, ring, fist: id === 1 ? 1.24 : 1 }, 0.37 * ++made % 5), still = {}; mover.update(0, still);
+  return { root, hand, height: 1.75 * SCALE[id], update: (dt, s) => { if (n) clock.value = (performance.now() / 1000) % 1000; if (!over?.hold) mover.update(dt, over || s || still); }, parts: { mesh, body, ring, stars, scale: SCALE[id] }, act: o => { over = o; }, kick: k => mover.bump(k), triangles: geo.index.count / 3, dispose() { root.removeFromParent(); mesh.skeleton.dispose(); } };
 }

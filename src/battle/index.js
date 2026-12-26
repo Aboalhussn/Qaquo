@@ -11,7 +11,7 @@ import { createInput, settings } from './input.js';
 import { createHud } from './hud.js';
 import { createWeapon, weaponIcon as icon } from './weapons.js';
 import { createShop, canBuy } from './shop.js';
-import { worn } from '../../shared/skins/index.js';
+import { worn, skin } from '../../shared/skins/index.js';
 
 const STEP = 1 / 60, BOLT = 300 /* m/s of the light that shows an instant shot */, FOV = 70, CAM = { side: 0.62, up: 0.2, back: 3.1, aimSide: 0.5, scopeSide: 0.85, /* far enough that the own head is out of the narrow picture */ aimBack: 1.7, outBack: 5 }, CRATE_REACH = 1.5;
 const css = n => '#' + (n ?? 0xa7a9bd).toString(16).padStart(6, '0'), damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -46,10 +46,14 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
     const color = team !== null ? TEAMS[team].color : COLORS[r?.color] ?? 0xa7a9bd, ch = P.createCharacter(s?.char ?? r?.char ?? id % CHARACTERS.length, { teamColor: team !== null ? color : null, quality, skin: worn(r?.look, 'hero', s?.char ?? r?.char ?? id % CHARACTERS.length) });
     p = { id, char: s?.char ?? r?.char ?? id % CHARACTERS.length, name: r?.name || s?.name || T('لاعب'), team, color, css: css(color), look: r?.look, ch, guns: {}, gun: null, item: -1, hp: s?.hp ?? RULES.hp, score: s?.score || 0, outs: s?.outs || 0, out: false, outT: 0, safe: false, seen: id === net.me, x: 0, y: 0, z: 0, px: 0, pz: 0, vx: 0, vz: 0, hurt: 0, fireT: 0, slowT: 0, dripT: 0, flags: 0, tag: 0,
       anim: { speed: 0, forward: 0, side: 0, air: false, aim: false, fire: false, reload: false, out: false, safe: false, pitch: 0, hurt: 0 }, target: { id, x: 0, y: 0, z: 0, team, flags: 0 } };
-    ch.root.visible = false; group.add(ch.root); people.set(id, p); return p;
+    ch.root.visible = false; group.add(ch.root); people.set(id, p); koReady(p); return p;
   }
   function hold(p, w) { if (p.item === w) return; p.item = w; if (p.gun) p.gun.root.visible = false; p.gun = p.guns[w] || (p.guns[w] = createWeapon(w, { skin: worn(p.look, 'gun', w), quality })); if (!p.gun.root.parent) p.ch.hand.add(p.gun.root); p.gun.root.visible = true; if (p === S.me) p.gun.ammo?.(gun().clip / WEAPONS[w].clip); }
-  const drop = p => { p.ch.root.removeFromParent(); p.ch.dispose?.(); for (const g of Object.values(p.guns)) g.dispose?.(); people.delete(p.id); };
+  // What the best skins do to somebody they put out (skins/ko.js): loaded and made ready only when somebody here wears one
+  let ko = null, koJob = null, koSoon = 0; const special = look => (look || []).map(skin).filter(s => s?.kind === 'gun' && s.n > 1);
+  function koReady(p) { if (!koJob && !special(p.look).length) return; koJob ||= import('../skins/ko.js').then(m => { if (!gone) ko = m.createKo(group, { quality }); }).catch(e => console.warn('knock-out effects missing', e)); koJob.then(() => { if (!ko || koSoon) return; koSoon = setTimeout(koWarm, 60); }); }
+  function koWarm() { koSoon = 0; if (gone || !ko || !S) return; const list = new Set([...people.values()].flatMap(p => special(p.look).filter(s => s.of < 10))), todo = [...list].map(s => () => ko?.ready(s.kind, s.of, s.n)); todo.splice(1, 0, () => ko?.warm(renderer, camera, scene, [...people.values()].map(p => p.ch))); const next = () => { if (gone || !S || !todo.length) return; todo.shift()(); setTimeout(next, 30); }; next(); } // one at a time, so no picture waits long
+  const drop = p => { ko?.free(p.ch); p.ch.root.removeFromParent(); p.ch.dispose?.(); for (const g of Object.values(p.guns)) g.dispose?.(); people.delete(p.id); };
   const mate = p => S.teams && p.id !== net.me && p.team === S.me?.team;
 
   // ---- match
@@ -65,7 +69,7 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   }
   function crateModel(c) { c.o = fx.crate(c.kind); c.o.position.set(c.x, c.base, c.z); group.add(c.o); } // its shapes are shared: nothing to throw away
   let near = 0.3, fov = 65, order = 'XYZ';
-  function clean() { if (!S) return; shop.hide(); for (const p of [...people.values()]) drop(p); for (const s of shots) fx.end(s, null); shots.length = 0; for (const c of S.crates) c.o.removeFromParent(); fx.clear(); if (S.arena.own) leavePlace(); S = null; bringBack(); camera.near = near; camera.fov = fov; camera.rotation.order = order; camera.updateProjectionMatrix(); input.enable(false); hud.reset(); hud.show(false); }
+  function clean() { if (!S) return; shop.hide(); for (const p of [...people.values()]) drop(p); for (const s of shots) fx.end(s, null); shots.length = 0; for (const c of S.crates) c.o.removeFromParent(); fx.clear(); ko?.clear(); if (S.arena.own) leavePlace(); S = null; bringBack(); camera.near = near; camera.fov = fov; camera.rotation.order = order; camera.updateProjectionMatrix(); input.enable(false); hud.reset(); hud.show(false); }
   function stop() { match = null; clean(); }
   function spawn(at, keep) {
     const w = S.w = sim.newWalker(at); Object.assign(S.prev, { x: w.x, y: w.y, z: w.z }); S.yaw = w.yaw; S.pitch = 0; S.acc = 0; S.eyeY = w.y; S.stand = S.back = 0; S.me.out = false;
@@ -93,9 +97,9 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
     hurt(e) { const p = people.get(e.id); if (!p) return; p.hp = e.hp; p.hurt = 0.35; if (e.slow) p.slowT = Math.max(p.slowT, e.slow / 1000);
       if (e.id === net.me) { S.hp = e.hp; if (S.shop && !net.pause) { closeShop(); hud.pop(T('انضربت'), 'kill'); } if (S.w && !S.back) knock(e); const f = people.get(e.from); hud.damage(f && f !== p ? Math.atan2(-(f.x - p.x), -(f.z - p.z)) : S.yaw, e.dmg); S.shake = Math.min(1, S.shake + e.dmg / 60); say('hurt'); }
       if (e.from === net.me && e.id !== net.me) { fx.number(e.x ?? p.x, (e.y ?? p.y + 1.2) + 0.35, e.z ?? p.z, e.dmg, e.head); if (performance.now() - S.markAt > 400) mark('body'); } },
-    out(e) { const p = people.get(e.id); if (!p) return; p.out = true; p.outT = 0; p.hp = p.slowT = 0; fx.out(p.x, p.y, p.z, p.color); say('out', p.x, p.y, p.z); const by = e.by !== e.id && e.by >= 0 ? people.get(e.by) : null; hud.feed(by, p, icon(e.w ?? 0), e.id === net.me || e.by === net.me);
+    out(e) { const p = people.get(e.id); if (!p) return; p.out = true; p.outT = 0; p.hp = p.slowT = 0; const by = e.by !== e.id && e.by >= 0 ? people.get(e.by) : null, n = by && ko ? worn(by.look, 'gun', e.w) : 0; if (!(n > 1 && p.seen && ko.play({ kind: 'gun', of: e.w, n, x: p.x, y: p.y, z: p.z, floor: sim.floorY(S.arena, p.x, p.z), yaw: Math.atan2(p.x - by.x, p.z - by.z), color: p.color, ch: p.ch }))) fx.out(p.x, p.y, p.z, p.color); say('out', p.x, p.y, p.z); hud.feed(by, p, icon(e.w ?? 0), e.id === net.me || e.by === net.me);
       if (e.id === net.me) goOut(by, e.w ?? 0, e.back); else if (by && e.by === net.me) { mark('out'); hud.pop(T`طلّعت ${p.name}`, 'kill'); say('win1'); } },
-    spawn(e) { const p = person(e.id); p.out = false; p.hp = RULES.hp; p.slowT = 0; p.px = p.x = e.x; p.y = e.y; p.pz = p.z = e.z; p.seen = p.seen && e.id === net.me; if (e.id === net.me) spawn(e); fx.spawnRing(e.x, e.y, e.z, p.color); say('spawn', e.x, e.y, e.z); },
+    spawn(e) { const p = person(e.id); ko?.free(p.ch); p.out = false; p.hp = RULES.hp; p.slowT = 0; p.px = p.x = e.x; p.y = e.y; p.pz = p.z = e.z; p.seen = p.seen && e.id === net.me; if (e.id === net.me) spawn(e); fx.spawnRing(e.x, e.y, e.z, p.color); say('spawn', e.x, e.y, e.z); },
     crate(e) { const c = S.crates.find(q => q.id === e.c); if (!c) return; c.o.visible = false; say('pickup', c.x, c.y, c.z); }, crateBack(e) { const c = S.crates.find(q => q.id === e.c); if (c) { c.o.visible = true; fx.spawnRing(c.x, c.base, c.z, 0xffc531); } },
     gain(e) { if (e.id !== net.me || !S.w) return;
       if (e.ammo) { for (const w of S.own) if (S.arms[w]) S.arms[w].spare = WEAPONS[w].clip * SHOP.extraClips; hud.pop(T('ذخيرة كاملة'), 'good'); say('pickup'); }
@@ -240,11 +244,11 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
     update(dt) {
       if (!S) { input.endFrame(); return; } if (net.pause) { const hold = !S.over && (uiState === 'menu' || uiState === 'shop' || (uiState === 'play' && net.raceTime() > 0)); net.pause(hold); if (hold && !(uiState === 'shop' && net.raceTime() <= 0)) { input.endFrame(); return; } } dt = Math.min(dt, 0.1); /* alone, the menu stops the match */ S.frame++; const t = net.raceTime(), end = S.race.endAt || 0, live = t >= 0 && (!end || t < end);
       if (S.arena.own) place.update(dt); if (S.me) S.me.safe = t < S.safeTo;
-      others(dt); if (S.me) own(dt, live); else watch(dt); flyShots(dt); fx.update(dt, camera); tags(dt);
+      others(dt); if (S.me) own(dt, live); else watch(dt); flyShots(dt); fx.update(dt, camera); ko?.update(dt); tags(dt);
       const c = t < 0 ? Math.ceil(-t / 1000) : t < 800 ? T('يلا') : null; if (S.shop) { if (t >= 0 && S.before) closeShop(); else if (t < 0 && !net.solo) shop.clock(Math.ceil(-t / 1000)); } S.before = t < 0; hud.count(S.shop ? null : c); if (c !== S.beep) { S.beep = c; if (typeof c === 'number' && c <= 3) say('beep'); if (c === T('يلا')) say('go'); } hud.time(end ? end - Math.max(0, t) : 0);
       if (end && t >= end && !S.over) { S.over = true; const [a, b] = S.teamScore, me = S.me?.team ?? 0, d = me ? b - a : a - b, win = S.teams ? d > 0 : S.won; hud.end({ win, title: T('خلص الوقت'), text: S.teams ? (d > 0 ? T`فاز فريقك، ${TEAMS[me].name}` : d < 0 ? T`فاز الفريق ${TEAMS[1 - me].name}` : T('تعادل')) : win ? T('إنت الأول') : S.pos === 1 ? T('تعادل') : T`مركزك ${S.pos} من ${S.list.length}` }); say(win ? 'win' : 'lose'); if (S.me) S.me.anim.cheer = win; }
       hud.scores(st.scores, S.list, S.teams ? TEAMS.map((q, i) => ({ id: q.id, name: q.name, color: q.color, score: S.teamScore[i] })) : null, net.me); hud.update(dt); input.endFrame();
     },
-    dispose() { gone = true; stop(); place?.dispose(); place = null; offs.forEach(f => f()); removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock); input.dispose(); hud.dispose(); shop.dispose(); fx?.clear(); fx?.dispose?.(); group.removeFromParent(); },
+    dispose() { gone = true; stop(); place?.dispose(); place = null; offs.forEach(f => f()); removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock); input.dispose(); hud.dispose(); shop.dispose(); ko?.dispose(); ko = null; fx?.clear(); fx?.dispose?.(); group.removeFromParent(); },
   };
 }
