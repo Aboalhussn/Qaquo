@@ -6,7 +6,7 @@
 @media (max-width:859px),(max-height:560px){.room.split .hint{display:none}.qq .room .go:disabled{font-size:16px;gap:7px}}
 /* page 1 */
 .r-rules{display:grid;grid-template-rows:auto minmax(0,1fr);gap:16px}
-.kind{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:min(100%,740px);justify-self:center;padding:5px;gap:5px;border-radius:20px;background:rgba(20,26,66,.42)}
+.kind{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:min(100%,860px);justify-self:center;padding:5px;gap:5px;border-radius:20px;background:rgba(20,26,66,.42)}
 .qq .kind button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;height:54px;padding:0 4px;border-radius:15px;background:none;color:#fff;font-size:21px;font-weight:900}.kind img{width:60px;height:44px;object-fit:contain}
 .qq .kind button[aria-checked=true]{background:var(--cream);color:var(--navy)}.kind button:not([aria-checked=true]) img{opacity:.75}
 .qq .pages .sizes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.qq .pages .sizes button:first-child{font-size:clamp(12px,1.95vw,15.500px);letter-spacing:-.02em;padding-inline:2px}
