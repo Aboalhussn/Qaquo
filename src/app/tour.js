@@ -16,7 +16,7 @@ export function createTour({ stage, world, quality }) {
   const { scene, camera, renderer } = stage, track = world.track.data, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   // The last picture of a place lies over the next one and fades away
   const last = document.createElement('canvas'); last.className = 'tour-last'; last.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;opacity:0'; document.body.append(last);
-  let id = HOME, n = 0, way = 0, start = 0, speed = 0, leaving = false, drawn = -1, place = null, next = null, coming = null, no = 0, busy = 0; const eye = { x: 0, y: 0, z: 0 }; // n: which map is next; way: metres gone in this round; start: where the lap over the road began
+  let id = HOME, n = 0, way = 0, start = 60, speed = 0, leaving = false, drawn = -1, place = null, next = null, coming = null, no = 0, busy = 0; const eye = { x: 0, y: 0, z: 0 }; // n: which map is next; way: metres gone in this round; start: where the lap over the road begins, past the arch of the start line
   for (const e of ['pointerdown', 'keydown', 'pointermove']) addEventListener(e, () => { busy = performance.now(); }, { capture: true, passive: true });
   const own = i => i !== HOME, frame = () => new Promise(r => requestAnimationFrame(r)), soon = () => (own(id) && n === 0 ? HOME : IDS[n]);
   const round = () => (own(id) ? PLACES[id].r * 2 * Math.PI : track.length), pace = () => (own(id) ? ROUND : ROAD);
@@ -30,12 +30,13 @@ export function createTour({ stage, world, quality }) {
   const drop = () => { if (!place) return; place.leave(scene); place.dispose(); place = null; world.show(true); };
   function change() {
     const c = renderer.domElement, to = soon(); last.width = c.width; last.height = c.height; renderer.render(scene, camera); last.getContext('2d').drawImage(c, 0, 0); last.style.transition = 'none'; last.style.opacity = 1; drawn = renderer.info.render.frame;
-    if (id === HOME) start += way; drop(); id = to; if (own(id)) { n = (n + 1) % IDS.length; place = next; next = null; world.root.visible = false; place.enter(scene); } way = 0; speed = SLOW; leaving = false;
+    if (id === HOME) start = (start + way) % track.length; drop(); id = to; if (own(id)) { n = (n + 1) % IDS.length; place = next; next = null; world.root.visible = false; place.enter(scene); } way = 0; speed = SLOW; leaving = false;
   }
   function aim() {
     camera.fov = 62; camera.updateProjectionMatrix();
     if (place) { const p = PLACES[id], a = (p.from + way / round()) * 2 * Math.PI, x = Math.cos(a), z = Math.sin(a); camera.position.set(x * p.r, p.y + Math.sin(a * 2) * 1.5, z * p.r); return camera.lookAt(-x * 6 - z * 8, p.look, -z * 6 + x * 8); } // a little sideways: the middle stands to the right of the menu
-    const a = track.at(start + way), b = track.at(start + way + 34); camera.position.set(a.x, a.y + 10, a.z); camera.lookAt(b.x, b.y + 4, b.z); Object.assign(eye, { x: a.x, y: a.y, z: a.z });
+    const a = track.at(start + way), b = track.at(start + way + 30); camera.position.set(a.x, a.y + 5.6, a.z); camera.lookAt(b.x, b.y + 3.6, b.z); // low enough for every gate and the tunnel
+    Object.assign(eye, { x: a.x, y: a.y, z: a.z });
   }
   return {
     get away() { return !!place; }, get at() { return id; }, get ready() { return next?.id ?? null; }, get way() { return way / round(); },
