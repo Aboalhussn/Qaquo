@@ -150,7 +150,7 @@ export function createBomb({ scene, camera, renderer, world, net, quality = 'hig
 
   // ---- my own legs and eyes
   const inp = { mx: 0, mz: 0, yaw: 0, pitch: 0, jump: false, slide: false, haste: 1, still: false }, pack = { x: 0, y: 0, z: 0, h: 0, v: 0, steer: 0, item: 0, flags: 0 };
-  const v = { w: null, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, bomb: null, flying: false, near: null, stunned: false, item: 0, over: false, lost: false, won: false, t: 0, shape: null }, vb = { n: 0, left: 0, since: 0 }, vn = { x: 0, y: 0, z: 0, d: 0 };
+  const v = { w: null, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, bomb: null, flying: false, near: null, stunned: false, item: 0, over: false, lost: false, won: false, t: 0, shape: null, scared: 0 }, vb = { n: 0, left: 0, since: 0 }, vn = { x: 0, y: 0, z: 0, d: 0 };
   function own(dt) {
     const w = S.w, b = mine(), still = S.t < 0 || S.t < S.stunTill || !!S.over; st.tapping = !!b; if (!S.over || !S.lost) { S.yaw = wrap(S.yaw + st.dyaw); S.pitch = clamp(S.pitch + st.dpitch, -1.45, 1.45); }
     if (st.useTap && !S.over && S.item && S.t > 0) { if (S.t > S.stunTill) net.bomb.use(); }
@@ -163,7 +163,7 @@ export function createBomb({ scene, camera, renderer, world, net, quality = 'hig
     pack.x = w.x; pack.y = w.y; pack.z = w.z; pack.h = S.yaw; pack.v = S.pitch; pack.flags = w.flags; if (!S.over) net.send(pack);
     // the view: C's part sets the camera and moves hands and legs
     v.w = w; v.x = x; v.y = y; v.z = z; v.yaw = S.yaw; v.pitch = S.pitch; v.speed = Math.hypot(w.vx, w.vz); if (b && !S.over) { vb.n = b.n; vb.left = S.left; vb.since = S.t - b.since; v.bomb = vb; } else v.bomb = null; v.flying = !!(b && (b.fly || b.home)); v.stunned = S.t < S.stunTill; v.item = S.item; v.over = !!S.over; v.lost = S.lost; v.won = S.won; v.t = S.t; v.shape = S.sh;
-    const g = S.best; if (g && !S.over) { vn.x = g.x; vn.y = g.y; vn.z = g.z; vn.d = Math.hypot(g.x - x, g.z - z); v.near = vn; } else v.near = null; S.done = !!eyes.update(dt, v)?.done; camera.updateMatrixWorld(); st.scale = Math.tan(camera.fov * Math.PI / 360) / Math.tan(FOV * Math.PI / 360);
+    const g = S.best; if (g && !S.over) { vn.x = g.x; vn.y = g.y; vn.z = g.z; vn.d = Math.hypot(g.x - x, g.z - z); v.near = vn; } else v.near = null; let danger = 99; if (!b && !S.over) for (const p of people.list.values()) if (p.holds && !p.me && p.seen) danger = Math.min(danger, p.gapD); v.scared = clamp((8 - danger) / 6, 0, 1); S.done = !!eyes.update(dt, v)?.done; camera.updateMatrixWorld(); st.scale = Math.tan(camera.fov * Math.PI / 360) / Math.tan(FOV * Math.PI / 360);
     if (w.slide > 0 && w.ground) { S.loops.slide ||= sound.loop('slide', { x, y, z, vol: 0.7 }); S.loops.slide.set({ x, y, z, vol: clamp(v.speed / 11, 0.2, 1) }); if ((S.dust -= dt) <= 0) { S.dust = 0.06; fx.dust(x + Math.sin(S.yaw) * 0.2, y, z + Math.cos(S.yaw) * 0.2, w.vx, w.vz); } } else if (S.loops.slide) { S.loops.slide.stop(); S.loops.slide = null; }
   }
   function moved(w, W) { // things that happened in this step
