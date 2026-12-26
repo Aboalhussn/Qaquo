@@ -46,4 +46,9 @@ export const EN = {
   'محرك طنطل وهونها، وتيربو رعد وصقر وهونها\nOculus Audio Pack 01 - Oculus VR, LLC\nCC BY 4.0\nقصّيناها وساوينا علوها\nhttps://creativecommons.org/licenses/by/4.0/': 'Engines of Tantal and Hawwinha, turbo of Raad, Sagr and Hawwinha\nOculus Audio Pack 01 - Oculus VR, LLC\nCC BY 4.0\nCut and evened in volume by us\nhttps://creativecommons.org/licenses/by/4.0/',
   'درفت رعد وشوارب وطنطل\nCar Tire Squeal Skid Loop - Tom Haigh, Iwan Gabovitch (qubodup)\nCC BY 3.0\nقصّيناه وساوينا علوه\nhttps://creativecommons.org/licenses/by/3.0/': 'Drift of Raad, Shwarib and Tantal\nCar Tire Squeal Skid Loop - Tom Haigh, Iwan Gabovitch (qubodup)\nCC BY 3.0\nCut and evened in volume by us\nhttps://creativecommons.org/licenses/by/3.0/',
   'باقي أصوات السيارات\nKenney, Landeplage, Nic3_one, Marianne Gagnon\nCC0': 'The other kart sounds\nKenney, Landeplage, Nic3_one, Marianne Gagnon\nCC0', 'الخط والمكتبة\nCairo: SIL Open Font License 1.1\nthree.js: MIT': 'Font and library\nCairo: SIL Open Font License 1.1\nthree.js: MIT',
+  // ---- the cup: choosing
+  // ---- the cup: the table between the rounds
+  // ---- the cup: the podium
+  // ---- the cup: the rest
+  'كأس قاقو': 'Qaquo Cup', 'جولة {} من {}': 'Round {} of {}',
 };

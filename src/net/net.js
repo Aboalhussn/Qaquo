@@ -1,6 +1,7 @@
 // Connection to a room. No three.js and no page elements, so any part of the game can use it.
 // const net = createNet(); net.on('room' | 'joined' | 'start' | 'lap' | 'finish' | 'results' | 'event' | 'fix' | 'error' | 'outdated' | 'status' | 'left' | 'war' | 'paint' | 'ink' | 'sheet', fn)
 import { CFG, FLAG } from '../../shared/config.js';
+import { CUP } from '../../shared/cup.js';
 import { packUp, readSnap, norm } from '../../shared/protocol.js';
 
 const store = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { /* private mode */ } } };
@@ -33,7 +34,7 @@ export function createNet({ url = `${location.protocol === 'https:' ? 'wss' : 'w
     set(o) { say({ t: 'set', ...o }); }, config(o) { say({ t: 'cfg', ...o }); }, start() { say({ t: 'start' }); }, ready(track) { if (net.room) say({ t: 'has', track }); }, backToLobby() { say({ t: 'lobby' }); }, end() { say({ t: 'end' }); }, // host only
     get isHost() { return !!net.room && net.room.host === net.me; },
     // Two teams need somebody who is connected in each
-    get canStart() { const r = net.room; return !!r && ((r.kind === 'paint' ? r.size > 0 : r.kind !== 'war' || r.mode !== 'teams') || [0, 1].every(t => r.players.some(p => p.on && p.team === t))); },
+    get canStart() { const r = net.room; if (r?.cup) return r.cup.on || r.players.filter(p => p.on).length >= CUP.least; return !!r && ((r.kind === 'paint' ? r.size > 0 : r.kind !== 'war' || r.mode !== 'teams') || [0, 1].every(t => r.players.some(p => p.on && p.team === t))); },
     now: () => Date.now() + offset,
     raceTime: () => (net.race ? net.now() - net.race.at : 0), // ms; below 0 during the countdown
     // Call every frame with the own car; it sends at the right rate. c: { x, y, z, h, v, steer, item, flags }
@@ -90,7 +91,7 @@ export function createNet({ url = `${location.protocol === 'https:' ? 'wss' : 'w
     if (m.t === 'at') { if (net.race?.no === m.no) net.race.at = m.at; return; }
     if (m.t === 'ev') return fire('event', { from: m.from, at: m.at, n: m.n, ...m.e, e: m.e }); if (m.t === 'fix') return fire('fix', m);
   }
-  function room(m) { net.room = { code: m.code, state: m.state, host: m.host, laps: m.laps, max: m.max, players: m.players, kind: m.kind || 'race', mode: m.mode, arena: m.arena, track: m.track, map: m.map, minutes: m.minutes, pminutes: m.pminutes, size: m.size, skill: m.skill }; const p = m.players.find(q => q.id === net.me); if (p && want) { want.name = p.name; want.color = p.color; want.char = p.char; want.team = p.team; want.weapon = p.weapon; } fire('room', net.room); }
+  function room(m) { net.room = { code: m.code, state: m.state, host: m.host, laps: m.laps, max: m.max, players: m.players, kind: m.kind || 'race', mode: m.mode, arena: m.arena, track: m.track, map: m.map, minutes: m.minutes, pminutes: m.pminutes, size: m.size, skill: m.skill, cup: m.cup || null }; const p = m.players.find(q => q.id === net.me); if (p && want) { want.name = p.name; want.color = p.color; want.char = p.char; want.pchar = p.pchar; want.team = p.team; want.weapon = p.weapon; } fire('room', net.room); }
   // race.states stays up to date during a paint match too
   function onPaint(e) { const R = net.race; if (!R || R.kind !== 'paint') return; if (e.k === 'spawn' || e.k === 'gone') buf.delete(e.id); learnPaint(R, e, net.me); fire('paint', e); }
   // race.states stays up to date during a war match

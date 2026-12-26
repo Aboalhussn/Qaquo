@@ -30,7 +30,7 @@ test('the random choice: a picture per mode, no place has its id, and it never g
 });
 test('random in a room: everybody hears one real place, a rematch another one, and the choice stays random', () => {
   const hub = new Hub(), box = () => { const got = []; return { got, ws: { readyState: 1, bufferedAmount: 0, send: s => typeof s === 'string' && got.push(JSON.parse(s)), close() {} }, room: null, p: null }; }, a = { ip: 'a', ...box() }, b = { ip: 'b', ...box() };
-  hub.onMsg(a, { t: 'create', v: 2, token: 'a'.repeat(16), name: 'أ' }); hub.onMsg(b, { t: 'join', code: a.room.code, v: 2, token: 'b'.repeat(16), name: 'ب' }); const r = a.room;
+  hub.onMsg(a, { t: 'create', v: 3, token: 'a'.repeat(16), name: 'أ' }); hub.onMsg(b, { t: 'join', code: a.room.code, v: 3, token: 'b'.repeat(16), name: 'ب' }); const r = a.room;
   for (const kind of ['race', 'war', 'paint']) {
     const key = PLACE_KEY[kind]; hub.onMsg(a, { t: 'cfg', kind, mode: 'ffa', [key]: 'random' }); let last = null;
     for (let i = 0; i < 12; i++) {
@@ -44,7 +44,7 @@ test('every war map has its data', () => { for (const p of PLACES.war) assert.ok
 test('the host picks the places, nobody else, and only real ones', () => {
   const hub = new Hub(), said = [], sock = () => ({ readyState: 1, bufferedAmount: 0, send: s => typeof s === 'string' && said.push(JSON.parse(s)), close() {} });
   const a = { ws: sock(), ip: 'a', room: null, p: null }, b = { ws: sock(), ip: 'b', room: null, p: null };
-  hub.onMsg(a, { t: 'create', v: 2, token: 'a'.repeat(16), name: 'أ' }); const code = a.room.code; hub.onMsg(b, { t: 'join', code, v: 2, token: 'b'.repeat(16), name: 'ب' });
+  hub.onMsg(a, { t: 'create', v: 3, token: 'a'.repeat(16), name: 'أ' }); const code = a.room.code; hub.onMsg(b, { t: 'join', code, v: 3, token: 'b'.repeat(16), name: 'ب' });
   const now = () => { const i = a.room.info(); return [i.track, i.arena, i.map]; }, first = ['race', 'war', 'paint'].map(k => PLACES[k][0].id), last = ['race', 'war', 'paint'].map(k => PLACES[k].at(-1).id);
   assert.deepEqual(now(), first); const [track, arena, map] = last;
   hub.onMsg(b, { t: 'cfg', track, arena, map }); assert.deepEqual(now(), first); hub.onMsg(a, { t: 'cfg', track, arena, map }); assert.deepEqual(now(), last);
