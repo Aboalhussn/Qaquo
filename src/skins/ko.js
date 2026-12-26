@@ -64,7 +64,7 @@ export function createKo(parent, { quality = 'high' } = {}) {
     },
     // Nobody who still plays may hide behind an effect: with one of `alive` (their feet) behind it, seen from `eye`, it turns to glass
     clearView(eye, alive, dt) { for (const e of slots) if (e.on) { const x = e.ox - eye.x, z = e.oz - eye.z, d = Math.hypot(x, z) || 1; let hid = false; for (const p of alive) { const a = p.x - eye.x, b = p.z - eye.z, far = (a * x + b * z) / d; if (far > d && Math.abs(a * z - b * x) / d * (d / far) < 1.35) { hid = true; break; } } const u = e.mat.userData.u.uSee; u.value += ((hid ? 0.38 : 1) - u.value) * Math.min(1, dt * 14); } },
-    free, ready(kind, of, n) { const k = key(kind, of, n); if (ACTS[k]) { shape(k, high); pictures(k); } },
+    free, ready(kind, of, n, renderer = null) { const k = key(kind, of, n); if (ACTS[k]) { shape(k, high); renderer?.initTexture(pictures(k)); } }, // renderer: the pictures go to the card now, not at the first knock-out
     warm(renderer, camera, scene, chs = []) { // shaders and pictures reach the graphics card before they are needed
       const e = slots[0], was = [e.box.visible, bits.mesh.visible], put = []; e.box.visible = bits.mesh.visible = true; if (!e.on) { const g = [...geos.values()][0]; if (g) e.mesh.geometry = g; e.mat.userData.u.uArt.value ||= none; } e.u.uArt.value ||= none; for (const ch of chs) if (!kept.has(ch)) { const m = ch.parts.mesh; put.push([m, m.material]); m.material = bodyMaterial(m.material, e.u); }
       const done = Promise.all([root, ...put.map(q => q[0])].map(o => renderer.compileAsync(o, camera, scene).catch(() => {}))); [e.box.visible, bits.mesh.visible] = was; for (const [m, q] of put) m.material = q; return done;
