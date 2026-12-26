@@ -4,6 +4,9 @@ import * as THREE from 'three';
 const c = new THREE.Color(), v = new THREE.Vector3(), n = new THREE.Vector3(), m3 = new THREE.Matrix3();
 export const M = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), Array.isArray(s) ? new THREE.Vector3(...s) : new THREE.Vector3(s, s, s));
 export const S = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// How finely round things are cut: 1 as written, less for the medium quality. Set around a build with coarse(share, () => ...)
+let FINE = 1; export const coarse = (share, f) => { const was = FINE; FINE = share; try { return f(); } finally { FINE = was; } };
+export const corners = (n, least = 5) => (FINE === 1 ? n : Math.max(Math.min(n, least), Math.round(n * FINE)));
 const smooth = g => { // soft normals out of the faces, weighted by their size
   const { pos, idx } = g, nor = g.nor = new Array(pos.length).fill(0);
   for (let i = 0; i < idx.length; i += 3) { const a = idx[i] * 3, b = idx[i + 1] * 3, d = idx[i + 2] * 3, ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], wx = pos[d] - pos[a], wy = pos[d + 1] - pos[a + 1], wz = pos[d + 2] - pos[a + 2], x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx; for (const o of [a, b, d]) { nor[o] += x; nor[o + 1] += y; nor[o + 2] += z; } }
@@ -11,7 +14,7 @@ const smooth = g => { // soft normals out of the faces, weighted by their size
 };
 // Rings along -Z: { z, rx, ry, x, y, n (2 = round, 4 = rounded box), wave: [count, depth] }. from, to = part of the turn in radians (0 = +X, up through +Y), whole if left out.
 export function loft(rings, seg = 12, { from = 0, to = 0, open = false } = {}) {
-  const pos = [], idx = [], arc = to > from, w = arc ? seg + 1 : seg;
+  if (!rings.some(r => r.wave)) seg = corners(seg); const pos = [], idx = [], arc = to > from, w = arc ? seg + 1 : seg;
   for (const r of rings) for (let i = 0; i < w; i++) { const a = arc ? from + (to - from) * i / seg : i / seg * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), e = 2 / (r.n || 2), k = r.wave ? 1 + r.wave[1] * Math.cos(a * r.wave[0]) : 1; pos.push((r.x || 0) + Math.sign(ca) * Math.abs(ca) ** e * r.rx * k, (r.y || 0) + Math.sign(sa) * Math.abs(sa) ** e * (r.ry ?? r.rx) * k, r.z); }
   for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < seg; i++) { const a = j * w + i, b = j * w + (i + 1) % w, d = a + w, e = b + w; idx.push(a, b, d, b, e, d); }
   if (!open && !arc) for (const [j, flip] of [[0, 1], [rings.length - 1, 0]]) { const r = rings[j]; if (r.rx < 1e-4) continue; const o = pos.length / 3; pos.push(r.x || 0, r.y || 0, r.z); for (let i = 0; i < seg; i++) { const a = j * w + i, b = j * w + (i + 1) % w; flip ? idx.push(o, b, a) : idx.push(o, a, b); } }
@@ -20,11 +23,12 @@ export function loft(rings, seg = 12, { from = 0, to = 0, open = false } = {}) {
 }
 // [radius, z] list from the wrist outwards
 export const lathe = (pts, seg = 12, o) => loft(pts.map(([r, z]) => ({ z, rx: Math.max(r, 1e-5) })), seg, o);
-export const ball = (r, seg = 10, rows = 6) => lathe(Array.from({ length: rows + 1 }, (_, i) => { const a = i / rows * Math.PI; return [Math.sin(a) * r, Math.cos(a) * r]; }), seg);
+export const ball = (r, seg = 10, rows = 6) => ((rows = corners(rows, 4)), lathe(Array.from({ length: rows + 1 }, (_, i) => { const a = i / rows * Math.PI; return [Math.sin(a) * r, Math.cos(a) * r]; }), seg));
 export const dome = (r, h, seg = 7) => { const g = lathe([[r, 0], [r * 0.82, -h * 0.62], [r * 0.4, -h * 0.95], [0, -h]], seg, { open: true }); return g; }; // a rivet; looks along -Z
-export const ring = (R, r, seg = 14, tube = 6, sy = 1) => { const pos = [], idx = []; for (let i = 0; i < seg; i++) for (let j = 0; j < tube; j++) { const a = i / seg * Math.PI * 2, b = j / tube * Math.PI * 2, q = R + r * Math.cos(b); pos.push(Math.cos(a) * q, Math.sin(a) * (q * sy), r * Math.sin(b)); const i2 = (i + 1) % seg, j2 = (j + 1) % tube; idx.push(i * tube + j, i2 * tube + j, i2 * tube + j2, i * tube + j, i2 * tube + j2, i * tube + j2); } return smooth({ pos, idx }); };
+export const ring = (R, r, seg = 14, tube = 6, sy = 1) => { seg = corners(seg); tube = corners(tube, 4); const pos = [], idx = []; for (let i = 0; i < seg; i++) for (let j = 0; j < tube; j++) { const a = i / seg * Math.PI * 2, b = j / tube * Math.PI * 2, q = R + r * Math.cos(b); pos.push(Math.cos(a) * q, Math.sin(a) * (q * sy), r * Math.sin(b)); const i2 = (i + 1) % seg, j2 = (j + 1) % tube; idx.push(i * tube + j, i2 * tube + j, i2 * tube + j2, i * tube + j, i2 * tube + j2, i * tube + j2); } return smooth({ pos, idx }); };
 // A cord through points
 export function cord(pts, r, seg = 5, { round = true, taper = 1, soft = 0 } = {}) {
+  seg = corners(seg, 4); soft = corners(soft, 4);
   if (soft) { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))); pts = c.getPoints(soft).map(p => p.toArray()); }
   const pos = [], idx = [], P = pts.map(p => new THREE.Vector3(...p)), t = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(0.21, 0.94, 0.27); let k = 0;
   const put = (p, s) => { for (let j = 0; j < seg; j++) { const q = j / seg * Math.PI * 2; pos.push(p.x + (a.x * Math.cos(q) + b.x * Math.sin(q)) * s, p.y + (a.y * Math.cos(q) + b.y * Math.sin(q)) * s, p.z + (a.z * Math.cos(q) + b.z * Math.sin(q)) * s); } if (k++) for (let j = 0; j < seg; j++) { const o = (k - 2) * seg, x = o + j, y = o + (j + 1) % seg; idx.push(x, y, x + seg, y, y + seg, x + seg); } };
@@ -37,6 +41,7 @@ export const slab = (cx, cy, cz, hx, hy, hz, r) => (px, py, pz) => { const x = M
 export const melt = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 // The skin of a soft shape as a net of even squares, pulled exactly onto it. box = [x0, y0, z0, x1, y1, z1]
 export function grow(f, box, cell) {
+  cell /= FINE < 1 ? 0.78 : 1; // a net with 0.6 of the squares
   const nx = Math.ceil((box[3] - box[0]) / cell) + 1, ny = Math.ceil((box[4] - box[1]) / cell) + 1, nz = Math.ceil((box[5] - box[2]) / cell) + 1, d = new Float32Array(nx * ny * nz), id = new Int32Array(nx * ny * nz).fill(-1), at = (i, j, k) => i + nx * (j + ny * k), pos = [], nor = [], idx = [];
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) d[at(i, j, k)] = f(box[0] + i * cell, box[1] + j * cell, box[2] + k * cell);
   const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], e = cell * 0.35;
@@ -56,6 +61,7 @@ export function grow(f, box, cell) {
 const V3 = a => new THREE.Vector3(...a);
 export function onSkin(f, p, w) { let q = V3(p), t = 0; const d = V3(w).normalize(); for (let i = 0; i < 40; i++) { const s = f(q.x, q.y, q.z); if (s < 1e-4) break; q.addScaledVector(d, s * 0.9); t += s; if (t > 0.3) break; } return q; }
 export function patch(f, o, u, w, a, b, h, { n: N = 2, rows = 4, seg = 14 } = {}) {
+  seg = corners(seg, 6); if (FINE < 1) rows = Math.min(rows, 2);
   const pos = [], idx = [], W = V3(w).normalize(), U = V3(u).addScaledVector(W, -V3(u).dot(W)).normalize(), X = new THREE.Vector3().crossVectors(W, U), O = V3(o), p = new THREE.Vector3(), e = 2 / N;
   const put = (r, t, up) => { const ca = Math.cos(t), sa = Math.sin(t); p.copy(O).addScaledVector(U, Math.sign(ca) * Math.abs(ca) ** e * r * a).addScaledVector(X, Math.sign(sa) * Math.abs(sa) ** e * r * b); const q = onSkin(f, p.toArray(), w); q.addScaledVector(W, -up); pos.push(q.x, q.y, q.z); };
   const ang = []; { const O2 = t => { const ca = Math.cos(t), sa = Math.sin(t); return [Math.sign(ca) * Math.abs(ca) ** e * a, Math.sign(sa) * Math.abs(sa) ** e * b]; }, L = [0]; for (let i = 1; i <= 128; i++) { const p0 = O2((i - 1) / 64 * Math.PI), p1 = O2(i / 64 * Math.PI); L.push(L[i - 1] + Math.hypot(p1[0] - p0[0], p1[1] - p0[1])); } for (let i = 0, j = 1; i < seg; i++) { while (L[j] < i / seg * L[128]) j++; ang.push((j - 1 + (i / seg * L[128] - L[j - 1]) / (L[j] - L[j - 1] || 1)) / 64 * Math.PI); } }

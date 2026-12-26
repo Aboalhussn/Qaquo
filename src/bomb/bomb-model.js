@@ -3,7 +3,8 @@
 // towards -Z. left = ms to the bang (null = not lit). tip = Vector3 of the burning end in the space of root, glow = 0..1.6 light of it now. Two draw calls.
 // close = the uniforms of view/skin.js createLight(): the same bomb in the own hands, in the slice in front of the eye.
 import * as THREE from 'three';
-import { M, loft, lathe, ball, ring, dome, cord, patch, badge } from './view/kit.js';
+import { M, loft, lathe, ball, ring, dome, cord, patch, badge, coarse, corners } from './view/kit.js';
+import { near } from './near.js';
 import { slice } from './view/skin.js';
 const R = 0.17, PI = Math.PI, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const WHOLE = 60000, CLOCK = { y: 0.139, r: 0.099 };
@@ -21,8 +22,11 @@ class Parts {
   build() { const g = new THREE.BufferGeometry(), F = (a, k) => new THREE.Float32BufferAttribute(a, k); g.setAttribute('position', F(this.pos, 3)); g.setAttribute('normal', F(this.nor, 3)); g.setAttribute('color', F(this.col, 3)); g.setAttribute('aMat', F(this.mat, 2)); g.setAttribute('aKind', F(this.kind, 2)); g.setIndex(this.idx); g.computeBoundingSphere(); g.boundingSphere.radius = 0.34; return g; }
 }
 const cache = new Map(); // the shape of each bomb is made once
-function shape(n, low) {
-  const key = n + '' + low; let e = cache.get(key); if (e) { e.used++; return e; } const L = LOOK[n], P = new Parts(), s = low ? 11 : 24, sph = (x, y, z) => Math.hypot(x, y, z) - R, UP = M(0, 0, 0, PI / 2, 0, 0); // lathe axis up: -Z becomes +Y
+function shape(n, how) { // 'high', 'medium', 'low'
+  const low = how === 'low', key = n + how; let e = cache.get(key); if (e) { e.used++; return e; } if (how === 'medium') return coarse(0.68, () => cast(n, low, key)); return cast(n, low, key);
+}
+function cast(n, low, key) {
+  const L = LOOK[n], P = new Parts(), s = low ? 11 : 24, sph = (x, y, z) => Math.hypot(x, y, z) - R, UP = M(0, 0, 0, PI / 2, 0, 0); // lathe axis up: -Z becomes +Y
   // two pressed halves with a seam
   const half = Array.from({ length: low ? 7 : 12 }, (_, i, k = low ? 6 : 11) => { const a = i / k * (PI - 0.62), r = R * (1 + (Math.abs(a - 1.72) < 0.02 ? 0 : 0)); return [Math.sin(a) * r, Math.cos(a) * r]; }); P.add(lathe(half, s, { open: true }), UP, L.body, 0.32, 0.25, 6);
   // printed petals from below, in relief
@@ -38,7 +42,7 @@ function shape(n, low) {
   P.add(cord([[0, cy + 0.0095, -0.03], [0, cy + 0.0095, -0.07], [0, cy + 0.009, -0.092]], 0.0036, 5, { taper: 0.4 }), null, L.paint, 0.35, 0, 3);
   // neck and fuse
   P.add(lathe([[0.040, -cy - 0.004], [0.040, -cy - 0.012], [0.034, -cy - 0.016], [0.034, -cy - 0.028], [0.037, -cy - 0.031], [0.035, -cy - 0.036], [0.013, -cy - 0.036]], low ? 8 : 14, { open: true }), UP, L.band, 0.3, 1);
-  const f = cord(FUSE, 0.0105, low ? 4 : 7), rows = f.pos.length / 3 / (low ? 4 : 7) - 1; P.add(f, null, L.rope, 0.95, 0, 4, i => Math.floor(i / (low ? 4 : 7)) / rows); P.add(ball(0.0145, low ? 5 : 8, low ? 3 : 5), null, 0xffc25a, 0.9, 0, 5);
+  const fs = corners(low ? 4 : 7, 4), f = cord(FUSE, 0.0105, low ? 4 : 7), rows = f.pos.length / 3 / fs - 1; P.add(f, null, L.rope, 0.95, 0, 4, i => Math.floor(i / fs) / rows); P.add(ball(0.0145, low ? 5 : 8, low ? 3 : 5), null, 0xffc25a, 0.9, 0, 5);
   // the face, on the front (-Z): bulging eyes, brows, a mouth full of teeth
   const face = (x, y, z = 1) => { const p = new THREE.Vector3(x, y, -Math.sqrt(R * R - x * x - y * y) * z), m = new THREE.Matrix4().lookAt(new THREE.Vector3(), p, new THREE.Vector3(0, 1, 0)); return m.setPosition(p); }, on = (x, y, m) => face(x, y).multiply(m), q = low ? 7 : 13; // -Z of this frame looks out of the ball
   const eyes = n ? [[-0.052, 0.034, 0.041], [0.055, 0.040, 0.030]] : [[-0.047, 0.032, 0.035], [0.049, 0.032, 0.035]];
@@ -48,12 +52,12 @@ function shape(n, low) {
   const my = -0.036; P.add(patch(sph, [0, my, -0.3], [1, 0, 0], [0, 0, 1], n ? 0.066 : 0.054, n ? 0.026 : 0.019, 0.0026, { n: n ? 2.2 : 3, rows: low ? 1 : 2, seg: low ? 8 : 14 }), null, L.mouth, 0.6); const teeth = n ? 6 : 5, w = n ? 0.0175 : 0.0185; for (let i = 0; i < teeth; i++) { const x = (i - (teeth - 1) / 2) * w, edge = Math.abs(i - (teeth - 1) / 2) / ((teeth - 1) / 2), h = (n ? 0.0185 : 0.0135) * (1 - 0.38 * edge * edge); if (n && i === 4) continue; P.add(loft([{ z: 0.002, rx: w * 0.46, ry: h }, { z: -0.0052, rx: w * 0.45, ry: h * 0.97 }, { z: -0.0078, rx: w * 0.34, ry: h * 0.82 }].map(k => ({ ...k, n: 4 })), low ? 4 : 8), on(x, my + (n ? Math.abs(edge) * 0.006 : 0), M(0, 0, 0)), L.tooth, 0.2); }
   P.add(cord((n ? [[-0.076, -0.018, 0.003], [-0.05, -0.052, 0.004], [0, -0.066, 0.004], [0.05, -0.052, 0.004], [0.076, -0.018, 0.003]] : [[-0.064, -0.062, 0.002], [-0.045, -0.020, 0.004], [0, -0.013, 0.005], [0.045, -0.020, 0.004], [0.064, -0.062, 0.002]]).map(([x, y, h]) => [x, y, -Math.sqrt(R * R - x * x - y * y) - h]), 0.0046, low ? 3 : 5, { soft: low ? 0 : 8 }), null, L.brow, 0.5);
   if (!low) for (const x of [-0.105, 0.105]) P.add(patch(sph, [x, -0.012, -0.3], [1, 0, 0], [0, 0, 1], 0.017, 0.013, 0.0014, { rows: 2, seg: 12 }), null, L.paint, 0.5);
-  e = { key, geo: P.build(), used: 1 }; cache.set(key, e); return e;
+  const e = { key, geo: P.build(), used: 1 }; cache.set(key, e); return e;
 }
 // colour of the time that is left: green, yellow, orange, red
 const ARC = 'vec3 arc(float s){return s>.5?mix(vec3(1.,.72,.05),vec3(.16,.86,.32),smoothstep(.5,.72,s)):s>.17?mix(vec3(1.,.27,.04),vec3(1.,.72,.05),smoothstep(.17,.42,s)):vec3(1.,.09,.05);}';
 export function createBombModel({ n = 0, quality = 'high', close = null } = {}) {
-  const low = quality === 'low', L = LOOK[n % 2], S = shape(n % 2, low), U = { uShare: { value: 1 }, uHeat: { value: 0 }, uPulse: { value: 0 }, uTip: { value: new THREE.Vector3() }, uLit: { value: 0 }, uTime: { value: 0 }, uSize: { value: 1 }, uSwell: { value: 0 } };
+  const low = quality === 'low', L = LOOK[n % 2], S = shape(n % 2, quality === 'medium' || low ? quality : 'high'), S2 = close || low ? null : shape(n % 2, 'low'), U = { uShare: { value: 1 }, uHeat: { value: 0 }, uPulse: { value: 0 }, uTip: { value: new THREE.Vector3() }, uLit: { value: 0 }, uTime: { value: 0 }, uSize: { value: 1 }, uSwell: { value: 0 } };
   const mat = low ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1.2 });
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, close || {});
@@ -76,7 +80,7 @@ else if(k==6.){diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.05,.03),uHeat*.8)
 {vec3 V=normalize(vViewPosition),N=normalize(vNormal);float e=1.-saturate(dot(N,V));totalEmissiveRadiance+=glow+diffuseColor.rgb*(.05+.35*e*e*e);${low ? 'float sp=pow(saturate(dot(N,normalize(vec3(.25,.9,.45)))),24.);totalEmissiveRadiance+=vec3(.5)*sp*(1.-vMat.x)+diffuseColor.rgb*vMat.y*(.25+sp);' : ''}
 ${close ? 'if(uGlow.w>.001&&k!=1.&&k!=2.){vec3 g=uGlow.xyz+vViewPosition;float d=dot(g,g);totalEmissiveRadiance+=diffuseColor.rgb*uGlowC*uGlow.w*(.15+.85*saturate(dot(N,normalize(g))))/(.4+d*30.);}' : ''}}`);
   }; mat.customProgramCacheKey = () => `bomb${low}${!!close}`;
-  const root = new THREE.Group(), inner = new THREE.Group(), mesh = new THREE.Mesh(S.geo, mat); root.name = 'bomb'; root.add(inner); inner.add(mesh); mesh.castShadow = !close && !low;
+  const root = new THREE.Group(), inner = new THREE.Group(), mesh = new THREE.Mesh(S.geo, mat); root.name = 'bomb'; root.add(inner); mesh.castShadow = !close && !low; if (S2) { const m = new THREE.Mesh(S2.geo, mat); m.castShadow = true; inner.add(near([[mesh, 0], [m, 6]])); } else inner.add(mesh);
   // sparks and the light around the burning end: little squares that always face the eye, moved by the graphics card alone
   const count = low ? 9 : 26, sg = new THREE.InstancedBufferGeometry(), seed = new Float32Array(count * 4); sg.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); sg.setIndex([0, 1, 2, 0, 2, 3]); for (let i = 0; i < count; i++) { const k = i * 2.399963, y = 1 - ((i + 0.5) / count) * 1.5; seed.set([Math.cos(k), y, Math.sin(k), i ? (i * 0.618) % 1 : -1], i * 4); } sg.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 4)); sg.instanceCount = count;
   const spark = new THREE.ShaderMaterial({ uniforms: { ...U, ...(close || {}) }, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: `attribute vec4 aSeed;uniform vec3 uTip;uniform float uTime,uSize,uSwell,uPulse,uHeat,uLit;varying vec2 vU;varying vec3 vC;${close ? 'uniform float uLens;' : ''}
@@ -97,6 +101,6 @@ q.xy+=c*s*uSize;q.z+=.03*uSize;gl_Position=projectionMatrix*q;${close ? slice() 
       shook = lit ? 1 - sm(2000, 15000, ms) : 0; const j = shook * (held ? 0.0035 : 0.007); inner.position.set(Math.sin(time * 71) * j, Math.sin(time * 83 + 1) * j, Math.sin(time * 77 + 2) * j); inner.rotation.set(Math.sin(time * 61) * j * 6, 0, Math.sin(time * 67) * j * 6);
       api.glow = lit ? (0.55 + 0.18 * Math.sin(time * 31) + 0.14 * Math.sin(time * 53 + 1) + pulse * 0.7) * (1 + heat * 0.5) : 0;
     },
-    dispose() { root.removeFromParent(); mat.dispose(); spark.dispose(); sg.dispose(); if (!--S.used) { S.geo.dispose(); cache.delete(S.key); } },
+    dispose() { root.removeFromParent(); mat.dispose(); spark.dispose(); sg.dispose(); for (const e of S2 ? [S, S2] : [S]) if (!--e.used) { e.geo.dispose(); cache.delete(e.key); } },
   }; api.update(0, null); return api;
 }

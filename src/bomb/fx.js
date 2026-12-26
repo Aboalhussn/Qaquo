@@ -13,7 +13,7 @@ export function createFx(scene, { quality = 'high', floor = () => 0, calm = fals
   const glow = createGlow(time, 24, low ? 150 : 340); root.add(glow.mesh);
 
   // ---- balls of smoke and fire. kind 0: smoke, 1: fire that cools down to soot, 2: a cloud that stays for its whole life
-  const ballG = new THREE.SphereGeometry(1, low ? 12 : 20, low ? 8 : 14), PARTS = [['aA', 4], ['aB', 4], ['aC', 4], ['aD', 4]];
+  const mid = quality === 'medium', ballG = new THREE.SphereGeometry(1, low ? 12 : mid ? 18 : 20, low ? 8 : mid ? 12 : 14), PARTS = [['aA', 4], ['aB', 4], ['aC', 4], ['aD', 4]];
   const puffM = new THREE.ShaderMaterial({ uniforms: { t: time, sun, eye, deep: { value: 0 } }, vertexShader: `attribute vec4 aA,aB,aC,aD; uniform float t,deep; uniform vec3 eye; varying vec3 n,c; varying float f,k,near,sd;
       void main(){ float age=t-aA.w,life=aB.w; f=age/life; if(aA.w<-50.||age<0.||f>=1.){gl_Position=vec4(2.,2.,2.,1.);return;} k=aC.w; c=aC.rgb; sd=aD.w;
       float s; if(k>1.5){ float g=min(1.,age*2.6); g=1.-(1.-g)*(1.-g)*(1.-g); s=mix(aD.x,aD.y,g)*(1.-smoothstep(life-.7,life,age))*(1.+.05*sin(age*1.7+sd)); } else { float g=1.-pow(1.-f,3.); s=mix(aD.x,aD.y,g)*(1.-smoothstep(.45,1.,f)); }
@@ -25,8 +25,9 @@ export function createFx(scene, { quality = 'high', floor = () => 0, calm = fals
       else o=c*mix(mix(vec3(.6,.55,.76),vec3(.93,.9,.97),a),vec3(1.1),b);
       gl_FragColor=vec4(o,1.);
       ${TONE}}` });
-  const puff = pool(ballG, low ? 80 : 190, 16, PARTS), puffs = add(puff.g, puffM, 0), clouds = pool(ballG, low ? 48 : 96, 16, PARTS), cloudy = add(clouds.g, puffM, 0); puff.i = clouds.i = puff.end = clouds.end = 0;
-  const ball = (P, m, x, y, z, vx, vy, vz, life, c, kind, s0, s1, rise, wait = 0) => { const a = P.a, o = P.i * 16, t = time.value + wait; P.i = (P.i + 1) % P.n; a[o] = x; a[o + 1] = y; a[o + 2] = z; a[o + 3] = t; a[o + 4] = vx; a[o + 5] = vy; a[o + 6] = vz; a[o + 7] = life; a[o + 8] = c.r; a[o + 9] = c.g; a[o + 10] = c.b; a[o + 11] = kind; a[o + 12] = s0; a[o + 13] = s1; a[o + 14] = rise; a[o + 15] = R(0, 9); P.b.needsUpdate = true; if (t + life > P.end) P.end = t + life; m.visible = true; };
+  const puff = pool(ballG, low ? 80 : 190, 16, PARTS), puffs = add(puff.g, puffM, 0), clouds = pool(ballG, low ? 48 : 96, 16, PARTS), cloudy = add(clouds.g, puffM, 0); puff.i = clouds.i = puff.end = clouds.end = puff.top = clouds.top = 0;
+  const ball = (P, m, x, y, z, vx, vy, vz, life, c, kind, s0, s1, rise, wait = 0) => { // the first free place, so that only as many are drawn as there are; all taken: the next one in turn
+    const a = P.a, t = time.value + wait; if (!m.visible) P.top = 0; let i = 0; while (i < P.top && a[i * 16 + 3] + a[i * 16 + 7] > time.value) i++; if (i >= P.n) { i = P.i; P.i = (P.i + 1) % P.n; } else if (i >= P.top) P.g.instanceCount = P.top = i + 1; const o = i * 16; a[o] = x; a[o + 1] = y; a[o + 2] = z; a[o + 3] = t; a[o + 4] = vx; a[o + 5] = vy; a[o + 6] = vz; a[o + 7] = life; a[o + 8] = c.r; a[o + 9] = c.g; a[o + 10] = c.b; a[o + 11] = kind; a[o + 12] = s0; a[o + 13] = s1; a[o + 14] = rise; a[o + 15] = R(0, 9); P.b.needsUpdate = true; if (t + life > P.end) P.end = t + life; m.visible = true; };
   const smoke = (x, y, z, vx, vy, vz, life, c, s0, s1, rise = 0.3, wait = 0, kind = 0) => ball(puff, puffs, x, y, z, vx, vy, vz, life, c, kind, s0, s1, rise, wait);
   // inside a cloud: a soft wall all around the head, so one sees only arm's length
   const veilM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, uniforms: { t: time, k: { value: 0 } }, vertexShader: 'varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
