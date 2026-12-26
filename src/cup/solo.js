@@ -23,7 +23,7 @@ export function createSoloCup({ name = () => '', look = () => [], toTable = () =
   function gather() {
     const color = Math.max(0, CARS.findIndex(c => c.id === pick.kart)), char = index(pick.char, CHARACTERS.length), pchar = index(pick.pchar, PAINTERS.length), mine = myName(), not = (n, v) => mix(Array.from({ length: n }, (_, i) => i).filter(i => i !== v));
     const colors = not(SIX, color), chars = not(CHARACTERS.length, char), first = not(PAINTERS.length, pchar), painters = [...first, ...mix([pchar, ...first])], names = mix(NAMES().map((s, i) => (s === mine ? -1 : i)).filter(i => i >= 0));
-    people = [{ id: ME, color, char, pchar, look: look() }]; for (let k = 1; k < SIX; k++) people.push({ id: k, name: names[k - 1], color: colors[k - 1], char: chars[(k - 1) % chars.length], pchar: painters[k - 1] });
+    const bchar = toy(); people = [{ id: ME, color, char, pchar, bchar, look: look() }]; for (let k = 1; k < SIX; k++) people.push({ id: k, name: names[k - 1], color: colors[k - 1], char: chars[(k - 1) % chars.length], pchar: painters[k - 1], bchar: (bchar + k) % TOYS.length });
   }
   function begin(places) { // past: the places of the cup before, which are not drawn again
     cup = new Cup({ length: pick.length, places, last: past, random }); past = cup.places; cup.begin(); last = null; left = false; for (const p of people) cup.seat(p.id, p); spin();
@@ -35,7 +35,7 @@ export function createSoloCup({ name = () => '', look = () => [], toTable = () =
     const failed = e => { console.warn(e); if (run === no) quit(); };
     try {
       const r = kind === 'race' ? raceStart({ track: places.race, laps: s.laps, localId: ME, players: [...bots.map(p => ({ id: p.id, kart: CARS[p.color].id, cpu: true, name: nameOf(p) })), { id: ME, kart: CARS[me.color].id, name: myName() }], onResults: rows => { if (run === no) done('race', rows); } })
-        : kind !== 'paint' ? footStart(kind, { name: myName(), color: me.color, char: me.char, ...(kind !== 'war' && { pchar: me.pchar }), ...(kind === 'bomb' && { char: toy(), level: CUP.bombLevel }), mode: s.mode, [PLACE_KEY[kind]]: places[kind], minutes: s.minutes, skill, cast: bots.map(p => ({ id: p.id, name: nameOf(p), color: p.color, char: kind === 'bomb' ? (toy() + p.id) % TOYS.length : p.char, pchar: p.pchar })) }) // a mode that is added later gets both persons and takes the one it needs
+        : kind !== 'paint' ? footStart(kind, { name: myName(), color: me.color, char: me.char, ...(kind !== 'war' && { pchar: me.pchar }), ...(kind === 'bomb' && { char: me.bchar, level: CUP.bombLevel }), mode: s.mode, [PLACE_KEY[kind]]: places[kind], minutes: s.minutes, skill, cast: bots.map(p => ({ id: p.id, name: nameOf(p), color: p.color, char: kind === 'bomb' ? p.bchar : p.char, pchar: p.pchar })) }) // a mode that is added later gets both persons and takes the one it needs
           : (t => footStart('paint', { name: myName(), color: me.color, char: me.pchar, weapon: index(pick.weapon, WEAPONS.length), team: t.get(ME), map: places.paint, minutes: s.pminutes, size: s.size, skill, cast: bots.map(p => ({ id: p.id, name: nameOf(p), color: p.color, pchar: p.pchar, team: t.get(p.id) })) }))(cup.teams());
       r?.catch?.(failed);
     } catch (e) { failed(e); }

@@ -19,7 +19,7 @@ export const CUP = {
   backMs: 8000,                  // everybody was away: from the first who is back to the next draw
   least: 2,                      // friends in a room; alone the computer players take part
 };
-const ROW = ['name', 'color', 'char', 'pchar', 'look']; // look: the skins somebody wears, if the game has them; passed on as it is
+const ROW = ['name', 'color', 'char', 'pchar', 'bchar', 'look']; // look: the skins somebody wears, if the game has them; passed on as it is
 
 // What one round gives. rows: the results of that mode, only of those who take part. -> [{ id, place, pts, bonus }]
 export function award(kind, rows, win = -1) {
