@@ -20,7 +20,7 @@ function ctxOf(arena) {
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) cells[j * n + i].push(b);
   }
   const m = Math.ceil((arena.r + PAD) * 2 / HS) + 1;
-  c = { n, x0, z0, cells, boxes, m, hx0: arena.x - arena.r - PAD, hz0: arena.z - arena.r - PAD, h: new Float32Array(m * m).fill(NaN) };
+  c = { n, x0, z0, cells, boxes, m, hx0: arena.x - arena.r - PAD, hz0: arena.z - arena.r - PAD, h: new Float32Array(m * m).fill(NaN), g: arena.ground || groundAt, foot: arena.own ? 0.06 : FOOT }; // steps are narrow: nobody stands in the air before one
   if (arena.floor) { c.fn = Math.ceil(arena.r / FS) + 1; c.fw = 2 * c.fn + 1; c.fl = new Int16Array(c.fw * c.fw); let o = 0; for (let k = 0; k < arena.floor.length; k += 2) { c.fl.fill(arena.floor[k], o, o + arena.floor[k + 1]); o += arena.floor[k + 1]; } }
   c.x = arena.x; c.z = arena.z; ctxs.set(arena, c); return c;
 }
@@ -32,7 +32,7 @@ function lift(c, x, z) {
   const lo = Math.min(a, b, d, e), hi = Math.max(a, b, d, e), two = y => y - lo < 5 || hi - y < 5; if (hi - lo > 11 && hi - lo < 46 && two(a) && two(b) && two(d) && two(e)) return (q < 0.5 ? (p < 0.5 ? a : b) : p < 0.5 ? d : e) / 100;
   return ((a * (1 - p) + b * p) * (1 - q) + (d * (1 - p) + e * p) * q) / 100;
 }
-const yAt = (c, x, z) => groundAt(x, z).y + lift(c, x, z);
+const yAt = (c, x, z) => c.g(x, z).y + lift(c, x, z); // c.g: the island, or the ground of a map of its own
 export const floorY = (arena, x, z) => yAt(ctxOf(arena), x, z);
 const NONE = [];
 const near = (c, x, z) => { const i = Math.floor((x - c.x0) / CELL), j = Math.floor((z - c.z0) / CELL); return i < 0 || j < 0 || i >= c.n || j >= c.n ? NONE : c.cells[j * c.n + i]; };
@@ -52,9 +52,9 @@ export function push(w, x, y, z) {
 const fl = { y: 0, terrain: 0, wet: false, solid: false };
 // Highest thing to stand on that feet at height y can reach.
 function floorAt(c, x, z, y) {
-  const g = groundAt(x, z); fl.y = fl.terrain = g.y + lift(c, x, z); fl.wet = g.surface === 'water'; fl.solid = false;
+  const g = c.g(x, z); fl.y = fl.terrain = g.y + lift(c, x, z); fl.wet = g.surface === 'water'; fl.solid = false;
   const list = near(c, x, z);
-  for (let k = 0; k < list.length; k++) { const b = list[k]; if (b.y1 > fl.y && b.y1 <= y + LIFT && boxDist(b, x, z) < FOOT) { fl.y = b.y1; fl.solid = true; fl.wet = false; } }
+  for (let k = 0; k < list.length; k++) { const b = list[k]; if (b.y1 > fl.y && b.y1 <= y + LIFT && boxDist(b, x, z) < c.foot) { fl.y = b.y1; fl.solid = true; fl.wet = false; } }
   return fl.y;
 }
 // No solid cuts through a body standing here (tops low enough to step on don't count).
@@ -139,7 +139,7 @@ export function stepWalker(w, input, dt, arena) {
     P.x = ox + w.vx * h; P.z = oz + w.vz * h; resolve(w, c, arena, w.y);
     const nx = P.x, nz = P.z; if (place(w, c, arena, nx, nz, h)) continue;
     // The body doesn't fit: make room at the height it would have next, then slide along one axis, then stay.
-    if (!w.ground) { P.x = nx; P.z = nz; resolve(w, c, arena, w.y + w.vy * h); if (Math.hypot(P.x - ox, P.z - oz) < 0.3 && place(w, c, arena, P.x, P.z, h)) continue; }
+    if (!w.ground) { P.x = nx; P.z = nz; resolve(w, c, arena, w.y + w.vy * h); if (Math.hypot(P.x - ox, P.z - oz) < 0.4 && place(w, c, arena, P.x, P.z, h)) continue; }
     if (place(w, c, arena, nx, oz, h)) { w.vz = 0; continue; }
     if (place(w, c, arena, ox, nz, h)) { w.vx = 0; continue; }
     w.vx = w.vz = 0; if (place(w, c, arena, ox, oz, h)) continue;

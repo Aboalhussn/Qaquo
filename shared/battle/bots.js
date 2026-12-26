@@ -11,10 +11,12 @@ import { standAt, isFree, sees, rng, SHOT_GRAVITY } from './sim.js';
 const maps = new WeakMap(), DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
 function mapOf(arena) {
   let m = maps.get(arena); if (m) return m;
-  const n = Math.ceil(arena.r), w = 2 * n + 1; m = { arena, n, w, y: new Float32Array(w * w).fill(NaN), edges: new Array(w * w), g: new Float32Array(w * w), from: new Int32Array(w * w), jump: new Uint8Array(w * w), stamp: new Int32Array(w * w), shut: new Int32Array(w * w), run: 0, todo: [], seen: new Uint8Array(w * w) };
+  // maps of their own have tunnels, roofs and bridges: up to three floors over one square, one after the other in these lists
+  const n = Math.ceil(arena.r), w = 2 * n + 1, a = w * w, floors = arena.own ? 3 : 1, N = a * floors; m = { arena, n, w, a, floors, y: new Float32Array(N).fill(NaN), edges: new Array(N), g: new Float32Array(N), from: new Int32Array(N), jump: new Uint8Array(N), stamp: new Int32Array(N), shut: new Int32Array(N), run: 0, todo: [], seen: new Uint8Array(N) };
   maps.set(arena, m); return m;
 }
-const X = (m, k) => m.arena.x + (k % m.w) - m.n, Z = (m, k) => m.arena.z + Math.floor(k / m.w) - m.n;
+const X = (m, k) => m.arena.x + (k % m.a % m.w) - m.n, Z = (m, k) => m.arena.z + Math.floor(k % m.a / m.w) - m.n;
+const floorOf = (m, q, y) => { for (let k = q; k < q + m.floors * m.a; k += m.a) { if (m.y[k] !== m.y[k]) m.y[k] = y; if (Math.abs(m.y[k] - y) < 0.6) return k; } return -1; }; // the floor of square q at height y
 function straight(arena, x0, y0, z0, x1, z1) { // can one simply walk there? -> height at the end or null
   const d = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(d / 0.4)); let y = y0;
   for (let k = 1; k <= n; k++) { const f = standAt(arena, x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n, y); if (f === null || f - y > Math.max(0.2, d / n * 1.05) && f - y > 0.44 || y - f > 1.6) return null; y = f; }
@@ -22,17 +24,17 @@ function straight(arena, x0, y0, z0, x1, z1) { // can one simply walk there? -> 
 }
 function edgesOf(m, k) {
   if (m.edges[k]) return m.edges[k];
-  const out = [], x = X(m, k), z = Z(m, k), y = m.y[k], a = m.arena, i = k % m.w, j = Math.floor(k / m.w), set = (q, v) => { if (m.y[q] !== m.y[q]) m.y[q] = v; return Math.abs(m.y[q] - v) < 0.6; };
+  const out = [], x = X(m, k), z = Z(m, k), y = m.y[k], a = m.arena, i = k % m.a % m.w, j = Math.floor(k % m.a / m.w), here = k % m.a;
   for (let d = 0; d < 8; d++) {
     const [dx, dz] = DIRS[d], ok = i + dx >= 0 && j + dz >= 0 && i + dx < m.w && j + dz < m.w; if (!ok) continue;
-    const q = k + dx + dz * m.w, h = straight(a, x, y, z, x + dx, z + dz), l = d < 4 ? 1 : 1.4143;
-    if (h !== null) { if (set(q, h)) out.push(q, l + Math.max(0, h - y) * 0.6, 0); continue; }
+    const h = straight(a, x, y, z, x + dx, z + dz), l = d < 4 ? 1 : 1.4143;
+    if (h !== null) { const q = floorOf(m, here + dx + dz * m.w, h); if (q >= 0) out.push(q, l + Math.max(0, h - y) * 0.6, 0); continue; }
     if (d > 3) continue;
     for (let s = 2; s <= 4; s++) { // over something low
       if (i + dx * s < 0 || j + dz * s < 0 || i + dx * s >= m.w || j + dz * s >= m.w) break;
       let free = true; for (let u = 0.5; u < s - 0.4 && free; u += 0.4) free = isFree(a, x + dx * u, y + 0.75, z + dz * u); if (!free) break;
       const f = standAt(a, x + dx * s, z + dz * s, y + 0.5); if (f === null || f > y + 0.9 || f < y - 2.5) continue;
-      const p = k + (dx + dz * m.w) * s; if (set(p, f)) out.push(p, s + 2.5, 1); break;
+      const p = floorOf(m, here + (dx + dz * m.w) * s, f); if (p >= 0) out.push(p, s + 2.5, 1); break;
     }
   }
   return (m.edges[k] = out);
@@ -41,7 +43,7 @@ function cellAt(m, x, y, z) { // nearest square one can step onto from here
   const i = Math.round(x - m.arena.x) + m.n, j = Math.round(z - m.arena.z) + m.n; let best = -1, bd = 9;
   for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
     if (i + a < 0 || j + b < 0 || i + a >= m.w || j + b >= m.w) continue; const k = (j + b) * m.w + i + a, d = Math.hypot(X(m, k) - x, Z(m, k) - z); if (d >= bd) continue;
-    const f = straight(m.arena, x, y, z, X(m, k), Z(m, k)); if (f === null) continue; if (m.y[k] !== m.y[k]) m.y[k] = f; if (Math.abs(m.y[k] - f) < 0.6) { bd = d; best = k; }
+    const f = straight(m.arena, x, y, z, X(m, k), Z(m, k)); if (f === null) continue; const q = floorOf(m, k, f); if (q >= 0) { bd = d; best = q; }
   }
   return best;
 }
@@ -53,11 +55,12 @@ function warm(m, x, y, z, n) {
 const heap = [], cost = [];
 const up = (k, c) => { let i = heap.length; heap.push(k); cost.push(c); while (i) { const p = (i - 1) >> 1; if (cost[p] <= c) break; heap[i] = heap[p]; cost[i] = cost[p]; i = p; } heap[i] = k; cost[i] = c; };
 const take = () => { const k = heap[0], q = heap.pop(), c = cost.pop(), n = heap.length; if (n) { let i = 0; for (;;) { let s = 2 * i + 1; if (s >= n) break; if (s + 1 < n && cost[s + 1] < cost[s]) s++; if (cost[s] >= c) break; heap[i] = heap[s]; cost[i] = cost[s]; i = s; } heap[i] = q; cost[i] = c; } return k; };
-export function findPath(arena, ax, ay, az, bx, bz, limit = 4000) { // -> [{ x, y, z, jump }] or null
+export function findPath(arena, ax, ay, az, bx, bz, limit = 4000, by = null) { // by: the height, where floors lie over each other
+  // -> [{ x, y, z, jump }] or null
   const m = mapOf(arena), s = cellAt(m, ax, ay, az); if (s < 0) return null;
   const run = ++m.run; heap.length = cost.length = 0; m.g[s] = 0; m.from[s] = -1; m.stamp[s] = run; up(s, 0); let end = -1;
   while (heap.length && limit-- > 0) {
-    const k = take(); if (m.shut[k] === run) continue; m.shut[k] = run; if (Math.hypot(X(m, k) - bx, Z(m, k) - bz) < 0.9) { end = k; break; }
+    const k = take(); if (m.shut[k] === run) continue; m.shut[k] = run; if (Math.hypot(X(m, k) - bx, Z(m, k) - bz) < 0.9 && (by === null || m.floors < 2 || Math.abs(m.y[k] - by) < 1.3)) { end = k; break; }
     const e = edgesOf(m, k);
     for (let i = 0; i < e.length; i += 3) { const q = e[i], g = m.g[k] + e[i + 1]; if (m.shut[q] === run || m.stamp[q] === run && m.g[q] <= g) continue; m.stamp[q] = run; m.g[q] = g; m.from[q] = k; m.jump[q] = e[i + 2]; up(q, g + Math.hypot(X(m, q) - bx, Z(m, q) - bz)); }
   }
@@ -76,7 +79,7 @@ export function createBot(id, arena, skill = 0.5, seed = 1) {
   const lies = (self, c) => { const l = self.crates; if (l) return l.has ? l.has(c.id) : l.includes(c.id); return !(gone.get(c.id) > t); };
   const short = self => { for (const w in self.arms) if (Number(w) && self.arms[w].spare < WEAPONS[w].clip) return true; return false; }; // a crate of ammunition would help
   const owned = (self, w) => { if (w === 0) return true; const a = self.arms && self.arms[w]; return a ? a.clip > 0 || a.spare > 0 : !self.arms && (self.item ?? self.weapon) === w; };
-  const setGoal = (self, x, z, kind, ref) => { const p = findPath(arena, self.x, self.y, self.z, x, z); if (!p) return false; goal = { x, z, kind, ref }; path = p; step = 0; trimAt = 0; return true; };
+  const setGoal = (self, x, z, kind, ref, y = ref?.y ?? null) => { const p = findPath(arena, self.x, self.y, self.z, x, z, 4000, y); if (!p) return false; goal = { x, y: arena.own ? y : null, z, kind, ref }; path = p; step = 0; trimAt = 0; return true; };
   function best(self, list, value) { let b = null, v = -1e9; for (const c of list) { if (bad.get(c) > t) continue; const q = value(c); if (q !== null && q > v) { v = q; b = c; } } return b; }
   function chooseGoal(self, others) {
     goalAt = t + 2.5 + rnd() * 2; const far = c => hyp(c.x - self.x, c.z - self.z), weak = self.hp < 30 + 25 * s, danger = tgt && t - seenAt < 4 ? tgt : null;
@@ -131,7 +134,7 @@ export function createBot(id, arena, skill = 0.5, seed = 1) {
     out.wantWeapon = want; const arm = self.arms && self.arms[w]; if (arm && !arm.reload && (arm.clip < 1 || !tgt && arm.clip < WEAPONS[w].clip * 0.5 && arm.spare > 0)) out.reload = true;
     // ---- where to go
     const hiding = goal && (goal.kind === 'health' || goal.kind === 'cover') && self.hp < 30 + 25 * s;
-    if (path && goal && hyp(goal.x - self.x, goal.z - self.z) < 0.9) { path = null; if (goal.kind === 'cover') goalAt = Math.max(goalAt, t + (self.hp < 50 ? 2.5 : rnd() * 1.2)); else goalAt = t + 0.25; goal = { ...goal, kind: 'done' }; }
+    if (path && goal && hyp(goal.x - self.x, goal.z - self.z) < 0.9 && !(Math.abs((goal.y ?? self.y) - self.y) > 1.5)) { path = null; if (goal.kind === 'cover') goalAt = Math.max(goalAt, t + (self.hp < 50 ? 2.5 : rnd() * 1.2)); else goalAt = t + 0.25; goal = { ...goal, kind: 'done' }; }
     if (t >= goalAt || !path && !see && t > goalAt - 2 && !(goal && goal.kind === 'done')) {
       chooseGoal(self, others); if (path || see) lost = 0; else if (++lost > 2) { lost = -1; bad.clear(); dodge = goalAt = t + 0.7 + rnd() * 0.9; da = rnd() * Math.PI * 2; } // no way from here (on top of something, or squeezed in): walk and hop off it
     }
@@ -165,7 +168,7 @@ export function createBot(id, arena, skill = 0.5, seed = 1) {
       }
     }
     // sees somebody but a tree or an edge is in the way of the shot: do not stand there, walk up to them
-    if (see && !throwing && !out.fire && !out.balloon && t >= rest && !(arm && arm.reload) && !hiding && t >= dodge && !(goal?.kind === 'hunt' && path)) { if ((idle += dt) > 1.1) { idle = 0; goalAt = t + 2.5; if (!setGoal(self, tgt.x, tgt.z, 'hunt')) { dodge = goalAt = t + 0.6 + rnd() * 0.6; da = rnd() * Math.PI * 2; } } } else idle = 0;
+    if (see && !throwing && !out.fire && !out.balloon && t >= rest && !(arm && arm.reload) && !hiding && t >= dodge && !(goal?.kind === 'hunt' && path)) { if ((idle += dt) > 1.1) { idle = 0; goalAt = t + 2.5; if (!setGoal(self, tgt.x, tgt.z, 'hunt', undefined, tgt.y)) { dodge = goalAt = t + 0.6 + rnd() * 0.6; da = rnd() * Math.PI * 2; } } } else idle = 0;
     // ---- feet
     if (go) {
       const l = hyp(gx, gz) || 1; gx /= l; gz /= l; const c = Math.cos(input.yaw), q = Math.sin(input.yaw); input.mz = -q * gx - c * gz; input.mx = c * gx - q * gz; const slow = path && step === path.length - 1 && !hop ? Math.min(1, l / 0.5) : 1; input.mx *= slow; input.mz *= slow;

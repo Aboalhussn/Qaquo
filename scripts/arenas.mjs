@@ -10,8 +10,10 @@ import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { ARENAS, BODY } from '../shared/battle/config.js';
-import { newWalker, stepWalker, standAt, sees, rayHit, isFree, floorY } from '../shared/battle/sim.js';
+import { standAt, sees, rayHit, isFree, floorY } from '../shared/battle/sim.js';
 import { readFloors, packFloor } from './floor.mjs';
+import { flood } from './flood.mjs';
+const IDS = Object.keys(ARENAS).filter(id => !ARENAS[id].own); // maps of their own have a plan instead (scripts/maps.mjs)
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; }, root = fileURLToPath(new URL('..', import.meta.url));
 
 async function fromBrowser() {
@@ -22,30 +24,12 @@ async function fromBrowser() {
   const { createServer } = await import('vite'), v = await createServer({ root, logLevel: 'error', cacheDir: '/tmp/vite-arenas', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null } }); await v.listen();
   const b = await launcher.launch({ executablePath, args, headless: true }), p = await b.newPage({ viewport: { width: 200, height: 120 } });
   await p.goto(`http://127.0.0.1:${v.httpServer.address().port}/world-view.html?still=1&q=high&pr=1`); await p.waitForFunction('window.ready||window.failed', null, { timeout: 90000 });
-  const w = await p.evaluate(() => ({ walls: world.walls, spots: world.spots })); w.floors = await p.evaluate(`(${readFloors})(${JSON.stringify(Object.keys(ARENAS))})`); await b.close(); await v.close(); return w;
+  const w = await p.evaluate(() => ({ walls: world.walls, spots: world.spots })); w.floors = await p.evaluate(`(${readFloors})(${JSON.stringify(IDS)})`); await b.close(); await v.close(); return w;
 }
 const file = arg('--world'), world = file ? JSON.parse(readFileSync(file, 'utf8')) : await fromBrowser();
 if (arg('--save')) writeFileSync(arg('--save'), JSON.stringify(world));
 
 const r2 = v => Math.round(v * 100) / 100, r4 = v => Math.round(v * 1e4) / 1e4, hyp = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-// Which square metres can really be walked or jumped to, by moving a walker with the game's own rules.
-export function flood(arena, start) {
-  const n = Math.ceil(arena.r), id = (i, j) => (j + n) * (2 * n + 1) + i + n, at = (i, j) => [arena.x + i, arena.z + j], nodes = new Map(), back = new Map(), D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  const add = (i, j, y, from) => { const k = id(i, j); if (!back.has(k)) back.set(k, []); if (from !== null) back.get(k).push(from); if (nodes.has(k)) return; const [x, z] = at(i, j); nodes.set(k, { i, j, x, y, z }); q.push(k); };
-  const go = (a, tx, tz, jump) => { const w = newWalker(a), d = Math.hypot(tx - a.x, tz - a.z), inp = { mx: 0, mz: 1, yaw: Math.atan2(-(tx - a.x), -(tz - a.z)), pitch: 0, sprint: jump, jump }; w.y = a.y;
-    for (let k = 0; k < (jump ? 26 : 7); k++) { const e = Math.hypot(tx - w.x, tz - w.z); inp.mz = Math.min(1, e / 0.4); stepWalker(w, inp, 0.05, arena); inp.jump = false; if (w.ground && Math.hypot(tx - w.x, tz - w.z) < (jump ? 0.45 : 0.25)) return w; } return null; };
-  const q = []; add(start[0], start[1], start[2], null);
-  while (q.length) {
-    const k = q.pop(), a = nodes.get(k);
-    for (const [dx, dz] of D) {
-      const i = a.i + dx, j = a.j + dz, [x, z] = at(i, j), have = nodes.get(id(i, j)); if (Math.hypot(i, j) > arena.r - 0.6) continue;
-      let w = go(a, x, z, false), y = w && standAt(arena, x, z, w.y); if (w && y !== null) { if (!have || Math.abs(have.y - y) < 0.6) add(i, j, y, k); continue; }
-      for (let m = 1; m <= 4; m++) { const I = a.i + dx * m, J = a.j + dz * m, [X, Z] = at(I, J); if (Math.hypot(I, J) > arena.r - 0.6) break; w = go(a, X, Z, true); if (!w) continue; y = standAt(arena, X, Z, w.y); if (y === null) continue; const h = nodes.get(id(I, J)); if (!h || Math.abs(h.y - y) < 0.6) add(I, J, y, k); }
-    }
-  }
-  const both = new Set(), s = [id(start[0], start[1])]; while (s.length) { const k = s.pop(); if (both.has(k)) continue; both.add(k); for (const p of back.get(k) || []) if (!both.has(p)) s.push(p); }
-  return [...both].map(k => nodes.get(k)).filter(Boolean);
-}
 function pick(id) {
   const A = ARENAS[id], walls = world.walls.filter(b => { // touching the circle
     const c = Math.cos(b.rot), s = Math.sin(b.rot), dx = A.x - b.x, dz = A.z - b.z, u = Math.max(0, Math.abs(c * dx - s * dz) - b.hx), q = Math.max(0, Math.abs(s * dx + c * dz) - b.hz); return Math.hypot(u, q) <= A.r;
@@ -84,7 +68,7 @@ function pick(id) {
 if (arg('--only')) { process.stdout.write('@@' + JSON.stringify(pick(arg('--only')))); }
 else { // one process per arena
   const tmp = join(mkdtempSync(join(tmpdir(), 'arenas-')), 'world.json'); writeFileSync(tmp, JSON.stringify(world));
-  const runs = await Promise.all(Object.keys(ARENAS).map(id => new Promise((ok, no) => execFile(process.execPath, [fileURLToPath(import.meta.url), '--world', tmp, '--only', id], { maxBuffer: 1e8 }, (e, so) => { if (e) return no(e); const [log, json] = so.split('@@'); console.log(log.trim()); ok([id, JSON.parse(json)]); }))));
+  const runs = await Promise.all(IDS.map(id => new Promise((ok, no) => execFile(process.execPath, [fileURLToPath(import.meta.url), '--world', tmp, '--only', id], { maxBuffer: 1e8 }, (e, so) => { if (e) return no(e); const [log, json] = so.split('@@'); console.log(log.trim()); ok([id, JSON.parse(json)]); }))));
   let out = '// Made by scripts/arenas.mjs from the real world. Do not edit by hand.\n// walls: x, z, half x, half z, rot, bottom, top\n// floor: the drawn ground against groundAt() in centimetres, every half metre, as [value, how many, ...] row by row from the corner (see sim.js)\nexport const DATA = {\n';
   for (const [id, d] of runs) out += `${id}: { floor: ${JSON.stringify(d.floor)},\n walls: ${JSON.stringify(d.walls)},\n spawns: ${JSON.stringify(d.spawns)},\n crates: ${JSON.stringify(d.crates)},\n covers: ${JSON.stringify(d.covers)} },\n`;
   writeFileSync(new URL('../shared/battle/arenas-data.js', import.meta.url), out + '};\n');

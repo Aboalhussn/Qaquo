@@ -1,5 +1,5 @@
 // Page for trying the war mode: rooms as in src/net/test-page.js, or ?solo=1 alone against bots.
-// ?arena=city|oldtown|meadow|forest|mountain &mode=ffa|teams &minutes=3 &bots=5 &char=0 &skill=0.5 &q=low|high
+// ?arena=city|oldtown|meadow|forest|mountain|ziggurat|marsh|station|funfair &mode=ffa|teams &minutes=3 &bots=5 &char=0 &skill=0.5 &q=low|high
 import * as THREE from 'three';
 import { createWorld } from '../world/index.js';
 import { createNet } from '../net/net.js';
@@ -12,7 +12,7 @@ const r = new THREE.WebGLRenderer({ antialias: quality !== 'low', preserveDrawin
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(70, 1, 0.3, 2600), size = () => { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 let net = null, world = null, battle = null, area = null, lobby = null, results = null, busy = null;
 // The world holds only the area of the match, so another arena needs another world.
-async function load(id) { if (id !== area) { battle?.dispose(); battle = null; world?.dispose(); area = id; world = await createWorld(scene, { quality, renderer: r, only: [id] }); } battle?.dispose(); battle = createBattle({ scene, camera: cam, renderer: r, world, net, quality }); await battle.ready; window.battle = battle; }
+async function load(id) { if (id !== area) { battle?.dispose(); battle = null; world?.dispose(); area = id; world = ARENAS[id].own ? { root: null, update() {}, dispose() {}, groundAt: () => ({ y: 0 }) } : await createWorld(scene, { quality, renderer: r, only: [id] }); } battle?.dispose(); battle = createBattle({ scene, camera: cam, renderer: r, world, net, quality }); await battle.ready; window.battle = battle; }
 const ready = id => (busy = (busy || Promise.resolve()).then(() => load(id)));
 function room() { // friends in a room
   net = window.net = createNet(); lobby = createLobby(net, { onSolo: name => solo(name) }); results = createResults(net);
@@ -30,4 +30,4 @@ r.setAnimationLoop(now => {
   if (!battle?.state) { const a = ARENAS[area], y = world.groundAt(a.x, a.z).y; spin += dt * 0.05; cam.position.set(a.x + Math.sin(spin) * 40, y + 17, a.z + Math.cos(spin) * 40); cam.lookAt(a.x, y + 2, a.z); }
   world.update(dt, battle?.state?.w ? battle.state.w : cam.position); if (!window.noRender) r.render(scene, cam); window.frames_ = (window.frames_ || 0) + 1;
 });
-window.ready = true;
+window.sim_ = await import('../../shared/battle/sim.js'); window.ready = true;
