@@ -8,3 +8,8 @@
 - Load what a skin needs only when somebody wears it, where that is easy (dynamic data), and keep the code small.
 - Everything is of our own invention: no characters, logos, patterns or names from other games, films or brands, no text or real religious text on a weapon or a person, no flags of parties or armies.
 - Workbench: `skins.html?show=gun-5-0,gun-5-1,gun-5-2,gun-5-3`; in scripts `window.show([...])`.
+
+## Paint mode
+- People: `src/paint/people/dress/`. A skin is `{ mats, remat, hide, press, iris, build(table, rig) }` (see index.js there). `sew.js` is the tailor: shapes (net, spin, rope, leaf, cloth, slab) that are sewn onto the baked body at run time, on the same bones, so a dressed person is one mesh as before. Nothing has to be loaded and `createPainter` stays synchronous. `press` flattens hair under a hat, `sway` lets cloth flutter in the shader. Patterns are numbers (`p`) in `look.js`; skin 0 never sees that shader.
+- Weapons: `src/paint/arms/skins.js`, `SKINS[id][n](low)` gives the same parts as `models.js`. New surfaces are kinds 7 to 20 in `kit.js`. Muzzle, hands, joint, drum radius and tuft length must stay those of the original.
+- To look at them: `paint-people.html` takes `skin` and `ws` (skin of the weapon) in `window.shot`, `paint-arms.html` takes `n`.
