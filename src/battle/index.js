@@ -133,7 +133,7 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
   const solve = (spec, m, p = aimAt) => aiming.solve(spec, m, p, aimed);
   // The point this shot goes to: what the crosshair is on, for a thumb also somebody right beside it. A shot that takes time to fly goes to where they will be.
   const ahead = (m, q) => (q.x - m.x) * fwd.x + (q.y - m.y) * fwd.y + (q.z - m.z) * fwd.z > 0.6 * Math.hypot(q.x - m.x, q.y - m.y, q.z - m.z); // never round to somebody at one's side or back
-  const foes = []; function goal(spec, m) {
+  const alive = [], foes = []; function goal(spec, m) {
     let p = S.enemy, at = aimAt; if (!p && st.touch && !S.friend) { foes.length = 0; for (const q of people.values()) if (q !== S.me && !q.out && q.seen && !q.safe && !mate(q)) foes.push(q); const h = aiming.helped(spec, v3.copy(camera.position).addScaledVector(fwd, S.camBack), fwd, foes); if (h && sim.sees(S.arena, camera.position.x, camera.position.y, camera.position.z, h.x, h.y, h.z) && ahead(m, h) && aiming.open(S.arena, m, h)) { p = h.who; at = h; } }
     if (!p || spec.instant || spec === BALLOON) return at; const to = aiming.meet(spec, m, p === S.enemy ? { x: p.x, y: at.y, z: p.z } : at, p.vx, p.vz); return ahead(m, to) && aiming.open(S.arena, m, to) ? to : at;
   }
@@ -244,7 +244,7 @@ export function createBattle({ scene, camera, renderer, world, net, quality = 'h
     update(dt) {
       if (!S) { input.endFrame(); return; } if (net.pause) { const hold = !S.over && (uiState === 'menu' || uiState === 'shop' || (uiState === 'play' && net.raceTime() > 0)); net.pause(hold); if (hold && !(uiState === 'shop' && net.raceTime() <= 0)) { input.endFrame(); return; } } dt = Math.min(dt, 0.1); /* alone, the menu stops the match */ S.frame++; const t = net.raceTime(), end = S.race.endAt || 0, live = t >= 0 && (!end || t < end);
       if (S.arena.own) place.update(dt); if (S.me) S.me.safe = t < S.safeTo;
-      others(dt); if (S.me) own(dt, live); else watch(dt); flyShots(dt); fx.update(dt, camera); ko?.update(dt); tags(dt);
+      others(dt); if (S.me) own(dt, live); else watch(dt); flyShots(dt); fx.update(dt, camera); if (ko) { ko.update(dt); if (ko.live) { alive.length = 0; for (const p of people.values()) if (p !== S.me && !p.out && p.seen) alive.push(p); ko.clearView(camera.position, alive, dt); } } tags(dt);
       const c = t < 0 ? Math.ceil(-t / 1000) : t < 800 ? T('يلا') : null; if (S.shop) { if (t >= 0 && S.before) closeShop(); else if (t < 0 && !net.solo) shop.clock(Math.ceil(-t / 1000)); } S.before = t < 0; hud.count(S.shop ? null : c); if (c !== S.beep) { S.beep = c; if (typeof c === 'number' && c <= 3) say('beep'); if (c === T('يلا')) say('go'); } hud.time(end ? end - Math.max(0, t) : 0);
       if (end && t >= end && !S.over) { S.over = true; const [a, b] = S.teamScore, me = S.me?.team ?? 0, d = me ? b - a : a - b, win = S.teams ? d > 0 : S.won; hud.end({ win, title: T('خلص الوقت'), text: S.teams ? (d > 0 ? T`فاز فريقك، ${TEAMS[me].name}` : d < 0 ? T`فاز الفريق ${TEAMS[1 - me].name}` : T('تعادل')) : win ? T('إنت الأول') : S.pos === 1 ? T('تعادل') : T`مركزك ${S.pos} من ${S.list.length}` }); say(win ? 'win' : 'lose'); if (S.me) S.me.anim.cheer = win; }
       hud.scores(st.scores, S.list, S.teams ? TEAMS.map((q, i) => ({ id: q.id, name: q.name, color: q.color, score: S.teamScore[i] })) : null, net.me); hud.update(dt); input.endFrame();

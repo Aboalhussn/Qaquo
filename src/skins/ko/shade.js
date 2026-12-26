@@ -8,16 +8,16 @@ const METAL = `vec3 kv = normalize(vViewPosition), kr = reflect(-kv, normal); fl
 const sheen = (c, m) => `diffuseColor.rgb = mix(${c}, ${c} * (0.5 + 0.62 * ks), ${m}); totalEmissiveRadiance += ${m} * ${c} * (0.12 + 0.6 * smoothstep(0.45, 0.8, kr.y) + 0.42 * smoothstep(-0.12, 0.0, kr.y) * (1.0 - smoothstep(0.0, 0.2, kr.y)));`;
 // uP: a matrix per part; its last row carries how much is there (0..1), how brightly it flashes, and which stretch of a ribbon is drawn (to, from)
 export function propMaterial() {
-  const u = { uP: { value: new Float32Array(PARTS * 16) }, uArt: { value: null } }, m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, forceSinglePass: true });
+  const u = { uP: { value: new Float32Array(PARTS * 16) }, uArt: { value: null }, uSee: { value: 1 } }, m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, forceSinglePass: true });
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aT, aM; uniform mat4 uP[${PARTS}]; varying vec4 vT, vM; varying vec4 vX; varying float vLow; mat4 kP;`)
       .replace('#include <beginnormal_vertex>', 'kP = uP[int(aM.z + 0.5)]; vX = vec4(kP[0][3], kP[1][3], kP[2][3], kP[3][3]); kP[0][3] = kP[1][3] = kP[2][3] = 0.0; kP[3][3] = 1.0; vT = aT; vM = aM; vec3 objectNormal = mat3(kP) * normal; objectNormal /= max(1e-4, length(objectNormal));')
       .replace('#include <begin_vertex>', 'vec3 transformed = (kP * vec4(position, 1.0)).xyz; vLow = transformed.y;').replace('#include <project_vertex>', '#include <project_vertex>\nif (vX.x <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision mediump sampler2DArray; uniform sampler2DArray uArt; varying vec4 vT, vM, vX; varying float vLow;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision mediump sampler2DArray; uniform sampler2DArray uArt; uniform float uSee; varying vec4 vT, vM, vX; varying float vLow;')
       .replace('#include <color_fragment>', '#include <color_fragment>\nif (vLow < -0.02 || vM.w > vX.z || vM.w < vX.w) discard; vec4 kt = texture(uArt, vec3(vT.xy, max(0.0, vT.z))); float ko = step(-0.5, vT.z); kt = mix(vec4(1.0, 1.0, 1.0, 0.0), kt, ko); diffuseColor.rgb *= kt.rgb; float glass = step(vM.y, 0.95) * step(0.0, vM.y);')
       .replace('#include <emissivemap_fragment>', `${METAL} { float mt = step(1.05, vM.x) * step(vM.x, 1.45); vec3 mc = diffuseColor.rgb; ${sheen('mc', 'mt')} }
  totalEmissiveRadiance += diffuseColor.rgb * (0.13 + kf * kf * kf * 0.4 + step(1.5, vM.x) * 0.85 + kt.a * vT.w * (1.0 + 1.5 * vX.y) + vX.y * (1.0 - 0.8 * step(0.01, vT.w))); totalEmissiveRadiance += vec3(1.0) * vX.y * 0.1 * step(vT.w, 0.01);
- diffuseColor.a = (vM.y < 0.0 ? kt.a * -vM.y : mix(vM.y, min(1.0, vM.y + kf * kf * 0.55 + kt.a * vT.w * 0.4), glass)) * vX.x * smoothstep(0.7, 1.9, length(vViewPosition)); if (diffuseColor.a < 0.01) discard;`); }; // close to the eye it steps aside
+ diffuseColor.a = (vM.y < 0.0 ? kt.a * -vM.y : mix(vM.y, min(1.0, vM.y + kf * kf * 0.55 + kt.a * vT.w * 0.4), glass)) * vX.x * uSee * smoothstep(0.7, 1.9, length(vViewPosition)); if (diffuseColor.a < 0.01) discard;`); }; // close to the eye it steps aside
   m.customProgramCacheKey = () => 'qaquo-ko-prop'; m.userData.u = u; return m;
 }
 // The person's own material with a coat over it. Everything that moves is in five numbers of four, one set for every effect that runs.

@@ -1,6 +1,6 @@
 // What a royal or legendary skin does to somebody it puts out. Only looks: the rules, the time until somebody is back and everybody who still plays stay as they are.
 //   hasKo('gun', of, n) -> is there an effect
-//   const ko = createKo(group, { quality }); ko.play({ kind: 'gun', of, n, x, y, z, yaw, ch, floor }) -> seconds; ko.update(dt) every frame, after the update of the people
+//   const ko = createKo(group, { quality }); ko.play({ kind: 'gun', of, n, x, y, z, yaw, ch, floor }) -> seconds; ko.update(dt) every frame, after the update of the people; ko.clearView(eye, alive, dt) in a match
 // yaw: the front (-Z) of the effect, best towards the one who did it. ch: the character of the victim (createCharacter); the effect moves and dresses it, hides it at the end and
 // gives it back 2.6 s after the start, or at once with free(ch). floor: height of the ground under somebody who was in the air. color is not used: the coat of the skin counts.
 // ready(kind, of, n) builds the shapes beforehand and warm(renderer, camera, scene, chs) the shaders, so nothing jerks at the first knock-out.
@@ -54,7 +54,7 @@ export function createKo(parent, { quality = 'high' } = {}) {
     play({ kind = 'gun', of, n, x = 0, y = 0, z = 0, yaw = 0, ch = null, floor = y }) {
       const k = key(kind, of, n), act = ACTS[k]; if (!act) return 0; if (ch) free(ch); let e = slots.find(q => !q.on); if (!e) { e = slots.reduce((a, b) => (a.t > b.t ? a : b)); end(e); }
       const fall = y - floor > 0.04 && y - floor < 5 ? y - floor : 0, u = e.u, art = pictures(k); Object.assign(e, { on: true, t: 0, dt: 0, rest: 0, act: calm ? quiet : act, ch, yaw, fall, ox: x, oy: y - fall, oz: z, y0: y, cy: Math.cos(yaw), sy: Math.sin(yaw), H: ch?.height ?? 1.75, m: {} }); Object.assign(e.b, { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1 });
-      e.box.position.set(x, y - fall, z); e.box.rotation.y = yaw; e.box.visible = true; e.mesh.geometry = shape(k, high); e.mesh.visible = !calm && !!act.make; e.mat.userData.u.uArt.value = u.uArt.value = art; e.P.fill(0); u.kG.value.set(0, 1, 0, 4); e.coat({});
+      e.box.position.set(x, y - fall, z); e.box.rotation.y = yaw; e.box.visible = true; e.mesh.geometry = shape(k, high); e.mesh.visible = !calm && !!act.make; e.mat.userData.u.uArt.value = u.uArt.value = art; e.P.fill(0); e.mat.userData.u.uSee.value = 1; u.kG.value.set(0, 1, 0, 4); e.coat({});
       if (ch) { const { mesh, ring, stars } = ch.parts; kept.set(ch, { mat: mesh.material, shadow: mesh.castShadow, left: BACK }); mesh.material = bodyMaterial(mesh.material, u); mesh.visible = true; if (ring) ring.visible = false; stars.visible = false; e.pose(null); }
       act.start?.(e); e.act.step(e, 0, 0); body(e); return e.act.len;
     },
@@ -62,6 +62,8 @@ export function createKo(parent, { quality = 'high' } = {}) {
       for (const e of slots) if (e.on) { e.dt = dt; e.t += dt; if (e.t >= e.act.len) { end(e); continue; } e.act.step(e, e.t, dt); body(e); }
       for (const [ch, k] of kept) if ((k.left -= dt) <= 0) free(ch); bits.tick(dt);
     },
+    // Nobody who still plays may hide behind an effect: with one of `alive` (their feet) behind it, seen from `eye`, it turns to glass
+    clearView(eye, alive, dt) { for (const e of slots) if (e.on) { const x = e.ox - eye.x, z = e.oz - eye.z, d = Math.hypot(x, z) || 1; let hid = false; for (const p of alive) { const a = p.x - eye.x, b = p.z - eye.z, far = (a * x + b * z) / d; if (far > d && Math.abs(a * z - b * x) / d * (d / far) < 1.35) { hid = true; break; } } const u = e.mat.userData.u.uSee; u.value += ((hid ? 0.38 : 1) - u.value) * Math.min(1, dt * 14); } },
     free, ready(kind, of, n) { const k = key(kind, of, n); if (ACTS[k]) { shape(k, high); pictures(k); } },
     warm(renderer, camera, scene, chs = []) { // shaders and pictures reach the graphics card before they are needed
       const e = slots[0], was = [e.box.visible, bits.mesh.visible], put = []; e.box.visible = bits.mesh.visible = true; if (!e.on) { const g = [...geos.values()][0]; if (g) e.mesh.geometry = g; e.mat.userData.u.uArt.value ||= none; } e.u.uArt.value ||= none; for (const ch of chs) if (!kept.has(ch)) { const m = ch.parts.mesh; put.push([m, m.material]); m.material = bodyMaterial(m.material, e.u); }
