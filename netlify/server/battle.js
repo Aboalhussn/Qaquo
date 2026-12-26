@@ -2,7 +2,7 @@
 // room server and src/battle/solo.js run the same code. Every time is in ms after the green light.
 import { RULES, TEAMS, BODY, WEAPONS, BALLOON, CRATES, SHOP, priceOf, CHARACTERS, WF, shotSpec } from '../../shared/battle/config.js';
 import { getArena } from '../../shared/battle/arenas.js';
-import { rayHit, standAt, floorY, aimDirs, stepShot, damageAt } from '../../shared/battle/sim.js';
+import { rayHit, standAt, sees, floorY, aimDirs, stepShot, damageAt } from '../../shared/battle/sim.js';
 
 const LAG = 300;                 // what a normal connection may add between the shooter's screen and here
 const SEEN = 750;                // a target may be hit where it stood this long ago: lag plus the smoothing on the shooter's screen
@@ -34,16 +34,16 @@ export class Battle {
   remove(id) { const p = this.players.get(id); if (!p) return; this.players.delete(id); for (const [k, s] of this.shots) if (s.from === id) this.shots.delete(k); this.score(); }
   online(id, on) { const p = this.players.get(id); if (!p || p.online === on) return; p.online = on; if (!on) p.offAt = this.now; else { p.safeTill = Math.max(p.safeTill, this.now + RULES.safeMs); p.t = -1e9; p.hold = Math.max(p.offAt, this.now - 2500); } } // it may have walked on meanwhile
   enemy(a, b) { return a.id !== b.id && (!this.teams || a.team !== b.team); }
-  // Far from enemies, not on top of anyone, and at the start near the own team
+  // Far from enemies, not on top of anyone, at the start near the own team; on the maps of their own also out of sight
   pickSpawn(p) {
     let best = null, top = -Infinity;
     for (const s of this.arena.spawns) {
-      let far = 60, mate = 0;
+      let far = 60, mate = 0, seen = 0;
       for (const q of this.players.values()) {
         if (q === p || q.out) continue; const d = Math.hypot(q.x - s.x, q.z - s.z);
-        if (this.enemy(p, q)) far = Math.min(far, d); else mate = Math.max(mate, d); if (d < 2) far -= 40;
+        if (this.enemy(p, q)) far = Math.min(far, d); else mate = Math.max(mate, d); if (this.arena.own && this.enemy(p, q) && sees(this.arena, q.x, q.y + 1.55, q.z, s.x, s.y + 1.2, s.z)) seen = 22; if (d < 2) far -= 40;
       }
-      const v = far - mate * 0.15 + this.random() * 2; if (v > top) { top = v; best = s; }
+      const v = far - seen - mate * 0.15 + this.random() * 2; if (v > top) { top = v; best = s; }
     }
     return best;
   }
