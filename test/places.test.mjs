@@ -24,17 +24,17 @@ test('the random choice: a picture per mode, no place has its id, and it never g
   assert.equal(choiceOf('war', RANDOM.id), RANDOM); assert.equal(choiceOf('war', 'x').id, PLACES.war[0].id);
   for (const [kind, list] of Object.entries(PLACES)) {
     const b = fs.readFileSync(new URL(`../src/app/places/${kind}/${RANDOM.id}.webp`, import.meta.url)); assert.deepEqual(webpSize(b), [640, 360]); assert.ok(b.length <= 60 * 1024); assert.ok(!isPlace(kind, RANDOM.id));
-    const seen = new Set(); let last = null; for (let i = 0; i < 400; i++) { const id = drawPlace(kind, RANDOM.id, last); assert.ok(isPlace(kind, id)); assert.notEqual(id, last); seen.add(last = id); } assert.equal(seen.size, list.length);
-    assert.equal(drawPlace(kind, list[1].id, list[1].id), list[1].id, 'a chosen place may come again'); assert.equal(drawPlace(kind, 'x'), list[0].id);
+    const seen = new Set(); let last = null; for (let i = 0; i < 400; i++) { const id = drawPlace(kind, RANDOM.id, last); assert.ok(isPlace(kind, id)); if (list.length > 1) assert.notEqual(id, last); seen.add(last = id); } assert.equal(seen.size, list.length);
+    assert.equal(drawPlace(kind, list.at(-1).id, list.at(-1).id), list.at(-1).id, 'a chosen place may come again'); assert.equal(drawPlace(kind, 'x'), list[0].id);
   }
 });
 test('random in a room: everybody hears one real place, a rematch another one, and the choice stays random', () => {
   const hub = new Hub(), box = () => { const got = []; return { got, ws: { readyState: 1, bufferedAmount: 0, send: s => typeof s === 'string' && got.push(JSON.parse(s)), close() {} }, room: null, p: null }; }, a = { ip: 'a', ...box() }, b = { ip: 'b', ...box() };
-  hub.onMsg(a, { t: 'create', v: 2, token: 'a'.repeat(16), name: 'أ' }); hub.onMsg(b, { t: 'join', code: a.room.code, v: 2, token: 'b'.repeat(16), name: 'ب' }); const r = a.room;
-  for (const kind of ['race', 'war', 'paint']) {
+  hub.onMsg(a, { t: 'create', v: 3, token: 'a'.repeat(16), name: 'أ' }); hub.onMsg(b, { t: 'join', code: a.room.code, v: 3, token: 'b'.repeat(16), name: 'ب' }); const r = a.room;
+  for (const kind of ['race', 'war', 'paint', 'bomb']) {
     const key = PLACE_KEY[kind]; hub.onMsg(a, { t: 'cfg', kind, mode: 'ffa', [key]: 'random' }); let last = null;
     for (let i = 0; i < 12; i++) {
-      hub.onMsg(a, { t: 'start' }); const [x, y] = [a, b].map(c => c.got.findLast(m => m.t === 'start')); assert.ok(isPlace(kind, x.race[key]), kind + ' ' + x.race[key]); assert.equal(x.race[key], y.race[key]); assert.notEqual(x.race[key], last); assert.equal(x.room[key], 'random');
+      hub.onMsg(a, { t: 'start' }); const [x, y] = [a, b].map(c => c.got.findLast(m => m.t === 'start')); assert.ok(isPlace(kind, x.race[key]), kind + ' ' + x.race[key]); assert.equal(x.race[key], y.race[key]); if (PLACES[kind].length > 1) assert.notEqual(x.race[key], last); assert.equal(x.room[key], 'random');
       if (kind === 'race') assert.equal(r.road.id, x.race.track); else assert.equal(r.raceInfo(b.p)[key], x.race[key]); last = x.race[key]; r.stop(); r.battle = null; r.state = 'results';
     }
   }
@@ -44,7 +44,7 @@ test('every war map has its data', () => { for (const p of PLACES.war) assert.ok
 test('the host picks the places, nobody else, and only real ones', () => {
   const hub = new Hub(), said = [], sock = () => ({ readyState: 1, bufferedAmount: 0, send: s => typeof s === 'string' && said.push(JSON.parse(s)), close() {} });
   const a = { ws: sock(), ip: 'a', room: null, p: null }, b = { ws: sock(), ip: 'b', room: null, p: null };
-  hub.onMsg(a, { t: 'create', v: 2, token: 'a'.repeat(16), name: 'أ' }); const code = a.room.code; hub.onMsg(b, { t: 'join', code, v: 2, token: 'b'.repeat(16), name: 'ب' });
+  hub.onMsg(a, { t: 'create', v: 3, token: 'a'.repeat(16), name: 'أ' }); const code = a.room.code; hub.onMsg(b, { t: 'join', code, v: 3, token: 'b'.repeat(16), name: 'ب' });
   const now = () => { const i = a.room.info(); return [i.track, i.arena, i.map]; }, first = ['race', 'war', 'paint'].map(k => PLACES[k][0].id), last = ['race', 'war', 'paint'].map(k => PLACES[k].at(-1).id);
   assert.deepEqual(now(), first); const [track, arena, map] = last;
   hub.onMsg(b, { t: 'cfg', track, arena, map }); assert.deepEqual(now(), first); hub.onMsg(a, { t: 'cfg', track, arena, map }); assert.deepEqual(now(), last);

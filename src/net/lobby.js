@@ -7,6 +7,7 @@ import { MODES, tile } from '../app/modes.js';
 import { musicOn, setMusic, setSound, soundOn } from '../app/music.js';
 import { QUALITIES, quality, setQuality } from '../app/quality.js';
 import { CFG } from '../../shared/config.js';
+import { MODE_NAME } from '../../shared/bomb/cast.js';
 import { createRoom } from './room.js';
 const ERR = words(() => ({ noroom: T('ماكو غرفة بهذا الرمز. تأكد من الأرقام وجرّب مرة ثانية.'), full: T`الغرفة ممتلئة، بيها ${CFG.maxPlayers} لاعبين.`, name: T('اكتب اسمك أول.'), slow: T('جربت رموز هواية. انتظر دقيقة وجرّب مرة ثانية.'), busy: T('كل الغرف مشغولة هسه. جرّب بعد شوية.'), offline: T('ما كدرنا نتصل. تأكد من الانترنت وجرّب مرة ثانية.'), elsewhere: T('اللعبة انفتحت بصفحة ثانية.'), closed: T('صاحب الغرفة سدها.'), newer: T('الغرفة على نسخة قديمة من قاقو. لازم تتحدّث أول.'), bad: T('صار خطأ. حدّث الصفحة وجرّب مرة ثانية.') }));
 // After a change of quality the page opens on the settings again
@@ -103,7 +104,7 @@ export function createLobby(net, { onSolo = null, onNames = null, phone = null, 
   addEventListener('keydown', e => { if (e.defaultPrevented || root.hidden || home.hidden || document.querySelector('.qq.ask:not([hidden]),.qq.scan:not([hidden])')) return; const d = { ArrowDown: 1, ArrowUp: -1, ...(step === 'modes' && { ArrowLeft: RTL ? 1 : -1, ArrowRight: RTL ? -1 : 1 }) }[e.key]; if (!d || step === 'join' || e.target === nameIn) return; e.preventDefault(); const all = [...panels[step].querySelectorAll('button')].filter(b => b.offsetParent), i = all.indexOf(document.activeElement); all[i < 0 ? (d > 0 ? 0 : all.length - 1) : (i + d + all.length) % all.length].focus(); });
   setTimeout(() => home.classList.remove('in'), 6000); addEventListener('keydown', e => { if (e.key !== 'Escape' || e.repeat || e.defaultPrevented || root.hidden || document.querySelector('.qq.ask:not([hidden]),.qq.scan:not([hidden])')) return; if (net.room) return void (roomUi.back() && e.preventDefault()); if (PARENT[step]) goStep(PARENT[step], true); });
   // room
-  const invite = () => ({ war: T('نلعب حرب'), paint: T('نلعب صبغ') }[net.room.kind] || T('نتسابق'));
+  const invite = () => ({ war: T('نلعب حرب'), paint: T('نلعب صبغ'), bomb: T`نلعب ${MODE_NAME.name}` }[net.room.kind] || T('نتسابق'));
   const share = el('button', { className: 'small', textContent: T('دز الرابط'), 'aria-live': 'polite', on: { click: async () => { if (phone) return shareRoom(); const link = linkOf(), text = T`تعال ${invite()} بقاقو! رمز الغرفة ${net.room.code}`; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: T('قاقو'), text, url: link }); else { await navigator.clipboard.writeText(`${text}\n${link}`); linkP.hidden = true; share.textContent = T('تم النسخ'); setTimeout(() => { share.textContent = T('دز الرابط'); }, 2000); } } catch (e) { if (e.name !== 'AbortError') show2(link); } } } });
   // Opened on localhost? The friends need this computer's wifi address, which the server tells in /lan.json. A real site keeps its own address.
   const L = () => (RTL ? '' : '&l=en'); let lan = null; const askLan = () => { if (!phone && /^(localhost|127\.|\[::1\])/.test(location.hostname)) fetch('/lan.json').then(r => r.json()).then(j => { lan = /^http:\/\/[\d.]+:\d+$/.test(j.url) ? j.url : null; if (lan && net.room) show2(linkOf()); }).catch(() => {}); };

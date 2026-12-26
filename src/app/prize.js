@@ -21,7 +21,7 @@ export function createPrizes(wallet, { now = () => performance.now(), parent = d
     give, hide,
     watch(net) {
       let from = 0; net.on('start', () => { from = now(); hide(); }); net.on('joined', m => { if (m?.race && !from) from = now(); }); net.on('left', () => { from = 0; hide(); });
-      net.on('results', rows => { const t = from, me = rows.find(p => p.id === net.me); from = 0; if (!t || !me) return; const w = net.lastWar, teams = w && (w.kind === 'paint' || w.teams), n = rows.length;
+      net.on('results', rows => { const t = from, me = rows.find(p => p.id === net.me); from = 0; if (!t || !me) return; const w = net.lastWar, teams = net.lastKind === 'bomb' || (w && (w.kind === 'paint' || w.teams)), n = rows.length;
         const won = w?.kind === 'paint' ? w.win === me.team : w ? !!me.win : me.pos === 1 && !!me.ms && n > 1; give({ ms: now() - t, won, ...(teams || !(me.ms || w) ? {} : { place: me.pos, of: n }) }); });
       net.on('room', r => { if (r && r.state === 'lobby') { from = 0; hide(); } });
     },

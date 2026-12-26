@@ -20,7 +20,7 @@ class Walker {
   constructor(url, name, now, o = {}) { Object.assign(this, { url, name, now, token: 'war' + Math.random().toString(36).slice(2).padEnd(14, 'x'), log: [], war: [], fixes: 0, n: 0, shots: [], play: false }, o); }
   open(first) {
     return new Promise((ok, bad) => {
-      const ws = this.ws = new WebSocket(this.url); ws.binaryType = 'arraybuffer'; ws.on('error', bad); ws.on('open', () => ws.send(JSON.stringify({ name: this.name, token: this.token, v: 2, ...first }))); ws.on('close', c => { this.closed = c; clearInterval(this.loop); });
+      const ws = this.ws = new WebSocket(this.url); ws.binaryType = 'arraybuffer'; ws.on('error', bad); ws.on('open', () => ws.send(JSON.stringify({ name: this.name, token: this.token, v: 3, ...first }))); ws.on('close', c => { this.closed = c; clearInterval(this.loop); });
       const later = (f, q) => { if (!this.lag) return f(); q.push(f); setTimeout(() => q.shift()(), this.lag * (0.6 + Math.random() * 0.8)); }, inn = [], outq = [], raw = ws.send.bind(ws); ws.send = d => later(() => ws.readyState === 1 && raw(d), outq); // an uneven line, in order
       ws.on('message', (d, bin) => later(() => {
         if (bin) { this.last = readSnap(d); return; } const m = JSON.parse(d); this.log.push(m); if (m.room) this.room = m.room;
