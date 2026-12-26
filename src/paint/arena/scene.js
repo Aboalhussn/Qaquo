@@ -3,19 +3,25 @@ import * as THREE from 'three';
 import { Build } from './build.js';
 import { PLAN, rng } from './textures.js';
 export const SUN = new THREE.Vector3(-0.66, 0.74, 0.14).normalize(), FOG = 0xd9e6ea;
-const SKY = `vec3 skyAt(vec3 d,float clouds){float h=max(d.y,0.);vec3 c=mix(vec3(.80,.87,.90),vec3(.36,.64,.88),smoothstep(.0,.26,h));c=mix(c,vec3(.10,.36,.74),smoothstep(.18,.9,h));float s=max(dot(d,uSun),0.);c=mix(c,vec3(1.,.86,.62),pow(max(0.,1.-h*2.6),3.)*(.22+.5*pow(s*.5+.5,3.)));c+=vec3(1.,.8,.5)*(pow(s,9.)*.16+pow(s,90.)*.35);
+const v = c => { const k = new THREE.Color(c); return `vec3(${k.r.toFixed(3)},${k.g.toFixed(3)},${k.b.toFixed(3)})`; };
+// The sky of a place as GLSL: vec3 skyAt(vec3 d, float clouds). Colours from the horizon up; glow = around the sun; cover: how much is clouded, lower = more; extra: more GLSL that may change c.
+export const skyOf = ({ low = 0xe8f0f2, mid = 0xa2d2f1, high = 0x5aa2de, warm = 0xffefce, glow = 1, lit = 0xfffcf6, shade = 0xe9eff6, cover = 0.555, extra = '' } = {}) => `vec3 skyAt(vec3 d,float clouds){float h=max(d.y,0.);vec3 c=mix(${v(low)},${v(mid)},smoothstep(.0,.26,h));c=mix(c,${v(high)},smoothstep(.18,.9,h));float s=max(dot(d,uSun),0.);c=mix(c,${v(warm)},pow(max(0.,1.-h*2.6),3.)*(.22+.5*pow(s*.5+.5,3.))*${glow.toFixed(2)});c+=${v(warm)}*vec3(1.,.93,.81)*(pow(s,9.)*.16+pow(s,90.)*.35)*${glow.toFixed(2)};
+${extra}
+if(clouds>0.&&d.y>.01){vec2 u=d.xz/(d.y+.16);vec4 a=texture2D(uNoise,u*.05+uTime*.0004),b=texture2D(uNoise,u*.17+.4-uTime*.0006),e=texture2D(uNoise,u*.6+.1);float k=a.r*.62+b.g*.28+e.r*.12;float m=smoothstep(${cover.toFixed(3)},${(cover + 0.07).toFixed(3)},k)*smoothstep(.02,.16,d.y),t=smoothstep(${(cover + 0.025).toFixed(3)},.80,k);c=mix(c,mix(${v(lit)},${v(shade)},t*.55)*1.02,m*.9*clouds);}
+return c;}`;
+export const SKY = `vec3 skyAt(vec3 d,float clouds){float h=max(d.y,0.);vec3 c=mix(vec3(.80,.87,.90),vec3(.36,.64,.88),smoothstep(.0,.26,h));c=mix(c,vec3(.10,.36,.74),smoothstep(.18,.9,h));float s=max(dot(d,uSun),0.);c=mix(c,vec3(1.,.86,.62),pow(max(0.,1.-h*2.6),3.)*(.22+.5*pow(s*.5+.5,3.)));c+=vec3(1.,.8,.5)*(pow(s,9.)*.16+pow(s,90.)*.35);
 if(clouds>0.&&d.y>.01){vec2 u=d.xz/(d.y+.16);vec4 a=texture2D(uNoise,u*.05+uTime*.0004),b=texture2D(uNoise,u*.17+.4-uTime*.0006),e=texture2D(uNoise,u*.6+.1);float k=a.r*.62+b.g*.28+e.r*.12;float m=smoothstep(.555,.625,k)*smoothstep(.02,.16,d.y),t=smoothstep(.58,.80,k);c=mix(c,mix(vec3(1.,.97,.92),vec3(.82,.86,.92),t*.55)*1.02,m*.9*clouds);}
 return c;}`;
-export function createSky(U) {
-  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uSun: U.uSun, uNoise: U.uNoise, uTime: U.uTime, uDisc: { value: 1 } }, vertexShader: 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}', fragmentShader: `varying vec3 vD;uniform vec3 uSun;uniform sampler2D uNoise;uniform float uTime,uDisc;${SKY}\nvoid main(){vec3 d=normalize(vD);vec3 c=skyAt(d,1.);c+=vec3(1.,.93,.8)*smoothstep(.9988,.9994,dot(d,uSun))*uDisc;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
+export function createSky(U, sky = SKY, disc = 0xffeecc) {
+  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uSun: U.uSun, uNoise: U.uNoise, uTime: U.uTime, uDisc: { value: 1 } }, vertexShader: 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}', fragmentShader: `varying vec3 vD;uniform vec3 uSun;uniform sampler2D uNoise;uniform float uTime,uDisc;${sky}\nvoid main(){vec3 d=normalize(vD);vec3 c=skyAt(d,1.);c+=${v(disc)}*smoothstep(.9988,.9994,dot(d,uSun))*uDisc;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
   const s = new THREE.Mesh(new THREE.SphereGeometry(100, 24, 16), m); s.frustumCulled = false; s.renderOrder = -5; s.name = 'sky'; return s;
 }
 // light from all sides, taken once from the sky and a warm floor
-export function environment(renderer, U) {
-  const sc = new THREE.Scene(), sky = createSky(U), g = new THREE.Mesh(new THREE.CircleGeometry(90, 24), new THREE.MeshBasicMaterial({ color: 0xb9aa94 })); sky.scale.setScalar(1); sky.material.uniforms.uDisc = { value: 0 }; g.rotation.x = -Math.PI / 2; g.position.y = -4; sc.add(sky, g);
+export function environment(renderer, U, look = {}) {
+  const sc = new THREE.Scene(), sky = createSky(U, look.sky), g = new THREE.Mesh(new THREE.CircleGeometry(90, 24), new THREE.MeshBasicMaterial({ color: look.under ?? 0xb9aa94 })); sky.scale.setScalar(1); sky.material.uniforms.uDisc = { value: 0 }; g.rotation.x = -Math.PI / 2; g.position.y = -4; sc.add(sky, g);
   const p = new THREE.PMREMGenerator(renderer), t = p.fromScene(sc, 0.03, 0.1, 200); p.dispose(); sky.geometry.dispose(); sky.material.dispose(); g.geometry.dispose(); g.material.dispose(); return t;
 }
-export function createRiver(U, low, level) {
+export function createRiver(U, low, level, { deep = 'vec3(.035,.22,.25)', shallow = 'vec3(.075,.36,.36)', mirror = 'vec3(.42,.63,.70)', shore = 'vec3(.12,.47,.45)', foam = 'vec3(.86,.95,.94)', froth = 1 } = {}) {
   const m = low ? new THREE.MeshLambertMaterial({ color: 0xffffff }) : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.16, metalness: 0 });
   m.onBeforeCompile = s => {
     for (const k of ['uNoise', 'uPlan', 'uTime', 'uSun']) s.uniforms[k] = U[k];
@@ -23,15 +29,20 @@ export function createRiver(U, low, level) {
     let f = `varying vec3 vW;uniform sampler2D uNoise,uPlan;uniform float uTime;uniform vec3 uSun;\n\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       vec2 q=vW.xz;float t=uTime;vec4 a=texture2D(uNoise,q*.034+vec2(.011,.02)*t),b=texture2D(uNoise,q*.11+vec2(-.03,.035)*t),c=texture2D(uNoise,q*.019-vec2(.004,.009)*t);
       vec2 rip=vec2(a.r+b.g-1.,a.g+b.r-1.);vec3 wn=normalize(vec3(rip.x*.34,1.,rip.y*.34));vec3 eye=normalize(cameraPosition-vW);float fr=pow(1.-max(dot(wn,eye),0.),4.);
-      vec3 w=mix(vec3(.035,.22,.25),vec3(.075,.36,.36),smoothstep(.3,.75,c.r+rip.x*.22));w=mix(w,vec3(.42,.63,.70),fr*.75);
+      vec3 w=mix(${deep},${shallow},smoothstep(.3,.75,c.r+rip.x*.22));w=mix(w,${mirror},fr*.75);
       vec2 u=vec2(q.x/${PLAN.w.toFixed(1)}+.5,q.y/${PLAN.h.toFixed(1)}+.5);float near=u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.?texture2D(uPlan,u).g:0.;float wave=.5+.5*sin(near*16.-t*1.6+a.r*7.);
-      w=mix(w,vec3(.12,.47,.45),smoothstep(0.,.5,near)*.6);float foam=smoothstep(.40,.47,near+(b.r-.5)*.3)*.75+smoothstep(.72,.86,wave+(b.g-.5)*.8)*smoothstep(.06,.3,near)*.4;w=mix(w,vec3(.86,.95,.94),clamp(foam,0.,.8));
+      w=mix(w,${shore},smoothstep(0.,.5,near)*.6);float foam=smoothstep(.40,.47,near+(b.r-.5)*.3)*.75+smoothstep(.72,.86,wave+(b.g-.5)*.8)*smoothstep(.06,.3,near)*.4;foam*=${froth.toFixed(2)};w=mix(w,${foam},clamp(foam,0.,.8));
       diffuseColor.rgb=w${low ? '*.72' : ''};`);
     if (low) f = f.replace('#include <opaque_fragment>', 'outgoingLight+=vec3(1.,.93,.78)*smoothstep(.93,.99,dot(reflect(-uSun,normalize(vec3(rip.x*.3,1.,rip.y*.3))),eye))*.8;\n#include <opaque_fragment>');
     else f = f.replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(wn,0.)).xyz);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.14,.7,clamp(foam,0.,1.));');
     s.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => 'paint-river'; const g = new THREE.CircleGeometry(620, 40); g.rotateX(-Math.PI / 2); const r = new THREE.Mesh(g, m); r.position.y = level; r.receiveShadow = true; r.name = 'river'; return r;
+  m.customProgramCacheKey = () => 'paint-river' + deep; const g = new THREE.CircleGeometry(620, 40); g.rotateX(-Math.PI / 2); const r = new THREE.Mesh(g, m); r.position.y = level; r.receiveShadow = true; r.name = 'river'; return r;
+}
+// Land around a map that has no water: flat, from the edge of the box outwards
+export function apron(box, y, color, low) {
+  const m = new THREE.MeshLambertMaterial({ color }), g = new THREE.BufferGeometry(), F = 700, { x0, x1, z0, z1 } = box, p = [], q = (a, b, c, d) => p.push(a, y, c, a, y, d, b, y, d, a, y, c, b, y, d, b, y, c); q(-F, F, z1, F); q(-F, F, -F, z0); q(-F, x0, z0, z1); q(x1, F, z0, z1);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); const r = new THREE.Mesh(g, m); r.receiveShadow = !low; r.name = 'land'; return r;
 }
 // The city far away: three rows of low houses, domes, slender towers, palms and a bridge, paler with distance through the fog
 export function skyline(low) {

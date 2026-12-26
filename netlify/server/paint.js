@@ -1,7 +1,7 @@
 // The rules of one paint match: ink, hits, bombs, specials, coming back, who painted what, and the computer players. No sockets,
 // timers or page here, so the room server and src/paint/solo.js run the same code. Every time is in ms after the green light.
 import { RULES, TEAMS, BODY, WEAPONS, BOMB, SPECIALS, PF, BOT_ID, PAINTERS } from '../../shared/paint/config.js';
-import { MAP, topAt, inside } from '../../shared/paint/map.js';
+import { mapOf, topAt, inside } from '../../shared/paint/map.js';
 import { createGrid, packDrop, readDrop, DROP, CELL } from '../../shared/paint/grid.js';
 import { newWalker, stepWalker, rayHit, aimDirs, muzzle, flight, bodyHit } from '../../shared/paint/sim.js';
 import { createBot } from '../../shared/paint/bots.js';
@@ -29,7 +29,7 @@ export class PaintMatch {
   // send(event, onlyId): everyone, or one player when onlyId is given. ink(bytes): new paint, 8 bytes a drop, to be painted in this order.
   constructor({ map = '', minutes = RULES.defaultMinutes, size = RULES.defaultSize, skill = 0.5, send = () => {}, ink = () => {}, random = Math.random } = {}) {
     this.kind = 'paint'; this.minutes = minutes; this.size = size; this.skill = skill; this.endAt = minutes * 60000; this.send = send; this.ink = ink; this.random = random;
-    this.map = MAP; this.grid = createGrid(MAP); this.floors = MAP.solids.filter(s => s.kind !== 'gate'); this.gates = MAP.solids.filter(s => s.kind === 'gate');
+    this.map = mapOf(map); this.grid = createGrid(this.map); this.floors = this.map.solids.filter(s => s.kind !== 'gate'); this.gates = this.map.solids.filter(s => s.kind === 'gate');
     this.players = new Map(); this.shots = new Map(); this.rain = []; this.storms = []; this.over = false; this.win = -1; this.left = null; this.bareAt = 0; this.now = -RULES.countdownMs; this.was = 0; this.statAt = 0; this.lastSaid = false; this.serial = 0;
   }
   // ---- people
@@ -274,7 +274,7 @@ export class PaintMatch {
   share() { return [r4(this.grid.share(0)), r4(this.grid.share(1))]; }
   stat() { this.send({ k: 'stat', list: [...this.players.values()].map(p => [p.id, this.points(p), p.splats, p.outs, Math.floor(p.special)]), share: this.share() }); }
   states() { return [...this.players.values()].map(p => ({ id: p.id, name: p.name, color: p.color, team: p.team, char: p.char, weapon: p.weapon, hp: Math.ceil(p.hp), ink: Math.round(p.ink), special: Math.floor(p.special), points: this.points(p), splats: p.splats, outs: p.outs, back: p.out ? Math.round(p.back) : 0, bot: p.bot, spawn: this.now < 0 ? p.spawn : { x: r2(p.x), y: r2(p.y), z: r2(p.z), yaw: r2(p.yaw) } })); }
-  info() { return { minutes: this.minutes, size: this.size, endAt: this.endAt, states: this.states(), storms: this.storms.map(s => s.e), busy: [...this.players.values()].filter(p => p.busy).map(p => p.busy), share: this.share(), over: this.over, win: this.win }; }
+  info() { return { map: this.map.id, minutes: this.minutes, size: this.size, endAt: this.endAt, states: this.states(), storms: this.storms.map(s => s.e), busy: [...this.players.values()].filter(p => p.busy).map(p => p.busy), share: this.share(), over: this.over, win: this.win }; }
   mine(id) { const p = this.players.get(id); return p ? { x: p.x, y: p.y, z: p.z, h: p.yaw, hp: Math.ceil(p.hp), ink: Math.round(p.ink * 10) / 10, special: Math.floor(p.special), weapon: p.weapon, back: p.out ? Math.round(p.back) : 0 } : null; }
   sheet() { return this.grid.pack(); }
   cars() { return this.rank().map((p, k) => ({ id: p.id, bot: p.bot, pos: k + 1, steer: p.charge, item: p.weapon, t: Math.round(p.bot || p.busy ? this.now : p.t < 0 ? Math.min(this.now, 0) : p.t), x: p.x, y: p.y, z: p.z, h: p.yaw, v: p.pitch, flags: this.flags(p), prog: p.hp })); }

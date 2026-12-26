@@ -67,7 +67,7 @@
 
 ## مود الصبغ
 
-فريقين بساحة **مرسى دجلة**، واللي يصبغ كاع أكثر لمن يخلص الوقت يفوز. وحدك ضد الكمبيوتر، أو بغرفة ويه أصدقائك والكمبيوتر يكمل الفرق إذا تريدون. ست أسلحة: رشاش الصبغ، الرولة، القنّاص، القاذف، الفرشة والسطل.
+فريقين، واللي يصبغ كاع أكثر لمن يخلص الوقت يفوز. وحدك ضد الكمبيوتر، أو بغرفة ويه أصدقائك والكمبيوتر يكمل الفرق إذا تريدون. خمس مابات: **مرسى دجلة**، **مدينة الألعاب**، **محطة الثلج**، **سطوح المحلة** و**مضيف الأهوار**. ست أسلحة: رشاش الصبغ، الرولة، القنّاص، القاذف، الفرشة والسطل.
 
 الحركة والرمي مثل الحرب. على الكمبيوتر: `Shift` تغوص بصبغ فريقك وتعبي الخزان، `Q` قنبلة، `E` القدرة الخاصة، و `M` الخريطة.
 
@@ -112,7 +112,7 @@ Install [Node.js](https://nodejs.org) LTS (20.19+, 22.12+ or newer), then double
 | `src/world` | the world and the track |
 | `src/race` | racing, see its `README.md` and `CONTRACT.md` |
 | `src/battle` | the war mode |
-| `src/paint`, `shared/paint` | the paint mode |
+| `src/paint`, `shared/paint` | the paint mode; a map is `shared/paint/maps/<id>.js` (shapes), `src/paint/places/<id>.js` (looks) and a line in `shared/places/paint.js` |
 | `src/couch`, `src/pad`, `pad.html` | phones as joysticks: the computer's side and the phone's page, see `src/couch/README.md` |
 | `src/net`, `netlify/server` | rooms: the page's side (with the first screen) and the server's side |
 | `shared` | rules and maths used by both sides |

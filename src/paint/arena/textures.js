@@ -16,22 +16,25 @@ const canvas = (w, h) => { const c = document.createElement('canvas'); c.width =
 const star = (g, x, y, r, k = 0.765, turn = 0) => { g.beginPath(); for (let i = 0; i < 16; i++) { const a = turn + i * TAU / 16, l = i % 2 ? r * k : r; g[i ? 'lineTo' : 'moveTo'](x + Math.sin(a) * l, y - Math.cos(a) * l); } g.closePath(); };
 // The ground plan, 80 x 128 m around the centre: R = thin lines in the stone, B = a second stone, G = nearness of a quay (foam in the river)
 export const PLAN = { w: 80, h: 128 };
-export function planTexture(map, low) {
+// draw(g, { star, L, T, half }) paints in metres around the centre: L = lines, T = the second stone; half(f) runs f twice, the second time turned by half a circle.
+export function planTexture(map, low, draw = null, shores = []) {
   const s = low ? 8 : 16, c = canvas(PLAN.w * s, PLAN.h * s), g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
-  const small = canvas(PLAN.w, PLAN.h), q = small.getContext('2d'); q.fillStyle = '#000'; q.fillRect(0, 0, 80, 128); q.fillStyle = '#0f0'; for (const o of map.solids) if (o.y0 < -2 && o.kind !== 'gate') q.fillRect(o.x0 + 40, o.z0 + 64, o.x1 - o.x0, o.z1 - o.z0); for (const k of [-1, 1]) q.fillRect(k < 0 ? 40 - 32.5 : 40 + 26, k < 0 ? 64 + 12 : 64 - 60, 6.5, 48);
+  const small = canvas(PLAN.w, PLAN.h), q = small.getContext('2d'); q.fillStyle = '#000'; q.fillRect(0, 0, 80, 128); q.fillStyle = '#0f0'; for (const o of map.solids) if (o.y0 < map.water && o.kind !== 'gate') q.fillRect(o.x0 + 40, o.z0 + 64, o.x1 - o.x0, o.z1 - o.z0); for (const [x0, x1, z0, z1] of shores) { q.fillRect(x0 + 40, z0 + 64, x1 - x0, z1 - z0); q.fillRect(40 - x1, 64 - z1, x1 - x0, z1 - z0); }
   g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, c.width, c.height);
   g.setTransform(s, 0, 0, s, c.width / 2, c.height / 2); const L = '#f00', T = '#00f';
-  g.lineWidth = 0.16; g.strokeStyle = L; g.fillStyle = T;
+  g.lineWidth = 0.16; g.strokeStyle = L; g.fillStyle = T; draw?.(g, { star, L, T, TAU, half(f) { for (const k of [0, 1]) { g.save(); if (k) g.rotate(Math.PI); f(k); g.restore(); } } });
+  const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = low ? 2 : 8; return t;
+}
+export const marsaPlan = { shores: [[-32.5, -26, 12, 60]], draw(g, { star, half }) {
   star(g, 0, 0, 12.4); g.fill(); star(g, 0, 0, 12.4); g.stroke(); g.lineWidth = 0.1; star(g, 0, 0, 11.7); g.stroke();
-  for (const k of [0, 1]) { g.save(); if (k) g.rotate(Math.PI);
+  half(() => {
     // plaza: a large star inside a ring, field: a row of stars, borders along the edges
     g.lineWidth = 0.16; star(g, 0, 31.4, 5.6); g.fill(); g.stroke(); g.beginPath(); g.arc(0, 31.4, 6.3, 0, TAU); g.stroke(); g.lineWidth = 0.1; star(g, 0, 31.4, 3.1, 0.765, TAU / 16); g.stroke(); star(g, 0, 31.4, 1.5); g.fill(); g.stroke();
     g.fillRect(-25.4, 10.6, 0.9, 30); g.fillRect(-17.4, 24.5, 34.6, 0.9); g.lineWidth = 0.08; g.strokeRect(-25.4, 10.6, 0.9, 31); g.strokeRect(-17.4, 24.5, 34.6, 0.9);
     for (let i = 0; i < 9; i++) { star(g, -23.5 + i * 3.6, 21.9, 0.62); g.stroke(); } for (let i = 0; i < 6; i++) { star(g, -22, 26 + i * 1.6 - 1, 0.5); g.stroke(); }
     g.lineWidth = 0.14; for (const x of [-17, 12.6]) { g.strokeRect(x, 26.6, 4.4, 19.4); }
-    g.beginPath(); g.moveTo(-26, 9.2); g.lineTo(11.5, 9.2); g.stroke(); g.restore(); }
-  const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = low ? 2 : 8; return t;
-}
+    g.beginPath(); g.moveTo(-26, 9.2); g.lineTo(11.5, 9.2); g.stroke(); });
+} };
 // 1024 x 1024: [emblem 0 | emblem 1] above, the name sign and two shop boards below
 function emblem(g, cx, cy, r, team) {
   g.save(); g.translate(cx, cy); g.scale(r, r); g.lineJoin = g.lineCap = 'round'; const main = team ? '#5b36ff' : '#ffa114', deep = team ? '#2a129a' : '#a84e00';
@@ -42,12 +45,13 @@ function emblem(g, cx, cy, r, team) {
   else { g.fillStyle = '#ffd06b'; g.beginPath(); g.arc(0, 0.2, 0.15, 0, TAU); g.fill(); for (let i = 0; i < 10; i++) { const a = i * TAU / 10; g.beginPath(); g.moveTo(Math.sin(a) * 0.21, 0.2 + Math.cos(a) * 0.21); g.lineTo(Math.sin(a) * 0.28, 0.2 + Math.cos(a) * 0.28); g.stroke(); } }
   g.restore(); g.restore();
 }
-export function signTexture() {
+// boards: up to three [text, ground, ink, size]: the first is the large one, for the name of the place
+export function signTexture(boards) {
   const c = canvas(1024, 1024), g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   const draw = () => {
     g.clearRect(0, 0, 1024, 1024); emblem(g, 256, 256, 250, 0); emblem(g, 768, 256, 250, 1); g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
     const board = (y, h, bg, fg, text, size) => { g.fillStyle = bg; g.beginPath(); g.roundRect(6, y + 6, 1012, h - 12, 26); g.fill(); g.strokeStyle = fg; g.lineWidth = 6; g.beginPath(); g.roundRect(20, y + 20, 984, h - 40, 16); g.stroke(); g.fillStyle = fg; g.font = `800 ${size}px Cairo, "Noto Kufi Arabic", system-ui, sans-serif`; g.fillText(text, 512, y + h / 2 + size * 0.06); for (const x of [90, 934]) { star(g, x, y + h / 2, h * 0.16); g.fill(); } };
-    board(512, 224, '#0f5a66', '#fff3d6', 'مرسى دجلة', 128); board(736, 144, '#7a3f22', '#ffeccb', 'چاي الگمرك', 78); board(880, 144, '#1e6a5a', '#fff3d6', 'سمك مسگوف', 78); t.needsUpdate = true;
+    boards.forEach(([text, bg, fg, size = 78], i) => board([512, 736, 880][i], i ? 144 : 224, bg, fg, text, size)); t.needsUpdate = true;
   };
-  draw(); document.fonts?.load('800 60px Cairo', 'مرسى').then(f => f.length && draw(), () => {}); return t;
+  draw(); document.fonts?.load('800 60px Cairo', boards[0][0]).then(f => f.length && draw(), () => {}); return t;
 }

@@ -1,13 +1,13 @@
 // Paint mode in the browser: camera over the shoulder, own movement, diving, shots, everyone else, the painted arena and the HUD.
-// createPaint({ scene, camera, renderer, world, net, quality }) -> { ready, update(dt), dispose(), state, input }, used like createBattle. Paint, hits and shares are decided by the server (or by solo.js).
+// createPaint({ scene, camera, renderer, world, net, quality, busy }) -> { ready, update(dt), dispose(), state, input }, used like createBattle. Paint, hits and shares are decided by the server (or by solo.js).
 import * as THREE from 'three';
 import { BODY, WEAPONS, BOMB, SPECIALS, TEAMS, RULES, PAINTERS, PF } from '../../shared/paint/config.js';
 import * as sim from '../../shared/paint/sim.js';
-import { MAP } from '../../shared/paint/map.js';
+import { mapOf } from '../../shared/paint/map.js';
 import { createInput, settings } from './input.js';
 import { createHud } from './hud.js';
 import { createMinimap } from './minimap.js';
-import { loadParts } from './plain.js';
+import { loadParts, plain } from './plain.js';
 
 const STEP = 1 / 60, FOV = 70, CAM = { side: 0.74, up: 0.24, back: 3.25, diveBack: 4.3, diveSide: 0.15, outBack: 6, busyBack: 6.5, diveFov: 8 }, SWIM_EYE = 0.72;
 // When a wall pushes the camera close, the own body is only a shadow: its shapes draw nothing on the picture, but the sun still sees them.
@@ -16,17 +16,22 @@ const css = n => '#' + (n ?? 0xa7a9bd).toString(16).padStart(6, '0'), damp = (a,
 const SHOT = ['spray', 'fling', 'snipe', 'blast', 'swish', 'slosh'], KICK = [0.003, 0.012, 0.022, 0.017, 0.004, 0.013], JOLT = [0, 0.1, 0.2, 0.22, 0, 0.14], BUZZ = [5, 14, 22, 20, 7, 16], WAYS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 const BUBBLE = new THREE.SphereGeometry(1.15, 24, 16);
-export function createPaint({ scene, camera, renderer, world, net, quality = 'high' }) {
+export function createPaint({ scene, camera, renderer, world, net, quality = 'high', busy: wait = () => {} }) { // busy(text | null): a new map is being built
   const canvas = renderer.domElement, group = new THREE.Group(); group.name = 'paint'; group.visible = false; scene.add(group);
   const hud = createHud({ onLeave: () => net.leave(), onPlay: () => { sound?.unlock(); input.play(); }, onMenu: () => input.openMenu(), onMute: m => sound?.mute(m), onMap: () => openMap(!S?.map), onLeap: leapTo, onWeapon: choose });
   const input = createInput({ canvas, layer: hud.touch }), st = input.st, map2d = createMinimap(); let uiState = ''; input.onState = s => { uiState = s; if (s === 'menu') openMap(false); hud.state(s, st.touch); }; hud.buttons(input.btn);
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, offs = [], on = (k, f) => { const o = net.on(k, (...a) => S && f(...a)); if (o) offs.push(o); };
-  let P = null, fx, sound, arena = null, grid = null, match = null, S = null, gone = false; // S = the running match
+  let P = null, MAP = mapOf(net.race?.map ?? net.room?.map), fx, sound, building = null, arena = null, grid = null, match = null, S = null, gone = false; // S = the running match
   const people = new Map(), shots = [], v3 = new THREE.Vector3(), fwd = new THREE.Vector3(), right = new THREE.Vector3(), head = new THREE.Vector3(), shoulder = new THREE.Vector3(), aimAt = new THREE.Vector3(), camPos = new THREE.Vector3(), log = net.inkLog;
   const unlock = () => sound?.unlock(); addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
-  const ready = loadParts().then(p => {
-    if (gone) return; P = p; arena = p.createArena({ quality, renderer }); grid = arena.grid; group.add(arena.root); fx = p.createPaintFx(group, { quality, grid }); sound = p.createPaintSound(); sound.mute(settings.mute);
-    hud.icons({ arm: p.armIcon, ...(p.bombIcon ? { bomb: p.bombIcon } : {}), ...(p.specialIcon ? { special: p.specialIcon } : {}) }); if (match) begin(match); if (log) log.live = true;
+  // The arena of one map; the one before it goes away first. A look that cannot be loaded is replaced by plain boxes, so the match runs.
+  async function raise(p, map) {
+    let look = null; try { look = await p.loadPlace?.(map.id); } catch (e) { console.warn('the look of this map did not load', e); } if (gone || building !== map) return false;
+    if (log) log.live = false; arena?.dispose(); arena?.root.removeFromParent(); fx?.dispose(); fx?.root?.removeFromParent(); MAP = map; arena = (look ? p : plain).createArena({ quality, renderer, map, look }); grid = arena.grid; group.add(arena.root); fx = p.createPaintFx(group, { quality, grid, sun: arena.sunDir }); return true;
+  }
+  const ready = loadParts().then(async p => {
+    if (gone || !await raise(p, building = mapOf((match || net.race)?.map ?? net.room?.map))) return; building = null; P = p; sound = p.createPaintSound(); sound.mute(settings.mute);
+    hud.icons({ arm: p.armIcon, ...(p.bombIcon ? { bomb: p.bombIcon } : {}), ...(p.specialIcon ? { special: p.specialIcon } : {}) }); if (match) begin(match); if (log) log.live = !building;
   });
   const say = (n, x, y, z, vol = 1) => sound.play(n, x === undefined ? { vol } : { x, y, z, vol });
 
@@ -47,12 +52,13 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
   let near = 0.3, fov = 65, order = 'XYZ';
   function begin(race) {
     match = race; if (!P || gone) return; clean(); if (race.kind !== 'paint') { match = null; return; }
+    const map = mapOf(race.map); if (building === map) return; if (building || map !== MAP) { building = map; if (log) log.live = false; Promise.resolve(wait('نجهّز الساحة')).then(() => raise(P, map)).then(up => { if (!up) return; building = null; wait(null); if (match) begin(match); if (log) log.live = !building; }); return; }
     const mine = race.states?.find(s => s.id === net.me);
     S = { race, team: mine?.team ?? 0, me: null, w: null, prev: { x: 0, y: 0, z: 0 }, acc: 0, yaw: 0, pitch: 0, dip: 0, dipV: 0, bombHeld: 0, arc: null, arcAt: 0, boomAt: null, hp: RULES.hp, ink: RULES.tank, special: 0, shown: 0, weapon: mine?.weapon ?? 0, next: mine?.weapon ?? 0, nextAt: 0, laid: 0, keep: 0, rollT: 0, rest: 0, spins: 0, bombAt: 0, wind: 0, charge: 0, roll: false, holdFire: false, quiet: 0, dryAt: 0, back: 0, by: null, byIcon: '', busy: null, share: race.share ? [...race.share] : [0, 0],
       camBack: CAM.back, camSide: CAM.side, eye: BODY.eye, eyeY: 0, kick: 0, shake: 0, wide: 0, zoom: 0, jump: false, fire: false, enemy: null, far: false, frame: 0, markAt: 0, safeTo: 0, beep: 99, lastGround: true, lastDive: false, map: false, cx: 0, cy: 0, end: null, tick: 0, spin: 0, loops: {}, mates: [], faces: [] };
     near = camera.near; fov = camera.fov; order = camera.rotation.order; camera.near = 0.12; camera.rotation.order = 'YXZ'; camera.updateProjectionMatrix();
     if (world.root) world.root.visible = false; group.visible = true; arena.apply?.(scene); arena.setOwn?.(S.team); arena.clear(); for (const e of log?.take() || []) e.sheet ? arena.setSheet(e.sheet) : arena.addDrops(e.ink);
-    map2d.bind(grid, S.team); hud.reset(S.team); hud.show(true); for (const s of race.states || []) person(s.id);
+    map2d.bind(grid, S.team); hud.ground(arena.look?.around); hud.reset(S.team); hud.show(true); for (const s of race.states || []) person(s.id);
     const at = race.me || mine?.spawn || race.spawn; if (mine && at) { S.me = person(net.me); spawn({ x: at.x, y: at.y, z: at.z, yaw: at.yaw ?? at.h ?? 0, weapon: mine.weapon }); S.ink = mine.ink ?? RULES.tank; S.special = pct(mine.special); if (mine.back) goOut(null, '', mine.back); }
     for (const e of race.storms || []) fx.storm(e, TEAMS[e.team].color); for (const e of race.busy || []) if (net.raceTime() < (e.land ?? e.at + 900)) news[e.k](e);
     input.enable(!!S.me); faces(); hud.lead(S.share[S.team] - S.share[1 - S.team]); if (race.over) news.whistle(race);
@@ -80,7 +86,7 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
       if (e.id === net.me) { S.hp = e.hp; if (e.from >= 0) { const f = people.get(e.from); hud.damage(f ? Math.atan2(-(f.x - p.x), -(f.z - p.z)) : S.yaw); S.shake = Math.min(1, S.shake + (e.dmg || 20) / 60); say('hurt'); if (st.touch) navigator.vibrate?.(25); push(e, f); } }
       else if (e.from === net.me) { fx.number(e.x ?? p.x, (e.y ?? p.y + 1.2) + 0.35, e.z ?? p.z, e.dmg); if (performance.now() - S.markAt > 350) mark('body'); } },
     out(e) { const p = people.get(e.id); if (!p) return; p.out = true; p.outT = 0; p.hp = 0; p.shieldTill = 0; const by = e.by >= 0 && e.by !== e.id ? people.get(e.by) : null; fx.out(p.x, p.y, p.z, by ? by.color : TEAMS[1 - p.team].color); say('out', p.x, p.y, p.z); hud.feed(by, p, what(e.w), e.id === net.me || e.by === net.me);
-      if (e.id === net.me) goOut(by, by ? what(e.w) : e.w === 'river' ? 'وكعت بالنهر' : '', e.back); else if (by && e.by === net.me) { mark('out'); hud.pop(`طشّيت ${p.name}`, 'kill'); say('win1'); } faces(); },
+      if (e.id === net.me) goOut(by, by ? what(e.w) : e.w === 'river' ? arena.look?.fell || 'وكعت بالنهر' : '', e.back); else if (by && e.by === net.me) { mark('out'); hud.pop(`طشّيت ${p.name}`, 'kill'); say('win1'); } faces(); },
     spawn(e) { const p = person(e.id); p.out = false; p.outT = 0; p.hp = RULES.hp; p.px = p.x = e.x; p.py = p.y = e.y; p.pz = p.z = e.z; p.seen = e.id === net.me; hold(p, e.weapon); if (e.id === net.me) spawn(e, net.raceTime() > 0 ? 2.6 : 0); fx.spawn(e.x, e.y, e.z, p.color); say('spawn', e.x, e.y, e.z); faces(); },
     heal(e) { const p = people.get(e.id); if (p) p.hp = e.hp; if (e.id === net.me) S.hp = e.hp; }, gone(e) { const p = people.get(e.id); if (p && p !== S.me) { drop(p); faces(); } },
     storm(e) { fx.storm(e, TEAMS[e.team].color); say('storm', e.x, e.y, e.z); if (e.from === net.me) S.special = 0; },
@@ -167,6 +173,7 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
     shoulder.copy(head).addScaledVector(right, S.camSide); shoulder.y += CAM.up + S.dip * 0.5; let back = S.back ? CAM.outBack : S.busy ? CAM.busyBack : CAM.back + (CAM.diveBack - CAM.back) * S.wide - 0.9 * S.zoom; v3.copy(fwd).negate(); const want = back;
     for (let k = 0; k < 5; k++) { camPos.copy(shoulder); if (k) { camPos.addScaledVector(right, k & 1 ? 0.2 : -0.2); camPos.y += k > 2 ? 0.16 : -0.16; } const h = ray(camPos, v3, want + 0.25); if (h) back = Math.min(back, Math.max(0.05, h.t - 0.25)); }
     S.camBack = back < S.camBack ? back : damp(S.camBack, back, 7, dt); camera.position.copy(shoulder).addScaledVector(fwd, -S.camBack); if (camera.position.y < MAP.water + 0.4) camera.position.y = MAP.water + 0.4;
+    if (w.ground || w.y < S.stood) S.stood = w.y; for (const s of MAP.solids) if (s.kind === 'grate' && y < s.y0 && camera.position.y > s.y0 - 0.18 && camera.position.y < s.y1 + 0.3) { const c = camera.position; if (c.x > s.x0 - 0.3 && c.x < s.x1 + 0.3 && c.z > s.z0 - 0.3 && c.z < s.z1 + 0.3) c.y = S.stood < s.y0 - 1 ? s.y0 - 0.18 : s.y1 + 0.3; } // under a catwalk the camera stays under it, from a step beside it it looks over it
     S.shake = damp(S.shake, 0, 7, dt); const q = calm ? 0 : S.shake * S.shake * 0.03; camera.position.y += q * Math.sin(S.frame * 2.3) * 1.2; camera.rotation.set(S.pitch + S.kick, S.yaw, Math.sin(S.frame * 1.7) * q); camera.updateMatrixWorld(); // the shake only rolls the picture, so the aim stays true
     S.close = S.camBack + S.camSide * 0.4 < 1.15; S.me.x = x; S.me.y = y; S.me.z = z;
     // what is under the crosshair, starting level with the player so nothing behind them counts
@@ -241,8 +248,8 @@ export function createPaint({ scene, camera, renderer, world, net, quality = 'hi
   }
   const tagList = Array.from({ length: 6 }, () => ({ id: 0, name: '', css: '', x: 0, y: 0, hp: 0, foe: false }));
   function tags(dt) { let n = 0; if (!S.end) for (const p of people.values()) { if (p === S.me || p.out || !p.seen) { p.tag = 0; continue; } const friend = mate(p); if (!friend && p.dive && p.inPaint) { p.tag = 0; continue; } p.tag = p === S.enemy ? 0.35 : p.tag - dt; if (!friend && p.tag <= 0) continue; v3.set(p.x, p.y + (p.dive ? 0.7 : BODY.height + 0.42), p.z).project(camera); if (v3.z > 1 || Math.abs(v3.x) > 1 || Math.abs(v3.y) > 1 || n >= 6) continue; const t = tagList[n++]; t.id = p.id; t.name = p.name; t.css = p.css; t.x = (v3.x + 1) / 2 * innerWidth; t.y = (1 - v3.y) / 2 * innerHeight; if (!friend) t.y = Math.min(t.y, innerHeight / 2 - 30); t.hp = p.hp; t.foe = !friend; } hud.tags(tagList, n); }
-  const deck = [0, 1].map(t => { const s = MAP.spawns.filter(q => q.team === t)[1]; return { id: -1, name: 'منصتنا', key: null, x: s.x, z: s.z, out: false }; }), spot = { x: 0, z: 0, yaw: 0 };
-  const foes = []; function drawMap() { const m = S.mates; m.length = 0; foes.length = 0; for (const p of people.values()) if (p.team !== S.team && p.seen && !p.out && p.hp <= 80) foes.push(p); for (const p of people.values()) if (mate(p) && (p.seen || p.out)) m.push(p); map2d.refresh(); const me = S.me && !S.back ? Object.assign(spot, { x: S.me.x, z: S.me.z, yaw: S.yaw }) : null; if (S.map) { m.push(deck[S.team]); hud.bigMap(map2d, me, m, S.share, foes); } else hud.mini(map2d, me, m, foes); }
+  const deck = { id: -1, name: 'منصتنا', key: null, x: 0, z: 0, out: false }, spot = { x: 0, z: 0, yaw: 0 };
+  const foes = []; function drawMap() { const m = S.mates; m.length = 0; foes.length = 0; for (const p of people.values()) if (p.team !== S.team && p.seen && !p.out && p.hp <= 80) foes.push(p); for (const p of people.values()) if (mate(p) && (p.seen || p.out)) m.push(p); map2d.refresh(); const me = S.me && !S.back ? Object.assign(spot, { x: S.me.x, z: S.me.z, yaw: S.yaw }) : null; if (S.map) { const s = MAP.spawns.filter(q => q.team === S.team)[1]; deck.x = s.x; deck.z = s.z; m.push(deck); hud.bigMap(map2d, me, m, S.share, foes); } else hud.mini(map2d, me, m, foes); }
   function mapKeys() { if (!S.map) return; const lock = input.locked(); S.cx = clamp(S.cx + st.cx, 0, innerWidth); S.cy = clamp(S.cy + st.cy, 0, innerHeight); const b = hud.cursor(S.cx, S.cy, lock && !st.touch); if (st.num) { const p = S.mates[st.num - 1]; if (p) leapTo(p.id); } else if (st.pick && lock && b) b.click(); }
 
   // ---- the end: whistle, the arena from above, both shares, the winner
