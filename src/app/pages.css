@@ -83,3 +83,6 @@
 /* big screens: bigger pieces, not more air */
 @media (min-width:1600px) and (min-height:900px),(min-width:700px) and (max-width:859px) and (min-height:1000px){.qq .pages{zoom:1.28}}
 @media (prefers-reduced-motion:no-preference){.page:not([hidden]){animation:page-in .2s ease-out}@keyframes page-in{from{opacity:.2;transform:translateX(-14px)}}}
+/* the smallest phones sideways */
+@media (max-width:600px) and (max-height:560px){.steps button:not([aria-current=step]) span{display:none}.qq .pages .go{min-width:150px}}
+@media (max-height:345px){.who-grid,.room .who-grid{grid-auto-rows:minmax(56px,1fr)}.room .hint{display:none}.qq .room li,.qq .room li.empty{min-height:30px}}

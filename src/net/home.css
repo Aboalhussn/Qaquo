@@ -70,6 +70,10 @@
  .qq .home>.with{width:min(100%,720px);padding:14px 18px 18px;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px}.with>*{grid-column:1/-1}.qq .with>.way{grid-column:span 1;align-content:start}.with>.or{display:none!important}.qq .with .make{min-height:56px;font-size:20px}
  .qq .digits input{height:54px;font-size:28px}
 }
+/* the smallest phones sideways */
+@media (max-height:345px){.qq .home{gap:6px 20px}.logo svg{max-height:22vh}.acts{gap:9px}.qq .acts .big{min-height:46px;font-size:18px}.qq .padb{min-height:42px;margin-top:3px}}
+/* sideways with the keyboard open: only what one types in, and its button */
+@media (max-height:270px){.home[data-step=modes]>:not(.me,.err){visibility:hidden}.qq .home[data-step=friends]{padding-top:0}.home[data-step=friends]>.me:not(:focus-within),.qq .with>header{display:none!important}.qq .home>.with{padding:10px 16px 14px;gap:8px 20px}.qq .digits input{height:48px}}
 @media (max-height:760px){.home:has(.addr:not([hidden]))>.stage{display:none!important}}
 @media (max-height:560px) and (max-width:760px){.qq .tile small{display:none}}
 @media (prefers-reduced-motion:no-preference){
@@ -84,3 +88,4 @@
 @keyframes home-bob{50%{transform:translateY(-2.5%) rotate(-1deg)}}
 @keyframes home-roll{to{transform:rotate(-360deg)}}
 @keyframes home-blink{0%,94%,100%{transform:scaleY(.42)}97%{transform:scaleY(2)}}
+@media (max-height:270px){.qq.front:has([data-step=friends]) .mu-b,.qq.front:has([data-step=friends]) .mu-link{display:none!important}}

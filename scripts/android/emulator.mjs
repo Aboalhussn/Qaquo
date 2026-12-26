@@ -94,7 +94,7 @@ const stopServer = () => { if (server) try { process.kill(-server.pid, 'SIGTERM'
 async function all() {
   await step('1 opens without internet', 330000, async () => {
     await sh('cmd connectivity airplane-mode enable'); await open(); await until(() => attach(20000), 90000, 'devtools', 3000); await draw(false);
-    const up = await inPage(() => { window.noRender = true; const l = document.querySelector('#load'); return l?.className === 'bad' ? 'the page says: ' + l.innerText : window.ready === true; }, 300000, 'window.ready'); need(up === true, up);
+    const up = await inPage(() => { window.noRender = true; const l = document.querySelector('#load'); return l?.className === 'bad' ? 'the page says: ' + l.innerText : window.ready === true; }, 300000, 'window.ready'); need(up === true, up); await inPage(() => innerWidth > innerHeight, 10000, 'the first screen sideways');
     log('  ', await run(() => ({ agent: navigator.userAgent, version: window.QaquoApp?.version(), size: [innerWidth, innerHeight, devicePixelRatio] }))); await shot('1-home', true);
   });
   await step('5 finds the computer', 110000, async () => {
@@ -167,12 +167,22 @@ async function all() {
     await run(() => { window.game.go('front'); window.game.go('solo', 'paint'); document.querySelectorAll('.solo-paint .places button')[1].click(); const b = document.querySelector('.solo-paint .go'); b.click(); b.click(); return true; });
     await inPage(() => window.game.where === 'war' && window.game.warNet?.race?.kind === 'paint' && window.game.warNet.race.map !== 'marsa' && !!window.game.war?.state?.w, 80000, 'the paint match'); await sleep(6000); need(await run(() => !!document.querySelector('.wb.touch')), 'no touch buttons'); await shot('3-paint');
   });
+  await step('3c turning the phone changes nothing', 60000, async () => {
+    await run(() => { window.kept_ = window.game.warNet.race; return true; }); await quiet(sh('settings put system accelerometer_rotation 0'));
+    for (let i = 0; i < 4; i++) { await quiet(adb(['emu', 'rotate'])); await sleep(1500); need(await run(() => innerWidth > innerHeight), 'the page stands upright after turn ' + (i + 1)); }
+    need(await run(() => window.kept_ && window.game.warNet.race === window.kept_), 'the match started again');
+  });
   await step('4 back key', 75000, async () => {
     await key('KEYCODE_BACK'); await inPage(() => !!document.querySelector('.wb-menu:not([hidden])'), 15000, 'the war menu'); need(await front(), 'the app went away from the war');
     await toFront(); await sleep(1500); await run(() => { window.mark_ = 1; return true; }); await key('KEYCODE_BACK'); await until(async () => !(await front()), 15000, 'the app in the background');
     await open(); await until(front, 15000, 'the app in front again'); if (!await run(() => window.mark_ === 1 && window.ready === true).catch(() => false)) { await attach(); need(await run(() => window.mark_ === 1), 'the page was loaded again'); }
   });
   // The other new places, without pictures: each one is chosen on its page and starts.
+  await step('4b typing a name sideways', 60000, async () => {
+    await toFront(); await sleep(500); const [x, y] = await run(() => { const r = document.querySelector('.me input').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2].map(v => Math.round(v * devicePixelRatio)); });
+    await sh(`input tap ${x} ${y}`); await sleep(3000); await cap('4-keyboard'); const at = await run(() => { const r = document.activeElement.getBoundingClientRect(); return [document.activeElement.tagName, Math.round(r.top), Math.round(r.bottom), innerHeight]; }); await key('KEYCODE_ESCAPE'); await run(() => { document.activeElement?.blur(); return true; });
+    need(at[0] === 'INPUT' && at[1] >= 0 && at[2] <= at[3], 'the name is not in view: ' + at); return at;
+  });
   await step('10 every new place starts', 330000, async () => {
     await draw(false); const done = [];
     for (const [mode, list] of [['race', [2, 3, 4]], ['war', [5, 6, 8]], ['paint', [2, 3, 4]]]) for (const n of list) {

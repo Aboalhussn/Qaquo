@@ -8,6 +8,7 @@ import { PLACES, RANDOM, choiceOf } from '../../shared/places/index.js';
 import { placePic } from '../app/places.js';
 import { css, el, inkOn, setClass, setText } from '../race/ui/dom.js';
 import { UI } from '../race/ui/icons.js';
+import { isPhone } from '../app/turn.js';
 import { createControls } from './controls.js';
 import { createPadLink } from './link.js';
 
@@ -24,18 +25,18 @@ const clean = s => s.replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 14);
 let key = digits(q.get('k')), name = clean(store.name), link = null, state = null, hud = {}, err = null, online = false, gone = false, slow = false, drove = false, editing = false;
 if (!isKey(key)) key = '';
 
-// ---- the stage: everything is drawn in it, and it lies on its side when a race meets an upright phone ----
+// ---- the stage: everything is drawn in it, and it lies on its side on an upright phone; only while one types it stands with the keyboard ----
 const root = document.getElementById('pad'), stage = el('div', 'stage', '', root);
 const box = { w: 1, h: 1, W: 1, turned: false };
 function fit() {
-  const W = root.clientWidth, H = root.clientHeight, turned = H > W && racing();
+  const W = root.clientWidth, H = root.clientHeight, turned = H > W && (racing() || (isPhone() && !!state && !err && !editing));
   box.W = W; box.turned = turned; box.w = turned ? H : W; box.h = turned ? W : H;
   stage.style.width = box.w + 'px'; stage.style.height = box.h + 'px'; stage.style.transform = turned ? `translateX(${W}px) rotate(90deg)` : '';
   stage.style.setProperty('--u', Math.max(0.66, Math.min(box.h / 360, box.w / 700, 1.45)) + 'px');
   setClass(stage, 'turned', turned); setClass(stage, 'wide', box.w > box.h); setClass(stage, 'low', box.h < 330); controls.layout();
 }
 const at = e => box.turned ? { x: e.clientY, y: box.W - e.clientX } : { x: e.clientX, y: e.clientY };
-// Results stay the way the race was held; whoever joined late keeps reading an upright page.
+// On a tablet only the race and its results lie on their side
 const racing = () => !err && !!state && drove && state.phase !== 'lobby';
 
 const btn = (cls, html, parent, f) => { const b = el('button', cls, html, parent); b.addEventListener('click', f); return b; };
@@ -185,7 +186,7 @@ function leave() { controls.clear(); link?.leave(); link = null; state = null; a
 
 // ---- the phone itself ----
 let lit = null, lock = null;
-function awake(on) { if (on === lit) return; lit = on; try { if (on) app?.play?.(true); } catch { /* old app */ } /* the app holds this page sideways from its start and lets go on the next page */ if (on) wake(); else lock?.release?.().catch(() => {}), lock = null; }
+function awake(on) { if (on === lit) return; lit = on; try { if (on) app?.play?.(true); } catch { /* old app */ } /* only awake: the app is always sideways */ if (on) wake(); else lock?.release?.().catch(() => {}), lock = null; }
 const wake = () => navigator.wakeLock?.request('screen').then(l => { lock = l; }, () => {}); // only where the page is safe (https); harmless elsewhere
 document.addEventListener('visibilitychange', () => { if (!document.hidden && lit) wake(); });
 // Whole screen and sideways on Android's browser. Needs a tap, so it is tried again on later ones, but never under a driving thumb.
@@ -194,7 +195,7 @@ function big() {
   const d = document.documentElement; if (app || document.fullscreenElement || !d.requestFullscreen || tries > 3 || performance.now() - tried < 1500) return; tried = performance.now();
   try { d.requestFullscreen({ navigationUI: 'hide' }).then(() => { tries = 0; return screen.orientation?.lock?.('landscape'); }).catch(() => { tries++; }); } catch { tries++; }
 }
-addEventListener('click', e => { if (state && matchMedia('(pointer:coarse)').matches && !e.target.closest('input')) big(); });
+addEventListener('click', e => { if (matchMedia('(pointer:coarse)').matches && !e.target.closest('input')) big(); });
 window.qaquoBack = () => {
   if (editing) { editing = false; draw(); return true; }
   if (state?.phase === 'lobby' && page === 'car') { turn('rules'); return true; }

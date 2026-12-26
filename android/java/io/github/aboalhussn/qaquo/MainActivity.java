@@ -5,7 +5,6 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -182,7 +181,7 @@ public class MainActivity extends Activity {
             if (v != web) return;
             loaded = false;
             // A reload ends the page's worker, and with it the room and the match.
-            setPlaying(url != null && url.startsWith(origin + "/pad.html")); // the joystick is always sideways, also before its page asks
+            setPlaying(url != null && url.startsWith(origin + "/pad.html")); // the joystick keeps the screen on, also before its page asks
             if (hosting) WORK.execute(() -> setHosting(false));
         }
         @Override public void onPageFinished(WebView v, String url) {
@@ -279,7 +278,6 @@ public class MainActivity extends Activity {
 
     private void setPlaying(boolean on) {
         playing = on;
-        setRequestedOrientation(on ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
         keepOn();
     }
 
