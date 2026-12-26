@@ -7,7 +7,7 @@ import { Hub } from '../netlify/server/rooms.js';
 import { RULES, LEVELS, BF, BOT_ID } from '../shared/bomb/config.js';
 import { TOYS } from '../shared/bomb/cast.js';
 import { getYard } from '../shared/bomb/map.js';
-import { newRunner, stepRunner, push, spring } from '../shared/bomb/sim.js';
+import { newRunner, stepRunner, push, spring, standAt } from '../shared/bomb/sim.js';
 import { createBot } from '../shared/bomb/bots.js';
 import { learnBomb } from '../shared/bomb/learn.js';
 import { CFG, FLAG } from '../shared/config.js';
@@ -53,6 +53,9 @@ async function setup(t, speed = 1) {
 }
 test('a whole round over sockets: 3 people with a slow line and 3 computer players, nobody corrected for nothing, everybody hears the same, then a harder one', { timeout: 90000 }, async t => {
   const s = await setup(t, 5), l = await s.group(3, { fill: 6 }, { lag: 90 / 5 }), [a, b, c] = l; b.say({ t: 'set', char: 5 }); await until(() => a.room.players[1].char === 5); assert.equal(a.room.level, 1); await s.go(l); assert.equal(a.race.states.length, 6); assert.equal(a.race.states.find(q => q.id === 1).char, 5); assert.ok(a.race.states.filter(q => q.bot).every(q => q.id >= BOT_ID)); assert.equal(a.race.level, 1);
+  // the first hand is a friend's and another one stands beside them, so that one tap goes over the slow line for certain; from then on everybody plays as they like
+  const m = s.room.battle, luck = m.random; m.random = () => 0; await until(() => a.race.bombs.length, 'lit'); m.random = luck; assert.equal(a.race.bombs[0].id, a.me); const q0 = a.yard.spawns[0], near = [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].find(([x, z]) => standAt(a.yard, q0.x + x, q0.z + z, q0.y) === q0.y); a.play = b.play = false;
+  if (!a.ev.some(e => e.k === 'pass')) { for (const [f, x, z] of [[a, 0, 0], [b, ...near]]) { const o = { x: q0.x + x, y: q0.y, z: q0.z + z }; Object.assign(f.w, o, { vx: 0, vy: 0, vz: 0, climb: null }); Object.assign(m.players.get(f.me), o, { hold: s.room.clock(), airAt: 0 }); } await until(() => { a.say({ t: 'bomb', k: 'pass', to: b.me, at: Math.round(a.now() - a.race.at) }); return a.ev.some(e => e.k === 'pass'); }, 'a tap'); } assert.equal(a.ev.find(e => e.k === 'pass').from, a.me); a.play = b.play = true;
   await until(() => l.every(q => q.results), 'results', 60000); assert.deepEqual(a.results.list, c.results.list); const L = a.results.list; assert.equal(L.length, 6); assert.equal(L.filter(p => p.lost).length, 1); assert.equal(L.filter(p => p.win).length, 5); assert.ok(L.every(p => p.pos === (p.lost ? 6 : 1))); assert.equal(a.results.kind, 'bomb'); assert.equal(a.results.level, 1); assert.equal(a.room.level, 2);
   const key = q => q.ev.filter(e => e.k !== 'no').map(e => e.k + (e.id ?? '') + (e.to ?? '')).join(); assert.equal(key(a), key(b)); assert.equal(key(a), key(c)); const passes = a.ev.filter(e => e.k === 'pass').length; assert.ok(passes >= 1, 'passes ' + passes); const fixes = l.reduce((k, q) => k + q.fixes, 0); console.log('passes', passes, 'fixes', fixes, 'said no', l.reduce((k, q) => k + q.ev.filter(e => e.k === 'no').length, 0)); assert.ok(fixes <= 6, 'corrections ' + fixes);
   await s.go(l); assert.equal(a.race.level, 2); assert.equal(s.room.battle.level, 2); a.say({ t: 'end' }); await sleep(20); s.skipTo(500); a.say({ t: 'end' }); await until(() => a.results, 'stopped', 9000); assert.ok(a.results.list.every(p => !p.lost && !p.win)); assert.equal(a.room.level, 2, 'a round that was stopped does not count');

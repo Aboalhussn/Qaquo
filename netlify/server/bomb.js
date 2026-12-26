@@ -60,7 +60,7 @@ export class BombMatch {
   // May p give the bomb to q now? slack: metres and ms that a connection may cost
   can(p, q, slack = 0, back = 0) {
     const b = this.bombOf(p.id); if (!b || b.fly || !q || q === p || !this.playing(q) || !q.online || this.bombOf(q.id) || this.now < p.stunTill - 60 || (q.id === b.from && this.now < b.guardTill)) return false;
-    let near = false; const sh = this.shape(); for (const h of q.hist) if (h[0] >= this.now - back - 60 && Math.abs(h[2] - p.y) < RULES.high + slack * 0.6 && Math.hypot(h[1] - p.x, h[3] - p.z) < RULES.reach + slack) { near = true; break; }
+    let near = false; const sh = this.shape(); const last = q.hist[q.hist.length - 1]; /* where they are now, however old: a friend on a slow line is heard of seldom */ for (const h of q.hist) if ((h === last || h[0] >= this.now - back - 60) && Math.abs(h[2] - p.y) < RULES.high + slack * 0.6 && Math.hypot(h[1] - p.x, h[3] - p.z) < RULES.reach + slack) { near = true; break; }
     return near && (sees(this.yard, p.x, p.y + 1.2, p.z, q.x, q.y + 1.1, q.z, sh) || sees(this.yard, p.x, p.y + (p.flags & BF.SLIDE ? 0.5 : 1.6), p.z, q.x, q.y + (q.flags & BF.SLIDE ? 0.4 : 1.5), q.z, sh));
   }
   throwBomb(p, yaw, pitch) {
@@ -123,7 +123,10 @@ export class BombMatch {
   }
   no(p) { this.send({ k: 'no', id: p.id }, p.id); } // too far, hidden or too late: the page takes its guess back
   // ---- time
-  tick(t) {
+  tick(t) { // a busy server or a weak phone looks seldom: in small steps, or the computer players are half blind and nobody hands the bomb over
+    const gap = Math.min(250, t - this.was), n = Math.ceil(gap / 70); if (n > 1) this.was = t - gap; for (let k = n - 1; k > 0; k--) this.step(t - gap * k / n); this.step(t);
+  }
+  step(t) {
     const dt = clamp((t - this.was) / 1000, 0, 0.25); this.now = t; this.was = t; if (t >= RULES.countMs && !this.lit && !this.over) this.light();
     if (this.due) { const now = this.due.filter(d => d[0] <= t); if (now.length) { this.due = this.due.filter(d => d[0] > t); if (!this.over) for (const [, kind] of now) this.lay(kind); } }
     const sh = this.shape(); if (sh && sh.fallen > this.fallen) { this.fallen = sh.fallen; this.send({ k: 'fall', wave: sh.fallen }); for (const kind of ['stars', 'boxes']) for (const o of [...this[kind]]) if (this.yard[kind][o.i].wave && this.yard[kind][o.i].wave <= sh.fallen) { this[kind] = this[kind].filter(q => q !== o); this.send({ k: kind === 'stars' ? 'starGone' : 'boxGone', i: o.i }); this.later(kind, 100); } }

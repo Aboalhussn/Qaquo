@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { BombMatch } from '../netlify/server/bomb.js';
 import { RULES, LEVELS, THROW, STARS, BOXES, ITEMS, BF, BOT_ID, BODY, shape, bombsFor } from '../shared/bomb/config.js';
 import { getYard } from '../shared/bomb/map.js';
+import { loadNav } from '../shared/bomb/nav.js';
 import { sees, standAt, rayHit, stepRunner, push, spring } from '../shared/bomb/sim.js';
 const B = RULES.countMs + RULES.fuseMs, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -40,6 +41,10 @@ test('a tap: near and in sight counts, too far, too high or behind a wall does n
 });
 test('a moment ago counts too: they were near on the screen of whoever tapped', () => {
   const g = round(3).lit(), h = holder(g), [a] = others(g, 3), [x, z] = OPEN; g.run(1000); g.put(h, x, z); const q = g.put(a, x - 5, z); q.hist = [[g.t - 300, x - 2, 0, z], [g.t, x - 5, 0, z]]; assert.equal(g.tap(h, a), 'pass'); const g2 = round(3).lit(), h2 = holder(g2), a2 = others(g2, 3)[0]; g2.run(1000); g2.put(h2, x, z); g2.put(a2, x - 5, z).hist = [[g2.t - 700, x - 2, 0, z], [g2.t, x - 5, 0, z]]; assert.equal(g2.tap(h2, a2), 'no');
+});
+test('a computer player hands it to a friend on a slow line, and a busy server does not make them blind', async () => {
+  const g = round(2); g.lit(); const h = holder(g), o = others(g, 2)[0]; g.run(RULES.stunMs + 100); g.put(h, ...OPEN); g.put(o, OPEN[0] - 1.5, OPEN[1]); g.P(o).hist[0][0] -= 400; assert.ok(g.m.can(g.P(h), g.P(o)), 'heard of 400 ms ago: that is still where they are'); g.P(o).hist = [[g.t - 400, OPEN[0] - 1.5, 0, OPEN[1]], [g.t - 300, 0, 40, 0]]; assert.ok(!g.m.can(g.P(h), g.P(o)), 'only the newest of the old places');
+  await loadNav(YARD); const count = ms => { let n = 0; for (let k = 0; k < 6; k++) { const m = new BombMatch({ level: 1, fill: 6, random: (a => () => (a = (a * 16807) % 2147483647) / 2147483647)(k + 11), send: e => { if (e.k === 'pass') n++; } }); m.addAll([]); for (let t = -300; !m.over; t += ms) m.tick(t); } return n; }; const often = count(50), seldom = count(240); assert.ok(seldom > often * 0.5, `handed over ${seldom} times with four looks a second, ${often} with twenty`);
 });
 test('stunned first, never straight back, and to somebody else at once', () => {
   const g = round(3).lit(), h = holder(g), [a, c] = others(g, 3), [x, z] = OPEN; g.run(1000); g.put(h, x, z); g.put(a, x - 1.5, z); g.put(c, x - 1.5, z + 1.5); assert.equal(g.tap(h, a), 'pass'); assert.ok(g.m.flagsOf(g.P(a)) & BF.STUN); assert.equal(g.tap(a, c), 'no', 'stunned'); g.run(RULES.stunMs); assert.equal(g.tap(a, h), 'no', 'guarded'); assert.equal(g.tap(a, c), 'pass'); assert.equal(g.tap(a, c), 'no', 'it is gone');
