@@ -197,7 +197,10 @@ async function all() {
   });
   await step('4 back key', 75000, async () => {
     await key('KEYCODE_BACK'); await inPage(() => !!document.querySelector('.wb-menu:not([hidden])'), 15000, 'the war menu'); need(await front(), 'the app went away from the war');
-    await toFront(); await sleep(1500); await run(() => { window.mark_ = 1; return true; }); await key('KEYCODE_BACK'); await until(async () => !(await front()), 15000, 'the app in the background');
+    await toFront(); await sleep(1500); await run(() => { window.mark_ = 1; return true; });
+    // from the play page back leads to the first page, and only from there out of the app
+    if (await run(() => !document.querySelector('.home .it.play')?.checkVisibility())) { await key('KEYCODE_BACK'); await inPage(() => !!document.querySelector('.home .it.play')?.checkVisibility(), 10000, 'the first page'); need(await front(), 'the app went away from the play page'); await sleep(500); }
+    await key('KEYCODE_BACK'); await until(async () => !(await front()), 15000, 'the app in the background');
     await open(); await until(front, 15000, 'the app in front again'); if (!await run(() => window.mark_ === 1 && window.ready === true).catch(() => false)) { await attach(); need(await run(() => window.mark_ === 1), 'the page was loaded again'); }
   });
   // The other new places, without pictures: each one is chosen on its page and starts.
@@ -223,7 +226,9 @@ async function all() {
       await inPage(m => { const g = window.game; return m === 'race' ? !!g.race.sim && !!document.querySelector('.qr-tb.gas') : g.where === 'war' && !!g.war?.state?.w && (g.warNet?.race?.kind || 'war') === m; }, 80000, what, m); await sleep(1200);
       const wrong = await run(list => { document.querySelector('.wb-shop:not([hidden]) .ws-go')?.click(); return list.filter(q => { const e = [...document.querySelectorAll(q)].find(e => !e.closest('.wb[hidden]')), r = e?.getBoundingClientRect(); return !r || r.width < 30 || getComputedStyle(e).visibility === 'hidden' || r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; }); }, WANT[m]); need(!wrong.length, `${what}: not on the screen: ${wrong}`);
       // a real finger on the stick, not only in the one that broke
-      if (m !== 'race') { await inPage(() => window.game.warNet.raceTime() > 200, 30000, what + ' begins'); const [x, y, up] = await run(() => { const r = [...document.querySelectorAll('.wb-stick')].find(e => !e.closest('.wb[hidden]')).getBoundingClientRect(), k = devicePixelRatio; return [r.x + r.width / 2, r.y + r.height / 2, 45].map(v => Math.round(v * k)); }); const hold = quiet(sh(`input swipe ${x} ${y} ${x} ${y - up} 1500`)); let most = 0; for (let n = 0; n < 6; n++) { await sleep(300); most = Math.max(most, await run(() => { const s = window.game.war.input.st; return Math.hypot(s.mx, s.mz); })); } await hold; need(most > 0.3, `${what}: the stick does nothing`); }
+      if (m !== 'race') { await inPage(() => window.game.warNet.raceTime() > 200, 30000, what + ' begins'); const [x, y, up] = await run(() => { const r = [...document.querySelectorAll('.wb-stick')].find(e => !e.closest('.wb[hidden]')).getBoundingClientRect(), k = devicePixelRatio; return [r.x + r.width / 2, r.y + r.height / 2, 45].map(v => Math.round(v * k)); }); // the finger can need seconds to land on a slow emulator: look for as long as it is on its way or down
+        await run(() => { if (!window.felt_) { window.felt_ = []; addEventListener('pointerdown', e => window.felt_.push([Math.round(window.game.warNet?.raceTime() ?? 0), String(e.target.className), window.game.war?.input?.st.playing]), true); } window.felt_.length = 0; return true; });
+        let lifted = false, most = 0; const hold = quiet(sh(`input swipe ${x} ${y} ${x} ${y - up} 1500`)).then(() => { lifted = true; }); while (!lifted) { most = Math.max(most, await run(() => { const s = window.game.war.input.st; return Math.hypot(s.mx, s.mz); })); await sleep(150); } await hold; const felt = await run(() => window.felt_); log(`   ${what}: stick ${most.toFixed(2)}, finger [ms, on, playing]`, felt); need(felt.length, `${what}: the finger never reached the page`); need(most > 0.3, `${what}: the stick does nothing`); }
       if (what === 'war after bomb' || what === 'paint after bomb' || m === 'bomb' && i === 1) { await draw(true).catch(() => {}); await sleep(1500); await shot(`11-${what.replaceAll(' ', '-')}`); await draw(false); }
       said.push(what);
     }
