@@ -1,108 +1,115 @@
 [   0.2] android 34 Current WebView Update Service state
-[   3.3] ---- 0 installs
-[   5.0] PASS 0 installs (1.6 s) true
-[   5.0] ---- 1 opens without internet
-[  29.6]    {"agent":"Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36","version":"1.5","size":[780,360,2]}
-[  37.3]   picture 1-home
-[  38.9] PASS 1 opens without internet (34.0 s) 
-[  38.9] ---- 5 finds the computer
-[  43.8]    1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
+[   2.8] ---- 0 installs
+[   4.5] PASS 0 installs (1.7 s) true
+[   4.6] ---- 1 opens without internet
+[  36.3]    {"agent":"Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36","version":"1.5","size":[780,360,2]}
+[  45.7]   picture 1-home
+[  48.4] PASS 1 opens without internet (43.9 s) 
+[  48.4] ---- 5 finds the computer
+[  53.2]    1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
 15: eth0    inet 10.0.2.15/8 brd 10.255.255.255 scope global eth0\       valid_lft forever preferred_lft forever
-[  46.7]    found ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
-[  46.7] PASS 5 finds the computer (7.7 s) ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
-[  46.7] ---- 5b room made on the computer from the app
-[  51.1] PASS 5b room made on the computer from the app (4.4 s) 3277
-[  51.1] ---- 5c four digits lead to the computer
-[  53.1]   picture 5-room
-[  53.1] PASS 5c four digits lead to the computer (2.0 s) 4117
-[  53.1] ---- 6 the phone hosts a room
-[  55.8]    4647 http://10.0.2.16:5173 ["نجهّز السيارات","رمز الغرفة4647","1القواعد","2الغرفة","سباق","حرب","صبغ","الفتيلة","كأس","حلبة الجزيرةمدينة وجبل وغابة","هور الصباحجسر فوك جسر وجاموس","وادي الزقورةاصعدها ونط من فوكها","مدينة الألعابليل وأضوية ودوّارات","جبل الثلجكهف وبحيرة متجمدة","اختيار عشوائيكل مرة مكان يختلف","2","3","5","اطلع","التالي"]
-[  56.4]   picture 6-host
-[  56.4] PASS 6 the phone hosts a room (3.3 s) 4647 on http://10.0.2.16:5173
-[  56.4] ---- 6b a friend joins and both race
-[  79.8]   picture 6-race
-[  80.6] PASS 6b a friend joins and both race (24.2 s) 302 updates in 3 s
-[  80.6] ---- 7 in the background while hosting (for the log)
-[ 100.6]    INFO updates in each 5 s: [96,100,100,100] closed: no
-[ 104.0] PASS 7 in the background while hosting (for the log) (23.5 s) served for all 20 s: yes; back in the app the room is 4647
-[ 104.0] ---- 9 the scanner opens, and back closes it
-[ 107.7]   picture 9-scan
-[ 107.8] PASS 9 the scanner opens, and back closes it (3.7 s) 
-[ 107.8] ---- 9b four digits open the joystick page
-[ 112.4]   picture 9-pad
-[ 112.4] PASS 9b four digits open the joystick page (4.7 s) ?k=2573&at=10.0.2.2:5173
-[ 112.4] ---- 9c the phone has a seat on the computer
-[ 112.4] PASS 9c the phone has a seat on the computer (0.0 s) [{"seat":0,"name":"تجربة","on":true}]
-[ 112.4] ---- 9d from the joystick back to the front page
-[ 112.5] PASS 9d from the joystick back to the front page (0.1 s) 
-[ 112.5] ---- 8 installs over itself
-[ 126.7] PASS 8 installs over itself (14.2 s) 
-[ 126.7] ---- 8b the start menu, and the other language
-[ 128.7]   picture 8-english
-[ 140.4] PASS 8b the start menu, and the other language (13.7 s) ["Play","Shop","Settings","Link PC","Exit"]
-[ 140.4] ---- 2 race alone
-[ 165.0]   picture 2-race
-[ 173.7]    speed with a finger on the gas 31
-[ 173.7] PASS 2 race alone (33.3 s) 
-[ 173.7] ---- 2b back pauses the race
-[ 175.1]   picture 2b-pause
-[ 175.1] PASS 2b back pauses the race (1.3 s) 
-[ 175.1] ---- 8c the skin shop, and the app's own copy of the wallet
-[ 176.3]   page warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
-[ 178.9]   picture 8c-shop
-[ 180.0] PASS 8c the skin shop, and the app's own copy of the wallet (4.9 s) kept
-[ 180.0] ---- 8d the inventory from the play page: a skin goes on, and back leads to the play page
-[ 185.5]   picture 8d-inventory
-[ 187.0]   picture 8d-play
-[ 187.0] PASS 8d the inventory from the play page: a skin goes on, and back leads to the play page (7.0 s) worn, and back on the play page
-[ 187.0] ---- 3 war alone
-[ 191.0]   picture 3-shop
-[ 207.9]   picture 3-war
-[ 217.4]   picture 3-war-b
-[ 218.4] PASS 3 war alone (31.4 s) 
-[ 218.4] ---- 3b paint alone
-[ 233.0]   picture 3-paint
-[ 233.4] PASS 3b paint alone (15.0 s) 
-[ 233.4] ---- 3c turning the phone changes nothing
-[ 240.4] PASS 3c turning the phone changes nothing (7.0 s) 
-[ 240.4] ---- 4 back key
-[ 257.3] FAIL 4 back key (16.9 s): the app in the background: not in 15 s (last: false)
-[ 257.3]   on screen: ["نجهّز الساحة","اللعب","المتجرسكنات وصناديق1","الإعدادات","ربط الحاسبة","الخروج"]
-[ 257.7]   picture fail-22
-[ 257.7] ---- 4b typing a name sideways
-[ 261.6]   picture 4-keyboard
-[ 261.7] PASS 4b typing a name sideways (4.0 s) ["INPUT",14,58,125]
-[ 261.7] ---- 10 every new place starts
-[ 291.0] PASS 10 every new place starts (29.3 s) race desert, race fair, race snow, war ziggurat, war marsh, war funfair, paint thalj, paint sutooh, paint ahwar
-[ 291.0] ---- 11 the controls after every other mode
-[ 324.3]   picture 11-bomb-after-war
-[ 346.1]   picture 11-war-after-bomb
-[ 364.6] FAIL 11 the controls after every other mode (73.6 s): bomb after paint: the stick does nothing
-[ 364.6]   on screen: ["نجهّز الساحة"]
-[ 364.9]   picture fail-25
-[ 365.1] ==== android 34
-[ 365.1] PASS 0 installs
-[ 365.1] PASS 1 opens without internet
-[ 365.1] PASS 5 finds the computer
-[ 365.1] PASS 5b room made on the computer from the app
-[ 365.1] PASS 5c four digits lead to the computer
-[ 365.1] PASS 6 the phone hosts a room
-[ 365.1] PASS 6b a friend joins and both race
-[ 365.1] PASS 7 in the background while hosting (for the log)
-[ 365.1] PASS 9 the scanner opens, and back closes it
-[ 365.1] PASS 9b four digits open the joystick page
-[ 365.1] PASS 9c the phone has a seat on the computer
-[ 365.1] PASS 9d from the joystick back to the front page
-[ 365.1] PASS 8 installs over itself
-[ 365.1] PASS 8b the start menu, and the other language
-[ 365.1] PASS 2 race alone
-[ 365.1] PASS 2b back pauses the race
-[ 365.1] PASS 8c the skin shop, and the app's own copy of the wallet
-[ 365.1] PASS 8d the inventory from the play page: a skin goes on, and back leads to the play page
-[ 365.1] PASS 3 war alone
-[ 365.1] PASS 3b paint alone
-[ 365.1] PASS 3c turning the phone changes nothing
-[ 365.1] FAIL 4 back key
-[ 365.1] PASS 4b typing a name sideways
-[ 365.1] PASS 10 every new place starts
-[ 365.1] FAIL 11 the controls after every other mode
+[  56.2]    found ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
+[  56.2] PASS 5 finds the computer (7.8 s) ["http://10.0.2.2:5173","http://10.0.2.3:5173"]
+[  56.2] ---- 5b room made on the computer from the app
+[  60.3] PASS 5b room made on the computer from the app (4.1 s) 6913
+[  60.3] ---- 5c four digits lead to the computer
+[  62.1]   picture 5-room
+[  62.1] PASS 5c four digits lead to the computer (1.8 s) 6047
+[  62.1] ---- 6 the phone hosts a room
+[  65.9]    2075 http://10.0.2.16:5173 ["نجهّز السيارات","رمز الغرفة2075","1القواعد","2الغرفة","سباق","حرب","صبغ","الفتيلة","كأس","حلبة الجزيرةمدينة وجبل وغابة","هور الصباحجسر فوك جسر وجاموس","وادي الزقورةاصعدها ونط من فوكها","مدينة الألعابليل وأضوية ودوّارات","جبل الثلجكهف وبحيرة متجمدة","اختيار عشوائيكل مرة مكان يختلف","2","3","5","اطلع","التالي"]
+[  66.5]   picture 6-host
+[  66.6] PASS 6 the phone hosts a room (4.4 s) 2075 on http://10.0.2.16:5173
+[  66.6] ---- 6b a friend joins and both race
+[  92.0]   picture 6-race
+[  92.9] PASS 6b a friend joins and both race (26.3 s) 304 updates in 3 s
+[  92.9] ---- 7 in the background while hosting (for the log)
+[ 113.2]    INFO updates in each 5 s: [103,100,100,100] closed: no
+[ 116.9] PASS 7 in the background while hosting (for the log) (24.0 s) served for all 20 s: yes; back in the app the room is 2075
+[ 116.9] ---- 9 the scanner opens, and back closes it
+[ 121.3]   picture 9-scan
+[ 121.4] PASS 9 the scanner opens, and back closes it (4.5 s) 
+[ 121.4] ---- 9b four digits open the joystick page
+[ 127.7]   picture 9-pad
+[ 127.7] PASS 9b four digits open the joystick page (6.2 s) ?k=4146&at=10.0.2.2:5173
+[ 127.7] ---- 9c the phone has a seat on the computer
+[ 127.7] PASS 9c the phone has a seat on the computer (0.0 s) [{"seat":0,"name":"تجربة","on":true}]
+[ 127.7] ---- 9d from the joystick back to the front page
+[ 127.8] PASS 9d from the joystick back to the front page (0.1 s) 
+[ 127.8] ---- 8 installs over itself
+[ 152.1] PASS 8 installs over itself (24.4 s) 
+[ 152.1] ---- 8b the start menu, and the other language
+[ 154.0]   picture 8-english
+[ 169.9] PASS 8b the start menu, and the other language (17.8 s) ["Play","Shop","Settings","Link PC","Exit"]
+[ 169.9] ---- 2 race alone
+[ 199.0]   picture 2-race
+[ 208.7]    speed with a finger on the gas 22.632203409841765
+[ 208.7] PASS 2 race alone (38.8 s) 
+[ 208.7] ---- 2b back pauses the race
+[ 209.9]   picture 2b-pause
+[ 209.9] PASS 2b back pauses the race (1.2 s) 
+[ 209.9] ---- 8c the skin shop, and the app's own copy of the wallet
+[ 211.7]   page warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[ 214.1]   picture 8c-shop
+[ 215.2] PASS 8c the skin shop, and the app's own copy of the wallet (5.4 s) kept
+[ 215.2] ---- 8d the inventory from the play page: a skin goes on, and back leads to the play page
+[ 221.1]   picture 8d-inventory
+[ 222.6]   picture 8d-play
+[ 222.6] PASS 8d the inventory from the play page: a skin goes on, and back leads to the play page (7.4 s) worn, and back on the play page
+[ 222.6] ---- 3 war alone
+[ 228.7]   picture 3-shop
+[ 246.4]   picture 3-war
+[ 257.2]   picture 3-war-b
+[ 258.8] PASS 3 war alone (36.1 s) 
+[ 258.8] ---- 3b paint alone
+[ 277.5]   picture 3-paint
+[ 278.2] PASS 3b paint alone (19.5 s) 
+[ 278.2] ---- 3c turning the phone changes nothing
+[ 285.6] PASS 3c turning the phone changes nothing (7.4 s) 
+[ 285.6] ---- 4 back key
+[ 289.0] PASS 4 back key (3.4 s) 
+[ 289.0] ---- 4b typing a name sideways
+[ 293.0]   picture 4-keyboard
+[ 293.1] PASS 4b typing a name sideways (4.1 s) ["INPUT",14,58,125]
+[ 293.1] ---- 10 every new place starts
+[ 333.0] PASS 10 every new place starts (39.8 s) race desert, race fair, race snow, war ziggurat, war marsh, war funfair, paint thalj, paint sutooh, paint ahwar
+[ 333.0] ---- 11 the controls after every other mode
+[ 343.2]    war: stick 0.82, finger [ms, on, playing] [[371,"wb-pad",true]]
+[ 352.9]    bomb after war: stick 0.96, finger [ms, on, playing] [[509,"wb-pad",true]]
+[ 375.4]   picture 11-bomb-after-war
+[ 390.0]    war after bomb: stick 0.78, finger [ms, on, playing] [[457,"wb-pad",true]]
+[ 401.8]   picture 11-war-after-bomb
+[ 412.2]    paint after war: stick 0.73, finger [ms, on, playing] [[993,"wb-pad",true]]
+[ 420.0]    bomb after paint: stick 0.89, finger [ms, on, playing] [[1608,"wb-pad",true]]
+[ 428.9]    paint after bomb: stick 0.61, finger [ms, on, playing] [[1368,"wb-pad",true]]
+[ 437.3]   picture 11-paint-after-bomb
+[ 448.1]    war after paint: stick 0.76, finger [ms, on, playing] [[576,"wb-pad",true]]
+[ 458.6]    bomb after race: stick 0.87, finger [ms, on, playing] [[1615,"wb-pad",true]]
+[ 469.6]    paint after race: stick 0.72, finger [ms, on, playing] [[1184,"wb-pad",true]]
+[ 481.6]    war after race: stick 0.82, finger [ms, on, playing] [[377,"wb-pad",true]]
+[ 481.6] PASS 11 the controls after every other mode (148.6 s) war, bomb after war, war after bomb, paint after war, bomb after paint, paint after bomb, war after paint, race after war, bomb after race, race after bomb, paint after race, race after paint, war after race
+[ 482.3] ==== android 34
+[ 482.3] PASS 0 installs
+[ 482.3] PASS 1 opens without internet
+[ 482.3] PASS 5 finds the computer
+[ 482.3] PASS 5b room made on the computer from the app
+[ 482.3] PASS 5c four digits lead to the computer
+[ 482.3] PASS 6 the phone hosts a room
+[ 482.3] PASS 6b a friend joins and both race
+[ 482.3] PASS 7 in the background while hosting (for the log)
+[ 482.3] PASS 9 the scanner opens, and back closes it
+[ 482.3] PASS 9b four digits open the joystick page
+[ 482.3] PASS 9c the phone has a seat on the computer
+[ 482.3] PASS 9d from the joystick back to the front page
+[ 482.3] PASS 8 installs over itself
+[ 482.3] PASS 8b the start menu, and the other language
+[ 482.3] PASS 2 race alone
+[ 482.3] PASS 2b back pauses the race
+[ 482.3] PASS 8c the skin shop, and the app's own copy of the wallet
+[ 482.3] PASS 8d the inventory from the play page: a skin goes on, and back leads to the play page
+[ 482.3] PASS 3 war alone
+[ 482.3] PASS 3b paint alone
+[ 482.3] PASS 3c turning the phone changes nothing
+[ 482.3] PASS 4 back key
+[ 482.3] PASS 4b typing a name sideways
+[ 482.3] PASS 10 every new place starts
+[ 482.3] PASS 11 the controls after every other mode
